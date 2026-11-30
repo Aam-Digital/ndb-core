@@ -231,6 +231,12 @@ export class BulkMergeService {
    * Updates participant references in all attendance-type fields of the related entity.
    * This handles any field with dataType "attendance" or "event-attendance-map".
    */
+  private withParticipant(item: AttendanceItem, participant: string) {
+    const copy = item.copy();
+    copy.participant = participant;
+    return copy;
+  }
+
   private updateAttendanceFields(
     relatedEntity: Entity,
     oldId: string,
@@ -249,11 +255,10 @@ export class BulkMergeService {
 
       const attendance: AttendanceItem[] = relatedEntity[fieldId];
       if (Array.isArray(attendance)) {
-        for (const item of attendance) {
-          if (item.participant === oldId) {
-            item.participant = newId;
-          }
-        }
+        // replaced instead of changed, as the record before the merge has the same items
+        relatedEntity[fieldId] = attendance.map((item) =>
+          item.participant === oldId ? this.withParticipant(item, newId) : item,
+        );
       }
     }
   }

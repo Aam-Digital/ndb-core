@@ -317,6 +317,25 @@ describe("BulkMergeService", () => {
     ).toBe(true);
   });
 
+  it("returns the attendance of a related record as it was before the merge", async () => {
+    const relatedEntity = new EntityWithAttendance();
+    relatedEntity.participants = [recordB.getId()];
+    relatedEntity.attendance = [
+      new AttendanceItem(undefined, "", recordB.getId()),
+    ];
+    await entityMapper.save(relatedEntity);
+
+    const changes = await service.executeMerge(
+      TestEntity.create({ ...recordA, name: "A1" }),
+      [recordA, recordB],
+    );
+
+    const { before } = changes.find(
+      ({ entity }) => entity.getId() === relatedEntity.getId(),
+    );
+    expect(before["attendance"][0].participant).toBe(recordB.getId());
+  });
+
   describe("user account handling", () => {
     let entityA: TestEntityWithAccounts;
     let entityB: TestEntityWithAccounts;
