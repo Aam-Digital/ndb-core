@@ -171,8 +171,7 @@ own keys, and a naming rule keeps them apart:
   `FilterComponent` stores all active filters, including those set by a default.
 - All other view state uses keys starting with `_`: the sort store `_sortBy`
   and `_sortOrder`, `FreeTextFilterComponent` the search text (`_search`,
-  which also follows the browser's Back and Forward),
-  `TabStateMemoDirective` its tab key (`_tabIndex` by
+  read only when the list opens), `TabStateMemoDirective` its tab key (`_tabIndex` by
   default). Custom field ids cannot start with `_` (the admin UI does not
   allow it, and CouchDB reserves such top-level properties), so these keys
   never collide with a filter. Only the built-in `_id` and `_rev` start with

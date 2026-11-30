@@ -1,18 +1,18 @@
 import { Location } from "@angular/common";
 import {
   Component,
-  DestroyRef,
+  computed,
   effect,
   inject,
   input,
   untracked,
 } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toObservable } from "@angular/core/rxjs-interop";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { NavigationStart, Router } from "@angular/router";
-import { filter } from "rxjs";
+import { debounce, filter, race, timer } from "rxjs";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { EntitiesTableDataSource } from "#src/app/core/common-components/entities-table/data-source/entities-table-data-source";
@@ -35,6 +35,7 @@ export const FREE_TEXT_URL_UPDATE_DELAY_MS = 400;
  * (see {@link EntitiesTableDataSource.toolbarControls}).
  * The search text is kept in the URL, so that it is still applied when the user
  * comes back to the list, e.g. from the details page of a record.
+ * It is read from the URL only when the table is opened.
  */
 @Component({
   selector: "app-free-text-filter",
@@ -81,92 +82,58 @@ export class FreeTextFilterComponent {
 
   dataSource = input.required<EntitiesTableDataSource<Entity>>();
 
-  /** The search text in the URL, following the browser's Back and Forward. */
-  private readonly searchTextInUrl = this.urlState.watchUrlParam(SEARCH_PARAM);
-
-  private restoredDataSource?: EntitiesTableDataSource<Entity>;
-  private knownSearchTextInUrl?: string;
-
-  /** The search text that is not yet written to the URL (as the delay has not passed). */
-  private pendingSearchText?: { text: string };
-  private pendingWrite?: ReturnType<typeof setTimeout>;
+  private readonly searchText = computed(() => this.dataSource().searchText());
 
   constructor() {
     effect(() => {
       const dataSource = this.dataSource();
-      const searchText = dataSource.searchText();
-      const searchTextInUrl = this.searchTextInUrl() ?? "";
-      untracked(() =>
-        this.syncWithUrl(dataSource, searchText, searchTextInUrl),
-      );
+      untracked(() => this.restoreSearchText(dataSource));
     });
 
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.pendingWrite));
+    /** Start of a navigation to another page, e.g. a click on a record right after typing. */
+    const leaveList$ = this.router.events.pipe(
+      filter((event) => event instanceof NavigationStart),
+      filter(
+        (event) => getPathOfUrl(event.url) !== getPathOfUrl(this.router.url),
+      ),
+    );
 
-    this.router.events
+    toObservable(this.searchText)
       .pipe(
-        filter((event) => event instanceof NavigationStart),
+        // write once typing pauses, but at the latest when the user leaves the list
+        debounce(() => race(timer(FREE_TEXT_URL_UPDATE_DELAY_MS), leaveList$)),
         takeUntilDestroyed(),
       )
-      .subscribe((event) => this.keepPendingSearchTextInHistory(event.url));
+      .subscribe((searchText) => this.writeSearchText(searchText));
   }
 
-  private syncWithUrl(
-    dataSource: EntitiesTableDataSource<Entity>,
-    searchText: string,
-    searchTextInUrl: string,
-  ) {
-    const urlChanged = searchTextInUrl !== this.knownSearchTextInUrl;
-    this.knownSearchTextInUrl = searchTextInUrl;
-
-    if (this.restoredDataSource !== dataSource) {
-      this.restoredDataSource = dataSource;
-      if (!searchText && searchTextInUrl) {
-        dataSource.searchText.set(searchTextInUrl);
-        return;
-      }
-    } else if (urlChanged && !this.pendingSearchText) {
-      // The user went back or forward to another URL.
-      // While a write is pending, a change of the URL is only an earlier write arriving.
+  private restoreSearchText(dataSource: EntitiesTableDataSource<Entity>) {
+    const searchTextInUrl = this.urlState.getUrlParam(SEARCH_PARAM);
+    if (searchTextInUrl && !dataSource.searchText()) {
       dataSource.searchText.set(searchTextInUrl);
-      return;
     }
-
-    this.scheduleUrlUpdate(searchText, searchTextInUrl);
   }
 
-  private scheduleUrlUpdate(searchText: string, searchTextInUrl: string) {
-    clearTimeout(this.pendingWrite);
-    this.pendingSearchText = undefined;
-    if (searchText === searchTextInUrl) {
+  private writeSearchText(searchText: string) {
+    if (searchText === (this.urlState.getUrlParam(SEARCH_PARAM) ?? "")) {
       return;
     }
 
-    this.pendingSearchText = { text: searchText };
-    this.pendingWrite = setTimeout(() => {
-      this.pendingSearchText = undefined;
+    const navigation = this.router.currentNavigation();
+    if (!navigation) {
       this.urlState.updateUrlParams({ [SEARCH_PARAM]: searchText || null });
-    }, FREE_TEXT_URL_UPDATE_DELAY_MS);
+    } else if (navigation.trigger !== "popstate") {
+      // A router navigation now would replace the one in progress (e.g. opening a record).
+      // The browser still shows the list, so put the text into its history entry directly.
+      this.replaceSearchTextInHistory(searchText);
+    }
+    // On Back or Forward the browser already shows the target page: leave its history entry alone.
   }
 
-  /**
-   * A record can be opened before the delay has passed (e.g. a click right after typing),
-   * which would lose the search text when the user comes back.
-   * So when the user leaves the list, the text is put into the current history entry.
-   * This must not be a router navigation: that would replace the one that has just started.
-   */
-  private keepPendingSearchTextInHistory(targetUrl: string) {
-    const currentUrl = this.router.url;
-    if (
-      !this.pendingSearchText ||
-      getPathOfUrl(targetUrl) === getPathOfUrl(currentUrl)
-    ) {
-      return;
-    }
-
-    const urlTree = this.router.parseUrl(currentUrl);
-    if (this.pendingSearchText.text) {
-      urlTree.queryParams[SEARCH_PARAM] = this.pendingSearchText.text;
+  private replaceSearchTextInHistory(searchText: string) {
+    const urlTree = this.router.parseUrl(this.router.url);
+    if (searchText) {
+      urlTree.queryParams[SEARCH_PARAM] = searchText;
     } else {
       delete urlTree.queryParams[SEARCH_PARAM];
     }

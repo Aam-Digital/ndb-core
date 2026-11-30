@@ -1,7 +1,13 @@
 import { Location } from "@angular/common";
 import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { Event, NavigationStart, Router } from "@angular/router";
+import {
+  DefaultUrlSerializer,
+  Event,
+  NavigationStart,
+  Router,
+  UrlTree,
+} from "@angular/router";
 import { Subject } from "rxjs";
 import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
 import { MockedTestingModule } from "../../../../utils/mocked-testing.module";
@@ -15,25 +21,41 @@ import {
 describe("FreeTextFilterComponent", () => {
   let fixture: ComponentFixture<FreeTextFilterComponent>;
   let dataSource: InMemoryDataSource<TestEntity>;
-  let searchTextInUrl: WritableSignal<string | null>;
   let urlState: {
-    watchUrlParam: ReturnType<typeof vi.fn>;
+    getUrlParam: ReturnType<typeof vi.fn>;
     updateUrlParams: ReturnType<typeof vi.fn>;
   };
+  type NavigationTrigger = NavigationStart["navigationTrigger"];
+  /** the router of the list page, with navigations started only by the tests */
+  let router: {
+    events: Subject<Event>;
+    url: string;
+    currentNavigation: WritableSignal<{ trigger: NavigationTrigger } | null>;
+    parseUrl: (url: string) => UrlTree;
+  };
 
-  function createComponent(initialSearchTextInUrl: string | null = null) {
-    searchTextInUrl = signal(initialSearchTextInUrl);
+  function createComponent(searchTextInUrl: string | null = null) {
+    router = {
+      events: new Subject(),
+      url: "/event?team=abc",
+      currentNavigation: signal(null),
+      parseUrl: (url) => new DefaultUrlSerializer().parse(url),
+    };
     urlState = {
-      watchUrlParam: vi
+      getUrlParam: vi
         .fn()
         .mockImplementation((key) =>
-          key === "_search" ? searchTextInUrl : signal(null),
+          key === "_search" ? searchTextInUrl : null,
         ),
       updateUrlParams: vi.fn(),
     };
     TestBed.configureTestingModule({
       imports: [FreeTextFilterComponent, MockedTestingModule.withState()],
       providers: [{ provide: UrlStateService, useValue: urlState }],
+    });
+    // only for the component: the app's routing needs the real router
+    TestBed.overrideComponent(FreeTextFilterComponent, {
+      add: { providers: [{ provide: Router, useValue: router }] },
     });
     dataSource = TestBed.runInInjectionContext(
       () => new InMemoryDataSource<TestEntity>(),
@@ -43,12 +65,15 @@ describe("FreeTextFilterComponent", () => {
     fixture.detectChanges();
   }
 
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it("restores the search text from the URL without writing it back", async () => {
-    vi.useFakeTimers();
     createComponent("Alipore");
     await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
 
@@ -57,7 +82,6 @@ describe("FreeTextFilterComponent", () => {
   });
 
   it("writes the search text to the URL once typing pauses", async () => {
-    vi.useFakeTimers();
     createComponent();
 
     dataSource.searchText.set("Ali");
@@ -73,88 +97,7 @@ describe("FreeTextFilterComponent", () => {
     });
   });
 
-  it("follows the URL when the user goes back or forward in the browser history", async () => {
-    vi.useFakeTimers();
-    createComponent("Alipore");
-
-    searchTextInUrl.set(null);
-    fixture.detectChanges();
-    expect(dataSource.searchText()).toBe("");
-
-    searchTextInUrl.set("Bob");
-    fixture.detectChanges();
-    expect(dataSource.searchText()).toBe("Bob");
-
-    await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
-    expect(urlState.updateUrlParams).not.toHaveBeenCalled();
-  });
-
-  it("keeps the text the user went on typing when an earlier write reaches the URL", async () => {
-    vi.useFakeTimers();
-    createComponent();
-    dataSource.searchText.set("Ali");
-    fixture.detectChanges();
-    await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
-    dataSource.searchText.set("Alic");
-    fixture.detectChanges();
-
-    searchTextInUrl.set("Ali");
-    fixture.detectChanges();
-    await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
-
-    expect(dataSource.searchText()).toBe("Alic");
-    expect(urlState.updateUrlParams).toHaveBeenLastCalledWith({
-      _search: "Alic",
-    });
-  });
-
-  describe("when the user leaves the list before the delay has passed", () => {
-    let router: Router;
-    let replaceState: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      vi.useFakeTimers();
-      createComponent();
-      router = TestBed.inject(Router);
-      vi.spyOn(router, "url", "get").mockReturnValue("/event?team=abc");
-      const location = TestBed.inject(Location);
-      replaceState = vi.spyOn(location, "replaceState").mockReturnValue();
-      vi.spyOn(location, "getState").mockReturnValue({ navigationId: 3 });
-      dataSource.searchText.set("Ali");
-      fixture.detectChanges();
-    });
-
-    function startNavigationTo(url: string) {
-      (router.events as Subject<Event>).next(new NavigationStart(1, url));
-    }
-
-    it("keeps the search text in the history entry of the list", () => {
-      startNavigationTo("/event/123");
-
-      expect(replaceState).toHaveBeenCalledWith(
-        "/event?team=abc&_search=Ali",
-        "",
-        { navigationId: 3 },
-      );
-    });
-
-    it("does not touch the history once the text is written to the URL", () => {
-      vi.advanceTimersByTime(FREE_TEXT_URL_UPDATE_DELAY_MS);
-
-      startNavigationTo("/event/123");
-
-      expect(replaceState).not.toHaveBeenCalled();
-    });
-
-    it("does not touch the history for a change of the same page", () => {
-      startNavigationTo("/event?team=xyz");
-
-      expect(replaceState).not.toHaveBeenCalled();
-    });
-  });
-
   it("removes the URL param when the search text is cleared", async () => {
-    vi.useFakeTimers();
     createComponent("Alipore");
 
     dataSource.searchText.set("");
@@ -162,5 +105,59 @@ describe("FreeTextFilterComponent", () => {
     await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
 
     expect(urlState.updateUrlParams).toHaveBeenCalledWith({ _search: null });
+  });
+
+  describe("when the user leaves the list before the delay has passed", () => {
+    let replaceState: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(async () => {
+      createComponent();
+      const location = TestBed.inject(Location);
+      replaceState = vi.spyOn(location, "replaceState").mockReturnValue();
+      vi.spyOn(location, "getState").mockReturnValue({ navigationId: 3 });
+      dataSource.searchText.set("Ali");
+      fixture.detectChanges();
+      // let the new search text reach the debounce
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    function startNavigationTo(
+      url: string,
+      trigger: NavigationTrigger = "imperative",
+    ) {
+      router.currentNavigation.set({ trigger });
+      router.events.next(new NavigationStart(1, url, trigger));
+    }
+
+    it("keeps the search text in the history entry of the list, without starting a navigation", async () => {
+      startNavigationTo("/event/123");
+      await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
+
+      expect(replaceState).toHaveBeenCalledTimes(1);
+      expect(replaceState).toHaveBeenCalledWith(
+        "/event?team=abc&_search=Ali",
+        "",
+        { navigationId: 3 },
+      );
+      // a navigation would replace the one to the record
+      expect(urlState.updateUrlParams).not.toHaveBeenCalled();
+    });
+
+    it("does not touch the history of the page the user goes back to", async () => {
+      startNavigationTo("/dashboard", "popstate");
+      await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
+
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(urlState.updateUrlParams).not.toHaveBeenCalled();
+    });
+
+    it("writes the search text after the delay on a change of the same page", async () => {
+      startNavigationTo("/event?team=xyz");
+      router.currentNavigation.set(null);
+      await vi.advanceTimersByTimeAsync(FREE_TEXT_URL_UPDATE_DELAY_MS);
+
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(urlState.updateUrlParams).toHaveBeenCalledWith({ _search: "Ali" });
+    });
   });
 });
