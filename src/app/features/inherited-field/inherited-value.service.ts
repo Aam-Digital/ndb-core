@@ -149,13 +149,39 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
-   * Set up the inheritance value for a field, triggering an initial inheritance
-   * and watching future changes of the source (parent) field for automatic updates.
+   * The value the new record inherits from the parent records it links to.
+   */
+  override async getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise<unknown> {
+    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    if (!isInheritingFromParent(fieldConfig)) {
+      return undefined;
+    }
+    const config: DefaultValueConfigInheritedField =
+      fieldConfig.defaultValue.config;
+
+    const parentIds = toParentIds(record[config.sourceReferenceField]);
+    if (parentIds.length === 0) {
+      return undefined;
+    }
+    const inherited = await this.loadInheritedValue(
+      parentIds,
+      config,
+      fieldConfig.id,
+    );
+    return this.toEntityFormat(inherited.value, fieldConfig);
+  }
+
+  /**
+   * Watch changes of the source (parent) field in the form
+   * to inherit the value of the newly linked parents automatically.
    * @param targetFormControl
    * @param fieldConfig
    * @param form
    */
-  override async setDefaultValue(
+  override async watchDefaultValue(
     targetFormControl: AbstractControl<any, any>,
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
@@ -206,21 +232,33 @@ export class InheritedValueService extends DefaultValueStrategy {
       return;
     }
 
+    targetFormControl.setValue(
+      this.toEntityFormat(inherited.value, fieldConfig),
+    );
     if (inherited.value === undefined) {
-      targetFormControl.setValue(undefined);
       return;
     }
 
-    // always wrap a single source value in an array if the target field holds several values
-    targetFormControl.setValue(
-      this.entitySchemaService.valueToEntityFormat(
-        fieldConfig.isArray ? asArray(inherited.value) : inherited.value,
-        fieldConfig,
-      ),
-    );
-
     targetFormControl.markAsUntouched();
     targetFormControl.markAsPristine();
+  }
+
+  /**
+   * Transform the inherited value (in database format) to the entity format of the target field.
+   */
+  private toEntityFormat(
+    inheritedValue: unknown,
+    fieldConfig: EntitySchemaField,
+  ): unknown {
+    if (inheritedValue === undefined) {
+      return undefined;
+    }
+
+    // always wrap a single source value in an array if the target field holds several values
+    return this.entitySchemaService.valueToEntityFormat(
+      fieldConfig.isArray ? asArray(inheritedValue) : inheritedValue,
+      fieldConfig,
+    );
   }
 
   /**
@@ -451,8 +489,15 @@ export class InheritedValueService extends DefaultValueStrategy {
       ? sourceFormControl.value
       : form.entity?.[defaultConfig.sourceReferenceField];
 
-    return asArray(linkedFieldValue ?? []).filter((id) => !!id);
+    return toParentIds(linkedFieldValue);
   }
+}
+
+/**
+ * The ids of the parent records linked in the given value of the reference field (empty if none are linked).
+ */
+function toParentIds(referenceFieldValue: unknown): string[] {
+  return asArray(referenceFieldValue ?? []).filter((id): id is string => !!id);
 }
 
 /**

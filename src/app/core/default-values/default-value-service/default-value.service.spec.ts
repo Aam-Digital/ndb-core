@@ -1,13 +1,8 @@
-import { EntityForm } from "#src/app/core/common-components/entity-form/entity-form";
-import { Entity } from "../../entity/model/entity";
-import { FormBuilder, FormControl } from "@angular/forms";
 import { TestBed } from "@angular/core/testing";
 import { CurrentUserSubject } from "../../session/current-user-subject";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { DefaultValueService } from "./default-value.service";
 import { DynamicPlaceholderValueService } from "../x-dynamic-placeholder/dynamic-placeholder-value.service";
-import { InheritedValueService } from "../../../features/inherited-field/inherited-value.service";
-import { EventEmitter } from "@angular/core";
 import { ConfigurableEnumService } from "../../basic-datatypes/configurable-enum/configurable-enum.service";
 import { DefaultDatatype } from "../../entity/default-datatype/default.datatype";
 import { ConfigurableEnumDatatype } from "../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
@@ -19,83 +14,31 @@ import {
   EntityRegistry,
 } from "app/core/entity/database-entity.decorator";
 import { EntityAbility } from "app/core/permissions/ability/entity-ability";
-
-/**
- * Helper function to add some custom schema fields to Entity for testing.
- * Use in combination with a call to cleanUpTemporarySchemaFields() in afterEach.
- *
- * @param additionalSchemaConfig
- */
-export function getDefaultInheritedForm(
-  additionalSchemaConfig: {
-    [key: string]: EntitySchemaField;
-  } = {},
-): EntityForm<any> {
-  for (const key in additionalSchemaConfig) {
-    Entity.schema.set(key, additionalSchemaConfig[key]);
-  }
-  Entity["_temporarySchemaFields"] = Object.keys(additionalSchemaConfig);
-
-  const entity = new Entity();
-
-  return {
-    entity: entity,
-    fieldConfigs: Array.from(entity.getSchema().entries()).map(
-      ([key, fieldConfig]) => ({ id: key, ...fieldConfig }),
-    ),
-    watcher: new Map(),
-    onFormStateChange: new EventEmitter<"saved" | "cancelled">(),
-    formGroup: new FormBuilder().group<any>({
-      field: new FormControl(),
-      field2: new FormControl(),
-      "reference-1": new FormControl(),
-    }),
-  };
-}
-
-/**
- * Helper function to remove custom schema fields from Entity
- * that have been created using getDefaultInheritedForm().
- *
- * Call this in afterEach if you use getDefaultInheritedForm() in a test.
- */
-export function cleanUpTemporarySchemaFields() {
-  for (const key of Entity["_temporarySchemaFields"] ?? []) {
-    Entity.schema.delete(key);
-  }
-  delete Entity["_temporarySchemaFields"];
-}
-
-export async function testDefaultValueCase(
-  service: DefaultValueService,
-  fieldSchema: EntitySchemaField,
-  expected: any,
-) {
-  // given
-  let form = getDefaultInheritedForm({
-    field: fieldSchema,
-  });
-
-  // when
-  await service.handleEntityForm(form, form.entity);
-
-  // then
-  expect(form.formGroup.get("field").value).toEqual(expected);
-
-  cleanUpTemporarySchemaFields();
-}
+import {
+  cleanUpTemporarySchemaFields,
+  getDefaultInheritedForm,
+  initFormWithDefaultValues,
+  testDefaultValueCase,
+} from "./default-value.service.test-utils";
 
 describe("DefaultValueService", () => {
   let service: DefaultValueService;
   let mockInheritedValueService: any;
 
+  const staticDefault: EntitySchemaField = {
+    defaultValue: {
+      mode: "static",
+      config: { value: "default_value" },
+    },
+  };
+
   beforeEach(() => {
     mockInheritedValueService = {
-      setDefaultValue: vi.fn(),
+      mode: "inherited-field",
+      getDefaultValue: vi.fn().mockResolvedValue(undefined),
+      watchDefaultValue: vi.fn(),
       initEntityForm: vi.fn(),
     };
-    // @ts-ignore
-    mockInheritedValueService["mode"] = "inherited-field";
 
     TestBed.configureTestingModule({
       providers: [
@@ -136,33 +79,12 @@ describe("DefaultValueService", () => {
     cleanUpTemporarySchemaFields();
   });
 
-  it("should do nothing, if targetFormControl is missing", async () => {
-    vi.useFakeTimers();
-    try {
-      // given
-      let form = getDefaultInheritedForm({
-        undefinedField: {
-          defaultValue: {
-            mode: "static",
-            config: { value: "default_value" },
-          },
-        },
-      });
-
-      // when
-      service.handleEntityForm(form, form.entity);
-      await vi.advanceTimersByTimeAsync(0);
-
-      // then
-      expect(form.formGroup.get("field").value).toEqual(null);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("should transform configurable-enum and set the default value", async () => {
-    vi.useFakeTimers();
-    try {
+  it.each<[string, EntitySchemaField]>([
+    ["single value", {}],
+    ["array with a single value", { isArray: true }],
+  ])(
+    "should transform a configurable-enum default value to the entity format (%s)",
+    async (_, fieldConfig) => {
       const enumId = "genders";
       const testEnumValue = { id: "M", label: "male" };
       const enumService = TestBed.inject(ConfigurableEnumService);
@@ -170,212 +92,124 @@ describe("DefaultValueService", () => {
         id === enumId ? [testEnumValue] : [],
       );
 
-      const fieldConfig: EntitySchemaField = {
-        dataType: "configurable-enum",
-        additional: enumId,
-        defaultValue: {
-          mode: "static",
-          config: { value: "M" },
+      await testDefaultValueCase(
+        service,
+        {
+          ...fieldConfig,
+          dataType: "configurable-enum",
+          additional: enumId,
+          defaultValue: { mode: "static", config: { value: "M" } },
         },
-      };
+        fieldConfig.isArray ? [testEnumValue] : testEnumValue,
+      );
+    },
+  );
 
-      testDefaultValueCase(service, fieldConfig, testEnumValue);
-      await vi.advanceTimersByTimeAsync(0);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("should set 'static' default value to the new record", () => {
+    return testDefaultValueCase(service, staticDefault, "default_value");
   });
 
-  it("should transform configurable-enum array and set the default value", async () => {
-    vi.useFakeTimers();
-    try {
-      const enumId = "genders";
-      const testEnumValue = { id: "M", label: "male" };
-      const enumService = TestBed.inject(ConfigurableEnumService);
-      vi.spyOn(enumService, "getEnumValues").mockImplementation((id) =>
-        id === enumId ? [testEnumValue] : [],
+  it.each<[string, EntitySchemaField, unknown]>([
+    ["single value", {}, "pre-filled"],
+    ["array", { isArray: true }, ["pre-filled"]],
+  ])(
+    "should not overwrite a value already set on the new record (%s)",
+    async (_, fieldConfig, existingValue) => {
+      const form = getDefaultInheritedForm({
+        field: { ...staticDefault, ...fieldConfig },
+      });
+      form.entity["field"] = existingValue;
+
+      const fieldsWithDefaultValue = await service.applyDefaultValues(
+        form.entity,
+        form.fieldConfigs,
       );
 
-      const fieldConfig: EntitySchemaField = {
-        dataType: "configurable-enum",
-        additional: enumId,
-        isArray: true,
-        defaultValue: {
-          mode: "static",
-          config: { value: [testEnumValue.id] },
-        },
-      };
-      testDefaultValueCase(service, fieldConfig, [testEnumValue]);
-      await vi.advanceTimersByTimeAsync(0);
-
-      const fieldConfig2: EntitySchemaField = {
-        dataType: "configurable-enum",
-        additional: enumId,
-        isArray: true,
-        defaultValue: {
-          mode: "static",
-          config: { value: testEnumValue.id }, // should also work with single value
-        },
-      };
-      testDefaultValueCase(service, fieldConfig2, [testEnumValue]);
-      await vi.advanceTimersByTimeAsync(0);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("should not set default value on FormControl, if target field is dirty and not empty", async () => {
-    vi.useFakeTimers();
-    try {
-      // given
-      let form = getDefaultInheritedForm({
-        field: {
-          defaultValue: {
-            mode: "static",
-            config: { value: "default_value" },
-          },
-        },
-      });
-
-      form.formGroup.get("field").setValue("pre-filled");
-      form.formGroup.get("field").markAsDirty();
-
-      // when
-      service.handleEntityForm(form, form.entity);
-      await vi.advanceTimersByTimeAsync(0);
-
-      // then
-      expect(form.formGroup.get("field").value).toBe("pre-filled");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("should not set default value on FormControl, if target field is not empty", async () => {
-    vi.useFakeTimers();
-    try {
-      // given
-      let form = getDefaultInheritedForm({
-        field: {
-          defaultValue: {
-            mode: "static",
-            config: { value: "default_value" },
-          },
-        },
-      });
-
-      form.formGroup.get("field").setValue("pre-filled");
-
-      // when
-      service.handleEntityForm(form, form.entity);
-      await vi.advanceTimersByTimeAsync(0);
-
-      // then
-      expect(form.formGroup.get("field").value).toBe("pre-filled");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+      expect(form.entity["field"]).toEqual(existingValue);
+      expect(fieldsWithDefaultValue).toEqual([]);
+    },
+  );
 
   it("should do nothing, if entity is not new", async () => {
-    vi.useFakeTimers();
-    try {
-      // given
-      let form = getDefaultInheritedForm({
-        field: {
-          defaultValue: {
-            mode: "static",
-            config: { value: "default_value" },
-          },
-        },
-      });
+    const form = getDefaultInheritedForm({ field: staticDefault });
+    form.entity["_rev"] = "1"; // mark as "not new"
 
-      form.entity = new Entity();
-      form.entity["_rev"] = "1"; // mark as "not new"
+    await initFormWithDefaultValues(service, form);
 
-      // when
-      service.handleEntityForm(form, form.entity);
-      await vi.advanceTimersByTimeAsync(0);
-
-      // then
-      expect(form.formGroup.get("field").value).toBe(null);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(form.entity["field"]).toBeUndefined();
   });
 
-  it("should set 'static' default value on FormControl", () => {
-    return testDefaultValueCase(
+  it("should only use the strategy of the configured mode", async () => {
+    const strategies: DefaultValueStrategy[] = TestBed.inject(
+      DefaultValueStrategy,
+    ) as any;
+    const dynamicStrategySpy = vi.spyOn(
+      strategies.find((s) => s instanceof DynamicPlaceholderValueService),
+      "getDefaultValue",
+    );
+    const staticStrategySpy = vi.spyOn(
+      strategies.find((s) => s instanceof StaticDefaultValueService),
+      "getDefaultValue",
+    );
+
+    await testDefaultValueCase(
       service,
-      {
-        defaultValue: {
-          mode: "static",
-          config: { value: "default_value" },
+      { defaultValue: { mode: "dynamic", config: { value: "x" } } },
+      undefined,
+    );
+
+    expect(dynamicStrategySpy).toHaveBeenCalled();
+    expect(staticStrategySpy).not.toHaveBeenCalled();
+  });
+
+  it("should keep updating only the fields of a new record that were empty before their default value was set", async () => {
+    const inheritedDefault: EntitySchemaField = {
+      defaultValue: {
+        mode: "inherited-field",
+        config: {
+          sourceValueField: "foo",
+          sourceReferenceField: "reference-1",
         },
       },
-      "default_value",
+    };
+    const form = getDefaultInheritedForm({
+      field: inheritedDefault,
+      field2: inheritedDefault,
+    });
+    form.entity["field2"] = "pre-filled";
+
+    await initFormWithDefaultValues(service, form);
+
+    expect(mockInheritedValueService.initEntityForm).toHaveBeenCalledWith(form);
+    expect(mockInheritedValueService.watchDefaultValue).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockInheritedValueService.watchDefaultValue).toHaveBeenCalledWith(
+      form.formGroup.get("field"),
+      expect.objectContaining({ id: "field" }),
+      form,
     );
   });
 
-  it("should call service on dynamic mode", async () => {
-    vi.useFakeTimers();
-    try {
-      const strategies: DefaultValueStrategy[] = TestBed.inject(
-        DefaultValueStrategy,
-      ) as any;
-
-      const dynamicStrategySpy = vi.spyOn(
-        strategies.find((s) => s instanceof DynamicPlaceholderValueService),
-        "setDefaultValue",
-      );
-      const staticStrategySpy = vi.spyOn(
-        strategies.find((s) => s instanceof StaticDefaultValueService),
-        "setDefaultValue",
-      );
-
-      testDefaultValueCase(
-        service,
-        {
-          defaultValue: {
-            mode: "dynamic",
-            config: { value: "x" },
+  it("should still set the other default values, if one cannot be calculated", async () => {
+    mockInheritedValueService.getDefaultValue.mockRejectedValue(
+      new Error("bug"),
+    );
+    const form = getDefaultInheritedForm({
+      field: {
+        defaultValue: {
+          mode: "inherited-field",
+          config: {
+            sourceValueField: "foo",
+            sourceReferenceField: "reference-1",
           },
         },
-        null,
-      );
-      await vi.advanceTimersByTimeAsync(0);
+      },
+      field2: staticDefault,
+    });
 
-      // then
-      expect(dynamicStrategySpy).toHaveBeenCalled();
-      expect(staticStrategySpy).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+    await service.applyDefaultValues(form.entity, form.fieldConfigs);
 
-  it("should call service on inherited mode", async () => {
-    vi.useFakeTimers();
-    try {
-      testDefaultValueCase(
-        service,
-        {
-          defaultValue: {
-            mode: "inherited-field",
-            config: {
-              sourceValueField: "foo",
-              sourceReferenceField: "reference-1",
-            },
-          },
-        },
-        null,
-      );
-      await vi.advanceTimersByTimeAsync(0);
-
-      // then
-      expect(mockInheritedValueService.initEntityForm).toHaveBeenCalled();
-      expect(mockInheritedValueService.setDefaultValue).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(form.entity["field2"]).toBe("default_value");
   });
 });

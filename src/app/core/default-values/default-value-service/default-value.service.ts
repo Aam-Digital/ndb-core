@@ -1,10 +1,11 @@
 import { inject, Injectable } from "@angular/core";
 import { Entity } from "../../entity/model/entity";
 import { EntityForm } from "#src/app/core/common-components/entity-form/entity-form";
-import { AbstractControl } from "@angular/forms";
+import { FormFieldConfig } from "../../common-components/entity-form/FormConfig";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { DefaultValueStrategy } from "../default-value-strategy.interface";
 import { Logging } from "../../logging/logging.service";
+import { asArray } from "#src/app/utils/asArray";
 
 /**
  * Handle default values like the current date or user for forms when editing an Entity.
@@ -17,9 +18,58 @@ export class DefaultValueService {
     DefaultValueStrategy,
   ) as unknown as DefaultValueStrategy[];
 
+  /**
+   * Set the default values of the empty fields of a new record,
+   * before a form is created for it, so that the form shows them as its initial values.
+   * @param entity The new record (modified by this).
+   * @param fieldConfigs The fields of the form (overriding the default values configured in the schema).
+   * @return the fields that were empty, whose default value is kept up to date while editing the form (see {@link handleEntityForm})
+   */
+  async applyDefaultValues(
+    entity: Entity,
+    fieldConfigs: FormFieldConfig[],
+  ): Promise<FormFieldConfig[]> {
+    if (!entity.isNew) {
+      return [];
+    }
+
+    const emptyFields = fieldConfigs.filter(
+      (field) =>
+        field.defaultValue &&
+        !hasValue(entity[field.id], field) &&
+        this.getStrategy(field),
+    );
+    await Promise.all(
+      emptyFields.map(async (field) => {
+        try {
+          const value = await this.getStrategy(field).getDefaultValue(
+            entity,
+            field,
+          );
+          if (value !== undefined) {
+            entity[field.id] = value;
+          }
+        } catch (error) {
+          // a bug, but the form can still be used without this default value
+          Logging.error("Could not calculate the default value", error, {
+            field: field.id,
+            mode: field.defaultValue.mode,
+          });
+        }
+      }),
+    );
+    return emptyFields;
+  }
+
+  /**
+   * Initialize the default value strategies for a form
+   * and keep the default values of its new record up to date while the form is edited.
+   * @param form
+   * @param fieldsWithDefaultValue The fields that got their default value set (see {@link applyDefaultValues}).
+   */
   async handleEntityForm<T extends Entity>(
     form: EntityForm<T>,
-    entity: Entity,
+    fieldsWithDefaultValue: FormFieldConfig[],
   ): Promise<void> {
     if (!(form.fieldConfigs?.length > 0)) {
       return;
@@ -29,63 +79,38 @@ export class DefaultValueService {
       await strategy.initEntityForm(form);
     }
 
-    for (const fieldConfig of form.fieldConfigs) {
-      if (!fieldConfig.defaultValue) {
-        continue;
-      }
-
-      let targetFormControl = form.formGroup.get(fieldConfig.id);
-      if (
-        !this.preConditionsFulfilled(
-          entity.isNew,
-          targetFormControl,
-          fieldConfig,
-        )
-      ) {
-        continue;
-      }
-
-      const strategy = this.defaultValueStrategies.find(
-        (s) => s.mode === fieldConfig.defaultValue?.mode,
-      );
-      if (strategy) {
-        strategy.setDefaultValue(targetFormControl, fieldConfig, form);
-      } else {
-        // a config problem, not a bug: admins are warned when saving the config (see ConfigValidationService)
-        Logging.debug("DefaultValue strategy not found", {
-          field: fieldConfig.id,
-          mode: fieldConfig.defaultValue?.mode,
-        });
-      }
+    if (!form.entity.isNew) {
+      return;
     }
+    await Promise.all(
+      fieldsWithDefaultValue.map((field) => {
+        const targetFormControl = form.formGroup.get(field.id);
+        if (!targetFormControl) {
+          return;
+        }
+        return this.getStrategy(field)?.watchDefaultValue(
+          targetFormControl,
+          field,
+          form,
+        );
+      }),
+    );
   }
 
-  private preConditionsFulfilled(
-    isNew: boolean,
-    formControl: AbstractControl,
+  private getStrategy(
     fieldConfig: EntitySchemaField,
-  ): boolean {
-    if (!isNew) {
-      return false;
+  ): DefaultValueStrategy | undefined {
+    const strategy = this.defaultValueStrategies.find(
+      (s) => s.mode === fieldConfig.defaultValue?.mode,
+    );
+    if (!strategy) {
+      // a config problem, not a bug: admins are warned when saving the config (see ConfigValidationService)
+      Logging.debug("DefaultValue strategy not found", {
+        field: fieldConfig.id,
+        mode: fieldConfig.defaultValue?.mode,
+      });
     }
-
-    if (!formControl) {
-      return false;
-    }
-
-    if (!fieldConfig.isArray && !!formControl.value) {
-      return false;
-    }
-
-    if (
-      fieldConfig.isArray &&
-      formControl.value &&
-      formControl.value.length > 0
-    ) {
-      return false;
-    }
-
-    return true;
+    return strategy;
   }
 
   getDefaultValueUiHint<T extends Entity>(
@@ -159,4 +184,11 @@ export interface EmptyDefaultValueHint {
   inheritedFromType?: undefined;
   syncFromParentField?: undefined;
   isCollectedFromLinkedRecords?: false;
+}
+
+/**
+ * Whether the field already has a value, which a default value does not overwrite.
+ */
+function hasValue(value: unknown, fieldConfig: EntitySchemaField): boolean {
+  return fieldConfig.isArray ? asArray(value || []).length > 0 : !!value;
 }

@@ -47,6 +47,25 @@ export function cleanUpTemporarySchemaFields() {
   delete Entity["_temporarySchemaFields"];
 }
 
+/**
+ * Set the default values of the form's new record and initialize the form for them,
+ * like `EntityFormService.createEntityForm` does
+ * (except that the form controls here are not created from the record).
+ */
+export async function initFormWithDefaultValues(
+  service: DefaultValueService,
+  form: EntityForm<any>,
+) {
+  const fieldsWithDefaultValue = await service.applyDefaultValues(
+    form.entity,
+    form.fieldConfigs,
+  );
+  await service.handleEntityForm(form, fieldsWithDefaultValue);
+}
+
+/**
+ * Expect the default value of the given field config to be set to a new record.
+ */
 export async function testDefaultValueCase(
   service: DefaultValueService,
   fieldSchema: EntitySchemaField,
@@ -56,9 +75,9 @@ export async function testDefaultValueCase(
     field: fieldSchema,
   });
 
-  await service.handleEntityForm(form, form.entity);
+  await service.applyDefaultValues(form.entity, form.fieldConfigs);
 
-  expect(form.formGroup.get("field").value).toEqual(expected);
+  expect(form.entity["field"]).toEqual(expected);
 
   cleanUpTemporarySchemaFields();
 }
