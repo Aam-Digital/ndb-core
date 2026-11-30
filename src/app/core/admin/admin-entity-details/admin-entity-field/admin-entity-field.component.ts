@@ -53,7 +53,7 @@ import {
   resolveLocaleText,
 } from "../../../language/active-locale";
 import { generateIdFromLabel } from "../../../../utils/generate-id-from-label/generate-id-from-label";
-import { firstValueFrom, merge } from "rxjs";
+import { merge } from "rxjs";
 import { filter, pairwise } from "rxjs/operators";
 import {
   takeUntilDestroyed,
@@ -223,6 +223,17 @@ export class AdminEntityFieldComponent implements OnInit {
   > = {
     [LongTextDatatype.dataType]: $localize`Advanced settings for this field as JSON. For example, ${'{"rows": 10, "maxRows": 30}'}:EXAMPLE_JSON: makes the text box in forms at least 10 lines high (instead of 4), growing with its text up to 30 lines (instead of 20).`,
   };
+
+  /**
+   * Tooltip with an example of the `additional` options, if the selected dataType offers to edit them as raw JSON
+   * (undefined otherwise).
+   */
+  protected readonly rawJsonAdditionalTooltip = computed<string | undefined>(
+    () =>
+      AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES[
+        this.selectedDataType()
+      ],
+  );
 
   constructor() {
     // a `selectionCondition` refers to fields of the linked record type, so it is removed when that type changes
@@ -528,30 +539,22 @@ export class AdminEntityFieldComponent implements OnInit {
     // TODO: this mapping of having an "additional" schema should probably become part of Datatype classes
   }
 
-  hasRawJsonAdditional(dataType: string): boolean {
-    return dataType in AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES;
-  }
-
-  rawJsonAdditionalTooltip(dataType: string): string {
-    return AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES[dataType];
-  }
-
   /** Edit the `additional` options of the field as raw JSON, for dataTypes without a specific UI for them. */
-  async editAdditionalAsJson() {
-    const result = await firstValueFrom(
-      this.jsonEditorService.openJsonEditorDialog(
-        this.additionalForm.value ?? {},
-      ),
-    );
-    if (result === null || result === undefined) {
-      // cancelled
-      return;
-    }
-    const isEmptyObject =
-      typeof result === "object" &&
-      !Array.isArray(result) &&
-      Object.keys(result).length === 0;
-    this.additionalForm.setValue(isEmptyObject ? null : result);
+  editAdditionalAsJson() {
+    this.jsonEditorService
+      .openJsonEditorDialog(this.additionalForm.value ?? {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result === null || result === undefined) {
+          // cancelled
+          return;
+        }
+        const isEmptyObject =
+          typeof result === "object" &&
+          !Array.isArray(result) &&
+          Object.keys(result).length === 0;
+        this.additionalForm.setValue(isEmptyObject ? null : result);
+      });
   }
 
   private initAdditionalForEnum(newAdditional?: string) {

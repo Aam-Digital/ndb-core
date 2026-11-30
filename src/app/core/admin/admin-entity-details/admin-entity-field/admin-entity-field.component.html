@@ -241,7 +241,7 @@
             }
 
             <!-- "additional" as raw JSON for datatypes without a specific UI for it -->
-            @if (hasRawJsonAdditional(formDataType.value)) {
+            @if (rawJsonAdditionalTooltip(); as tooltip) {
               <button
                 mat-stroked-button
                 type="button"
@@ -249,7 +249,7 @@
                 [color]="additionalValue() ? 'accent' : undefined"
                 [disabled]="additionalForm.disabled"
                 (click)="editAdditionalAsJson()"
-                [matTooltip]="rawJsonAdditionalTooltip(formDataType.value)"
+                [matTooltip]="tooltip"
               >
                 <app-fa-dynamic-icon
                   icon="code"
