@@ -527,7 +527,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="30" class="link-to-prism">src/app/core/basic-datatypes/string/display-long-text/display-long-text.component.ts:30</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/core/basic-datatypes/string/display-long-text/display-long-text.component.ts:36</a></div>
                         </td>
                     </tr>
 
@@ -645,6 +645,12 @@ export interface LongTextFieldConfig {
 
   /** Maximum number of characters to show */
   maxCharacters?: number;
+
+  /** Minimum number of text rows of the input box in forms (default: 4) */
+  rows?: number;
+
+  /** Number of text rows up to which the input box in forms grows with its text, before it scrolls (default: 20) */
+  maxRows?: number;
 }
 
 @DynamicComponent(&quot;DisplayLongText&quot;)

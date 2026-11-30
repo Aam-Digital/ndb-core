@@ -2286,6 +2286,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                     <a href="injectables/DemoUserGeneratorService.html" data-type="entity-link" >DemoUserGeneratorService</a>
                                 </li>
                                 <li class="link">
+                                    <a href="injectables/DisplayConditionDialogService.html" data-type="entity-link" >DisplayConditionDialogService</a>
+                                </li>
+                                <li class="link">
                                     <a href="injectables/DownloadService.html" data-type="entity-link" >DownloadService</a>
                                 </li>
                                 <li class="link">
@@ -2899,6 +2902,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="interfaces/DiscreteColumnMappingAdditional.html" data-type="entity-link" >DiscreteColumnMappingAdditional</a>
+                            </li>
+                            <li class="link">
+                                <a href="interfaces/DisplayConditionDialogOptions.html" data-type="entity-link" >DisplayConditionDialogOptions</a>
                             </li>
                             <li class="link">
                                 <a href="interfaces/DuplicatePair.html" data-type="entity-link" >DuplicatePair</a>

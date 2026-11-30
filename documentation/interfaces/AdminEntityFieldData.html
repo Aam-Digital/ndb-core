@@ -235,7 +235,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="80" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:80</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="83" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:83</a></div>
                                 </td>
                             </tr>
 
@@ -280,7 +280,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="87" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:87</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="90" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:90</a></div>
                                 </td>
                             </tr>
 
@@ -327,7 +327,7 @@ The entityType is not changed by this component.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:93</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="96" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:96</a></div>
                                 </td>
                             </tr>
 
@@ -418,6 +418,9 @@ import { AttendanceDatatype } from &quot;#src/app/features/attendance/model/atte
 import { asArray } from &quot;app/utils/asArray&quot;;
 import { DateRangeDatatype } from &quot;../../../basic-datatypes/date-range/date-range.datatype&quot;;
 import { DateRangeFilterConfigOption } from &quot;../../../entity-list/EntityListConfig&quot;;
+import { LongTextDatatype } from &quot;../../../basic-datatypes/string/long-text.datatype&quot;;
+import { JsonEditorService } from &quot;../../json-editor/json-editor.service&quot;;
+import { FaDynamicIconComponent } from &quot;../../../common-components/fa-dynamic-icon/fa-dynamic-icon.component&quot;;
 
 /**
  * Dialog data for AdminEntityFieldComponent
@@ -471,6 +474,7 @@ export interface AdminEntityFieldData {
     EntityTypeSelectComponent,
     AdminSearchableCheckboxComponent,
     TranslatableTextInputComponent,
+    FaDynamicIconComponent,
   ],
 })
 export class AdminEntityFieldComponent implements OnInit {
@@ -484,6 +488,7 @@ export class AdminEntityFieldComponent implements OnInit {
   private readonly confirmationDialog &#x3D; inject(ConfirmationDialogService);
   private readonly destroyRef &#x3D; inject(DestroyRef);
   private readonly entityConfigService &#x3D; inject(EntityConfigService);
+  private readonly jsonEditorService &#x3D; inject(JsonEditorService);
   private readonly labelValue &#x3D; signal&lt;TranslatableText | undefined&gt;(undefined);
 
   /** the label text of the active language, for display outside the form field */
@@ -553,6 +558,28 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigurableEnumDatatype.dataType,
     EntityDatatype.dataType,
   ];
+
+  /**
+   * dataTypes whose &#x60;additional&#x60; options have no specific UI here yet
+   * and can be edited as raw JSON instead, with an example of the options shown as tooltip.
+   */
+  private static readonly RAW_JSON_ADDITIONAL_DATATYPES: Record&lt;
+    string,
+    string
+  &gt; &#x3D; {
+    [LongTextDatatype.dataType]: $localize&#x60;Advanced settings for this field as JSON. For example, ${&#x27;{&quot;rows&quot;: 10, &quot;maxRows&quot;: 30}&#x27;}:EXAMPLE_JSON: makes the text box in forms at least 10 lines high (instead of 4), growing with its text up to 30 lines (instead of 20).&#x60;,
+  };
+
+  /**
+   * Tooltip with an example of the &#x60;additional&#x60; options, if the selected dataType offers to edit them as raw JSON
+   * (undefined otherwise).
+   */
+  protected readonly rawJsonAdditionalTooltip &#x3D; computed&lt;string | undefined&gt;(
+    () &#x3D;&gt;
+      AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES[
+        this.selectedDataType()
+      ],
+  );
 
   ngOnInit() {
     this.entityType &#x3D; this.data.entityType;
@@ -840,6 +867,24 @@ export class AdminEntityFieldComponent implements OnInit {
     // hasInnerType: [ArrayDatatype.dataType].includes(d.dataType),
 
     // TODO: this mapping of having an &quot;additional&quot; schema should probably become part of Datatype classes
+  }
+
+  /** Edit the &#x60;additional&#x60; options of the field as raw JSON, for dataTypes without a specific UI for them. */
+  editAdditionalAsJson() {
+    this.jsonEditorService
+      .openJsonEditorDialog(this.additionalForm.value ?? {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) &#x3D;&gt; {
+        if (result &#x3D;&#x3D;&#x3D; null || result &#x3D;&#x3D;&#x3D; undefined) {
+          // cancelled
+          return;
+        }
+        const isEmptyObject &#x3D;
+          typeof result &#x3D;&#x3D;&#x3D; &quot;object&quot; &amp;&amp;
+          !Array.isArray(result) &amp;&amp;
+          Object.keys(result).length &#x3D;&#x3D;&#x3D; 0;
+        this.additionalForm.setValue(isEmptyObject ? null : result);
+      });
   }
 
   private initAdditionalForEnum(newAdditional?: string) {

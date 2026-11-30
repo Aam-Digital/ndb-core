@@ -377,7 +377,14 @@ This means instead of placing an object in the <code>fields</code> array, simple
 &quot;header&quot;: &quot;Demographics&quot;
 }
 ]
-}</code></pre></div><h4>The PreviousSchools Component</h4>
+}</code></pre></div><p>A field group with <code>&quot;fullWidth&quot;: true</code> takes up a whole row of the form instead of being one of the columns,
+and its fields stretch to that width (on small screens all groups are one column anyway).
+This is useful for a <code>long-text</code> field holding long descriptions.
+The input box of a <code>long-text</code> field grows with its text, from <code>rows</code> (default: 4) up to <code>maxRows</code> (default: 20) lines,
+then it scrolls. Both can be set in the field&#39;s <code>additional</code>:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-json">&quot;description&quot;: { &quot;dataType&quot;: &quot;long-text&quot;, &quot;additional&quot;: { &quot;rows&quot;: 10, &quot;maxRows&quot;: 30 } }</code></pre></div><b>Example :</b><div><pre class="line-numbers"><code class="language-json">{ &quot;fields&quot;: [&quot;description&quot;], &quot;fullWidth&quot;: true }</code></pre></div><p>Both can also be set in the Admin UI: &quot;Display full width&quot; in the options menu (⋮) of a field group in the form builder,
+and &quot;Edit Type Details (JSON)&quot; in the field settings of a long-text field.</p>
+<h4>The PreviousSchools Component</h4>
 <p>This component shows a list of <code>ChildSchoolRelations</code> of a child in table.
 It can be configured which attributes of the <code>ChildSchoolRelation</code> are shown in the table and how the columns are named.
 Possible configurations are <code>single</code> and <code>columns</code> which are both optional.
