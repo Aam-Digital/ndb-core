@@ -782,6 +782,22 @@ describe("EntityFormService", () => {
       expect(entity.inheritedCategory).toBe("B");
     });
 
+    it("leaves an inherited field empty if the parent cannot be loaded, still saving the other default values", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: `${EntityFormServiceTestDefaults.ENTITY_TYPE}:missing`,
+      });
+
+      const form = await createForm([{ id: "name" }], entity);
+      await service.saveChanges(form, entity);
+
+      const saved = await TestBed.inject(EntityMapperService).load(
+        EntityFormServiceTestDefaults,
+        entity.getId(),
+      );
+      expect(saved.inheritedCategory).toBeUndefined();
+      expect(saved.status).toBe("open");
+    });
+
     it("does not set them in a form that does not edit one single record (bulk edit)", async () => {
       const entity = new EntityFormServiceTestDefaults();
 
