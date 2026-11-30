@@ -201,7 +201,7 @@ export class EditTemplateExportRelatedRecordsComponent
     this.updateValue(this.currentValue().filter((_, i) => i !== index));
   }
 
-  selectOption(index: number, selected: string | string[]) {
+  selectOption(index: number, selected: string | string[] | undefined) {
     // the dropdown emits the value type of a multi select, but only one option can be selected here
     const optionId = asArray(selected)[0];
 
@@ -211,8 +211,13 @@ export class EditTemplateExportRelatedRecordsComponent
     }
 
     if (!optionId) {
-      // the user cleared the text: empty the entry, so the validation asks to select or remove it
-      this.updateRow(index, () => ({ entityType: "", property: "" }));
+      // the user cleared the text: empty the selection, so the validation asks to select or remove it
+      // (keeping the other settings of the entry for when the user selects again)
+      this.updateRow(index, (config) => ({
+        ...config,
+        entityType: "",
+        property: "",
+      }));
       return;
     }
 
