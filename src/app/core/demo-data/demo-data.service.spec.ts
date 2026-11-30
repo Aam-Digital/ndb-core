@@ -102,7 +102,10 @@ describe("DemoDataService", () => {
           },
         },
         mockGeneratorsProviders,
-        { provide: EntityRegistry, useValue: { has: (type) => type === "Known" } },
+        {
+          provide: EntityRegistry,
+          useValue: { has: (type) => type === "Known" },
+        },
         DemoEntityStore,
       ],
     });
