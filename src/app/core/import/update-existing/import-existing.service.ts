@@ -270,7 +270,9 @@ export class ImportExistingService {
   async undoImport(item: ImportMetadata) {
     await Promise.all(
       (item.updatedEntities ?? []).map((updated) =>
-        this.revertChanges(updated, item.config.entityType),
+        this.revertChanges(updated, item.config.entityType).catch(
+          ignoreDeletedRecord,
+        ),
       ),
     );
   }
@@ -305,4 +307,9 @@ export class ImportExistingService {
   private isEmptyImportValue(value: any): boolean {
     return value === null || value === undefined || value === "";
   }
+}
+
+/** Skip a record that was deleted since (there is nothing left to undo), but pass on any other error. */
+export function ignoreDeletedRecord(error: { status?: number }): void {
+  if (error?.status !== 404) throw error;
 }

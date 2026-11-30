@@ -366,6 +366,31 @@ describe("ImportService", () => {
       expect(reverted.name).toBe(expectedValue);
     });
 
+    it("finishes the undo if an updated record or the target of a link action was deleted since", async () => {
+      const importMeta = new ImportMetadata();
+      importMeta.config = settings;
+      importMeta.createdEntities = [];
+      importMeta.updatedEntities = [
+        {
+          id: `${TestEntity.ENTITY_TYPE}:deleted`,
+          importDataChanges: {
+            name: { previousValue: "old", importedValue: "new" },
+          },
+        },
+      ];
+      await entityMapper.save(importMeta);
+      vi.spyOn(
+        TestBed.inject(ImportAdditionalService),
+        "undoImport",
+      ).mockRejectedValue({ status: 404 });
+
+      await service.undoImport(importMeta);
+
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).rejects.toBeDefined();
+    });
+
     it("keeps the import undoable if a related record cannot be loaded after the update", async () => {
       // e.g. deleted by a sync right after the update
       const notLoadable = TestEntity.create({ name: "before" });

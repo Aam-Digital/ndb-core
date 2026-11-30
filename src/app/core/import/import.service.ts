@@ -9,7 +9,10 @@ import { ColumnMapping } from "./column-mapping";
 import { EntityRegistry } from "../entity/database-entity.decorator";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
 import { ImportAdditionalService } from "./additional-actions/import-additional.service";
-import { ImportExistingService } from "./update-existing/import-existing.service";
+import {
+  ignoreDeletedRecord,
+  ImportExistingService,
+} from "./update-existing/import-existing.service";
 import { ImportProcessingContext } from "./import-processing-context";
 import { Logging } from "../logging/logging.service";
 import { PartialBulkWriteError } from "../database/database";
@@ -314,15 +317,15 @@ export class ImportService {
     await Promise.all([
       ...removes,
       this.importExistingService.undoImport(item),
-      this.importAdditionalService.undoImport(item),
+      // e.g. the record that the imported records were linked to
+      this.importAdditionalService.undoImport(item).catch(ignoreDeletedRecord),
     ]);
     // afterwards, as the additional actions may have changed the same records
     await Promise.all(
       (item.updatedRelatedEntities ?? []).map((related) =>
-        this.importExistingService.revertChanges(related).catch((error) => {
-          // the related record was deleted since
-          if (error?.status !== 404) throw error;
-        }),
+        this.importExistingService
+          .revertChanges(related)
+          .catch(ignoreDeletedRecord),
       ),
     );
     // Or should the ImportMetadata still be kept indicating that it has been undone?
