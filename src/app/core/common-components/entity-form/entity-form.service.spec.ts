@@ -71,6 +71,32 @@ class EntityFormServiceTestAction extends Entity {
   participants: string[];
 }
 
+@DatabaseEntity("EntityFormServiceTestDefaults")
+class EntityFormServiceTestDefaults extends Entity {
+  @DatabaseField() name: string;
+  @DatabaseField({
+    dataType: "entity",
+    additional: "EntityFormServiceTestDefaults",
+  })
+  parent: string;
+  @DatabaseField() category: string;
+  @DatabaseField({
+    defaultValue: {
+      mode: "inherited-field",
+      config: { sourceReferenceField: "parent", sourceValueField: "category" },
+    },
+  })
+  inheritedCategory: string;
+  @DatabaseField({
+    defaultValue: { mode: "static", config: { value: "open" } },
+  })
+  status: string;
+
+  static create(values: Partial<EntityFormServiceTestDefaults>) {
+    return Object.assign(new EntityFormServiceTestDefaults(), values);
+  }
+}
+
 describe("EntityFormService", () => {
   let service: EntityFormService;
   let destroyRef: MockDestroyRef;
@@ -716,6 +742,53 @@ describe("EntityFormService", () => {
     ]);
 
     TestEntity.schema.delete("test");
+  });
+
+  describe("default values of fields that are not part of the form", () => {
+    let parentA: EntityFormServiceTestDefaults;
+    let parentB: EntityFormServiceTestDefaults;
+
+    beforeEach(async () => {
+      TestBed.inject(EntityAbility).update([
+        { action: "manage", subject: "all" },
+      ]);
+      parentA = EntityFormServiceTestDefaults.create({ category: "A" });
+      parentB = EntityFormServiceTestDefaults.create({ category: "B" });
+      await TestBed.inject(EntityMapperService).saveAll([parentA, parentB]);
+    });
+
+    it("saves them with the new record, e.g. one created from the view of its parent", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: parentA.getId(),
+      });
+
+      const form = await createForm([{ id: "name" }], entity);
+      await service.saveChanges(form, entity);
+
+      expect(entity.status).toBe("open");
+      expect(entity.inheritedCategory).toBe("A");
+    });
+
+    it("inherits the value of the parent selected in the form", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: parentA.getId(),
+      });
+
+      const form = await createForm([{ id: "parent" }], entity);
+      form.formGroup.get("parent").setValue(parentB.getId());
+      await vi.waitFor(() => expect(entity.inheritedCategory).toBe("B"));
+      await service.saveChanges(form, entity);
+
+      expect(entity.inheritedCategory).toBe("B");
+    });
+
+    it("does not set them in a form that does not edit one single record (bulk edit)", async () => {
+      const entity = new EntityFormServiceTestDefaults();
+
+      await createForm([{ id: "name" }], entity, true, true, false);
+
+      expect(entity.status).toBeUndefined();
+    });
   });
 
   it("should allow creating a form without applying default values", async () => {

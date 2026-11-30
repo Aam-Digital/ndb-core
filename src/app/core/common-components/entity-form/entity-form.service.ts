@@ -119,6 +119,7 @@ export class EntityFormService {
       ? await this.defaultValueService.applyDefaultValues(
           entity,
           fields.filter((field) => entity.getSchema().has(field.id)),
+          singleRecord,
         )
       : [];
 

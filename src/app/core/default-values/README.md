@@ -1,6 +1,8 @@
 # Core Module: Default Values
 
 A Record's fields can have a "default value" configured, which is set while creating a new record (see `EntitySchemaField`).
+This also applies to fields that are not part of the form the record is created in (e.g. the columns of a related-entities table),
+so that a hidden field still gets its default value or inherited value.
 For advanced modes this value can also be updated later on, when the underlying rule is triggered.
 
 See `DefaultValueConfig` for the structure used in the record schema.

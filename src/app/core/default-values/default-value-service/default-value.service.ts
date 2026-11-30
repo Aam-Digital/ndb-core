@@ -6,6 +6,7 @@ import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { DefaultValueStrategy } from "../default-value-strategy.interface";
 import { Logging } from "../../logging/logging.service";
 import { asArray } from "#src/app/utils/asArray";
+import { AbstractControl, FormControl } from "@angular/forms";
 
 /**
  * Handle default values like the current date or user for forms when editing an Entity.
@@ -21,18 +22,26 @@ export class DefaultValueService {
   /**
    * Set the default values of the empty fields of a new record,
    * before a form is created for it, so that the form shows them as its initial values.
+   * Fields that are not part of the form get their default value as well,
+   * so that it is saved with the record.
    * @param entity The new record (modified by this).
-   * @param fieldConfigs The fields of the form (overriding the default values configured in the schema).
+   * @param formFields The fields of the form (overriding the default values configured in the schema).
+   * @param includeFieldsOutsideForm Whether also the record's other fields get their default value
+   *   (false if the form does not edit one single record, e.g. in bulk edit).
    * @return the fields that were empty, whose default value is kept up to date while editing the form (see {@link handleEntityForm})
    */
   async applyDefaultValues(
     entity: Entity,
-    fieldConfigs: FormFieldConfig[],
+    formFields: FormFieldConfig[],
+    includeFieldsOutsideForm = true,
   ): Promise<FormFieldConfig[]> {
     if (!entity.isNew) {
       return [];
     }
 
+    const fieldConfigs = includeFieldsOutsideForm
+      ? [...formFields, ...getFieldsOutsideForm(entity, formFields)]
+      : formFields;
     const emptyFields = fieldConfigs.filter(
       (field) =>
         field.defaultValue &&
@@ -63,7 +72,8 @@ export class DefaultValueService {
 
   /**
    * Initialize the default value strategies for a form
-   * and keep the default values of its new record up to date while the form is edited.
+   * and keep the default values of its new record up to date while the form is edited
+   * (also of fields that are not part of the form, whose value is updated in the form's record).
    * @param form
    * @param fieldsWithDefaultValue The fields that got their default value set (see {@link applyDefaultValues}).
    */
@@ -71,30 +81,41 @@ export class DefaultValueService {
     form: EntityForm<T>,
     fieldsWithDefaultValue: FormFieldConfig[],
   ): Promise<void> {
-    if (!(form.fieldConfigs?.length > 0)) {
-      return;
-    }
-
-    for (const strategy of this.defaultValueStrategies) {
-      await strategy.initEntityForm(form);
+    if (form.fieldConfigs?.length > 0) {
+      for (const strategy of this.defaultValueStrategies) {
+        await strategy.initEntityForm(form);
+      }
     }
 
     if (!form.entity.isNew) {
       return;
     }
     await Promise.all(
-      fieldsWithDefaultValue.map((field) => {
-        const targetFormControl = form.formGroup.get(field.id);
-        if (!targetFormControl) {
-          return;
-        }
-        return this.getStrategy(field)?.watchDefaultValue(
-          targetFormControl,
+      fieldsWithDefaultValue.map((field) =>
+        this.getStrategy(field)?.watchDefaultValue(
+          form.formGroup.get(field.id) ??
+            this.createControlOutsideForm(form, field.id),
           field,
           form,
-        );
-      }),
+        ),
+      ),
     );
+  }
+
+  /**
+   * A form control for a field that is not part of the form,
+   * writing its value to the form's record, which is saved with the values of the form.
+   */
+  private createControlOutsideForm<T extends Entity>(
+    form: EntityForm<T>,
+    fieldId: string,
+  ): AbstractControl {
+    const control = new FormControl(form.entity[fieldId]);
+    form.watcher.set(
+      "defaultValueOutsideForm_" + fieldId,
+      control.valueChanges.subscribe((value) => (form.entity[fieldId] = value)),
+    );
+    return control;
   }
 
   private getStrategy(
@@ -191,4 +212,17 @@ export interface EmptyDefaultValueHint {
  */
 function hasValue(value: unknown, fieldConfig: EntitySchemaField): boolean {
   return fieldConfig.isArray ? asArray(value || []).length > 0 : !!value;
+}
+
+/**
+ * The fields of the record's schema that are not part of the form.
+ */
+function getFieldsOutsideForm(
+  entity: Entity,
+  formFields: FormFieldConfig[],
+): FormFieldConfig[] {
+  const formFieldIds = new Set(formFields.map((field) => field.id));
+  return [...entity.getSchema()]
+    .filter(([id]) => !formFieldIds.has(id))
+    .map(([id, schemaField]) => ({ ...schemaField, id }));
 }
