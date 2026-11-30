@@ -1281,5 +1281,29 @@ describe("InheritedValueService", () => {
       ]);
       expect(mockEntityMapperService.load).toHaveBeenCalledTimes(1);
     });
+
+    it("loads the parents of all records at once instead of one after another", async () => {
+      let releaseLoads: () => void;
+      const loadsReleased = new Promise<void>((resolve) => {
+        releaseLoads = resolve;
+      });
+      const parentsById = new Map([north, south].map((p) => [p.getId(), p]));
+      mockEntityMapperService.load.mockImplementation(async (_type, id) => {
+        await loadsReleased;
+        return parentsById.get(id);
+      });
+      const children = [north, south].map((parent) =>
+        Object.assign(new InheritingChild(), { parent: parent.getId() }),
+      );
+
+      const inheriting = service.inheritIntoNewRecords(children);
+      await vi.waitFor(() =>
+        expect(mockEntityMapperService.load).toHaveBeenCalledTimes(2),
+      );
+      releaseLoads();
+      await inheriting;
+
+      expect(children.map((c) => c.region)).toEqual(["north", "south"]);
+    });
   });
 });

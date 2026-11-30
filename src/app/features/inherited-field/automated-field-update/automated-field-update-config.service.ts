@@ -82,15 +82,22 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * (see {@link applyRulesToChanges}).
    * @param entities The changed entities (already saved)
    * @param entitiesBeforeChanges The state of the entities before their change (in the same order)
+   * @return the updated entities as they were before the update (to undo it), without the changed entities themselves,
+   *   as the caller has them from before their change
    */
   public async applyRulesToDependentEntities(
     entities: Entity | Entity[],
     entitiesBeforeChanges: Entity | Entity[],
   ): Promise<Entity[]> {
     const before = asArray(entitiesBeforeChanges);
-    return this.applyRulesToChanges(
-      asArray(entities).map((entity, i) => ({ entity, before: before[i] })),
-    );
+    const changes = asArray(entities).map((entity, i) => ({
+      entity,
+      before: before[i],
+    }));
+    const previousVersions = await this.applyRulesToChanges(changes);
+
+    const changedIds = new Set(changes.map(({ entity }) => entity.getId()));
+    return previousVersions.filter((entity) => !changedIds.has(entity.getId()));
   }
 
   /**
@@ -99,7 +106,8 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * Several changed records (e.g. of a bulk edit) are covered together in one dialog.
    * A removed record (e.g. the discarded record of a merge) is given with its last state as `entity` and `before`.
    * A failure is reported and shown to the user here, as the changed records themselves are already saved.
-   * @return the updated entities as they were before the update (to undo it), without the changed records themselves
+   * @return the updated entities as they were before the update (to undo it),
+   *   including a changed record that the update changed again (as it was after its own change)
    */
   public async applyRulesToChanges(
     changes: Pick<StartingChange, "entity" | "before" | "removed">[],
@@ -123,10 +131,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
           ? error.previousVersions
           : [];
     }
-
-    // the caller has the changed records as they were before their change
-    const changedIds = new Set(changes.map(({ entity }) => entity.getId()));
-    return previousVersions.filter((entity) => !changedIds.has(entity.getId()));
+    return previousVersions;
   }
 
   private async updateEntitiesDependingOn(

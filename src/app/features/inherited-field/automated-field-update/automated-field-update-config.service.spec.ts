@@ -2300,30 +2300,52 @@ describe("AutomatedFieldUpdateConfigService", () => {
         expect(alertService.addDanger).toHaveBeenCalledOnce();
       });
 
-      it("does not return a changed record that the update changed again, as the caller has it from before its change", async () => {
-        const project = new CycleAction();
-        const activity = new CycleAction();
-        const otherActivity = new CycleAction();
-        [activity, otherActivity].forEach((action) => {
-          action.parent = project.getId();
-          action.value = [];
-          action.inheritedTotal = [];
+      describe("a changed record that the update changed again", () => {
+        function changeActivityOfProject() {
+          const project = new CycleAction();
+          const activity = new CycleAction();
+          const otherActivity = new CycleAction();
+          [activity, otherActivity].forEach((action) => {
+            action.parent = project.getId();
+            action.value = [];
+            action.inheritedTotal = [];
+          });
+          [project, activity, otherActivity].forEach(
+            (action) => (action._rev = "1-existing"),
+          );
+          entityMapper.addAll([project, activity, otherActivity]);
+          const activityBefore = activity.copy();
+          activity.value = toTags(["health"]);
+          return { project, activity, activityBefore, otherActivity };
+        }
+
+        it("is not returned after a form or bulk edit, as the caller has it from before its change", async () => {
+          const { project, activity, activityBefore, otherActivity } =
+            changeActivityOfProject();
+
+          const previousVersions = await service.applyRulesToDependentEntities(
+            [activity],
+            [activityBefore],
+          );
+
+          expect(
+            previousVersions.map((record) => record.getId()).sort(),
+          ).toEqual([project.getId(), otherActivity.getId()].sort());
         });
-        [project, activity, otherActivity].forEach(
-          (action) => (action._rev = "1-existing"),
-        );
-        entityMapper.addAll([project, activity, otherActivity]);
-        const activityBefore = activity.copy();
-        activity.value = toTags(["health"]);
 
-        const previousVersions = await service.applyRulesToDependentEntities(
-          [activity],
-          [activityBefore],
-        );
+        it("is returned as it was after its own change, for callers that undo only their own changes (e.g. an import)", async () => {
+          const { activity, activityBefore } = changeActivityOfProject();
 
-        expect(previousVersions.map((record) => record.getId()).sort()).toEqual(
-          [project.getId(), otherActivity.getId()].sort(),
-        );
+          const previousVersions = await service.applyRulesToChanges([
+            { entity: activity, before: activityBefore },
+          ]);
+
+          const previousActivity = previousVersions.find(
+            (record) => record.getId() === activity.getId(),
+          );
+          expect(previousActivity?.["value"]).toEqual(toTags(["health"]));
+          expect(previousActivity?.["inheritedTotal"]).toEqual([]);
+        });
       });
 
       it("does not return a given record that the update changed, also if its own change is not passed on", async () => {

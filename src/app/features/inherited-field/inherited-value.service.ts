@@ -231,15 +231,20 @@ export class InheritedValueService extends DefaultValueStrategy {
   async inheritIntoNewRecords(entities: Entity[]): Promise<void> {
     // many records link to the same parents (e.g. imported children of one school)
     const loaded = new Map<string, Promise<CommonValueOfParents>>();
-    for (const entity of entities.filter((e) => e.isNew)) {
-      const fields = [...entity.getSchema().entries()].map(([id, field]) => ({
-        id,
-        ...field,
-      }));
-      for (const [fieldId, config] of getConfigsForInheritedMode(fields)) {
-        await this.inheritIntoEmptyField(entity, fieldId, config, loaded);
-      }
-    }
+    const inheriting = entities
+      .filter((entity) => entity.isNew)
+      .flatMap((entity) => {
+        const fields = [...entity.getSchema().entries()].map(([id, field]) => ({
+          id,
+          ...field,
+        }));
+        return [...getConfigsForInheritedMode(fields)].map(
+          ([fieldId, config]) =>
+            this.inheritIntoEmptyField(entity, fieldId, config, loaded),
+        );
+      });
+    // the parents of all records are loaded at the same time, not one record after another
+    await Promise.all(inheriting);
   }
 
   /**

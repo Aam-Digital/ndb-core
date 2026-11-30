@@ -291,7 +291,10 @@ export class AutomatedFieldUpdateComponent {
     field: FormFieldConfig,
   ): Pick<TriggerChange, "removed" | "added"> {
     const oldValues = this.getValues(trigger.before, field);
-    const newValues = this.getValues(trigger.entity, field);
+    // a removed record no longer has any of its values
+    const newValues = trigger.removed
+      ? []
+      : this.getValues(trigger.entity, field);
 
     return {
       removed: this.withOnlyValues(
