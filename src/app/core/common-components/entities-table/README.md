@@ -180,6 +180,13 @@ own keys, and a naming rule keeps them apart:
 A new kind of URL state (e.g. of a feature data source) must use a key with the
 `_` prefix as well.
 
+Most owners write on a single user action (a click, a selection) with
+`updateUrlParams`. A value that changes continuously, like the search text,
+uses `syncUrlParam`: it writes once the value stops changing, or right away when
+the user leaves the page. In that case it writes into the page's history entry
+instead of starting a router navigation, which would cancel the one to the next
+page (e.g. a record opened right after typing).
+
 After deleting a record on its details page, the app returns to the list the
 record was opened from, including that list's URL state (`PreviousPageService`
 remembers the previous page); without such a list it opens the plain parent
