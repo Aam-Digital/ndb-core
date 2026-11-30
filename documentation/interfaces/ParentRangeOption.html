@@ -128,7 +128,7 @@
 
 <div class="io-file io-file-path" data-compodoc="entity-file-path">
     <span class="icon ion-ios-document" aria-hidden="true"></span>
-    <code>src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/configure-entity-field-validator.component.ts</code>
+    <code>src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/within-parent-validator-setting.component.ts</code>
 </div>
 
 <ul class="nav nav-tabs" role="tablist">
@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/configure-entity-field-validator.component.ts:51</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="19" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/within-parent-validator-setting.component.ts:19</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/configure-entity-field-validator.component.ts:52</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/within-parent-validator-setting.component.ts:20</a></div>
                                 </td>
                             </tr>
 
@@ -280,53 +280,21 @@
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
-  Component,
-  inject,
-  input,
-  output,
-  ChangeDetectionStrategy,
-  effect,
-  computed,
-  signal,
-  untracked,
-} from &quot;@angular/core&quot;;
-import { NgTemplateOutlet } from &quot;@angular/common&quot;;
-import { MatInputModule } from &quot;@angular/material/input&quot;;
-import {
-  AbstractControl,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  FormsModule,
-  ReactiveFormsModule,
-  ValidationErrors,
-} from &quot;@angular/forms&quot;;
-import { MatCheckboxModule } from &quot;@angular/material/checkbox&quot;;
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Component, computed, inject, input } from &quot;@angular/core&quot;;
+import { FormControl, ReactiveFormsModule } from &quot;@angular/forms&quot;;
 import { MatFormFieldModule } from &quot;@angular/material/form-field&quot;;
 import { MatSelectModule } from &quot;@angular/material/select&quot;;
-import { EntitySchemaField } from &quot;app/core/entity/schema/entity-schema-field&quot;;
-import { EntityConstructor } from &quot;app/core/entity/model/entity&quot;;
+import { DynamicComponent } from &quot;#src/app/core/config/dynamic-components/dynamic-component.decorator&quot;;
+import { WithinParentConfig } from &quot;#src/app/core/common-components/entity-form/dynamic-form-validators/form-validator-config&quot;;
+import { DateRangeDatatype } from &quot;#src/app/core/basic-datatypes/date-range/date-range.datatype&quot;;
+import { resolveLocaleText } from &quot;#src/app/core/language/active-locale&quot;;
+import { EntityConstructor } from &quot;#src/app/core/entity/model/entity&quot;;
 import {
   EntityRelationsService,
   LinkedTypeFields,
-} from &quot;app/core/entity/entity-mapper/entity-relations.service&quot;;
-import { DateRangeDatatype } from &quot;app/core/basic-datatypes/date-range/date-range.datatype&quot;;
-import { resolveLocaleText } from &quot;app/core/language/active-locale&quot;;
-import {
-  FormValidatorConfig,
-  WARNING_ONLY_KEY,
-  WithinParentConfig,
-} from &quot;app/core/common-components/entity-form/dynamic-form-validators/form-validator-config&quot;;
-import { DynamicValidatorsService } from &quot;app/core/common-components/entity-form/dynamic-form-validators/dynamic-validators.service&quot;;
-import { EntitySchemaService } from &quot;app/core/entity/schema/entity-schema.service&quot;;
-import { MonthDatatype } from &quot;app/core/basic-datatypes/month/month.datatype&quot;;
-import { StringDatatype } from &quot;app/core/basic-datatypes/string/string.datatype&quot;;
-import { asArray } from &quot;app/utils/asArray&quot;;
-import { HelpButtonComponent } from &quot;../../../../common-components/help-button/help-button.component&quot;;
-import { EditDateComponent } from &quot;../../../../basic-datatypes/date/edit-date/edit-date.component&quot;;
-import { EditMonthComponent } from &quot;../../../../basic-datatypes/month/edit-month/edit-month.component&quot;;
-import { AdminDisplayConditionButtonComponent } from &quot;../../../building-blocks/admin-display-condition-button/admin-display-condition-button.component&quot;;
+} from &quot;#src/app/core/entity/entity-mapper/entity-relations.service&quot;;
+import { EntitySchemaField } from &quot;#src/app/core/entity/schema/entity-schema-field&quot;;
+import { ValidatorSettingComponent } from &quot;./validator-setting&quot;;
 
 /** an option of the date ranges a date range field can be checked against */
 interface ParentRangeOption {
@@ -334,147 +302,84 @@ interface ParentRangeOption {
   value: WithinParentConfig;
 }
 
+/**
+ * Setting of the &#x60;withinParent&#x60; rule of a date range field: the date range of a linked record that it should lie within.
+ * It offers each date range field of the record types that this record links to (&quot;link field › date range field&quot;).
+ */
+@DynamicComponent(&quot;WithinParentValidatorSetting&quot;)
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: &quot;app-configure-entity-field-validator&quot;,
-  imports: [
-    MatInputModule,
-    MatFormFieldModule,
-    FormsModule,
-    MatCheckboxModule,
-    ReactiveFormsModule,
-    HelpButtonComponent,
-    EditDateComponent,
-    EditMonthComponent,
-    MatSelectModule,
-    AdminDisplayConditionButtonComponent,
-    NgTemplateOutlet,
-  ],
-  templateUrl: &quot;./configure-entity-field-validator.component.html&quot;,
-  styleUrl: &quot;./configure-entity-field-validator.component.scss&quot;,
+  selector: &quot;app-within-parent-validator-setting&quot;,
+  imports: [MatFormFieldModule, MatSelectModule, ReactiveFormsModule],
+  template: &#x60;
+    @if (options().length &gt; 0) {
+      &lt;mat-form-field floatLabel&#x3D;&quot;always&quot;&gt;
+        &lt;mat-label&gt;{{ label() }}&lt;/mat-label&gt;
+        &lt;mat-select
+          [formControl]&#x3D;&quot;formControl()&quot;
+          [compareWith]&#x3D;&quot;isSameParentRange&quot;
+        &gt;
+          @for (option of options(); track option.label) {
+            &lt;mat-option [value]&#x3D;&quot;option.value&quot;&gt;{{ option.label }}&lt;/mat-option&gt;
+          }
+        &lt;/mat-select&gt;
+      &lt;/mat-form-field&gt;
+    } @else {
+      &lt;span&gt;{{ label() }}&lt;/span&gt;
+      &lt;span class&#x3D;&quot;hint-text&quot; i18n&gt;
+        No linked record type of this record has a date range field to compare
+        with.
+      &lt;/span&gt;
+    }
+  &#x60;,
 })
-export class ConfigureEntityFieldValidatorComponent {
-  private fb &#x3D; inject(FormBuilder);
+export class WithinParentValidatorSettingComponent implements ValidatorSettingComponent&lt;WithinParentConfig&gt; {
   private readonly entityRelations &#x3D; inject(EntityRelationsService);
-  private readonly validators &#x3D; inject(DynamicValidatorsService);
-  private readonly schemaService &#x3D; inject(EntitySchemaService);
 
-  /**
-   * the field definition with the currently existing validator settings to be edited
-   */
-  entitySchemaField &#x3D; input.required&lt;EntitySchemaField&gt;();
+  readonly formControl &#x3D;
+    input.required&lt;FormControl&lt;WithinParentConfig | null&gt;&gt;();
+  readonly label &#x3D; input.required&lt;string&gt;();
+  readonly field &#x3D; input&lt;EntitySchemaField&gt;();
+  readonly entityType &#x3D; input&lt;EntityConstructor&gt;();
 
-  /** the record type of the field, to offer the date ranges of the records it links to */
-  entityType &#x3D; input&lt;EntityConstructor&gt;();
-
-  /**
-   * the data type currently selected for the field, if it can change while editing
-   * (a change of &#x60;entitySchemaField.dataType&#x60; in place is not noticed)
-   */
-  dataType &#x3D; input&lt;string&gt;();
-
-  protected readonly fieldDataType &#x3D; computed(
-    () &#x3D;&gt; this.dataType() ?? this.entitySchemaField()?.dataType,
-  );
-
-  /**
-   * the &#x60;additional&#x60; currently selected for the field (e.g. the record types of a link field), if it can change while editing
-   * (a change of &#x60;entitySchemaField.additional&#x60; in place is not noticed)
-   */
-  additional &#x3D; input&lt;unknown&gt;();
-
-  /** keys of the validators that fit the data type selected for the field, so that their settings are shown */
-  protected readonly applicableValidators &#x3D; computed(() &#x3D;&gt; {
-    const datatype &#x3D; this.schemaService.getDatatypeOrDefault(
-      this.fieldDataType(),
-    );
-    const field &#x3D; {
-      ...this.entitySchemaField(),
-      dataType: this.fieldDataType(),
-      additional: this.additional() ?? this.entitySchemaField()?.additional,
-    };
-    return new Set(
-      [...this.validators.rules.values()]
-        .filter((rule) &#x3D;&gt; rule.appliesTo(datatype, field))
-        .map((rule) &#x3D;&gt; rule.key),
-    );
-  });
-
-  /** the current values of {@link validatorForm} */
-  private readonly formValue &#x3D; signal&lt;FormValidatorConfig&gt;({});
-
-  /** keys of the validators that are set, so that they can be made only a warning */
-  protected readonly setValidators &#x3D; computed(
-    () &#x3D;&gt;
-      new Set(
-        Object.entries(this.formValue())
-          .filter(([, value]) &#x3D;&gt; !isUnset(value))
-          .map(([key]) &#x3D;&gt; key),
-      ),
-  );
-
-  /** keys of the validators that are only a warning */
-  protected readonly warningOnlyValidators &#x3D; computed(
-    () &#x3D;&gt; new Set(asArray(this.formValue()[WARNING_ONLY_KEY] ?? [])),
-  );
-
-  /**
-   * the record type a link field links to, if it is exactly one (as needed for a &#x60;selectionCondition&#x60;);
-   * it can change while editing the field, the parent then removes the &#x60;selectionCondition&#x60; from the field&#x27;s validators
-   */
-  linkedEntityType &#x3D; input&lt;EntityConstructor&gt;();
-
-  /**
-   * Emit the latest state of the validators config whenever the user changed it in the displayed form.
-   */
-  entityValidatorChanges &#x3D; output&lt;FormValidatorConfig&gt;();
-
-  /**
-   * Emit changes to EntitySchemaField properties (e.g. trim) that are not validators.
-   */
-  entitySchemaFieldChanges &#x3D; output&lt;Partial&lt;EntitySchemaField&gt;&gt;();
-
-  trimControl &#x3D; computed(
-    () &#x3D;&gt; new FormControl(this.entitySchemaField()?.trim !&#x3D;&#x3D; false),
-  );
-
-  /**
-   * The date ranges a date range field can be checked against:
-   * each date range field of the record types that this record links to (&quot;link field › date range field&quot;).
-   */
-  readonly parentRangeOptions &#x3D; computed(() &#x3D;&gt; {
-    const field &#x3D; this.entitySchemaField();
+  protected readonly options &#x3D; computed(() &#x3D;&gt; {
     const entityType &#x3D; this.entityType();
-    if (this.fieldDataType() !&#x3D;&#x3D; DateRangeDatatype.dataType || !entityType) {
+    if (!entityType) {
       return [];
     }
-
     return this.entityRelations
       .getFieldsOfLinkedTypes(entityType, DateRangeDatatype.dataType)
       .flatMap((linked) &#x3D;&gt;
-        this.rangeOptionsOfLinkedType(linked, entityType, field),
+        this.optionsOfLinkedType(linked, entityType, this.field()),
       );
   });
 
+  protected readonly isSameParentRange &#x3D; (
+    a: WithinParentConfig | null,
+    b: WithinParentConfig | null,
+  ) &#x3D;&gt;
+    a?.parentReferenceField &#x3D;&#x3D;&#x3D; b?.parentReferenceField &amp;&amp;
+    a?.parentValueField &#x3D;&#x3D;&#x3D; b?.parentValueField;
+
   /** the date range fields of a record type that the link field links to (&quot;link field › date range field&quot;) */
-  private rangeOptionsOfLinkedType(
+  private optionsOfLinkedType(
     { linkId, link, linkedType, fields }: LinkedTypeFields,
     entityType: EntityConstructor,
-    field: EntitySchemaField,
+    field: EntitySchemaField | undefined,
   ): ParentRangeOption[] {
     const linkLabel &#x3D; resolveLocaleText(link.label) ?? linkId;
     const isSameType &#x3D; linkedType &#x3D;&#x3D;&#x3D; entityType;
     const options: ParentRangeOption[] &#x3D; [];
     if (isSameType) {
       // the field itself (as the default), even if it is not saved to the schema yet
-      const thisField &#x3D; resolveLocaleText(field.label) || $localize&#x60;this field&#x60;;
+      const thisField &#x3D;
+        resolveLocaleText(field?.label) || $localize&#x60;this field&#x60;;
       options.push({
         label: &#x60;${linkLabel} › ${thisField}&#x60;,
         value: { parentReferenceField: linkId },
       });
     }
     for (const [valueId, parentField] of fields) {
-      if (!(isSameType &amp;&amp; valueId &#x3D;&#x3D;&#x3D; field.id)) {
+      if (!(isSameType &amp;&amp; valueId &#x3D;&#x3D;&#x3D; field?.id)) {
         options.push({
           label: &#x60;${linkLabel} › ${resolveLocaleText(parentField.label) ?? valueId}&#x60;,
           value: { parentReferenceField: linkId, parentValueField: valueId },
@@ -483,251 +388,6 @@ export class ConfigureEntityFieldValidatorComponent {
     }
     return options;
   }
-
-  readonly isSameParentRange &#x3D; (
-    a: WithinParentConfig | null,
-    b: WithinParentConfig | null,
-  ) &#x3D;&gt;
-    a?.parentReferenceField &#x3D;&#x3D;&#x3D; b?.parentReferenceField &amp;&amp;
-    a?.parentValueField &#x3D;&#x3D;&#x3D; b?.parentValueField;
-
-  validatorForm &#x3D; computed(() &#x3D;&gt; {
-    // read again when the linked type changes, as the parent then removes the &#x60;selectionCondition&#x60;
-    this.linkedEntityType();
-    const v &#x3D; this.entitySchemaField()?.validators;
-    const pattern &#x3D; v?.pattern;
-    const isObjectForm &#x3D;
-      !!pattern &amp;&amp; typeof pattern &#x3D;&#x3D;&#x3D; &quot;object&quot; &amp;&amp; !(pattern instanceof RegExp);
-    let patternText &#x3D; isObjectForm ? pattern.pattern : pattern;
-    if (patternText instanceof RegExp) {
-      patternText &#x3D; patternText.source;
-    }
-    return this.fb.group({
-      required: [v?.required ?? false],
-      min: [v?.min ?? null],
-      max: [v?.max ?? null],
-      minAge: [v?.minAge ?? null],
-      maxAge: [v?.maxAge ?? null],
-      minDate: [v?.minDate ?? null],
-      maxDate: [v?.maxDate ?? null],
-      pattern: [patternText ?? &quot;&quot;, validRegexValidator],
-      patternMessage: [(isObjectForm ? pattern.message : &quot;&quot;) ?? &quot;&quot;],
-      uniqueId: [v?.uniqueId ?? &quot;&quot;],
-      readonlyAfterSet: [v?.readonlyAfterSet ?? false],
-      withinParent: [v?.withinParent ?? null],
-      selectionCondition: [v?.selectionCondition ?? null],
-      [WARNING_ONLY_KEY]: [asArray(v?.[WARNING_ONLY_KEY] ?? [])],
-    });
-  });
-
-  constructor() {
-    effect((onCleanup) &#x3D;&gt; {
-      const form &#x3D; this.validatorForm();
-
-      this.normalizeDateControl(form, &quot;minDate&quot;);
-      this.normalizeDateControl(form, &quot;maxDate&quot;);
-      this.syncPatternMessageAvailability(form);
-
-      const patternSub &#x3D; form
-        .get(&quot;pattern&quot;)
-        .valueChanges.subscribe(() &#x3D;&gt;
-          this.syncPatternMessageAvailability(form),
-        );
-      this.formValue.set(form.getRawValue());
-      const sub &#x3D; form.valueChanges.subscribe(() &#x3D;&gt; {
-        this.formValue.set(form.getRawValue());
-        this.entityValidatorChanges.emit(this.validatorConfig(form));
-      });
-      onCleanup(() &#x3D;&gt; {
-        patternSub.unsubscribe();
-        sub.unsubscribe();
-      });
-    });
-
-    // settings not fitting the selected type are not shown, so an invalid value in them must not block saving
-    effect(() &#x3D;&gt; {
-      const form &#x3D; this.validatorForm();
-      const applicable &#x3D; this.applicableValidators();
-      untracked(() &#x3D;&gt; {
-        for (const [key, control] of Object.entries(form.controls)) {
-          if (!this.validators.rules.has(key)) {
-            continue;
-          }
-          if (applicable.has(key)) {
-            control.enable({ emitEvent: false });
-          } else {
-            control.disable({ emitEvent: false });
-          }
-        }
-        this.syncPatternMessageAvailability(form);
-      });
-    });
-
-    // settings not fitting a newly selected type are not shown, so they are removed from the config right away
-    let shownDataType: string | undefined;
-    let firstRun &#x3D; true;
-    effect(() &#x3D;&gt; {
-      const dataType &#x3D; this.fieldDataType();
-      untracked(() &#x3D;&gt; {
-        if (!firstRun &amp;&amp; dataType !&#x3D;&#x3D; shownDataType) {
-          this.entityValidatorChanges.emit(
-            this.validatorConfig(this.validatorForm()),
-          );
-          const keepsNoTrim &#x3D;
-            dataType &#x3D;&#x3D;&#x3D; StringDatatype.dataType &amp;&amp;
-            this.trimControl().value &#x3D;&#x3D;&#x3D; false;
-          this.entitySchemaFieldChanges.emit({
-            trim: keepsNoTrim ? false : undefined,
-          });
-        }
-        firstRun &#x3D; false;
-        shownDataType &#x3D; dataType;
-      });
-    });
-
-    effect((onCleanup) &#x3D;&gt; {
-      const ctrl &#x3D; this.trimControl();
-      const sub &#x3D; ctrl.valueChanges.subscribe((value: boolean) &#x3D;&gt; {
-        this.entitySchemaFieldChanges.emit({ trim: value });
-      });
-      onCleanup(() &#x3D;&gt; sub.unsubscribe());
-    });
-  }
-
-  /**
-   * The custom validation error text is only meaningful together with a pattern,
-   * so the input is disabled while no pattern is entered.
-   */
-  private syncPatternMessageAvailability(form: FormGroup) {
-    const messageControl &#x3D; form.get(&quot;patternMessage&quot;);
-    const patternControl &#x3D; form.get(&quot;pattern&quot;);
-    if (patternControl.enabled &amp;&amp; patternControl.value) {
-      messageControl.enable({ emitEvent: false });
-    } else {
-      messageControl.disable({ emitEvent: false });
-    }
-  }
-
-  setWarningOnly(key: string, warningOnly: boolean) {
-    const control &#x3D; this.validatorForm().get(WARNING_ONLY_KEY);
-    const others &#x3D; control.value.filter((other: string) &#x3D;&gt; other !&#x3D;&#x3D; key);
-    control.setValue(warningOnly ? [...others, key] : others);
-  }
-
-  /**
-   * The validators config of the form:
-   * the set validators fitting the selected data type (see {@link removeDefaultValuesFromValidatorConfig}),
-   * the keys of the config without a setting here (e.g. of other modules) kept as they are.
-   */
-  private validatorConfig(form: FormGroup): FormValidatorConfig {
-    const values &#x3D; form.getRawValue();
-    this.transformPatternValue(values);
-    const notInForm &#x3D; Object.entries(
-      this.entitySchemaField()?.validators ?? {},
-    ).filter(([key]) &#x3D;&gt; !(key in form.controls));
-    const config: FormValidatorConfig &#x3D; {
-      ...Object.fromEntries(notInForm),
-      ...this.removeDefaultValuesFromValidatorConfig(values),
-    };
-    const applicable &#x3D; this.applicableValidators();
-    for (const key of Object.keys(config)) {
-      if (this.validators.rules.has(key) &amp;&amp; !applicable.has(key)) {
-        delete config[key];
-      }
-    }
-
-    const warningOnly &#x3D; asArray(config[WARNING_ONLY_KEY] ?? []).filter(
-      (key) &#x3D;&gt;
-        key in config &amp;&amp; this.validators.rules.get(key)?.warning &#x3D;&#x3D;&#x3D; &quot;optional&quot;,
-    );
-    delete config[WARNING_ONLY_KEY];
-    if (warningOnly.length &gt; 0) {
-      config[WARNING_ONLY_KEY] &#x3D; warningOnly;
-    }
-    return config;
-  }
-
-  /**
-   * Replaces the raw pattern and patternMessage inputs with a config value for the &quot;pattern&quot; validator:
-   * drops it if the pattern is empty or not a compilable regex,
-   * uses the object form { pattern, message } if a custom error message is entered.
-   */
-  private transformPatternValue(
-    values: FormValidatorConfig &amp; { patternMessage?: string },
-  ) {
-    const newPattern &#x3D; values.pattern;
-    const message &#x3D; values.patternMessage;
-    delete values.patternMessage;
-
-    if (!newPattern || !isValidRegex(newPattern)) {
-      delete values.pattern;
-      return;
-    }
-
-    if (message) {
-      values.pattern &#x3D; { pattern: newPattern, message };
-    }
-  }
-
-  isMonthType &#x3D; computed(() &#x3D;&gt; this.fieldDataType() &#x3D;&#x3D;&#x3D; MonthDatatype.dataType);
-
-  private normalizeDateControl(form: FormGroup, controlName: string): void {
-    const ctrl &#x3D; form.get(controlName);
-    const val &#x3D; ctrl?.value;
-    if (typeof val &#x3D;&#x3D;&#x3D; &quot;string&quot; || typeof val &#x3D;&#x3D;&#x3D; &quot;number&quot;) {
-      const parsed &#x3D; new Date(val as any);
-      if (!Number.isNaN(parsed.getTime())) {
-        ctrl?.setValue(parsed, { emitEvent: false });
-      }
-    }
-  }
-
-  /**
-   * Removes default fields and returns a validator config that only contains explicitly activated validators.
-   * @param validators form values including default values that are unchanged
-   */
-  removeDefaultValuesFromValidatorConfig(
-    validators: FormValidatorConfig,
-  ): FormValidatorConfig {
-    for (let key of Object.keys(validators)) {
-      if (isUnset(validators[key])) {
-        delete validators[key];
-      }
-    }
-    return validators;
-  }
-}
-
-/** whether a validator&#x27;s form control value means it is not set */
-function isUnset(value: unknown): boolean {
-  return (
-    value &#x3D;&#x3D;&#x3D; false ||
-    value &#x3D;&#x3D;&#x3D; &quot;&quot; ||
-    value &#x3D;&#x3D;&#x3D; null ||
-    value &#x3D;&#x3D;&#x3D; undefined ||
-    (Array.isArray(value) &amp;&amp; value.length &#x3D;&#x3D;&#x3D; 0)
-  );
-}
-
-function isValidRegex(pattern: string): boolean {
-  try {
-    new RegExp(pattern);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Marks the control as invalid if its value cannot be compiled as a regular expression.
- */
-function validRegexValidator(
-  control: AbstractControl,
-): ValidationErrors | null {
-  if (!control.value || isValidRegex(control.value)) {
-    return null;
-  }
-  return { invalidPattern: true };
 }
 </code></pre>
     </div>

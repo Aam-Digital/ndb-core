@@ -440,6 +440,9 @@ export class SelectionConditionValidator extends FieldValidator&lt;
   DataFilter&lt;Entity&gt;
 &gt; {
   static override readonly key &#x3D; &quot;selectionCondition&quot;;
+  readonly label &#x3D; $localize&#x60;Selection Filter&#x60;;
+  override readonly description &#x3D; $localize&#x60;Only offer records matching a condition for selection in this field, e.g. based on the values of the record being edited. Selecting another record shows a warning, but users can still save.&#x60;;
+  override readonly configComponent &#x3D; &quot;SelectionConditionValidatorSetting&quot;;
   override readonly warning &#x3D; &quot;always&quot;;
   override readonly requiresFieldId &#x3D; true;
 

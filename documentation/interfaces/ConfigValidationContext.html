@@ -341,6 +341,18 @@ export abstract class FieldValidator&lt;Config &#x3D; unknown&gt; {
     return (this.constructor as typeof FieldValidator).key;
   }
 
+  /** name of the rule in the admin &quot;Validation&quot; tab, in its list and in the dropdown &quot;Add validation rule&quot; */
+  abstract readonly label: string;
+
+  /** explains the rule to admins, as the help text next to its name */
+  readonly description?: string;
+
+  /**
+   * Name in the &#x60;ComponentRegistry&#x60; of the admin component that edits the rule&#x27;s setting
+   * (see &#x60;ValidatorSettingComponent&#x60;). Without one, the rule is only switched on or off (the setting is &#x60;true&#x60;).
+   */
+  readonly configComponent?: string;
+
   /** the datatypes the rule is offered for, including their subtypes; empty for all datatypes */
   readonly datatypesSupported: (abstract new (
     ...args: any[]

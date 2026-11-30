@@ -235,7 +235,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="84" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:84</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="80" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:80</a></div>
                                 </td>
                             </tr>
 
@@ -280,7 +280,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="91" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:91</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="87" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:87</a></div>
                                 </td>
                             </tr>
 
@@ -327,7 +327,7 @@ The entityType is not changed by this component.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="97" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:97</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component.ts:93</a></div>
                                 </td>
                             </tr>
 
@@ -401,12 +401,8 @@ import {
 } from &quot;../../../language/active-locale&quot;;
 import { generateIdFromLabel } from &quot;../../../../utils/generate-id-from-label/generate-id-from-label&quot;;
 import { merge } from &quot;rxjs&quot;;
-import { filter, pairwise } from &quot;rxjs/operators&quot;;
-import {
-  takeUntilDestroyed,
-  toObservable,
-  toSignal,
-} from &quot;@angular/core/rxjs-interop&quot;;
+import { filter } from &quot;rxjs/operators&quot;;
+import { takeUntilDestroyed, toSignal } from &quot;@angular/core/rxjs-interop&quot;;
 import { uniquePropertyValidator } from &quot;app/core/common-components/entity-form/unique-property-validator/unique-property-validator&quot;;
 import { ConfigureEntityFieldValidatorComponent } from &quot;./configure-entity-field-validator/configure-entity-field-validator.component&quot;;
 import { FormValidatorConfig } from &quot;app/core/common-components/entity-form/dynamic-form-validators/form-validator-config&quot;;
@@ -499,6 +495,9 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigureEntityFieldValidatorComponent,
   );
 
+  /** the index of the shown tab: 0 &quot;Basics&quot;, 1 &quot;Advanced Options&quot;, 2 &quot;Validation&quot; */
+  protected readonly selectedTab &#x3D; signal(0);
+
   fieldId: string;
   entityType: EntityConstructor;
 
@@ -554,14 +553,6 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigurableEnumDatatype.dataType,
     EntityDatatype.dataType,
   ];
-
-  constructor() {
-    // a &#x60;selectionCondition&#x60; refers to fields of the linked record type, so it is removed when that type changes
-    // (the validator settings then show the field&#x27;s validators without it, see ConfigureEntityFieldValidatorComponent)
-    toObservable(this.selectionConditionTargetType)
-      .pipe(pairwise(), takeUntilDestroyed())
-      .subscribe(() &#x3D;&gt; this.removeSelectionCondition());
-  }
 
   ngOnInit() {
     this.entityType &#x3D; this.data.entityType;
@@ -754,14 +745,6 @@ export class AdminEntityFieldComponent implements OnInit {
       this.fieldIdForm.valueChanges
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() &#x3D;&gt; autoGenerateSubscr.unsubscribe());
-    }
-  }
-
-  private removeSelectionCondition() {
-    const validators &#x3D; this.schemaFieldsForm.get(&quot;validators&quot;);
-    const { selectionCondition, ...otherValidators } &#x3D; validators.value ?? {};
-    if (selectionCondition) {
-      validators.setValue(otherValidators);
     }
   }
 
@@ -1057,7 +1040,15 @@ export class AdminEntityFieldComponent implements OnInit {
     const validatorForm &#x3D; this.validatorConfig()?.validatorForm();
     validatorForm?.markAllAsTouched();
 
-    if (this.form.invalid || validatorForm?.invalid) return;
+    const settingsInvalid &#x3D; validatorForm?.invalid;
+    if (this.form.invalid) {
+      // all checked controls of &#x60;form&#x60; (id, label, type) are on the &quot;Basics&quot; tab
+      this.selectedTab.set(0);
+    } else if (settingsInvalid) {
+      // show the errors of the settings, which are not visible on the other tabs
+      this.selectedTab.set(2);
+    }
+    if (this.form.invalid || settingsInvalid) return;
     this.data.entitySchemaField.id &#x3D; this.fieldIdForm.getRawValue();
     this.dialogRef.close(this.data.entitySchemaField);
   }

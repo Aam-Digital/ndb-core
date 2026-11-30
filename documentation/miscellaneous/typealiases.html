@@ -350,6 +350,9 @@
                             <a href="#ParentIds" title="src/app/features/hierarchy/hierarchy-tree.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ParentIds</b>&nbsp;&nbsp;&nbsp;(src/.../hierarchy-tree.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#PatternSetting" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/pattern-validator-setting.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>PatternSetting</b>&nbsp;&nbsp;&nbsp;(src/.../pattern-validator-setting.component.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#PositionState" title="src/app/features/attendance/add-day-attendance/roll-call/roll-call-tab/roll-call-tab.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>PositionState</b>&nbsp;&nbsp;&nbsp;(src/.../roll-call-tab.component.ts)</span></a>
                         </li>
                         <li>
@@ -444,6 +447,9 @@
                         </li>
                         <li>
                             <a href="#ValidatorOptions" title="src/app/core/common-components/entity-form/dynamic-form-validators/dynamic-validators.service.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ValidatorOptions</b>&nbsp;&nbsp;&nbsp;(src/.../dynamic-validators.service.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#ValidatorSettingComponent" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/validator-setting.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ValidatorSettingComponent</b>&nbsp;&nbsp;&nbsp;(src/.../validator-setting.ts)</span></a>
                         </li>
                     </ul>
                 </td>
@@ -2219,6 +2225,31 @@ to load each type only once for all of them.</p>
         </tbody>
     </table>
 </section>
+    <h3>src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/pattern-validator-setting.component.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="PatternSetting"></a>
+                    <span class="name "><b>PatternSetting</b><a href="#PatternSetting"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>the value of the <code>pattern</code> rule: the regular expression, with an error text if one is set</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>    <code>string | RegExp | literal type</code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
     <h3>src/app/features/attendance/add-day-attendance/roll-call/roll-call-tab/roll-call-tab.component.ts</h3>
     <section data-compodoc="block-typealias">
     <table class="table table-sm table-bordered">
@@ -2813,6 +2844,34 @@ comparable value or <code>undefined</code> to fall back to default sorting in <a
             <tr>
                 <td class="col-md-4">
                     <code>    <code>FormControlOptions &amp; literal type</code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/validator-setting.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="ValidatorSettingComponent"></a>
+                    <span class="name "><b>ValidatorSettingComponent</b><a href="#ValidatorSettingComponent"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>An admin component that edits the setting of a validation rule in the field editor&#39;s &quot;Validation&quot; tab
+(named in <code>FieldValidator.configComponent</code> and registered in the <code>ComponentRegistry</code>).</p>
+<p>It edits the value of the rule through the <code>formControl</code> (an unset setting is <code>null</code>).
+The tab also passes the inputs of <a href="../interfaces/ValidatorSettingInputs.html">ValidatorSettingInputs</a>; a component declares the ones it needs.</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>        <code><a href="../interfaces/DynamicFormControlComponent.html" target="_self" >DynamicFormControlComponent&lt;T&gt;</a></code>
 </code>
                 </td>
             </tr>

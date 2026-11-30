@@ -308,6 +308,41 @@ export class AdminModule {
             (c) &#x3D;&gt; c.AdminPrimaryActionComponent,
           ),
       ],
+      [
+        &quot;NumberValidatorSetting&quot;,
+        () &#x3D;&gt;
+          import(&quot;./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/number-validator-setting.component&quot;).then(
+            (c) &#x3D;&gt; c.NumberValidatorSettingComponent,
+          ),
+      ],
+      [
+        &quot;DateValidatorSetting&quot;,
+        () &#x3D;&gt;
+          import(&quot;./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/date-validator-setting.component&quot;).then(
+            (c) &#x3D;&gt; c.DateValidatorSettingComponent,
+          ),
+      ],
+      [
+        &quot;PatternValidatorSetting&quot;,
+        () &#x3D;&gt;
+          import(&quot;./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/pattern-validator-setting.component&quot;).then(
+            (c) &#x3D;&gt; c.PatternValidatorSettingComponent,
+          ),
+      ],
+      [
+        &quot;WithinParentValidatorSetting&quot;,
+        () &#x3D;&gt;
+          import(&quot;./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/within-parent-validator-setting.component&quot;).then(
+            (c) &#x3D;&gt; c.WithinParentValidatorSettingComponent,
+          ),
+      ],
+      [
+        &quot;SelectionConditionValidatorSetting&quot;,
+        () &#x3D;&gt;
+          import(&quot;./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/selection-condition-validator-setting.component&quot;).then(
+            (c) &#x3D;&gt; c.SelectionConditionValidatorSettingComponent,
+          ),
+      ],
     ]);
   }
 }
