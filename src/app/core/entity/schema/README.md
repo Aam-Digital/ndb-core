@@ -62,9 +62,8 @@ Each record automatically holds basic data of timestamp and user who created and
 (see the `Entity` base class in `../model/entity.ts`).
 The metadata is set on every save through the `EntityMapperService`, with the clock of the saving device.
 
-The fields are internal (`isInternalField`) and have no `label`, because a label would add them to exports
-and field pickers. The dates can be used as list filters (`created.at`, `updated.at`):
-their `labelShort` names the filter, and the admin list editor always offers them.
+The fields are internal (`isInternalField`): they are left out of forms, field pickers, imports and exports.
+Their dates can be used as list filters (`created.at`, `updated.at`), which the admin list editor always offers.
 
 ## Key files
 
