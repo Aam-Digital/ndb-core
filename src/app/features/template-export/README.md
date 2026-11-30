@@ -31,11 +31,13 @@ The exported entity objects are never modified to add this data: the request dat
 ## Linked records
 
 Records that the exported record links to (in entity-reference fields, also inside embedded objects)
-are always resolved, so that a template can use their fields (`{d.school.name}`).
+are resolved, so that a template can use their fields (`{d.school.name}`).
 `TemplateExport.linkedRecordsLevels` sets how many levels deep (1 by default, at most 5):
 with 2, the links of those records are resolved as well (`{d.child.family.address}`), and so on.
 
 - Below the last level, link fields hold the plain ids, as stored.
+- A linked record that cannot be loaded (e.g. deleted, or not available to the current user) is only `{_id}`,
+  so the placeholders for its other fields stay empty.
 - A record linking back to a record above it (a circle) is included with its own fields,
   but its links are not followed again.
 - Each record type is loaded only once per generated file, but every level makes the request data bigger.
