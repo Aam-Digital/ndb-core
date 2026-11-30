@@ -1,13 +1,8 @@
 import { TestBed } from "@angular/core/testing";
 import type { MockInstance } from "vitest";
-import {
-  AutomatedFieldUpdateConfigService,
-  MAX_ENTITIES_TO_REVIEW,
-} from "./automated-field-update-config.service";
+import { AutomatedFieldUpdateConfigService } from "./automated-field-update-config.service";
 import { ChangeSet } from "./change-set";
 import { MatDialog } from "@angular/material/dialog";
-import { ConfirmationDialogService } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog.service";
-import { mockConfirmationDialog } from "#src/app/utils/test-utils/dialog-mocks";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import {
   MockEntityMapperService,
@@ -461,7 +456,6 @@ describe("AutomatedFieldUpdateConfigService", () => {
     open: vi.fn().mockName("MatDialog.open"),
   };
   const alertService = { addDanger: vi.fn() };
-  const confirmationDialog = mockConfirmationDialog();
   mockDialog.open.mockImplementation((component, config) => {
     mockDialogAfterClosed = () => of(config?.data?.entities || []);
     return mockDialogRef;
@@ -519,7 +513,6 @@ describe("AutomatedFieldUpdateConfigService", () => {
         { provide: EntityRegistry, useValue: entityRegistry },
         { provide: MatDialog, useValue: mockDialog },
         { provide: AlertService, useValue: alertService },
-        { provide: ConfirmationDialogService, useValue: confirmationDialog },
         // only the datatypes of the test entities' schemas, rather than a whole module
         {
           provide: DefaultDatatype,
@@ -858,111 +851,21 @@ describe("AutomatedFieldUpdateConfigService", () => {
     expect(updatedChild2.category).toBe("secondary-student");
   });
 
-  describe("more affected records than can be shown quickly for review", () => {
-    function createSchoolWithChildren(numberOfChildren: number) {
-      const school = createSchool("primary");
-      const children = Array.from({ length: numberOfChildren }, () => {
-        const child = new Child();
-        child.school = school.getId();
-        return child;
-      });
-      entityMapper.addAll([school, ...children]);
-      return { school, children };
-    }
-
-    async function changeCategory(school: School) {
-      const before = school.copy();
-      school.category = TEST_SCHOOL_ENUM[1];
-      mockDialog.open.mockClear();
-      confirmationDialog.getConfirmation.mockClear();
-      return service.applyRulesToDependentEntities(school, before);
-    }
-
-    async function loadCategories(children: Child[]) {
-      const saved = await entityMapper.loadType(Child);
-      return children.map(
-        (child) => saved.find((s) => s.getId() === child.getId()).category,
-      );
-    }
-
-    it("counts each record once, also if several of its fields are updated", async () => {
-      const project = new CycleAction();
-      const activities = Array.from({ length: 60 }, () => {
-        const activity = new CycleAction();
-        activity.parent = project.getId();
-        return activity;
-      });
-      [project, ...activities].forEach((a) => (a._rev = "1-existing"));
-      entityMapper.addAll([project, ...activities]);
-      const before = project.copy();
-      project.total = toTags(["health"]);
-      mockDialog.open.mockClear();
-      confirmationDialog.getConfirmation.mockClear();
-
-      await service.applyRulesToDependentEntities(project, before);
-
-      expect(confirmationDialog.getConfirmation).not.toHaveBeenCalled();
-      const rows = mockDialog.open.mock.calls[0][1].data.entities;
-      expect(rows.length).toBeGreaterThan(MAX_ENTITIES_TO_REVIEW);
+  it("opens the dialog directly with all affected records, however many there are", async () => {
+    const school = createSchool("primary");
+    const children = Array.from({ length: 150 }, () => {
+      const child = new Child();
+      child.school = school.getId();
+      return child;
     });
+    entityMapper.addAll([school, ...children]);
+    const before = school.copy();
+    school.category = TEST_SCHOOL_ENUM[1];
+    mockDialog.open.mockClear();
 
-    it("does not count records that are only listed to note that their parents have no value in common", async () => {
-      const school = createSchool("primary");
-      const otherSchool = createSchool("primary");
-      const groups = Array.from({ length: MAX_ENTITIES_TO_REVIEW + 1 }, () => {
-        const group = new CommonValueGroup();
-        group.members = [school.getId(), otherSchool.getId()];
-        group.category = "primary";
-        return group;
-      });
-      entityMapper.addAll([school, otherSchool, ...groups]);
+    await service.applyRulesToDependentEntities(school, before);
 
-      await changeCategory(school);
-
-      expect(confirmationDialog.getConfirmation).not.toHaveBeenCalled();
-      expect(mockDialog.open).toHaveBeenCalledOnce();
-    });
-
-    it.each([
-      // number of records, answer of the user, asked, review dialog opened, all updated (the review dialog confirms all)
-      ["not too many", MAX_ENTITIES_TO_REVIEW, undefined, false, true, true],
-      ["review", MAX_ENTITIES_TO_REVIEW + 1, "review", true, true, true],
-      [
-        "update all",
-        MAX_ENTITIES_TO_REVIEW + 1,
-        "update-all",
-        true,
-        false,
-        true,
-      ],
-      ["cancel", MAX_ENTITIES_TO_REVIEW + 1, false, true, false, false],
-      [
-        "close the question",
-        MAX_ENTITIES_TO_REVIEW + 1,
-        undefined,
-        true,
-        false,
-        false,
-      ],
-    ])(
-      "asks first only if there are too many records, and updates them as chosen (%s)",
-      async (_, count, answer, asked, reviewOpened, allUpdated) => {
-        const { school, children } = createSchoolWithChildren(count);
-        if (asked)
-          confirmationDialog.getConfirmation.mockResolvedValueOnce(answer);
-
-        const previousVersions = await changeCategory(school);
-
-        expect(confirmationDialog.getConfirmation).toHaveBeenCalledTimes(
-          asked ? 1 : 0,
-        );
-        expect(mockDialog.open).toHaveBeenCalledTimes(reviewOpened ? 1 : 0);
-        expect(new Set(await loadCategories(children))).toEqual(
-          new Set([allUpdated ? "secondary-student" : undefined]),
-        );
-        expect(previousVersions).toHaveLength(allUpdated ? count : 0);
-      },
-    );
+    expect(mockDialog.open.mock.calls[0][1].data.entities).toHaveLength(150);
   });
 
   it("should map each value of a multi-select enum source and remove duplicates", () => {
@@ -2111,8 +2014,6 @@ describe("AutomatedFieldUpdateConfigService", () => {
         );
         entityMapper.addAll([...workPackages, ...activities]);
         const warn = vi.spyOn(Logging, "warn").mockImplementation(() => {});
-        // too many to review them directly
-        confirmationDialog.getConfirmation.mockResolvedValueOnce("review");
 
         const data = await changeAllTags(activities, ["water"]);
 

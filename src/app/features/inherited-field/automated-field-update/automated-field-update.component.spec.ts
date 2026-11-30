@@ -5,7 +5,10 @@ import { EntityFormService } from "#src/app/core/common-components/entity-form/e
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
-import { AutomatedFieldUpdateComponent } from "./automated-field-update.component";
+import {
+  AutomatedFieldUpdateComponent,
+  MAX_ROWS_SHOWN,
+} from "./automated-field-update.component";
 import {
   AffectedEntity,
   EnteredValue,
@@ -310,6 +313,54 @@ describe("AutomatedFieldUpdateComponent", () => {
       expect(component.allLinkedThroughSameField).toBe(expected);
     },
   );
+
+  describe("many rows", () => {
+    /** rows in two groups, so that the limit spans both of them */
+    function manyRows(firstGroup: number, secondGroup: number) {
+      return Array.from({ length: firstGroup + secondGroup }, (_, i) => ({
+        ...affected(`Entity:r${i}`, ["a"], 1),
+        sourceFieldId: i < firstGroup ? "source" : "other",
+      }));
+    }
+
+    function shownIds() {
+      return component.shownGroups().flatMap((g) => g.rows.map((r) => r.id));
+    }
+
+    it("shows only the first rows across the groups until all are requested, and updates all of them", () => {
+      initDialog(manyRows(MAX_ROWS_SHOWN - 10, 30));
+
+      expect(shownIds()).toEqual(
+        component
+          .rows()
+          .slice(0, MAX_ROWS_SHOWN)
+          .map((r) => r.id),
+      );
+      expect(component.shownGroups()).toHaveLength(2);
+      expect(component.hiddenRowCount()).toBe(20);
+
+      component.onConfirm();
+      expect(dialogRef.close.mock.calls[0][0]).toHaveLength(
+        MAX_ROWS_SHOWN + 20,
+      );
+
+      component.showAllRows.set(true);
+      expect(shownIds()).toHaveLength(MAX_ROWS_SHOWN + 20);
+      expect(component.hiddenRowCount()).toBe(0);
+    });
+
+    it("keeps showing a row the user edited, also beyond the limit", () => {
+      initDialog(manyRows(MAX_ROWS_SHOWN + 5, 0));
+      const last = `Entity:r${MAX_ROWS_SHOWN + 4}`;
+
+      component.showAllRows.set(true);
+      edit(last, ["mine"]);
+      component.showAllRows.set(false);
+
+      expect(shownIds()).toContain(last);
+      expect(component.hiddenRowCount()).toBe(4);
+    });
+  });
 
   describe("grouping by the field of the changed entity", () => {
     function basedOn(row: AffectedEntity, sourceFieldId: string) {

@@ -8,7 +8,7 @@
 <app-dialog-close mat-dialog-close></app-dialog-close>
 
 <mat-dialog-content>
-  @for (group of groups(); track group.sourceFieldId) {
+  @for (group of shownGroups(); track group.sourceFieldId) {
     @if (group.triggers.length > 0) {
       @let several = group.triggers.length > 1;
       <mat-expansion-panel class="trigger">
@@ -129,6 +129,18 @@
         </tr>
       }
     </table>
+  }
+
+  @if (hiddenRowCount() > 0) {
+    <div class="hidden-rows">
+      <span class="hint-text" i18n>
+        {{ hiddenRowCount() }} more related records are not shown. They are
+        updated with the suggested values as well.
+      </span>
+      <button mat-button (click)="showAllRows.set(true)" i18n>
+        Show all records
+      </button>
+    </div>
   }
 
   @if (recalculationFailed()) {

@@ -88,6 +88,12 @@ interface UpdateGroup {
   rows: DialogRow[];
 }
 
+/**
+ * How many rows the dialog shows until the user asks for all of them,
+ * as thousands of rows take minutes to render. All rows are updated in any case.
+ */
+export const MAX_ROWS_SHOWN = 50;
+
 /** How long to wait for further changes of the user before the entities above are updated */
 const RECALCULATION_DELAY_MS = 300;
 
@@ -178,6 +184,35 @@ export class AutomatedFieldUpdateComponent {
 
   /** The affected entities, grouped by the field of the changed entity that the update is based on */
   readonly groups = computed(() => this.groupByTriggerField(this.rows()));
+
+  /** Whether the user asked to see all rows, also above {@link MAX_ROWS_SHOWN} */
+  readonly showAllRows = signal(false);
+
+  /**
+   * The groups with only the rows that are shown: the first {@link MAX_ROWS_SHOWN} rows,
+   * and the rows the user edited, which stay visible also if a recalculation moves them further down.
+   */
+  readonly shownGroups = computed<UpdateGroup[]>(() => {
+    const groups = this.groups();
+    if (this.showAllRows()) return groups;
+
+    let index = 0;
+    return groups
+      .map((group) => ({
+        ...group,
+        rows: group.rows.filter(
+          (row) => index++ < MAX_ROWS_SHOWN || row.edited,
+        ),
+      }))
+      .filter((group) => group.rows.length > 0);
+  });
+
+  /** How many rows are updated without being shown */
+  readonly hiddenRowCount = computed(
+    () =>
+      this.rows().length -
+      this.shownGroups().reduce((sum, group) => sum + group.rows.length, 0),
+  );
 
   /**
    * The change of a field of a changed entity, by entity id and field, which does not depend on the values
