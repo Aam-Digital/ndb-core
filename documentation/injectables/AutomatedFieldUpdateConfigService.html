@@ -189,6 +189,12 @@ It finds dependent entities and updates their fields based on changes in the sou
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Public</span>
                                     <span class="modifier">Async</span>
+                                <a href="#applyRulesToChanges" >applyRulesToChanges</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier">Public</span>
+                                    <span class="modifier">Async</span>
                                 <a href="#applyRulesToDependentEntities" >applyRulesToDependentEntities</a>
                             </li>
                             <li>
@@ -288,6 +294,82 @@ It finds dependent entities and updates their fields based on changes in the sou
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="applyRulesToChanges"></a>
+                    <span class="name">
+                            <span class="modifier">Public</span>
+                            <span class="modifier">Async</span>
+                        <span ><b>applyRulesToChanges</b></span>
+                        <a href="#applyRulesToChanges"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>applyRulesToChanges(changes: <a href="../interfaces/StartingChange.html" target="_self">Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[]</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="102"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:102</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Applies rules to dependent entities based on the changes of the given records.
+Also prompts user confirmation and saves updates if any changes were made.
+Several changed records (e.g. of a bulk edit) are covered together in one dialog.
+A failure is reported and shown to the user here, as the changed records themselves are already saved.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>changes</td>
+                                            <td>
+                                                            <code><a href="../interfaces/StartingChange.html" target="_self" >Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[]</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Entity.html" target="_self" >Promise&lt;Entity[]&gt;</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                <p>the updated entities as they were before the update (to undo it), without the changed records themselves</p>
+
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="applyRulesToDependentEntities"></a>
                     <span class="name">
                             <span class="modifier">Public</span>
@@ -307,19 +389,16 @@ It finds dependent entities and updates their fields based on changes in the sou
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="89"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:89</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="85"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:85</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Applies rules to dependent entities based on changes in the provided entities.
-Also prompts user confirmation and saves updates if any changes were made.
-Several changed entities (e.g. of a bulk edit) are covered together in one dialog.
-A failure is reported and shown to the user here, as the changed entities themselves are already saved.
-  (in the same order)</p>
+                        <div class="io-description"><p>Applies rules to dependent entities based on changes in the provided entities
+(see <a href="applyRulesToChanges">applyRulesToChanges</a>).</p>
 </div>
 
                             <div class="io-description">
@@ -347,9 +426,7 @@ A failure is reported and shown to the user here, as the changed entities themse
 
 
                                             <td>
-                                                    <ul>
-<li>The source entities whose changes should trigger updates</li>
-</ul>
+                                                    <p>The changed entities (already saved)</p>
 
                                             </td>
                                         </tr>
@@ -365,8 +442,7 @@ A failure is reported and shown to the user here, as the changed entities themse
 
 
                                             <td>
-                                                    <p>The state of the entities before changes were applied to identify what has changed
-(in the same order)</p>
+                                                    <p>The state of the entities before their change (in the same order)</p>
 
                                             </td>
                                         </tr>
@@ -378,8 +454,7 @@ A failure is reported and shown to the user here, as the changed entities themse
 
                         </div>
                             <div class="io-description">
-                                <p>the updated entities as they were before the update (to undo it), without the given entities themselves</p>
-
+                                
                             </div>
                 </td>
             </tr>
@@ -407,8 +482,8 @@ A failure is reported and shown to the user here, as the changed entities themse
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="357"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:357</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="368"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:368</a></div>
                         </td>
                     </tr>
 
@@ -491,8 +566,8 @@ A failure is reported and shown to the user here, as the changed entities themse
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="331"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:331</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="342"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:342</a></div>
                         </td>
                     </tr>
 
@@ -584,8 +659,8 @@ Transforms to database format for consistent handling of all datatypes.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="216"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:216</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="227"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:227</a></div>
                         </td>
                     </tr>
 
@@ -668,8 +743,8 @@ Until the permissions are loaded, this is not known (the server checks them anyw
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="427"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:427</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="438"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:438</a></div>
                         </td>
                     </tr>
 
@@ -752,8 +827,8 @@ Until the permissions are loaded, this is not known (the server checks them anyw
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="412"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:412</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="423"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:423</a></div>
                         </td>
                     </tr>
 
@@ -846,8 +921,8 @@ Until the permissions are loaded, this is not known (the server checks them anyw
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="304"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:304</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="315"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:315</a></div>
                         </td>
                     </tr>
 
@@ -929,8 +1004,8 @@ Until the permissions are loaded, this is not known (the server checks them anyw
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="192"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:192</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="203"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:203</a></div>
                         </td>
                     </tr>
 
@@ -1011,8 +1086,8 @@ Until the permissions are loaded, this is not known (the server checks them anyw
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="145"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:145</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="156"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:156</a></div>
                         </td>
                     </tr>
 
@@ -1096,8 +1171,8 @@ by an automation rule (e.g. a sub-item&#39;s field that updates its linked paren
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="378"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:378</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="389"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:389</a></div>
                         </td>
                     </tr>
 
@@ -1215,8 +1290,8 @@ If any of them cannot be loaded (e.g. the user has no permission to read it), no
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="502"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:502</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="513"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:513</a></div>
                         </td>
                     </tr>
 
@@ -1308,8 +1383,8 @@ if undefined, each entity is loaded as the type of its id prefix</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="442"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:442</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="453"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:453</a></div>
                         </td>
                     </tr>
 
@@ -1404,8 +1479,8 @@ if undefined, each entity is loaded as the type of its id prefix</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="314"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:314</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="325"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:325</a></div>
                         </td>
                     </tr>
 
@@ -1499,8 +1574,8 @@ if undefined, each entity is loaded as the type of its id prefix</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="471"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:471</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="482"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:482</a></div>
                         </td>
                     </tr>
 
@@ -1625,8 +1700,8 @@ This finds the field schema from the source entity and applies the transformatio
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="159"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:159</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="170"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts:170</a></div>
                         </td>
                     </tr>
 
@@ -1722,7 +1797,7 @@ import { EntityRelationsService } from &quot;#src/app/core/entity/entity-mapper/
 import { asArray } from &quot;#src/app/utils/asArray&quot;;
 import { addMissingValues } from &quot;../add-missing-values&quot;;
 import { CommonValue, getCommonValue, isSameValue } from &quot;../get-common-value&quot;;
-import { ChangeSet, getChangedFields } from &quot;./change-set&quot;;
+import { ChangeSet, getChangedFields, StartingChange } from &quot;./change-set&quot;;
 import { EntityAbility } from &quot;#src/app/core/permissions/ability/entity-ability&quot;;
 import {
   AffectedEntitiesCalculation,
@@ -1774,24 +1849,34 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly processedRevisions &#x3D; new Set&lt;string&gt;();
 
   /**
-   * Applies rules to dependent entities based on changes in the provided entities.
-   * Also prompts user confirmation and saves updates if any changes were made.
-   * Several changed entities (e.g. of a bulk edit) are covered together in one dialog.
-   * A failure is reported and shown to the user here, as the changed entities themselves are already saved.
-   * @param entities - The source entities whose changes should trigger updates
-   * @param entitiesBeforeChanges The state of the entities before changes were applied to identify what has changed
-   *   (in the same order)
-   * @return the updated entities as they were before the update (to undo it), without the given entities themselves
+   * Applies rules to dependent entities based on changes in the provided entities
+   * (see {@link applyRulesToChanges}).
+   * @param entities The changed entities (already saved)
+   * @param entitiesBeforeChanges The state of the entities before their change (in the same order)
    */
   public async applyRulesToDependentEntities(
     entities: Entity | Entity[],
     entitiesBeforeChanges: Entity | Entity[],
   ): Promise&lt;Entity[]&gt; {
+    const before &#x3D; asArray(entitiesBeforeChanges);
+    return this.applyRulesToChanges(
+      asArray(entities).map((entity, i) &#x3D;&gt; ({ entity, before: before[i] })),
+    );
+  }
+
+  /**
+   * Applies rules to dependent entities based on the changes of the given records.
+   * Also prompts user confirmation and saves updates if any changes were made.
+   * Several changed records (e.g. of a bulk edit) are covered together in one dialog.
+   * A failure is reported and shown to the user here, as the changed records themselves are already saved.
+   * @return the updated entities as they were before the update (to undo it), without the changed records themselves
+   */
+  public async applyRulesToChanges(
+    changes: Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[],
+  ): Promise&lt;Entity[]&gt; {
+    let previousVersions: Entity[];
     try {
-      return await this.updateEntitiesDependingOn(
-        asArray(entities),
-        asArray(entitiesBeforeChanges),
-      );
+      previousVersions &#x3D; await this.updateEntitiesDependingOn(changes);
     } catch (error) {
       const failure &#x3D;
         error instanceof PartiallySavedUpdatesError ? error.cause : error;
@@ -1803,23 +1888,26 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         $localize&#x60;The linked records could not be updated.&#x60;,
       );
       // the records that were saved before the failure can still be undone
-      const givenIds &#x3D; new Set(asArray(entities).map((e) &#x3D;&gt; e.getId()));
-      return error instanceof PartiallySavedUpdatesError
-        ? error.previousVersions.filter((e) &#x3D;&gt; !givenIds.has(e.getId()))
-        : [];
+      previousVersions &#x3D;
+        error instanceof PartiallySavedUpdatesError
+          ? error.previousVersions
+          : [];
     }
+
+    // the caller has the changed records as they were before their change
+    const changedIds &#x3D; new Set(changes.map(({ entity }) &#x3D;&gt; entity.getId()));
+    return previousVersions.filter((entity) &#x3D;&gt; !changedIds.has(entity.getId()));
   }
 
   private async updateEntitiesDependingOn(
-    entities: Entity[],
-    before: Entity[],
+    changes: Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[],
   ): Promise&lt;Entity[]&gt; {
     // only the entities with a change that is passed on (saving also changes e.g. the update time)
-    const triggers: UpdateTrigger[] &#x3D; entities
-      .map((entity, i) &#x3D;&gt; ({
+    const triggers: UpdateTrigger[] &#x3D; changes
+      .map(({ entity, before }) &#x3D;&gt; ({
         entity,
-        before: before[i],
-        changedFields: getChangedFields(entity, before[i]),
+        before,
+        changedFields: getChangedFields(entity, before),
       }))
       .filter(
         (trigger) &#x3D;&gt;
@@ -1830,9 +1918,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
 
     const { previousVersions } &#x3D;
       await this.confirmAndSaveAffectedEntities(triggers);
-    // the caller has the given entities as they were before their change
-    const givenIds &#x3D; new Set(entities.map((entity) &#x3D;&gt; entity.getId()));
-    return previousVersions.filter((entity) &#x3D;&gt; !givenIds.has(entity.getId()));
+    return previousVersions;
   }
 
   /**

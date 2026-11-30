@@ -232,8 +232,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="33"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:33</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="38"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:38</a></div>
                         </td>
                     </tr>
 
@@ -297,15 +297,15 @@ Returns true if merge was executed, false otherwise.</p>
             <tr>
                 <td class="col-md-4">
                         <span class="modifier-icon icon ion-ios-reset"></span>
-                    <code>executeMerge&lt;E&gt;(mergedEntity: E, entitiesToMerge: E[], entityAccounts?: <a href="../interfaces/UserAccount.html" target="_self">(UserAccount | null)[]</a>, deleteSecondaryAccount: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank">boolean</a>, accountUpdate?: literal type | null)</code>
+                    <code>executeMerge&lt;E&gt;(mergedEntity: E, entitiesToMerge: E[], entityAccounts?: <a href="../interfaces/UserAccount.html" target="_self">(UserAccount | null)[]</a>, deleteSecondaryAccount: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank">boolean</a>, accountUpdate?: <a href="../interfaces/AccountMergeDecision.html" target="_self">AccountMergeDecision</a>)</code>
                 </td>
             </tr>
 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="104"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:104</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="101"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:101</a></div>
                         </td>
                     </tr>
 
@@ -416,7 +416,7 @@ If false, the account remains and may become orphaned.</p>
                                         <tr>
                                                 <td>accountUpdate</td>
                                             <td>
-                                                        <code>literal type | null</code>
+                                                            <code><a href="../interfaces/AccountMergeDecision.html" target="_self" >AccountMergeDecision</a></code>
                                             </td>
 
                                             <td>
@@ -467,8 +467,8 @@ If false, the account remains and may become orphaned.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="54"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:54</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="59"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:59</a></div>
                         </td>
                     </tr>
 
@@ -557,7 +557,12 @@ import { EntityMapperService } from &quot;app/core/entity/entity-mapper/entity-m
 import { Entity, EntityConstructor } from &quot;app/core/entity/model/entity&quot;;
 import { MatDialog } from &quot;@angular/material/dialog&quot;;
 import { catchError, lastValueFrom, of } from &quot;rxjs&quot;;
-import { BulkMergeRecordsComponent } from &quot;app/features/de-duplication/bulk-merge-records/bulk-merge-records.component&quot;;
+import {
+  BulkMergeRecordsComponent,
+  MergeDialogResult,
+} from &quot;app/features/de-duplication/bulk-merge-records/bulk-merge-records.component&quot;;
+import { AccountMergeDecision } from &quot;./bulk-merge-records/merge-account-section/merge-account-section.component&quot;;
+import { asArray } from &quot;#src/app/utils/asArray&quot;;
 import { AlertService } from &quot;app/core/alerts/alert.service&quot;;
 import { ConfirmationDialogService } from &quot;app/core/common-components/confirmation-dialog/confirmation-dialog.service&quot;;
 import { OkButton } from &quot;app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component&quot;;
@@ -585,7 +590,7 @@ export class BulkMergeService {
    * Returns true if merge was executed, false otherwise.
    */
   async executeAction(entity: Entity | Entity[]): Promise&lt;boolean&gt; {
-    const entities &#x3D; Array.isArray(entity) ? entity : [entity];
+    const entities &#x3D; asArray(entity);
     if (entities.length !&#x3D;&#x3D; 2) {
       await this.confirmationDialog.getConfirmation(
         $localize&#x60;:bulk merge error:Invalid selection&#x60;,
@@ -616,17 +621,9 @@ export class BulkMergeService {
         entitiesToMerge: entitiesToMerge,
       },
     });
-    const dialogResult:
-      | {
-          mergedEntity: E;
-          accountUpdate: {
-            accountId: string;
-            update: Partial&lt;UserAccount&gt;;
-          } | null;
-          deleteSecondaryAccount: boolean;
-          entityAccounts: (UserAccount | null)[];
-        }
-      | undefined &#x3D; await lastValueFrom(dialogRef.afterClosed());
+    const dialogResult: MergeDialogResult&lt;E&gt; | undefined &#x3D; await lastValueFrom(
+      dialogRef.afterClosed(),
+    );
 
     if (!dialogResult) return false;
 
@@ -660,93 +657,90 @@ export class BulkMergeService {
     entitiesToMerge: E[],
     entityAccounts?: (UserAccount | null)[],
     deleteSecondaryAccount: boolean &#x3D; true,
-    accountUpdate?: { accountId: string; update: Partial&lt;UserAccount&gt; } | null,
+    accountUpdate?: AccountMergeDecision[&quot;accountUpdate&quot;],
   ): Promise&lt;void&gt; {
-    const accountByEntityId &#x3D; new Map&lt;string, UserAccount | null&gt;(
-      entitiesToMerge.map((e, i) &#x3D;&gt; [e.getId(), entityAccounts?.[i] ?? null]),
-    );
-
     await this.entityMapper.save(mergedEntity);
 
-    // Process all entities to be deleted
-    for (const e of entitiesToMerge) {
-      if (e.getId() &#x3D;&#x3D;&#x3D; mergedEntity.getId()) continue;
+    for (const [i, discarded] of entitiesToMerge.entries()) {
+      if (discarded.getId() &#x3D;&#x3D;&#x3D; mergedEntity.getId()) continue;
 
-      // Delete linked user account only if requested and one was explicitly found
-      if (deleteSecondaryAccount &amp;&amp; accountByEntityId.get(e.getId())) {
-        await lastValueFrom(
-          this.userAdminService
-            .deleteUser(e.getId())
-            .pipe(catchError(() &#x3D;&gt; of({ userDeleted: false }))),
-        );
+      if (deleteSecondaryAccount &amp;&amp; entityAccounts?.[i]) {
+        await this.deleteAccount(discarded);
       }
-
-      await this.updateRelatedRefId(e, mergedEntity);
-
-      await this.entityMapper.remove(e);
+      await this.moveLinks(discarded, mergedEntity);
+      await this.entityMapper.remove(discarded);
     }
 
     if (accountUpdate) {
-      const result &#x3D; await lastValueFrom(
-        this.userAdminService
-          .updateUser(accountUpdate.accountId, accountUpdate.update)
-          .pipe(catchError(() &#x3D;&gt; of({ userUpdated: false }))),
+      await this.updateAccount(accountUpdate);
+    }
+  }
+
+  /** Delete the user account of the entity; a failure leaves the account behind without stopping the merge. */
+  private async deleteAccount(entity: Entity): Promise&lt;void&gt; {
+    await lastValueFrom(
+      this.userAdminService
+        .deleteUser(entity.getId())
+        .pipe(catchError(() &#x3D;&gt; of({ userDeleted: false }))),
+    );
+  }
+
+  /** Change the links to the discarded entity in all related records to the merged entity. */
+  private async moveLinks(discarded: Entity, merged: Entity): Promise&lt;void&gt; {
+    const linkingRecords &#x3D;
+      await this.entityRelationshipService.loadAllLinkingToEntity(discarded);
+    for (const { entity, fields } of linkingRecords) {
+      await this.relinkRecord(
+        entity,
+        fields,
+        discarded.getId(),
+        merged.getId(),
       );
-      if (!result.userUpdated) {
-        await this.confirmationDialog.getConfirmation(
-          $localize&#x60;:Account update error title:Account update failed&#x60;,
-          $localize&#x60;:Account update error:The merge completed but the user account roles could not be updated. Please update them manually or contact support.&#x60;,
-          OkButton,
+    }
+  }
+
+  /** Replace the link to the old id with the new id in the fields of the related record and save it. */
+  private async relinkRecord(
+    record: Entity,
+    fields: FormFieldConfig[],
+    oldId: string,
+    newId: string,
+  ): Promise&lt;void&gt; {
+    for (const { id: refFieldId } of fields) {
+      if (Array.isArray(record[refFieldId])) {
+        record[refFieldId] &#x3D; Array.from(
+          new Set(record[refFieldId].map((id) &#x3D;&gt; (id &#x3D;&#x3D;&#x3D; oldId ? newId : id))),
         );
+      } else if (record[refFieldId] &#x3D;&#x3D;&#x3D; oldId) {
+        record[refFieldId] &#x3D; newId;
       }
     }
+
+    this.updateAttendanceFields(record, oldId, newId);
+
+    await this.entityMapper.save(record);
   }
 
   /**
-   * Update references from the entity being deleted to the merged entity
+   * Update the user account of the merged entity (e.g. its roles).
+   * As the records are already merged, a failure is only shown to the user.
    */
-  private async updateRelatedRefId(
-    oldEntity: Entity,
-    newEntity: Entity,
-  ): Promise&lt;void&gt; {
-    const affectedEntities &#x3D;
-      await this.entityRelationshipService.loadAllLinkingToEntity(oldEntity);
-    for (const affected of affectedEntities) {
-      await this.updateEntityReferences(
-        affected.entity,
-        oldEntity,
-        newEntity,
-        affected.fields,
+  private async updateAccount({
+    accountId,
+    update,
+  }: NonNullable&lt;AccountMergeDecision[&quot;accountUpdate&quot;]&gt;): Promise&lt;void&gt; {
+    const result &#x3D; await lastValueFrom(
+      this.userAdminService
+        .updateUser(accountId, update)
+        .pipe(catchError(() &#x3D;&gt; of({ userUpdated: false }))),
+    );
+    if (!result.userUpdated) {
+      await this.confirmationDialog.getConfirmation(
+        $localize&#x60;:Account update error title:Account update failed&#x60;,
+        $localize&#x60;:Account update error:The merge completed but the user account roles could not be updated. Please update them manually or contact support.&#x60;,
+        OkButton,
       );
     }
-  }
-
-  /**
-   * Updates references from the oldEntity to the newEntity in a related entity.
-   */
-  private async updateEntityReferences(
-    relatedEntity: Entity,
-    oldEntity: Entity,
-    newEntity: Entity,
-    refField: FormFieldConfig[],
-  ): Promise&lt;void&gt; {
-    const oldId &#x3D; oldEntity.getId();
-    const newId &#x3D; newEntity.getId();
-    const refFieldId &#x3D; refField[0].id;
-
-    if (Array.isArray(relatedEntity[refFieldId])) {
-      relatedEntity[refFieldId] &#x3D; Array.from(
-        new Set(
-          relatedEntity[refFieldId].map((id) &#x3D;&gt; (id &#x3D;&#x3D;&#x3D; oldId ? newId : id)),
-        ),
-      );
-    } else if (relatedEntity[refFieldId] &#x3D;&#x3D;&#x3D; oldId) {
-      relatedEntity[refFieldId] &#x3D; newId;
-    }
-
-    this.updateAttendanceFields(relatedEntity, oldId, newId);
-
-    await this.entityMapper.save(relatedEntity);
   }
 
   /**

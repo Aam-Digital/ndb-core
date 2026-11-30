@@ -292,7 +292,7 @@ import { EntityRelationsService } from &quot;#src/app/core/entity/entity-mapper/
 import { asArray } from &quot;#src/app/utils/asArray&quot;;
 import { addMissingValues } from &quot;../add-missing-values&quot;;
 import { CommonValue, getCommonValue, isSameValue } from &quot;../get-common-value&quot;;
-import { ChangeSet, getChangedFields } from &quot;./change-set&quot;;
+import { ChangeSet, getChangedFields, StartingChange } from &quot;./change-set&quot;;
 import { EntityAbility } from &quot;#src/app/core/permissions/ability/entity-ability&quot;;
 import {
   AffectedEntitiesCalculation,
@@ -344,24 +344,34 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly processedRevisions &#x3D; new Set&lt;string&gt;();
 
   /**
-   * Applies rules to dependent entities based on changes in the provided entities.
-   * Also prompts user confirmation and saves updates if any changes were made.
-   * Several changed entities (e.g. of a bulk edit) are covered together in one dialog.
-   * A failure is reported and shown to the user here, as the changed entities themselves are already saved.
-   * @param entities - The source entities whose changes should trigger updates
-   * @param entitiesBeforeChanges The state of the entities before changes were applied to identify what has changed
-   *   (in the same order)
-   * @return the updated entities as they were before the update (to undo it), without the given entities themselves
+   * Applies rules to dependent entities based on changes in the provided entities
+   * (see {@link applyRulesToChanges}).
+   * @param entities The changed entities (already saved)
+   * @param entitiesBeforeChanges The state of the entities before their change (in the same order)
    */
   public async applyRulesToDependentEntities(
     entities: Entity | Entity[],
     entitiesBeforeChanges: Entity | Entity[],
   ): Promise&lt;Entity[]&gt; {
+    const before &#x3D; asArray(entitiesBeforeChanges);
+    return this.applyRulesToChanges(
+      asArray(entities).map((entity, i) &#x3D;&gt; ({ entity, before: before[i] })),
+    );
+  }
+
+  /**
+   * Applies rules to dependent entities based on the changes of the given records.
+   * Also prompts user confirmation and saves updates if any changes were made.
+   * Several changed records (e.g. of a bulk edit) are covered together in one dialog.
+   * A failure is reported and shown to the user here, as the changed records themselves are already saved.
+   * @return the updated entities as they were before the update (to undo it), without the changed records themselves
+   */
+  public async applyRulesToChanges(
+    changes: Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[],
+  ): Promise&lt;Entity[]&gt; {
+    let previousVersions: Entity[];
     try {
-      return await this.updateEntitiesDependingOn(
-        asArray(entities),
-        asArray(entitiesBeforeChanges),
-      );
+      previousVersions &#x3D; await this.updateEntitiesDependingOn(changes);
     } catch (error) {
       const failure &#x3D;
         error instanceof PartiallySavedUpdatesError ? error.cause : error;
@@ -373,23 +383,26 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         $localize&#x60;The linked records could not be updated.&#x60;,
       );
       // the records that were saved before the failure can still be undone
-      const givenIds &#x3D; new Set(asArray(entities).map((e) &#x3D;&gt; e.getId()));
-      return error instanceof PartiallySavedUpdatesError
-        ? error.previousVersions.filter((e) &#x3D;&gt; !givenIds.has(e.getId()))
-        : [];
+      previousVersions &#x3D;
+        error instanceof PartiallySavedUpdatesError
+          ? error.previousVersions
+          : [];
     }
+
+    // the caller has the changed records as they were before their change
+    const changedIds &#x3D; new Set(changes.map(({ entity }) &#x3D;&gt; entity.getId()));
+    return previousVersions.filter((entity) &#x3D;&gt; !changedIds.has(entity.getId()));
   }
 
   private async updateEntitiesDependingOn(
-    entities: Entity[],
-    before: Entity[],
+    changes: Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;[],
   ): Promise&lt;Entity[]&gt; {
     // only the entities with a change that is passed on (saving also changes e.g. the update time)
-    const triggers: UpdateTrigger[] &#x3D; entities
-      .map((entity, i) &#x3D;&gt; ({
+    const triggers: UpdateTrigger[] &#x3D; changes
+      .map(({ entity, before }) &#x3D;&gt; ({
         entity,
-        before: before[i],
-        changedFields: getChangedFields(entity, before[i]),
+        before,
+        changedFields: getChangedFields(entity, before),
       }))
       .filter(
         (trigger) &#x3D;&gt;
@@ -400,9 +413,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
 
     const { previousVersions } &#x3D;
       await this.confirmAndSaveAffectedEntities(triggers);
-    // the caller has the given entities as they were before their change
-    const givenIds &#x3D; new Set(entities.map((entity) &#x3D;&gt; entity.getId()));
-    return previousVersions.filter((entity) &#x3D;&gt; !givenIds.has(entity.getId()));
+    return previousVersions;
   }
 
   /**

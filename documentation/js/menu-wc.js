@@ -3246,6 +3246,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="interfaces/MenuItemForAdminUi.html" data-type="entity-link" >MenuItemForAdminUi</a>
                             </li>
                             <li class="link">
+                                <a href="interfaces/MergeDialogResult.html" data-type="entity-link" >MergeDialogResult&lt;E extends Entity&gt;</a>
+                            </li>
+                            <li class="link">
                                 <a href="interfaces/MouseSelectionInput.html" data-type="entity-link" >MouseSelectionInput&lt;T extends Entity&gt;</a>
                             </li>
                             <li class="link">
