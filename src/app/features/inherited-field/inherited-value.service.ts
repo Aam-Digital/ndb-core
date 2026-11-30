@@ -237,27 +237,38 @@ export class InheritedValueService extends DefaultValueStrategy {
         ...field,
       }));
       for (const [fieldId, config] of getConfigsForInheritedMode(fields)) {
-        const parentIds = asArray(
-          entity[config.sourceReferenceField] ?? [],
-        ).filter((id) => !!id);
-        if (parentIds.length === 0 || !isEmptyValue(entity[fieldId])) {
-          continue;
-        }
-
-        const key = [entity.getType(), fieldId, ...parentIds].join("|");
-        if (!loaded.has(key)) {
-          loaded.set(key, this.loadInheritedValue(parentIds, config, fieldId));
-        }
-        const { value, noCommonValue } = await loaded.get(key);
-        if (noCommonValue || value === undefined) continue;
-
-        const fieldConfig = entity.getSchema().get(fieldId);
-        entity[fieldId] = this.entitySchemaService.valueToEntityFormat(
-          fieldConfig.isArray ? asArray(value) : value,
-          fieldConfig,
-        );
+        await this.inheritIntoEmptyField(entity, fieldId, config, loaded);
       }
     }
+  }
+
+  /**
+   * Set the value that all linked parents share in the field of the new record, if it is empty.
+   * @param loaded the values loaded for earlier records, by type, field and parents
+   */
+  private async inheritIntoEmptyField(
+    entity: Entity,
+    fieldId: string,
+    config: DefaultValueConfigInheritedField,
+    loaded: Map<string, Promise<CommonValueOfParents>>,
+  ): Promise<void> {
+    const parentIds = asArray(entity[config.sourceReferenceField] ?? []).filter(
+      (id) => !!id,
+    );
+    if (parentIds.length === 0 || !isEmptyValue(entity[fieldId])) return;
+
+    const key = [entity.getType(), fieldId, ...parentIds].join("|");
+    if (!loaded.has(key)) {
+      loaded.set(key, this.loadInheritedValue(parentIds, config, fieldId));
+    }
+    const { value, noCommonValue } = await loaded.get(key);
+    if (noCommonValue || value === undefined) return;
+
+    const fieldConfig = entity.getSchema().get(fieldId);
+    entity[fieldId] = this.entitySchemaService.valueToEntityFormat(
+      fieldConfig.isArray ? asArray(value) : value,
+      fieldConfig,
+    );
   }
 
   /**

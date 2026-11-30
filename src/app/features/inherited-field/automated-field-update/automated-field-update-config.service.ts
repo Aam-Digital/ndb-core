@@ -132,8 +132,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private async updateEntitiesDependingOn(
     changes: Pick<StartingChange, "entity" | "before" | "removed">[],
   ): Promise<Entity[]> {
-    // only the entities with a change that is passed on (saving also changes e.g. the update time),
-    // and the new and removed ones and those with changed links, as only these show which records link to them
     const triggers: UpdateTrigger[] = changes
       .map(({ entity, before, removed }) => ({
         entity,
@@ -143,11 +141,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       }))
       .filter(
         (trigger) =>
-          (trigger.removed ||
-            trigger.before.isNew ||
-            this.hasChangedLinks(trigger) ||
-            this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 })
-              .length > 0) &&
+          this.isTrigger(trigger) &&
           !this.checkRefAlreadyProcessed(trigger.entity),
       );
     if (triggers.length === 0) return [];
@@ -155,6 +149,19 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     const { previousVersions } =
       await this.confirmAndSaveAffectedEntities(triggers);
     return previousVersions;
+  }
+
+  /**
+   * Whether the change starts an update: a change that is passed on (saving also changes e.g. the update time),
+   * or a new or removed record or changed links, as only these show which records link to them.
+   */
+  private isTrigger(trigger: UpdateTrigger): boolean {
+    if (trigger.removed || trigger.before.isNew) return true;
+    if (this.hasChangedLinks(trigger)) return true;
+    return (
+      this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 }).length >
+      0
+    );
   }
 
   private hasChangedLinks({ entity, changedFields }: UpdateTrigger): boolean {

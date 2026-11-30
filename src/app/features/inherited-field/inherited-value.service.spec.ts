@@ -1252,8 +1252,9 @@ describe("InheritedValueService", () => {
         undefined,
       ],
     ])("%s", async (_, parents, values, expected) => {
+      const parentsById = new Map(parents.map((p) => [p.getId(), p]));
       mockEntityMapperService.load.mockImplementation(async (_type, id) =>
-        parents.find((p) => p.getId() === id),
+        parentsById.get(id),
       );
       const child = Object.assign(new InheritingChild(), {
         parent: parents.map((p) => p.getId()),

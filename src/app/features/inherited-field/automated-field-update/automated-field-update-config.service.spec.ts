@@ -1076,6 +1076,10 @@ describe("AutomatedFieldUpdateConfigService", () => {
       return subAction;
     }
 
+    function createSubActions(parent: AggregatingAction, tagsList: string[][]) {
+      return tagsList.map((tags) => createSubAction(parent, tags));
+    }
+
     async function saveSubActionTags(
       parentTags: string[] | undefined,
       tagsBefore: string[],
@@ -1086,9 +1090,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
       parent.tags = toTags(parentTags);
       const subAction = createSubAction(parent, tagsBefore);
       subAction._rev = "1-existing";
-      const otherSubActions = otherSubActionTags.map((tags) =>
-        createSubAction(parent, tags),
-      );
+      const otherSubActions = createSubActions(parent, otherSubActionTags);
       entityMapper.addAll([parent, subAction, ...otherSubActions]);
 
       const subActionBefore = subAction.copy();
@@ -1431,9 +1433,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
           parent.tags = toTags(["health", "education"]);
           const subAction = createSubAction(parent, ["education"]);
           subAction._rev = "1-existing";
-          const others = otherSubActionTags.map((tags) =>
-            createSubAction(parent, tags),
-          );
+          const others = createSubActions(parent, otherSubActionTags);
           entityMapper.addAll([parent, subAction, ...others]);
           await entityMapper.remove(subAction);
           mockDialog.open.mockClear();
