@@ -247,8 +247,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="51"
-                                    class="link-to-prism">src/app/core/entity-list/duplicate-records/duplicate-records.service.ts:51</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="62"
+                                    class="link-to-prism">src/app/core/entity-list/duplicate-records/duplicate-records.service.ts:62</a></div>
                         </td>
                     </tr>
 
@@ -401,8 +401,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="77"
-                                    class="link-to-prism">src/app/core/entity-list/duplicate-records/duplicate-records.service.ts:77</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="88"
+                                    class="link-to-prism">src/app/core/entity-list/duplicate-records/duplicate-records.service.ts:88</a></div>
                         </td>
                     </tr>
 
@@ -481,19 +481,14 @@ export class DuplicateRecordService {
     const entities &#x3D; Array.isArray(sourceData) ? sourceData : [sourceData];
     const duplicateData &#x3D; this.clone(entities);
 
-    this.bulkOperationState.startBulkOperation(
-      duplicateData.length,
-      duplicateData.map((entity) &#x3D;&gt; entity.getId()),
-    );
-
-    try {
+    if (duplicateData.length &gt; 1) {
+      await this.saveAsBulkOperation(duplicateData);
+    } else {
+      // A single record can be duplicated where no list of this type is displayed
+      // (details page, dialog), so nothing would ever complete a bulk operation.
       await this.entityMapperService.saveAll(duplicateData);
-    } catch (error) {
-      this.bulkOperationState.completeBulkOperation();
-      throw error;
     }
 
-    await this.bulkOperationState.waitForBulkOperationToFinish();
     this.alertService.addInfo(this.generateSuccessMessage(entities));
 
     if (navigate) {
@@ -503,6 +498,22 @@ export class DuplicateRecordService {
     }
 
     return true;
+  }
+
+  private async saveAsBulkOperation(entities: Entity[]) {
+    this.bulkOperationState.startBulkOperation(
+      entities.length,
+      entities.map((entity) &#x3D;&gt; entity.getId()),
+    );
+
+    try {
+      await this.entityMapperService.saveAll(entities);
+    } catch (error) {
+      this.bulkOperationState.completeBulkOperation();
+      throw error;
+    }
+
+    await this.bulkOperationState.waitForBulkOperationToFinish();
   }
 
   clone(sourceData: Entity[]): any {
