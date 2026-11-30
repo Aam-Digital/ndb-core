@@ -31,14 +31,16 @@ const MAX_ARRAY_VALUES = 3;
 /** Datatypes whose values read as text, so a field name can say more than its type. */
 const TEXT_DATATYPES = ["string", "long-text"];
 
-/** What the name of a field holding the end of a period looks like, and its start. */
+/**
+ * What the name of a field holding the end of a period looks like, and its start.
+ * Matched case-insensitively at either end of the name, so `endDate`, `dateEnd`,
+ * `valid_end`, `validTo` and `toDate` all find their counterpart.
+ */
 const START_COUNTERPARTS: [RegExp, string][] = [
-  [/^end$/i, "start"],
-  [/End$/, "Start"],
-  [/^End/, "Start"],
-  [/_end$/i, "_start"],
-  [/^end_/i, "start_"],
-  [/^to$/i, "from"],
+  [/end$/i, "start"],
+  [/^end/i, "start"],
+  [/to$/i, "from"],
+  [/^to/i, "from"],
 ];
 
 /**
@@ -61,6 +63,20 @@ function startFieldOf(
     }
   }
   return undefined;
+}
+
+/** keys that would walk out of the faker object and into the prototype chain */
+const UNSAFE_PATH_KEYS = ["__proto__", "constructor", "prototype"];
+
+/** one step along a faker path, without assuming what the parent is */
+function propertyOf(parent: unknown, key: string): unknown {
+  if (
+    parent === null ||
+    (typeof parent !== "object" && typeof parent !== "function")
+  ) {
+    return undefined;
+  }
+  return (parent as Record<string, unknown>)[key];
 }
 
 let reservedFields: Set<string> | undefined;
@@ -259,7 +275,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     }
 
     const value = this.notBefore(
-      this.fillField({ ...field, id: fieldId }, fill),
+      this.fillSafely({ ...field, id: fieldId }, fill),
       entity,
       afterField,
     );
@@ -325,6 +341,22 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   }
 
   /**
+   * A recipe entry faker rejects (`yearsPast: 0`, an impossible range) costs its own
+   * field, not every record of every type.
+   */
+  private fillSafely(field: EntitySchemaField, fill: FieldFill): unknown {
+    try {
+      return this.fillField(field, fill);
+    } catch (error) {
+      Logging.warn("Could not generate a demo value", {
+        field: field.id,
+        error,
+      });
+      return undefined;
+    }
+  }
+
+  /**
    * Keep a date at or after the one of the field it belongs with, named by the
    * spec key `after` or guessed from both names.
    */
@@ -365,11 +397,16 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     // A default value is only applied to a record in a form, never to a generated one,
     // so leaving these empty would leave required fields empty. A fixed default is
     // what the app would set, anything else (now, current user, inherited) is invented.
+    // A recipe entry for the field wins, or tuning a field that has a default would do nothing.
     const fixedDefault =
       field.defaultValue?.mode === "static"
         ? field.defaultValue.config?.value
         : undefined;
-    if (fixedDefault !== undefined && field.dataType !== "configurable-enum") {
+    if (
+      fixedDefault !== undefined &&
+      field.dataType !== "configurable-enum" &&
+      !fill.spec
+    ) {
       return fixedDefault;
     }
 
@@ -429,15 +466,24 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     }
 
     const keys = path.split(".");
-    const method = keys.pop();
-    const module = keys.reduce<any>((parent, key) => parent?.[key], faker);
-    if (typeof module?.[method] !== "function") {
+    const methodName = keys.pop();
+    if ([...keys, methodName].some((key) => UNSAFE_PATH_KEYS.includes(key))) {
+      // `constructor.constructor` is a function too, and would end up in a record
+      Logging.warn("Refusing a faker path that leaves the faker object", {
+        path,
+      });
+      return undefined;
+    }
+
+    const module = keys.reduce<unknown>(propertyOf, faker);
+    const method = propertyOf(module, methodName);
+    if (typeof method !== "function") {
       // a spec can come from a partner or an LLM: their typo is not our bug
       Logging.debug("Unknown faker path in the demo data spec", { path });
       return undefined;
     }
 
-    return module[method](...(Array.isArray(args) ? args : []));
+    return method.apply(module, Array.isArray(args) ? args : []);
   }
 
   private contextFor(fill: FieldFill): DemoValueContext {
@@ -474,17 +520,19 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
           !isReservedField(id),
       );
 
-      const managed = this.fieldsOfOtherGenerators(
-        entityType,
-        referenceFields,
-        entities,
-      );
-
       const fieldSpecs = this.spec[entityType]?.fields ?? {};
+      // a type with a generator of its own decides what its records relate to: linking
+      // here would attach every note to an activity it is not about. The recipe can ask.
+      const onlyWhereAsked = !this.generatedTypes.has(entityType);
+
+      const rank = new Map(entities.map((record, index) => [record, index]));
       for (const entity of entities) {
         for (const [fieldId, field] of referenceFields) {
-          if (entity[fieldId] === undefined && !managed.has(fieldId)) {
-            this.linkField(entity, fieldId, field, fieldSpecs[fieldId]);
+          if (onlyWhereAsked && !fieldSpecs[fieldId]) {
+            continue;
+          }
+          if (entity[fieldId] === undefined) {
+            this.linkField(entity, fieldId, field, fieldSpecs[fieldId], rank);
           }
         }
       }
@@ -496,6 +544,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     fieldId: string,
     field: EntitySchemaField,
     fieldSpec: DemoFieldSpec | undefined,
+    rank: Map<Entity, number>,
   ): void {
     if (field.validators?.required !== true && this.leaveEmpty(fieldSpec)) {
       return;
@@ -506,10 +555,13 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       return;
     }
 
-    // a record is not its own sibling or parent
-    const candidates = this.linkCandidates(field).filter(
-      (candidate) => candidate !== entity,
-    );
+    // a record of the same type may only point at an earlier one: were every record to
+    // get a parent, the hierarchy would have no root and a cycle somewhere in it
+    const ownRank = rank.get(entity);
+    const candidates = this.linkCandidates(field).filter((candidate) => {
+      const candidateRank = rank.get(candidate);
+      return candidateRank === undefined || candidateRank < ownRank;
+    });
     if (candidates.length === 0) {
       return;
     }
@@ -519,26 +571,6 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
           .arrayElements(candidates, { min: 1, max: MAX_ARRAY_VALUES })
           .map((candidate) => candidate.getId())
       : faker.helpers.arrayElement(candidates).getId();
-  }
-
-  /**
-   * The reference fields of a type that its own generator takes care of.
-   * Having set one on some of its records, it left the others empty on purpose -
-   * the roots of a hierarchy, the actions nobody is responsible for.
-   */
-  private fieldsOfOtherGenerators(
-    entityType: string,
-    referenceFields: [string, EntitySchemaField][],
-    entities: Entity[],
-  ): Set<string> {
-    if (this.generatedTypes.has(entityType)) {
-      return new Set();
-    }
-    return new Set(
-      referenceFields
-        .map(([fieldId]) => fieldId)
-        .filter((fieldId) => entities.some((e) => e[fieldId] !== undefined)),
-    );
   }
 
   private linkCandidates(field: EntitySchemaField): Entity[] {

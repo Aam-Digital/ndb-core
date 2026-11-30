@@ -163,6 +163,20 @@ describe("DemoDataInitializerService", () => {
     }
   });
 
+  it("closes the dialog even when generating the demo data fails", async () => {
+    const closeSpy = vi.fn();
+    mockDialog.open.mockReturnValue({ close: closeSpy } as DialogRefMock);
+    mockDemoDataService.publishDemoData.mockRejectedValue(
+      new Error("a generator failed"),
+    );
+
+    await expect(service.generateDemoData()).rejects.toThrow(
+      "a generator failed",
+    );
+
+    expect(closeSpy).toHaveBeenCalled();
+  });
+
   it("should sync with existing demo data when another user logs in", async () => {
     await service.logInDemoUser();
     database.init(demoUserDBName);

@@ -43,7 +43,7 @@ describe("GenericDemoDataEngine", () => {
   /** Run generation and return the records of one type. */
   async function generate(type: string): Promise<Entity[]> {
     await engine.init();
-    engine["generateEntities"]();
+    engine.entities;
     return TestBed.inject(DemoEntityStore).get(type);
   }
 
@@ -108,7 +108,7 @@ describe("GenericDemoDataEngine", () => {
 
     const store = TestBed.inject(DemoEntityStore);
     await engine.init();
-    engine["generateEntities"]();
+    engine.entities;
 
     expect(store.get("Participant")).toHaveLength(3);
     // a type the spec says nothing about still gets records
@@ -121,7 +121,7 @@ describe("GenericDemoDataEngine", () => {
     });
 
     await engine.init(["Participant"]);
-    engine["generateEntities"]();
+    engine.entities;
 
     expect(TestBed.inject(DemoEntityStore).get("Participant")).toEqual([]);
   });
@@ -228,21 +228,26 @@ describe("GenericDemoDataEngine", () => {
     );
   });
 
-  it("keeps an end date after its start date without the spec saying so", async () => {
-    // a use case written without a demo data spec must still get coherent ranges
+  // a use case written without a demo data spec must still get coherent ranges,
+  // whichever way it spells the pair
+  it.each([
+    ["dateStart", "dateEnd"],
+    ["startDate", "endDate"],
+    ["validFrom", "validTo"],
+    ["fromDate", "toDate"],
+    ["start", "end"],
+  ])("keeps %s before %s without the spec saying so", async (first, last) => {
     entityConfigs = declareTypes({
       Thing: {
-        dateStart: { dataType: "date-only" },
-        dateEnd: { dataType: "date-only" },
+        [first]: { dataType: "date-only" },
+        [last]: { dataType: "date-only" },
       },
     });
     spec = { Thing: { count: 20 } };
 
     const records = await generate("Thing");
 
-    expect(
-      records.every((record) => record["dateEnd"] >= record["dateStart"]),
-    ).toBe(true);
+    expect(records.every((record) => record[last] >= record[first])).toBe(true);
   });
 
   it("keeps the order when the schema lists the end date first", async () => {
@@ -257,6 +262,25 @@ describe("GenericDemoDataEngine", () => {
     const records = await generate("Thing");
 
     expect(records.every((record) => record["end"] >= record["start"])).toBe(
+      true,
+    );
+  });
+
+  it("keeps generating when one recipe entry is invalid", async () => {
+    entityConfigs = declareTypes({
+      Thing: {
+        broken: { dataType: "date-only" },
+        intact: { dataType: "string" },
+      },
+    });
+    // faker rejects a range of zero years
+    spec = { Thing: { count: 5, fields: { broken: { yearsPast: 0 } } } };
+
+    const records = await generate("Thing");
+
+    expect(records).toHaveLength(5);
+    expect(records.every((record) => !!record["intact"])).toBe(true);
+    expect(records.every((record) => record["broken"] === undefined)).toBe(
       true,
     );
   });
@@ -401,6 +425,23 @@ describe("GenericDemoDataEngine", () => {
       ).toBe(true);
     });
 
+    it("points a self-reference only at earlier records, so no cycle forms", async () => {
+      spec = { Participant: { count: 8 } };
+      const participants = await generate("Participant");
+      engine.linkReferences();
+
+      const position = new Map(
+        participants.map((record, index) => [record.getId(), index]),
+      );
+      // the first record has nothing earlier to point at, so the graph has a root
+      expect(participants[0]["peers"]).toBeUndefined();
+      for (const record of participants) {
+        for (const peer of record["peers"] ?? []) {
+          expect(position.get(peer)).toBeLessThan(position.get(record.getId()));
+        }
+      }
+    });
+
     it("never links a record to itself", async () => {
       spec = { Participant: { count: 6 }, Organisation: { count: 1 } };
       const participants = await generate("Participant");
@@ -408,17 +449,18 @@ describe("GenericDemoDataEngine", () => {
 
       expect(
         participants.every(
-          (participant) => !participant["peers"].includes(participant.getId()),
+          (participant) =>
+            !(participant["peers"] ?? []).includes(participant.getId()),
         ),
       ).toBe(true);
     });
 
-    it("keeps the gaps a generator left in a reference it manages", async () => {
-      // the roots of a hierarchy have no parent on purpose: a generator that set the
-      // field on some of its records decides for all of them
+    it("leaves the references of a generated type to its generator", async () => {
+      // the roots of a hierarchy have no parent on purpose, and a note belongs to the
+      // activity its generator says - not to a random one
       spec = { Organisation: { count: 2 } };
       await engine.init(["Participant"]);
-      engine["generateEntities"]();
+      engine.entities;
 
       const store = TestBed.inject(DemoEntityStore);
       const root = TestEntityOfType("Participant");
@@ -430,6 +472,23 @@ describe("GenericDemoDataEngine", () => {
 
       expect(root["partner"]).toBeUndefined();
       expect(child["partner"]).toBe("Organisation:set-by-the-generator");
+    });
+
+    it("links a reference of a generated type where the recipe asks for it", async () => {
+      spec = {
+        Organisation: { count: 2 },
+        Participant: { fields: { partner: {} } },
+      };
+      await engine.init(["Participant"]);
+      engine.entities;
+
+      const store = TestBed.inject(DemoEntityStore);
+      const participant = TestEntityOfType("Participant");
+      store.add("Participant", [participant]);
+
+      engine.linkReferences();
+
+      expect(participant["partner"]).toMatch(/^Organisation:/);
     });
 
     it("keeps a reference another generator set itself", async () => {

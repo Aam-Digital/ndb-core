@@ -13,8 +13,9 @@ does not need code to get demo data — it only needs entity types, and optional
 For each field, in this order:
 
 1. the recipe's entry for that field (`valuePool`, `faker`, …)
-2. a field with a `defaultValue` is left to the app — except a dropdown, which always gets one of
-   its options
+2. a static `defaultValue`, used as it stands — unless the recipe says something about the
+   field, or it is a dropdown, which always gets one of its options. A default that is computed
+   (today, the current user, a value inherited from a linked record) is invented like any other
 3. a **name heuristic**: `firstname`/`vorname` → a first name, `lastname`/`surname`/`nachname` →
    a surname, a plain `name` → a full name (or a surname when a first-name field sits next to it),
    `phone`/`tel…` → a phone number, `…mail…` → an email address
@@ -22,13 +23,16 @@ For each field, in this order:
 5. otherwise the field is left empty
 
 A field with a `required` validator never stays empty if its value can be invented safely.
-Datatypes nothing is registered for — `file`, `photo`, `attendance` — are left empty on purpose:
-a value their view cannot read is worse than none.
+A datatype nothing is registered for is left empty on purpose: a value its view cannot read is
+worse than none. Today that is `file`, `photo`, `attendance`, `date-range`, `time-interval`,
+`translatable-text`, `event-attendance-map`, `external-profile` and `template-export-file`.
+Register a generator for one (see below) and it fills itself, here and in every use case.
 
 **References are filled in a second pass**, once every type has records, by sampling the records of
 the field's target type(s). This is why creation order does not matter and why self-references and
-multi-target references work. The second pass only fills references that are still empty, so links
-a generator set itself are kept.
+multi-target references work. Only references that are still empty are filled, so links a generator
+set itself are kept. On a type with a generator of its own, references are left to that generator -
+it decides what its records relate to - unless the recipe names the field.
 
 ## The recipe: `Config:DemoData`
 
@@ -54,7 +58,8 @@ A JSON document imported with the base config, keyed by entity type. Everything 
 }
 ```
 
-Per type: `count` (how many records, `0` for none) and `samples`. Per field: `valuePool`,
+Per type: `count` (how many records, `0` for none) and `samples`. A type a generator of its own
+takes care of ignores `count`: that generator decides how many records it writes. Per field: `valuePool`,
 `faker` + `fakerArgs`, `nullProbability`, `after`, plus any option the field's datatype
 understands (`min`/`max`, `ids`, `yearsPast`).
 

@@ -20,15 +20,30 @@
         },
         "language": {
           "valuePool": [
-            "Hindi",
-            "English",
-            "Bengali"
+            {
+              "en-US": "Hindi",
+              "ar": "الهندية"
+            },
+            {
+              "en-US": "English",
+              "ar": "الإنجليزية"
+            },
+            {
+              "en-US": "Bengali",
+              "ar": "البنغالية"
+            }
           ]
         },
         "timing": {
           "valuePool": [
-            "6 a.m. - 11 a.m.",
-            "11 a.m. - 4 p.m."
+            {
+              "en-US": "6 a.m. - 11 a.m.",
+              "ar": "6 صباحًا - 11 صباحًا"
+            },
+            {
+              "en-US": "11 a.m. - 4 p.m.",
+              "ar": "11 صباحًا - 4 مساءً"
+            }
           ]
         }
       }

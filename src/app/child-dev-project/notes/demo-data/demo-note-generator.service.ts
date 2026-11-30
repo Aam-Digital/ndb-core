@@ -220,10 +220,11 @@ export function generateNote(params: {
 
   let date = params.date;
   if (!date) {
-    date = faker.date.between({
-      from: admissionDateOf(params.child),
-      to: faker.getEarlierDateOrToday(params.child["dropoutDate"]),
-    });
+    const from = admissionDateOf(params.child);
+    const to = faker.getEarlierDateOrToday(params.child["dropoutDate"]);
+    // a use case whose recipe does not pair the two can drop a participant out before
+    // admitting them, and faker rejects a range that runs backwards
+    date = to > from ? faker.date.between({ from, to }) : from;
   }
   note.date = date;
 

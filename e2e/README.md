@@ -119,7 +119,7 @@ import { range } from "lodash-es";
 import { argosScreenshot, expect, loadApp, test } from "#e2e/fixtures.js";
 import { faker } from "#src/app/core/demo-data/faker.js";
 import { generateUsers } from "#src/app/core/user/demo-user-generator.service.js";
-import { generateChild } from "#src/app/child-dev-project/children/demo-data-generators/demo-child-generator.service.js";
+import { generateChild } from "#src/app/child-dev-project/children/demo-data-generators/demo-child.utils.js";
 import { generateNote } from "#src/app/child-dev-project/notes/demo-data/demo-note-generator.service.js";
 
 test("Dashboard shows correct counts", async ({ page }) => {

@@ -55,10 +55,30 @@
         "dropoutType": {
           "nullProbability": 0.85,
           "valuePool": [
-            "Shifted to another city",
-            "Lost interest",
-            "Family reasons",
-            "Completed the programme"
+            {
+              "en-US": "Shifted to another city",
+              "de": "In eine andere Stadt gezogen",
+              "fr": "Déménagement dans une autre ville",
+              "es": "Se mudó a otra ciudad"
+            },
+            {
+              "en-US": "Lost interest",
+              "de": "Interesse verloren",
+              "fr": "Perte d'intérêt",
+              "es": "Pérdida de interés"
+            },
+            {
+              "en-US": "Family reasons",
+              "de": "Familiäre Gründe",
+              "fr": "Raisons familiales",
+              "es": "Motivos familiares"
+            },
+            {
+              "en-US": "Completed the programme",
+              "de": "Programm abgeschlossen",
+              "fr": "Programme terminé",
+              "es": "Programa completado"
+            }
           ]
         },
         "dropoutRemarks": {
@@ -75,15 +95,35 @@
         "language": {
           "valuePool": [
             "Hindi",
-            "English",
+            {
+              "en-US": "English",
+              "de": "Englisch",
+              "fr": "Anglais",
+              "es": "Inglés"
+            },
             "Bengali"
           ]
         },
         "timing": {
           "valuePool": [
-            "6 a.m. - 11 a.m.",
-            "11 a.m. - 4 p.m.",
-            "6:30-11:00 and 11:30-16:00"
+            {
+              "en-US": "6 a.m. - 11 a.m.",
+              "de": "6 - 11 Uhr",
+              "fr": "6 h - 11 h",
+              "es": "6:00 - 11:00"
+            },
+            {
+              "en-US": "11 a.m. - 4 p.m.",
+              "de": "11 - 16 Uhr",
+              "fr": "11 h - 16 h",
+              "es": "11:00 - 16:00"
+            },
+            {
+              "en-US": "6:30-11:00 and 11:30-16:00",
+              "de": "6:30-11:00 und 11:30-16:00",
+              "fr": "6h30-11h00 et 11h30-16h00",
+              "es": "6:30-11:00 y 11:30-16:00"
+            }
           ]
         }
       }
