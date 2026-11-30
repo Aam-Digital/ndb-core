@@ -271,7 +271,7 @@ Actual logic and UI structure is defined in other modules.</p>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/app.component.ts:50</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/app.component.ts:51</a></div>
                             </td>
                         </tr>
 
@@ -308,7 +308,7 @@ Actual logic and UI structure is defined in other modules.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/app.component.ts:50</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/app.component.ts:51</a></div>
                         </td>
                     </tr>
 
@@ -330,6 +330,7 @@ import { environment } from &quot;environments/environment&quot;;
 import { SetupService } from &quot;./core/setup/setup.service&quot;;
 import { from, merge, Observable, of } from &quot;rxjs&quot;;
 import { MultiTabDetectionService } from &quot;./core/database/multi-tab-detection.service&quot;;
+import { PreviousPageService } from &quot;./utils/url-state/previous-page.service&quot;;
 
 /**
  * Component as the main entry point for the app.
@@ -358,6 +359,8 @@ export class AppComponent {
   constructor() {
     // Initialize multi-tab monitoring globally so warnings are shown proactively.
     inject(MultiTabDetectionService);
+    // Start remembering the previous page from the beginning, e.g. to return to a list after deleting a record.
+    inject(PreviousPageService);
 
     this.configReady$ &#x3D; this.loginState.pipe(
       // if logged out, we don&#x27;t wait for config and treat this separately

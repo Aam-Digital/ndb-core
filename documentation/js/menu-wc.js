@@ -2469,6 +2469,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                     <a href="injectables/PouchdbCorruptionRecoveryService.html" data-type="entity-link" >PouchdbCorruptionRecoveryService</a>
                                 </li>
                                 <li class="link">
+                                    <a href="injectables/PreviousPageService.html" data-type="entity-link" >PreviousPageService</a>
+                                </li>
+                                <li class="link">
                                     <a href="injectables/PrimaryActionService.html" data-type="entity-link" >PrimaryActionService</a>
                                 </li>
                                 <li class="link">

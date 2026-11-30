@@ -153,7 +153,10 @@
     <p class="comment">
         <p>The &quot;Filter&quot; field to search the records of a table by free text.</p>
 <p>The toolbar control of data sources that apply their <code>searchText</code>
-(see <a href="EntitiesTableDataSource.toolbarControls">EntitiesTableDataSource.toolbarControls</a>).</p>
+(see <a href="EntitiesTableDataSource.toolbarControls">EntitiesTableDataSource.toolbarControls</a>).
+The search text is kept in the URL, so that it is still applied when the user
+comes back to the list, e.g. from the details page of a record.
+It is read from the URL only when the table is opened.</p>
 
     </p>
 
@@ -319,6 +322,24 @@
 
 </section>
 
+    <section data-compodoc="block-constructor">
+    <h3 id="constructor">Constructor</h3>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
+<code>constructor()</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="76" class="link-to-prism">src/app/core/common-components/entities-table/free-text-filter/free-text-filter.component.ts:76</a></div>
+                            </td>
+                        </tr>
+
+            </tbody>
+        </table>
+</section>
 
     <section data-compodoc="block-inputs">
     <h3 id="inputs">Inputs</h3>
@@ -343,7 +364,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/common-components/entities-table/free-text-filter/free-text-filter.component.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="76" class="link-to-prism">src/app/core/common-components/entities-table/free-text-filter/free-text-filter.component.ts:76</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -359,19 +380,39 @@
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Component, input } from &quot;@angular/core&quot;;
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+} from &quot;@angular/core&quot;;
 import { MatButtonModule } from &quot;@angular/material/button&quot;;
 import { MatFormFieldModule } from &quot;@angular/material/form-field&quot;;
 import { MatInputModule } from &quot;@angular/material/input&quot;;
 import { FaDynamicIconComponent } from &quot;#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component&quot;;
 import { Entity } from &quot;#src/app/core/entity/model/entity&quot;;
 import { EntitiesTableDataSource } from &quot;#src/app/core/common-components/entities-table/data-source/entities-table-data-source&quot;;
+import { UrlStateService } from &quot;#src/app/utils/url-state/url-state.service&quot;;
+
+/** URL query param of the search text (with the &quot;_&quot; prefix of view state other than filters, see &#x60;UrlStateService&#x60;) */
+const SEARCH_PARAM &#x3D; &quot;_search&quot;;
+
+/**
+ * Delay (ms) before the search text is written to the URL, so that typing does not
+ * replace the browser history entry on every keystroke.
+ */
+const FREE_TEXT_URL_UPDATE_DELAY_MS &#x3D; 400;
 
 /**
  * The &quot;Filter&quot; field to search the records of a table by free text.
  *
  * The toolbar control of data sources that apply their &#x60;searchText&#x60;
  * (see {@link EntitiesTableDataSource.toolbarControls}).
+ * The search text is kept in the URL, so that it is still applied when the user
+ * comes back to the list, e.g. from the details page of a record.
+ * It is read from the URL only when the table is opened.
  */
 @Component({
   selector: &quot;app-free-text-filter&quot;,
@@ -412,7 +453,29 @@ import { EntitiesTableDataSource } from &quot;#src/app/core/common-components/en
   styleUrl: &quot;./free-text-filter.component.scss&quot;,
 })
 export class FreeTextFilterComponent {
+  private readonly urlState &#x3D; inject(UrlStateService);
+
   dataSource &#x3D; input.required&lt;EntitiesTableDataSource&lt;Entity&gt;&gt;();
+
+  constructor() {
+    effect(() &#x3D;&gt; {
+      const dataSource &#x3D; this.dataSource();
+      untracked(() &#x3D;&gt; this.restoreSearchText(dataSource));
+    });
+
+    this.urlState.syncUrlParam(
+      SEARCH_PARAM,
+      computed(() &#x3D;&gt; this.dataSource().searchText()),
+      FREE_TEXT_URL_UPDATE_DELAY_MS,
+    );
+  }
+
+  private restoreSearchText(dataSource: EntitiesTableDataSource&lt;Entity&gt;) {
+    const searchTextInUrl &#x3D; this.urlState.getUrlParam(SEARCH_PARAM);
+    if (searchTextInUrl &amp;&amp; !dataSource.searchText()) {
+      dataSource.searchText.set(searchTextInUrl);
+    }
+  }
 }
 </code></pre>
     </div>

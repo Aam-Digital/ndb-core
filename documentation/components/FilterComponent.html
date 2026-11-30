@@ -679,8 +679,8 @@ default <code>false</code>.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="287"
-                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:287</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="293"
+                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:293</a></div>
                         </td>
                     </tr>
 
@@ -1049,15 +1049,21 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
     );
     this.applyFilterSelections(updatedSelections);
     if (this.useUrlQueryParams()) {
-      this.urlState.updateUrlParams(
-        {
-          [filter.name]: selectedOptions
-            .map((value) &#x3D;&gt; encodeURIComponent(value))
-            .join(&quot;,&quot;),
-        },
-        false,
+      // Store all filters, not only the changed one: a filter that is only set by
+      // its configured default would otherwise be lost when the list is opened again,
+      // because defaults are not applied to a URL with any filter param (see loadUrlParams).
+      const filterUrlParams &#x3D; Object.fromEntries(
+        updatedSelections.map((f) &#x3D;&gt; [
+          f.name,
+          this.toUrlValue(f.selectedOptionValues ?? []),
+        ]),
       );
+      this.urlState.updateUrlParams(filterUrlParams, false);
     }
+  }
+
+  private toUrlValue(selectedOptions: string[]): string {
+    return selectedOptions.map((value) &#x3D;&gt; encodeURIComponent(value)).join(&quot;,&quot;);
   }
 
   private applyFilterSelections(

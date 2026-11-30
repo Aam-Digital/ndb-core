@@ -271,9 +271,12 @@ own keys, and a naming rule keeps them apart:</p>
 <li>Filters use the id of the filter, usually a field id
 (e.g. <code>?status=active</code>). Links into a list, e.g. from a dashboard widget,
 use the same keys. <code>FilterComponent</code> only reads the params of its configured
-filters and of fields of the entity type.</li>
+filters and of fields of the entity type. A URL with any filter param does
+not apply the configured default values, so when the user changes a filter,
+<code>FilterComponent</code> stores all active filters, including those set by a default.</li>
 <li>All other view state uses keys starting with <code>_</code>: the sort store <code>_sortBy</code>
-and <code>_sortOrder</code>, <code>TabStateMemoDirective</code> its tab key (<code>_tabIndex</code> by
+and <code>_sortOrder</code>, <code>FreeTextFilterComponent</code> the search text (<code>_search</code>,
+read only when the list opens), <code>TabStateMemoDirective</code> its tab key (<code>_tabIndex</code> by
 default). Custom field ids cannot start with <code>_</code> (the admin UI does not
 allow it, and CouchDB reserves such top-level properties), so these keys
 never collide with a filter. Only the built-in <code>_id</code> and <code>_rev</code> start with
@@ -281,6 +284,21 @@ never collide with a filter. Only the built-in <code>_id</code> and <code>_rev</
 </ul>
 <p>A new kind of URL state (e.g. of a feature data source) must use a key with the
 <code>_</code> prefix as well.</p>
+<p>Most owners write on a single user action (a click, a selection) with
+<code>updateUrlParams</code>. A value that changes continuously, like the search text,
+uses <code>syncUrlParam</code>: it writes once the value stops changing, or right away when
+the user leaves the page. In that case it writes into the page&#39;s history entry
+instead of starting a router navigation, which would cancel the one to the next
+page (e.g. a record opened right after typing).</p>
+<p>After deleting a record on its details page, the app returns to the list the
+record was opened from, including that list&#39;s URL state (<code>PreviousPageService</code>
+remembers the previous page); without such a list it opens the plain parent
+list.</p>
+<p>On small screens the filters are edited in the filter overlay. Until the user
+opens it, a hidden <code>FilterComponent</code> of the entity list applies the filters from
+the URL, e.g. when the user comes back from the details page of a record. Once
+the overlay is opened, it owns the filters: two filter components would
+overwrite each other&#39;s changes.</p>
 <h2>Wide tables</h2>
 <p>The table scrolls sideways on its own, inside <code>HorizontalScrollComponent</code>
 (<code>../horizontal-scroll/</code>), see the

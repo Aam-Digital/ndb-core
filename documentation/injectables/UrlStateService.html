@@ -208,6 +208,10 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#syncUrlParam" >syncUrlParam</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#updateUrlParams" >updateUrlParams</a>
                             </li>
                             <li>
@@ -252,8 +256,8 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="106"
-                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:106</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="179"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:179</a></div>
                         </td>
                     </tr>
 
@@ -291,8 +295,8 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="84"
-                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:84</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="157"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:157</a></div>
                         </td>
                     </tr>
 
@@ -360,8 +364,8 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="114"
-                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:114</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="187"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:187</a></div>
                         </td>
                     </tr>
 
@@ -432,6 +436,106 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="syncUrlParam"></a>
+                    <span class="name">
+                        <span ><b>syncUrlParam</b></span>
+                        <a href="#syncUrlParam"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>syncUrlParam(key: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, value: Signal<string>, debounceMs: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="52"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:52</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Keep a URL param in sync with a value that changes often, e.g. the text typed into a field.
+The value is written once it has not changed for <code>debounceMs</code>, so that typing does not
+navigate on every keystroke. An empty value removes the param.</p>
+<p>When the user leaves the page earlier (e.g. opens a record right after typing),
+the value is written right away, into the history entry of the page,
+so that it is restored when the user comes back.</p>
+<p>This only writes: read the value with <a href="getUrlParam">getUrlParam</a> when the view opens.
+Call this in an injection context: it stops when that context is destroyed.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>key</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>value</td>
+                                            <td>
+                                                        <code>Signal&lt;string&gt;</code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>debounceMs</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="updateUrlParams"></a>
                     <span class="name">
                         <span ><b>updateUrlParams</b></span>
@@ -448,8 +552,8 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="26"
-                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:26</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="33"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:33</a></div>
                         </td>
                     </tr>
 
@@ -535,8 +639,8 @@ Only the built-in <code>_id</code> and <code>_rev</code> start with &quot;_&quot
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="93"
-                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:93</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="166"
+                                    class="link-to-prism">src/app/utils/url-state/url-state.service.ts:166</a></div>
                         </td>
                     </tr>
 
@@ -593,10 +697,16 @@ Call this in an injection context: it stops following the URL when that context 
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Injectable, inject, Signal } from &quot;@angular/core&quot;;
-import { toSignal } from &quot;@angular/core/rxjs-interop&quot;;
-import { ActivatedRoute, Router } from &quot;@angular/router&quot;;
-import { distinctUntilChanged, map } from &quot;rxjs&quot;;
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Location } from &quot;@angular/common&quot;;
+import { Injectable, inject, Signal } from &quot;@angular/core&quot;;
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from &quot;@angular/core/rxjs-interop&quot;;
+import { ActivatedRoute, NavigationStart, Router } from &quot;@angular/router&quot;;
+import { debounce, distinctUntilChanged, filter, map, race, timer } from &quot;rxjs&quot;;
+import { getPathOfUrl } from &quot;../utils&quot;;
 
 /**
  * Service to persist and restore view state (filters, sort, selected tab, ...) via URL query params.
@@ -614,6 +724,7 @@ import { distinctUntilChanged, map } from &quot;rxjs&quot;;
 export class UrlStateService {
   private readonly router &#x3D; inject(Router);
   private readonly route &#x3D; inject(ActivatedRoute);
+  private readonly location &#x3D; inject(Location);
 
   /**
    * Update a query param in the URL (without reloading the page).
@@ -622,8 +733,71 @@ export class UrlStateService {
     params: Record&lt;string, string | null | undefined&gt;,
     replaceUrl &#x3D; true,
   ) {
+    this.navigateWithParams(this.mergeUrlParams(params), replaceUrl);
+  }
+
+  /**
+   * Keep a URL param in sync with a value that changes often, e.g. the text typed into a field.
+   * The value is written once it has not changed for &#x60;debounceMs&#x60;, so that typing does not
+   * navigate on every keystroke. An empty value removes the param.
+   *
+   * When the user leaves the page earlier (e.g. opens a record right after typing),
+   * the value is written right away, into the history entry of the page,
+   * so that it is restored when the user comes back.
+   *
+   * This only writes: read the value with {@link getUrlParam} when the view opens.
+   * Call this in an injection context: it stops when that context is destroyed.
+   */
+  syncUrlParam(key: string, value: Signal&lt;string&gt;, debounceMs: number) {
+    const leavePage$ &#x3D; this.router.events.pipe(
+      filter((event) &#x3D;&gt; event instanceof NavigationStart),
+      filter(
+        (event) &#x3D;&gt; getPathOfUrl(event.url) !&#x3D;&#x3D; getPathOfUrl(this.router.url),
+      ),
+    );
+
+    toObservable(value)
+      .pipe(
+        debounce(() &#x3D;&gt; race(timer(debounceMs), leavePage$)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((newValue) &#x3D;&gt; this.writeSyncedUrlParam(key, newValue));
+  }
+
+  private writeSyncedUrlParam(key: string, value: string) {
+    if (value &#x3D;&#x3D;&#x3D; (this.getUrlParam(key) ?? &quot;&quot;)) {
+      return;
+    }
+
+    const params &#x3D; { [key]: value || null };
+    const navigation &#x3D; this.router.currentNavigation();
+    if (!navigation) {
+      this.updateUrlParams(params);
+    } else if (navigation.trigger !&#x3D;&#x3D; &quot;popstate&quot;) {
+      // A router navigation now would replace the one in progress (e.g. opening a record).
+      // The browser still shows this page, so the value goes into its history entry directly.
+      this.replaceUrlParamsInHistory(params);
+    }
+    // On Back or Forward the browser already shows the target page: leave its history entry alone.
+  }
+
+  /** Change the URL of the current history entry, without a router navigation. */
+  private replaceUrlParamsInHistory(
+    params: Record&lt;string, string | null | undefined&gt;,
+  ) {
+    const url &#x3D; this.createUrlWithParams(this.mergeUrlParams(params));
+    this.location.replaceState(url, &quot;&quot;, this.location.getState());
+  }
+
+  /**
+   * The current query params with the given changes (&#x60;null&#x60; or &#x60;&quot;&quot;&#x60; removes a param),
+   * without the longest param if the URL would get too long.
+   */
+  private mergeUrlParams(
+    params: Record&lt;string, string | null | undefined&gt;,
+  ): Record&lt;string, string&gt; {
     const MAX_URL_LENGTH &#x3D; 2000;
-    let queryParams &#x3D; { ...this.route.snapshot.queryParams };
+    const queryParams &#x3D; { ...this.route.snapshot.queryParams };
     for (const key of Object.keys(params)) {
       const value &#x3D; params[key];
       if (value &#x3D;&#x3D; null || value &#x3D;&#x3D;&#x3D; &quot;&quot;) {
@@ -632,14 +806,7 @@ export class UrlStateService {
         queryParams[key] &#x3D; value;
       }
     }
-    let potentialUrl &#x3D; this.router
-      .createUrlTree([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: &quot;merge&quot;,
-      })
-      .toString();
-    if (potentialUrl.length &gt; MAX_URL_LENGTH) {
+    if (this.createUrlWithParams(queryParams).length &gt; MAX_URL_LENGTH) {
       let longestKey: string | null &#x3D; null;
       let maxLength &#x3D; 0;
       Object.keys(queryParams).forEach((key) &#x3D;&gt; {
@@ -656,7 +823,17 @@ export class UrlStateService {
         delete queryParams[lastKey];
       }
     }
-    this.navigateWithParams(queryParams, replaceUrl);
+    return queryParams;
+  }
+
+  private createUrlWithParams(queryParams: Record&lt;string, string&gt;): string {
+    return this.router
+      .createUrlTree([], {
+        relativeTo: this.route,
+        queryParams,
+        queryParamsHandling: &quot;merge&quot;,
+      })
+      .toString();
   }
 
   /**
