@@ -326,6 +326,7 @@ export class EditTemplateExportRelatedRecordsComponent
   /**
    * The available options, plus a selection that does not fit the record types anymore:
    * the dropdown only displays a selection that is among its options.
+   * The unavailable one goes last, so that it is not the option the dropdown highlights to select.
    */
   private getSelectableOptions(
     config: TemplateExportRelatedRecords,
@@ -344,7 +345,7 @@ export class EditTemplateExportRelatedRecordsComponent
       isHierarchy: false,
       isInvalid: true,
     };
-    return [unavailable, ...this.options()];
+    return [...this.options(), unavailable];
   }
 
   private getExamples(

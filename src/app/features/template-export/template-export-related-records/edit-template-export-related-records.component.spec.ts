@@ -175,14 +175,15 @@ describe("EditTemplateExportRelatedRecordsComponent", () => {
   it("keeps offering a saved selection that does not link to the applicable record types anymore", () => {
     setup([Project.ENTITY_TYPE], [SUB_ACTIONS]);
 
-    const [unavailable, ...available] = component.rows()[0].selectableOptions;
-    expect(unavailable).toEqual(
+    const selectableOptions = component.rows()[0].selectableOptions;
+    // last, so that the dropdown does not highlight it as the option to select
+    expect(selectableOptions.at(-1)).toEqual(
       expect.objectContaining({
         label: "EditRelatedAction.parentAction (not available)",
         isInvalid: true,
       }),
     );
-    expect(available).toEqual(component.options());
+    expect(selectableOptions.slice(0, -1)).toEqual(component.options());
   });
 
   it("shows the saved levels in the input, also when an entered value is limited to the same value again", () => {
