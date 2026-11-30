@@ -179,11 +179,11 @@
                         <ul class="index-list">
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                <a href="#getPWAInstallType" >getPWAInstallType</a>
+                                <a href="#installPWA" >installPWA</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                <a href="#installPWA" >installPWA</a>
+                                <a href="#showIOSInstallInstructions" >showIOSInstallInstructions</a>
                             </li>
                         </ul>
                     </td>
@@ -224,43 +224,6 @@
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="getPWAInstallType"></a>
-                    <span class="name">
-                        <span ><b>getPWAInstallType</b></span>
-                        <a href="#getPWAInstallType"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-<code>getPWAInstallType()</code>
-                </td>
-            </tr>
-
-
-                    <tr>
-                        <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="57"
-                                    class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:57</a></div>
-                        </td>
-                    </tr>
-
-
-            <tr>
-                <td class="col-md-4">
-
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="../miscellaneous/enumerations.html#PWAInstallType" target="_self" >PWAInstallType</a></code>
-
-                        </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
                     <a name="installPWA"></a>
                     <span class="name">
                         <span ><b>installPWA</b></span>
@@ -277,8 +240,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="46"
-                                    class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:46</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="21"
+                                    class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:21</a></div>
                         </td>
                     </tr>
 
@@ -288,6 +251,47 @@
 
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="../interfaces/PWAInstallChoice.html" target="_self" >Promise&lt;PWAInstallChoice&gt;</a></code>
+
+                        </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="showIOSInstallInstructions"></a>
+                    <span class="name">
+                        <span ><b>showIOSInstallInstructions</b></span>
+                        <a href="#showIOSInstallInstructions"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>showIOSInstallInstructions()</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="38"
+                                    class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:38</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Whether the user has to be told how to install the app manually.</p>
+<p>Browsers on iOS never fire <code>beforeinstallprompt</code>, so the app cannot start the
+installation itself. The user has to use &quot;Add to Home Screen&quot; in the share menu.</p>
+</div>
+
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
 
                         </div>
                 </td>
@@ -317,7 +321,7 @@
                 </tr>
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="42" class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:42</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="17" class="link-to-prism">src/app/core/pwa-install/pwa-install.service.ts:17</a></div>
                                 </td>
                             </tr>
                     <tr>
@@ -348,31 +352,6 @@ import {
   PWAInstallChoice,
 } from &quot;#src/bootstrap-pwa-install&quot;;
 
-export enum PWAInstallType {
-  ShowiOSInstallInstructions,
-  RunningAsPWA,
-  NotAvailable,
-}
-
-enum Browser {
-  Opera,
-  MicrosoftInternetExplorer,
-  Edge,
-  Safari,
-  Chrome,
-  Firefox,
-  Other,
-}
-
-enum OS {
-  iOS,
-  MacOS,
-  Android,
-  Linux,
-  Windows,
-  Other,
-}
-
 @Injectable({ providedIn: &quot;root&quot; })
 export class PwaInstallService {
   private window &#x3D; inject&lt;Window&gt;(WINDOW_TOKEN);
@@ -396,62 +375,33 @@ export class PwaInstallService {
     return installPrompt.userChoice;
   }
 
-  getPWAInstallType(): PWAInstallType {
-    const os: OS &#x3D; this.detectOS();
-    const browser: Browser &#x3D; this.detectBrowser();
-    const standaloneMode: boolean &#x3D; this.detectStandaloneMode();
-    let pwaInstallType: PWAInstallType;
-    if (standaloneMode) {
-      pwaInstallType &#x3D; PWAInstallType.RunningAsPWA;
-    } else if (os &#x3D;&#x3D;&#x3D; OS.iOS &amp;&amp; browser &#x3D;&#x3D;&#x3D; Browser.Safari) {
-      pwaInstallType &#x3D; PWAInstallType.ShowiOSInstallInstructions;
-    } else {
-      pwaInstallType &#x3D; PWAInstallType.NotAvailable;
-    }
-    return pwaInstallType;
+  /**
+   * Whether the user has to be told how to install the app manually.
+   *
+   * Browsers on iOS never fire &#x60;beforeinstallprompt&#x60;, so the app cannot start the
+   * installation itself. The user has to use &quot;Add to Home Screen&quot; in the share menu.
+   */
+  showIOSInstallInstructions(): boolean {
+    return (
+      this.isIOS() &amp;&amp; !this.isInAppWebview() &amp;&amp; !this.detectStandaloneMode()
+    );
   }
 
-  private detectOS(): OS {
-    let os: OS;
+  private isIOS(): boolean {
     const userAgent &#x3D; this.window.navigator.userAgent;
-    if (/iphone|ipad|ipod|macintosh/i.test(userAgent)) {
-      if (this.window.innerWidth &lt; 1025) {
-        os &#x3D; OS.iOS;
-      } else {
-        os &#x3D; OS.MacOS;
-      }
-    } else if (/android/i.test(userAgent)) {
-      os &#x3D; OS.Android;
-    } else if (/windows|win32|win64|WinCE/i.test(userAgent)) {
-      os &#x3D; OS.Windows;
-    } else if (/linux|X11/i.test(userAgent)) {
-      os &#x3D; OS.Linux;
-    }
-    return os;
+    return (
+      /iphone|ipad|ipod/i.test(userAgent) ||
+      // iPadOS reports a Mac user agent by default, but only iPads have a touch screen
+      (/macintosh/i.test(userAgent) &amp;&amp; this.window.navigator.maxTouchPoints &gt; 1)
+    );
   }
 
-  private detectBrowser(): Browser {
-    let browser: Browser;
-    const userAgent &#x3D; this.window.navigator.userAgent;
-    if (/opera/i.test(userAgent)) {
-      browser &#x3D; Browser.Opera;
-    } else if (/msie|trident/i.test(userAgent)) {
-      browser &#x3D; Browser.MicrosoftInternetExplorer;
-    } else if (/edg/i.test(userAgent)) {
-      browser &#x3D; Browser.Edge;
-    } else if (/chrome/i.test(userAgent)) {
-      browser &#x3D; Browser.Chrome;
-    } else if (/safari/i.test(userAgent)) {
-      browser &#x3D; Browser.Safari;
-      if (/crios|fxios/i.test(userAgent)) {
-        browser &#x3D; Browser.Chrome;
-      }
-    } else if (/firefox/i.test(userAgent)) {
-      browser &#x3D; Browser.Firefox;
-    } else {
-      browser &#x3D; Browser.Other;
-    }
-    return browser;
+  /**
+   * Most in-app webviews (e.g. of an email app) have no &quot;Safari&quot; in their user agent and cannot &quot;Add to Home Screen&quot;.
+   * In-app browsers that send Safari&#x27;s user agent (e.g. &#x60;SFSafariViewController&#x60;) cannot be told apart and are not detected.
+   */
+  private isInAppWebview(): boolean {
+    return !/safari/i.test(this.window.navigator.userAgent);
   }
 
   private detectStandaloneMode(): boolean {
