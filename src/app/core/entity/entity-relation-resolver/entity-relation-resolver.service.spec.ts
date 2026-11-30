@@ -237,6 +237,31 @@ describe("EntityRelationResolverService", () => {
     },
   );
 
+  it("resolves a record linked from two embedded objects as deep as the levels allow, in both places", async () => {
+    const family = TestEntity.create("Family");
+    const child = TestEntity.create("Child");
+    child.ref = family.getId();
+    entityMapper.addAll([family, child]);
+    const primary = new EntityWithAttendanceItems();
+    primary.attendanceItems = [
+      new AttendanceItem(undefined, "", child.getId()),
+      new AttendanceItem(undefined, "", child.getId()),
+    ];
+
+    const result = await service.resolveRelations(primary, undefined, {
+      levels: 2,
+    });
+
+    expect(
+      result.attendanceItems.map(
+        (item) => (item.participant as unknown as TestEntity).ref,
+      ),
+    ).toEqual([
+      expect.objectContaining({ name: "Family" }),
+      expect.objectContaining({ name: "Family" }),
+    ]);
+  });
+
   it.each([
     ["with", false],
     ["without", true],
