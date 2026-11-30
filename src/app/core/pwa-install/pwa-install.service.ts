@@ -36,7 +36,9 @@ export class PwaInstallService {
    * installation itself. The user has to use "Add to Home Screen" in the share menu.
    */
   showIOSInstallInstructions(): boolean {
-    return this.isIOS() && this.isRealBrowser() && !this.detectStandaloneMode();
+    return (
+      this.isIOS() && !this.isInAppWebview() && !this.detectStandaloneMode()
+    );
   }
 
   private isIOS(): boolean {
@@ -50,10 +52,10 @@ export class PwaInstallService {
 
   /**
    * Most in-app webviews (e.g. of an email app) have no "Safari" in their user agent and cannot "Add to Home Screen".
-   * In-app browsers that send Safari's user agent (e.g. `SFSafariViewController`) cannot be told apart and still get the instructions.
+   * In-app browsers that send Safari's user agent (e.g. `SFSafariViewController`) cannot be told apart and are not detected.
    */
-  private isRealBrowser(): boolean {
-    return /safari/i.test(this.window.navigator.userAgent);
+  private isInAppWebview(): boolean {
+    return !/safari/i.test(this.window.navigator.userAgent);
   }
 
   private detectStandaloneMode(): boolean {
