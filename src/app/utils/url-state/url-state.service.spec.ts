@@ -1,11 +1,24 @@
+import { Location } from "@angular/common";
+import { signal, WritableSignal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { Router, ActivatedRoute } from "@angular/router";
+import {
+  ActivatedRoute,
+  Event,
+  NavigationStart,
+  Router,
+} from "@angular/router";
+import { Subject } from "rxjs";
 import { UrlStateService } from "./url-state.service";
 import type { Mock } from "vitest";
+
+type NavigationTrigger = NavigationStart["navigationTrigger"];
 
 type RouterMock = {
   navigate: Mock;
   createUrlTree: Mock;
+  events: Subject<Event>;
+  url: string;
+  currentNavigation: WritableSignal<{ trigger: NavigationTrigger } | null>;
 };
 
 type UrlTreeLike = {
@@ -35,6 +48,9 @@ describe("UrlStateService", () => {
     routerSpy = {
       navigate: vi.fn().mockName("Router.navigate"),
       createUrlTree: vi.fn().mockName("Router.createUrlTree"),
+      events: new Subject(),
+      url: "/",
+      currentNavigation: signal(null),
     };
     // Default: createUrlTree returns a minimal UrlTree-like object
     routerSpy.createUrlTree.mockReturnValue({
@@ -153,5 +169,113 @@ describe("UrlStateService", () => {
         replaceUrl: true,
       }),
     );
+  });
+
+  describe("syncUrlParam", () => {
+    const DELAY = 400;
+    let value: WritableSignal<string>;
+    let replaceState: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      routerSpy.url = "/event?team=abc";
+      activatedRouteStub.snapshot.queryParams = { team: "abc" };
+      routerSpy.createUrlTree.mockImplementation((_, opts) => ({
+        toString: () =>
+          "/event?" + new URLSearchParams(opts.queryParams).toString(),
+      }));
+      const location = TestBed.inject(Location);
+      replaceState = vi.spyOn(location, "replaceState").mockReturnValue();
+      vi.spyOn(location, "getState").mockReturnValue({ navigationId: 3 });
+
+      value = signal("");
+      TestBed.runInInjectionContext(() =>
+        service.syncUrlParam("_search", value, DELAY),
+      );
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** a change of the value, e.g. typed by the user */
+    async function change(newValue: string) {
+      value.set(newValue);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    function startNavigationTo(
+      url: string,
+      trigger: NavigationTrigger = "imperative",
+    ) {
+      routerSpy.currentNavigation.set({ trigger });
+      routerSpy.events.next(new NavigationStart(1, url, trigger));
+    }
+
+    it("writes the value once it stops changing", async () => {
+      await change("Ali");
+      await vi.advanceTimersByTimeAsync(DELAY / 2);
+      await change("Alipore");
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(routerSpy.navigate).toHaveBeenCalledTimes(1);
+      expect(routerSpy.navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: { team: "abc", _search: "Alipore" },
+        }),
+      );
+    });
+
+    it("does not write a value that is already in the URL", async () => {
+      queryParamMapMock.get = (key) => (key === "_search" ? "Alipore" : null);
+
+      await change("Alipore");
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(routerSpy.navigate).not.toHaveBeenCalled();
+    });
+
+    it("writes the value into the history entry of the page right away, without a navigation, when the user leaves the page before the delay", async () => {
+      await change("Ali");
+      startNavigationTo("/event/123");
+
+      // the page may be gone before the delay has passed
+      expect(replaceState).toHaveBeenCalledWith(
+        "/event?team=abc&_search=Ali",
+        "",
+        { navigationId: 3 },
+      );
+
+      await vi.advanceTimersByTimeAsync(DELAY);
+      expect(replaceState).toHaveBeenCalledTimes(1);
+      // a navigation would replace the one to the other page
+      expect(routerSpy.navigate).not.toHaveBeenCalled();
+    });
+
+    it("does not touch the history of the page the user goes back to", async () => {
+      await change("Ali");
+      startNavigationTo("/dashboard", "popstate");
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(routerSpy.navigate).not.toHaveBeenCalled();
+    });
+
+    it("writes the value after the delay when the navigation stays on the page", async () => {
+      await change("Ali");
+      startNavigationTo("/event?team=xyz");
+      routerSpy.currentNavigation.set(null);
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(routerSpy.navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: { team: "abc", _search: "Ali" },
+        }),
+      );
+    });
   });
 });
