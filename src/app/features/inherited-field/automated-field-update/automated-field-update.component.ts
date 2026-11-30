@@ -26,7 +26,14 @@ import { FormFieldConfig } from "#src/app/core/common-components/entity-form/For
 import { EntityFieldViewComponent } from "#src/app/core/entity/entity-field-view/entity-field-view.component";
 import { HelpButtonComponent } from "#src/app/core/common-components/help-button/help-button.component";
 import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
-import { differenceWith, groupBy, isEqual, uniq, uniqWith } from "lodash-es";
+import {
+  differenceWith,
+  groupBy,
+  isEqual,
+  sortBy,
+  uniq,
+  uniqWith,
+} from "lodash-es";
 import { asArray } from "#src/app/utils/asArray";
 import {
   catchError,
@@ -191,6 +198,7 @@ export class AutomatedFieldUpdateComponent {
   /**
    * The groups with only the rows that are shown: the first {@link MAX_ROWS_SHOWN} rows,
    * and the rows the user edited, which stay visible also if a recalculation moves them further down.
+   * Rows suggesting a change come first, so that they are not hidden by rows only listed for their hints.
    */
   readonly shownGroups = computed<UpdateGroup[]>(() => {
     const groups = this.groups();
@@ -200,19 +208,31 @@ export class AutomatedFieldUpdateComponent {
     return groups
       .map((group) => ({
         ...group,
-        rows: group.rows.filter(
-          (row) => index++ < MAX_ROWS_SHOWN || row.edited,
-        ),
+        rows: sortBy(group.rows, (row) =>
+          isSameValue(row.newValue, row.savedValue),
+        ).filter((row) => index++ < MAX_ROWS_SHOWN || row.edited),
       }))
       .filter((group) => group.rows.length > 0);
   });
 
-  /** How many rows are updated without being shown */
-  readonly hiddenRowCount = computed(
-    () =>
-      this.rows().length -
-      this.shownGroups().reduce((sum, group) => sum + group.rows.length, 0),
-  );
+  /** The rows that are not shown */
+  readonly hiddenRows = computed<DialogRow[]>(() => {
+    const shown = new Set(this.shownGroups().flatMap((group) => group.rows));
+    return this.rows().filter((row) => !shown.has(row));
+  });
+
+  /** How many records are updated without being shown (a record has a row for each updated field) */
+  readonly hiddenUpdatedRecordCount = computed(() => {
+    const shownIds = new Set(
+      this.shownGroups().flatMap((group) => group.rows.map((row) => row.id)),
+    );
+    return new Set(
+      this.hiddenRows()
+        .filter((row) => !isSameValue(row.value, row.savedValue))
+        .map((row) => row.id)
+        .filter((id) => !shownIds.has(id)),
+    ).size;
+  });
 
   /**
    * The change of a field of a changed entity, by entity id and field, which does not depend on the values
