@@ -460,6 +460,20 @@ describe("AdminEntityFormComponent", () => {
     ]);
   });
 
+  it("should not let the group options be opened while the editor is readonly", () => {
+    fixture.componentRef.setInput("isDisabled", true);
+    fixture.detectChanges();
+
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'app-admin-section-header button[aria-label="Field group options"]',
+      ),
+    );
+
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+  });
+
   it("should apply the condition dialog's result to the group it was opened for, even if the groups were reordered meanwhile", async () => {
     const dialogResult = new Subject<unknown>();
     mockDialog.open.mockReturnValue({ afterClosed: () => dialogResult });
