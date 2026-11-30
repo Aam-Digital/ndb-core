@@ -63,8 +63,10 @@ Each record automatically holds basic data of timestamp and user who created and
 The metadata is set on every save through the `EntityMapperService`, with the clock of the saving device.
 
 The fields are internal (`isInternalField`): they are left out of forms, field pickers and imports.
-Exports offer their date and user as optional columns, which are not preselected (see `buildExportColumnResolvers`).
-Their dates can be used as list filters (`created.at`, `updated.at`), which the admin list editor always offers.
+The admin list editor still offers them as list columns (`created`, `updated`, sortable by date)
+and their dates as list filters (`created.at`, `updated.at`).
+Exports offer their date and user as optional columns, which are only preselected when the list shows the column
+(see `buildExportColumnResolvers`).
 
 ## Key files
 

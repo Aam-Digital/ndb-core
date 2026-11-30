@@ -10,4 +10,10 @@ export class UpdateMetadataDatatype extends SchemaEmbedDatatype {
   static override dataType = UpdateMetadata.DATA_TYPE;
 
   override embeddedType = UpdateMetadata;
+  override viewComponent = "DisplayUpdateMetadata";
+
+  /** Sort by the date of the update. */
+  override sortValue(value: UpdateMetadata): number | undefined {
+    return value?.at?.getTime();
+  }
 }

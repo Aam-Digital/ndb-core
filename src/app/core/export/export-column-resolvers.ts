@@ -1,8 +1,9 @@
 import { ExportColumnMapping } from "../entity/default-datatype/default.datatype";
+import { METADATA_FIELD_IDS } from "../entity/model/update-metadata";
 import { EntitySchemaField } from "../entity/schema/entity-schema-field";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
 
-const SELECTABLE_INTERNAL_FIELDS = ["_id", "created", "updated"];
+const SELECTABLE_INTERNAL_FIELDS = ["_id", ...METADATA_FIELD_IDS];
 
 export interface ExportColumnResolver {
   sourceFieldId: string;

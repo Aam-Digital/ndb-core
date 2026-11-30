@@ -5,6 +5,8 @@ import moment from "moment";
 import { DefaultDatatype } from "../default-datatype/default.datatype";
 import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
 import { StringDatatype } from "../../basic-datatypes/string/string.datatype";
+import { TestBed } from "@angular/core/testing";
+import { EntitySchemaService } from "../schema/entity-schema.service";
 
 describe("Schema data type: update-metadata", () => {
   testDatatype(
@@ -20,4 +22,17 @@ describe("Schema data type: update-metadata", () => {
       { provide: DefaultDatatype, useClass: StringDatatype, multi: true },
     ],
   );
+
+  it("sorts by the date of the update, records without update last in the default order", () => {
+    TestBed.configureTestingModule({ providers: [EntitySchemaService] });
+    const datatype = TestBed.runInInjectionContext(
+      () => new UpdateMetadataDatatype(),
+    );
+    const at = moment("2023-12-06T14:25:43.976Z").toDate();
+
+    expect(datatype.sortValue(new UpdateMetadata("tester", at))).toBe(
+      at.getTime(),
+    );
+    expect(datatype.sortValue(undefined)).toBeUndefined();
+  });
 });

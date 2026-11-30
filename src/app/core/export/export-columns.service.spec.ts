@@ -131,6 +131,19 @@ describe("ExportColumnsService", () => {
     expect(queryKeys(allAvailableColumns)).not.toContain("_rev");
   });
 
+  it("preselects the date and user of a visible last updated column", () => {
+    const { preselectedExportConfig } = service.buildExportColumns({
+      schema: ExportColumnsTestEntity.schema,
+      visibleColIds: ["updated"],
+      availableColumns: [],
+    });
+
+    expect(queryKeys(preselectedExportConfig)).toEqual([
+      "updated_at",
+      "updated_by",
+    ]);
+  });
+
   it("should preselect both the age and date columns for a virtual DisplayAge column", () => {
     const { preselectedExportConfig } = service.buildExportColumns({
       schema: ExportColumnsTestEntity.schema,

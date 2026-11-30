@@ -426,6 +426,23 @@ describe("PaginatedDataSource", () => {
       },
     );
 
+    it.each<["asc" | "desc", string[]]>([
+      ["asc", ["a", "b", "c", "d"]],
+      ["desc", ["d", "c", "b", "a"]],
+    ])(
+      "sorts %s by an embedded object by the date inside it",
+      async (dir, expected) => {
+        const { docs } = await database.find(
+          "PaginatedDateTest",
+          {},
+          undefined,
+          { prop: "meta", dir },
+        );
+
+        expect(docs.map((doc) => doc._id)).toEqual(dateTestIds(expected));
+      },
+    );
+
     it.each([
       [{ time: { $gt: "2026-03-11", $lt: "2026-03-13" } }, ["b", "c"]],
       [{ month: { $gt: "2026-03-01", $lt: "2026-05-01" } }, ["c"]],

@@ -31,6 +31,7 @@ import {
   getEmbeddedFieldRefs,
 } from "../../entity/schema/embedded-schema-field.util";
 import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
+import { METADATA_FIELD_IDS } from "../../entity/model/update-metadata";
 
 function isDateOfInternalField(ref: EmbeddedFieldRef): boolean {
   return (
@@ -107,8 +108,8 @@ export class AdminEntityListComponent {
    * Nested properties that are already configured as filters are always offered, so that
    * they are not silently dropped from the config once their embedded field is no longer
    * displayed as a column.
-   * The dates of internal fields (created, updated) are always offered, as these fields can
-   * never be a column.
+   * The dates of internal fields (created, updated) are always offered, whether the field is
+   * a column or not.
    */
   private readonly embeddedFilterFields = computed<ColumnConfig[]>(() => {
     const displayedColumnIds = new Set(
@@ -127,6 +128,15 @@ export class AdminEntityListComponent {
         label: getEmbeddedFieldLabel(ref),
       }));
   });
+
+  /**
+   * The internal fields of when a record was created and last updated are not offered by the
+   * schema (see `EntityFieldsMenuComponent`) but can be added as columns.
+   */
+  columnAdditionalFields = computed<ColumnConfig[]>(() => [
+    ...(this.config().columns ?? []),
+    ...METADATA_FIELD_IDS.map((id) => ({ id })),
+  ]);
 
   filterAdditionalFields = computed<ColumnConfig[]>(() => [
     ...(this.config().columns ?? []),
