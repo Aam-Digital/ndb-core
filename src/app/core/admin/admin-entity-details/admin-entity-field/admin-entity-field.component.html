@@ -279,6 +279,11 @@
             >
             </app-admin-default-value>
 
+            <app-rules-using-field
+              [entityType]="data.entityType"
+              [fieldId]="data.entitySchemaField.id"
+            ></app-rules-using-field>
+
             <app-anonymize-options
               [value]="data.entitySchemaField.anonymize"
               (valueChange)="schemaFieldsForm.get('anonymize').setValue($event)"

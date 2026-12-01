@@ -281,6 +281,14 @@ export class InheritedValueService extends DefaultValueStrategy {
       return this.getCollectedValuesUiHint(form, field, defaultConfig);
     }
 
+    if (defaultConfig.sourceReferenceEntity) {
+      return {
+        inheritedFromField: defaultConfig.sourceReferenceField,
+        isEmpty: true,
+        updatedFromType: defaultConfig.sourceReferenceEntity,
+      };
+    }
+
     // only watched for inheritance configs (not automation rules)
     // in forms initialized with default values (not e.g. when merging records)
     const watchedValue = this.valuesFromParents.get(form)?.get(field.id);

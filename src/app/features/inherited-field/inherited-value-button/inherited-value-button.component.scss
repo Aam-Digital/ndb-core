@@ -1,3 +1,5 @@
+@use "variables/colors";
+
 .inline-box {
   display: inline-block;
 }
@@ -9,4 +11,8 @@
   border-radius: 4px;
   background-color: #3e3e3e;
   padding: 1em;
+}
+
+.out-of-sync {
+  color: colors.$warn;
 }

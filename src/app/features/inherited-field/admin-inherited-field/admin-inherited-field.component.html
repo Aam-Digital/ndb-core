@@ -10,21 +10,21 @@
       <mat-option [value]="option" [matTooltip]="option.tooltip">
         <div class="flex-row gap-small align-items-center">
           @if (option.type === "inherit") {
-            <!-- inheritance: field > entity -->
-            <span i18n>field</span>
-            <span> "{{ option.labelParts.fieldName }}"</span>
-            <span>></span>
-            <span style="font-weight: bold" class="text-primary">{{
+            <!-- inheritance: takes the value from the record linked in a field of this record -->
+            <span i18n>from</span>
+            <span class="text-primary option-entity">{{
               option.labelParts.entityName
             }}</span>
+            <span i18n>linked in field</span>
+            <span>"{{ option.labelParts.fieldName }}"</span>
           } @else {
-            <!-- automation: entity > field -->
-            <span style="font-weight: bold" class="text-primary">{{
+            <!-- automation: receives the value from the records linking to this record -->
+            <span i18n>from</span>
+            <span class="text-primary option-entity">{{
               option.labelParts.entityName
             }}</span>
-            <span> > </span>
-            <span i18n>field</span>
-            <span> "{{ option.labelParts.fieldName }}"</span>
+            <span i18n>records that link here in their field</span>
+            <span>"{{ option.labelParts.fieldName }}"</span>
           }
         </div>
       </mat-option>
