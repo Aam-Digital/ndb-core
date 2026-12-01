@@ -212,7 +212,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="23" class="link-to-prism">src/app/core/ui/search/search.service.ts:23</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="29" class="link-to-prism">src/app/core/ui/search/search.service.ts:29</a></div>
                             </td>
                         </tr>
 
@@ -247,8 +247,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="112"
-                                    class="link-to-prism">src/app/core/ui/search/search.service.ts:112</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="118"
+                                    class="link-to-prism">src/app/core/ui/search/search.service.ts:118</a></div>
                         </td>
                     </tr>
 
@@ -320,6 +320,12 @@ import { EMPTY, from } from &quot;rxjs&quot;;
 import { catchError, concatMap } from &quot;rxjs/operators&quot;;
 
 /**
+ * Splits a text into the words of the search index: at whitespace and punctuation,
+ * so that e.g. &quot;(DRN)&quot; or &quot;Jean-Pierre&quot; can be found by &quot;drn&quot; or &quot;pierre&quot;.
+ */
+const SEARCH_TOKEN_SEPARATOR &#x3D; /[\s/.:,;!?()[\]{}&lt;&gt;&quot;&#x27;“”‘’«»-]+/;
+
+/**
  * This service handles to logic for global searches across all entities
  */
 @Injectable({
@@ -386,7 +392,7 @@ export class SearchService {
 
   private getSearchIndexDesignDoc() {
     let searchIndex &#x3D; &#x60;(doc) &#x3D;&gt; {\n&#x60;;
-    searchIndex +&#x3D; &#x60;const splitTokens &#x3D; (value) &#x3D;&gt; value.toLowerCase().split(/[\\s/.:,]+/).filter((val) &#x3D;&gt; !!val)\n&#x60;;
+    searchIndex +&#x3D; &#x60;const splitTokens &#x3D; (value) &#x3D;&gt; value.toLowerCase().split(${SEARCH_TOKEN_SEPARATOR}).filter((val) &#x3D;&gt; !!val)\n&#x60;;
     // A plain object (e.g. a translation map) is indexed with the texts of all its languages.
     // Primitives and arrays (which have a length) keep being indexed through toString().
     // This function also runs in CouchDB&#x27;s JavaScript engine: no Object.values or other newer APIs.
@@ -457,7 +463,7 @@ export class SearchService {
   /**
    * Converts a search value into lowercase tokens used for indexing and matching.
    * Supports primitive values, arrays and the string values of plain objects (e.g. translation maps);
-   * splits tokens by whitespace, &quot;/&quot;, &quot;:&quot;, &quot;.&quot;, and &quot;,&quot;.
+   * splits tokens by whitespace and punctuation (see {@link SEARCH_TOKEN_SEPARATOR}).
    */
   private tokenizeSearchTerm(value: unknown): string[] {
     if (value &#x3D;&#x3D;&#x3D; null || value &#x3D;&#x3D;&#x3D; undefined) {
@@ -482,7 +488,7 @@ export class SearchService {
     return value
       .toString()
       .toLowerCase()
-      .split(/[\s/.:,]+/)
+      .split(SEARCH_TOKEN_SEPARATOR)
       .filter((token) &#x3D;&gt; token.length &gt; 0);
   }
 
