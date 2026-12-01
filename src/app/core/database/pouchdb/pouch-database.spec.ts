@@ -225,6 +225,26 @@ describe("PouchDatabase tests", () => {
     );
   });
 
+  it("reports a failed index creation when querying that missing index", async () => {
+    const creationError = new Error("Missing permission");
+    vi.spyOn(database, "put").mockRejectedValue(creationError);
+    await database.saveDatabaseIndex({
+      _id: "_design/test_index",
+      views: { by_x: { map: "(doc) => emit(doc.x)" } },
+    });
+
+    const queryError = await database
+      .query("test_index/by_x", {})
+      .catch((err) => err);
+
+    expect(queryError).toEqual(
+      expect.objectContaining({
+        details: { index: "test_index/by_x" },
+        cause: creationError,
+      }),
+    );
+  });
+
   it("query simply calls through to pouchDB query", async () => {
     const testQuery = "testquery";
     const testQueryResults = { rows: [] } as any;
