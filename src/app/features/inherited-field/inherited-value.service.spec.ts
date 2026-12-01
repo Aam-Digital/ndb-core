@@ -517,10 +517,12 @@ describe("InheritedValueService", () => {
       );
 
       let thrownError: Error | undefined;
-      initFormWithDefaultValues(defaultValueService, form).catch(
-        (error: Error) => (thrownError = error),
-      );
+      const initialization = initFormWithDefaultValues(
+        defaultValueService,
+        form,
+      ).catch((error: Error) => (thrownError = error));
       await vi.advanceTimersByTimeAsync(0);
+      await initialization;
 
       expect(thrownError).toBeUndefined();
       expect(
