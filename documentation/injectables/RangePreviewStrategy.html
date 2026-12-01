@@ -254,8 +254,8 @@ If that day is before the start date, the range is shown the other way round, as
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="74"
-                                    class="link-to-prism">src/app/core/basic-datatypes/date/date-range-filter/date-range-filter-panel/date-range-filter-panel.component.ts:74</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="75"
+                                    class="link-to-prism">src/app/core/basic-datatypes/date/date-range-filter/date-range-filter-panel/date-range-filter-panel.component.ts:75</a></div>
                         </td>
                     </tr>
 
@@ -284,8 +284,8 @@ If that day is before the start date, the range is shown the other way round, as
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="62"
-                                    class="link-to-prism">src/app/core/basic-datatypes/date/date-range-filter/date-range-filter-panel/date-range-filter-panel.component.ts:62</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="63"
+                                    class="link-to-prism">src/app/core/basic-datatypes/date/date-range-filter/date-range-filter-panel/date-range-filter-panel.component.ts:63</a></div>
                         </td>
                     </tr>
 
@@ -352,6 +352,7 @@ If that day is before the start date, the range is shown the other way round, as
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
   Component,
+  computed,
   inject,
   Injectable,
   ChangeDetectionStrategy,
@@ -490,6 +491,14 @@ export class DateRangeFilterPanelComponent {
     ? null
     : (this.data?.dateRange?.start ?? this.highlightRange.start ?? null);
 
+  /**
+   * A start date is picked but no end date yet, so the period can be saved as still ongoing.
+   * Only offered for a field, as a filter does not have an open-ended range.
+   */
+  readonly canSaveWithoutEnd &#x3D; computed(
+    () &#x3D;&gt; !!this.selectedRangeValue().start &amp;&amp; !this.selectedRangeValue().end,
+  );
+
   preselectRange(dateRangeOption: DateRangeOption): void {
     this.comparisonRange.set(calculateDateRange(dateRangeOption));
   }
@@ -513,6 +522,17 @@ export class DateRangeFilterPanelComponent {
     } else {
       result &#x3D; [];
     }
+    this.selectedOptionValues.set(result);
+    this.dialogRef.close({ selectedOptionValues: result });
+  }
+
+  /** Close with only the start date, encoded like a manually entered range with a missing date. */
+  saveWithoutEndDate(): void {
+    const start &#x3D; this.selectedRangeValue().start;
+    if (!start) {
+      return;
+    }
+    const result &#x3D; [dateToString(start), &quot;&quot;];
     this.selectedOptionValues.set(result);
     this.dialogRef.close({ selectedOptionValues: result });
   }
