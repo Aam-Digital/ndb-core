@@ -63,7 +63,10 @@ markup.
 
   This prepares the application properly and loads it in the browser. The file
   also provides helpers such as `selectFilterOption()` (entity list filters),
-  `readCsvRows()` (downloaded exports) and `waitForDashboardWidgetsToLoad()`.
+  `readCsvRows()` (downloaded exports), `waitForDashboardWidgetsToLoad()` and
+  `waitForOpenDialogs()`. Call the latter before filling a field of a dialog that was just opened:
+  the dialog moves the focus to its first field only after its opening animation, which can
+  send the text of `fill()` into the wrong field.
 
 - Prefer actions over expectations. Instead of the following
 
@@ -219,9 +222,9 @@ await argosScreenshot(page, "content-created");
 This approach captures the app in a stable state rather than during transitions.
 
 The `argosScreenshot()` function waits for page stabilization before capturing.
-It scrolls the page, or the content of an open dialog, back to the top (pass
-`keepDialogScroll: true` for a screenshot that deliberately shows a lower part of a dialog),
-hides tooltips and skips CSS transitions.
+It waits for open dialogs to finish opening, scrolls the page, its scroll containers and
+open dialogs back to the start (pass `keepDialogScroll: true` for a screenshot that deliberately
+shows a lower part of a dialog), hides tooltips and skips CSS transitions.
 Use [`aria-busy=true`][aria-busy] on loading elements to help ensure screenshots
 are taken only when the UI is ready. On the dashboard, call
 `await waitForDashboardWidgetsToLoad(page)` before taking a screenshot.

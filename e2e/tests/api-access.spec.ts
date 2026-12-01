@@ -1,4 +1,10 @@
-import { argosScreenshot, expect, loadApp, test } from "#e2e/fixtures.js";
+import {
+  argosScreenshot,
+  expect,
+  loadApp,
+  test,
+  waitForOpenDialogs,
+} from "#e2e/fixtures.js";
 
 const API_CLIENT = {
   clientId: "api-reporting-dashboard-x7k2pq",
@@ -50,6 +56,7 @@ test("API Access: manage the credentials of external systems", async ({
   await argosScreenshot(page, "api-access-list");
 
   await page.getByRole("button", { name: "New API Client" }).click();
+  await waitForOpenDialogs(page);
   await page.getByLabel("Name").fill("Partner platform");
   await page.getByLabel("Client ID (optional)").fill("partner-platform");
   await page.getByRole("option", { name: /Read reports/ }).click();

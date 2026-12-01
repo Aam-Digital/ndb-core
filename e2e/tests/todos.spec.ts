@@ -394,5 +394,7 @@ async function archiveAndCompleteTasks(page: Page) {
   await expect(completedDialog.getByText(/by demo-admin on/)).toBeVisible();
 
   // [screenshot] details dialog showing the completed field
-  await argosScreenshot(page, "task-completed-dialog");
+  await argosScreenshot(page, "task-completed-dialog", {
+    keepDialogScroll: true,
+  });
 }

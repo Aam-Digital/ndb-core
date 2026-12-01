@@ -181,6 +181,9 @@ async function stubExternalRequests(page: Page, baseURL: string | undefined) {
 const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
   ".mat-mdc-tooltip { display: none !important; }",
+  // Hide the hover and focus highlight of buttons. Whether the button a dialog focuses on opening
+  // is highlighted depends on how soon after the click that opened the dialog it gets the focus.
+  ".mat-mdc-button-persistent-ripple::before { opacity: 0 !important; }",
   // Jump CSS transitions (e.g. of the dashboard widgets) to their end state
   "*, *::before, *::after { transition: none !important; }",
 ].join("\n");
@@ -200,6 +203,7 @@ export async function argosScreenshot(
 ): Promise<void> {
   if (process.env.CI || process.env.SCREENSHOT) {
     const { argosCSS, keepDialogScroll, ...restOptions } = options || {};
+    await waitForOpenDialogs(page);
     await resetScroll(page, keepDialogScroll ?? false);
     await argosScreenshotBase(page, name, {
       fullPage: true,
@@ -210,16 +214,45 @@ export async function argosScreenshot(
 }
 
 /**
- * Scroll the page, or the content of an open dialog, to the top before capturing a screenshot.
+ * Wait until open dialogs have finished opening and moved the focus into them.
+ *
+ * A dialog focuses its first element only after its opening animation. Call this before
+ * filling a field of a dialog that was just opened: otherwise the dialog can take the focus
+ * in the middle of `fill()`, so that the text ends up in its first field instead.
+ */
+export async function waitForOpenDialogs(page: Page): Promise<void> {
+  await expect(
+    page.locator("mat-dialog-container.mdc-dialog--opening"),
+  ).toHaveCount(0);
+  // The dialog moves the focus in shortly after. Some dialogs (e.g. the assistant panel)
+  // do not take the focus at all, so give up waiting for it after a while.
+  await page
+    .waitForFunction(
+      () => {
+        // only the topmost of several stacked dialogs holds the focus
+        const dialogs = document.querySelectorAll("mat-dialog-container");
+        const topDialog = dialogs[dialogs.length - 1];
+        return !topDialog || topDialog.contains(document.activeElement);
+      },
+      undefined,
+      { timeout: 2_000 },
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Scroll everything back to the start before capturing a screenshot:
+ * the page, its scroll containers (e.g. the side navigation) and the content of open dialogs.
  *
  * Actions like `fill()` call `scrollIntoViewIfNeeded()`, which can leave the
- * page or a dialog scrolled by a few pixels whenever the content is just slightly taller
- * than the viewport. That stray, timing-dependent offset shifts the whole
- * content and produces flaky screenshot diffs (e.g. `site-settings-edited`
- * and `api-access-create-dialog`).
+ * page, a container or a dialog scrolled by a few pixels whenever its content is just slightly
+ * larger than the visible area. That stray, timing-dependent offset shifts the whole
+ * content and produces flaky screenshot diffs (e.g. `site-settings-edited`,
+ * `api-access-create-dialog` and `template-export-related-records`).
  *
- * Leave the page itself as it is while an interactive overlay is open: dialogs, selects and
- * menus create a `.cdk-overlay-backdrop`, and scrolling the page could move or close an open panel.
+ * Other overlays (e.g. the options of a select) keep their scroll position. So does the page itself
+ * while an overlay is open: dialogs, selects and menus create a `.cdk-overlay-backdrop`,
+ * and scrolling the page could move or close an open panel.
  * Tooltips do not create a backdrop, so lingering tooltips don't block the reset.
  */
 async function resetScroll(
@@ -227,12 +260,19 @@ async function resetScroll(
   keepDialogScroll: boolean,
 ): Promise<void> {
   await page.evaluate((keepDialogScroll) => {
-    if (!document.querySelector(".cdk-overlay-backdrop")) {
-      window.scrollTo(0, 0);
-    } else if (!keepDialogScroll) {
-      document
-        .querySelectorAll(".mat-mdc-dialog-content")
-        .forEach((content) => content.scrollTo(0, 0));
+    const overlayOpen = !!document.querySelector(".cdk-overlay-backdrop");
+    for (const element of Array.from(document.querySelectorAll("*"))) {
+      if (element.scrollTop === 0 && element.scrollLeft === 0) {
+        continue;
+      }
+      if (element === document.documentElement || element === document.body) {
+        if (overlayOpen) continue;
+      } else if (element.closest(".cdk-overlay-container")) {
+        if (keepDialogScroll || !element.closest("mat-dialog-container")) {
+          continue;
+        }
+      }
+      element.scrollTo(0, 0);
     }
   }, keepDialogScroll);
 }
