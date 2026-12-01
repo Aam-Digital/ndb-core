@@ -1,6 +1,7 @@
 import { Database, GetAllOptions, GetOptions, QueryOptions } from "../database";
 import { Logging } from "../../logging/logging.service";
 import { databaseError, toTypedDatabaseError } from "./database-exception";
+import { MissingDatabaseIndexError } from "./database-errors";
 import PouchDB from "pouchdb-browser";
 import indexeddbAdapter from "pouchdb-adapter-indexeddb";
 import pouchdbFind from "pouchdb-find";
@@ -72,6 +73,9 @@ export class PouchDatabase extends Database {
    * @private
    */
   protected indexPromises: Promise<any>[] = [];
+
+  /** The error of the last failed creation of each design document (by its `_id`), to report it when querying the index */
+  private failedIndexCreations = new Map<string, unknown>();
 
   /**
    * An observable that emits a value whenever the PouchDB receives a new change.
@@ -573,7 +577,15 @@ export class PouchDatabase extends Database {
     return this.withReadRetry(() =>
       this.getPouchDBOnceReady().then((pouchDB) => pouchDB.query(fun, options)),
     ).catch((err) => {
-      throw databaseError(err, typeof fun === "string" ? fun : undefined);
+      const queryName = typeof fun === "string" ? fun : undefined;
+      const creationError =
+        queryName &&
+        err?.status === HttpStatusCode.NotFound &&
+        this.failedIndexCreations.get("_design/" + queryName.split("/")[0]);
+      if (creationError) {
+        throw new MissingDatabaseIndexError(queryName, creationError);
+      }
+      throw databaseError(err, queryName);
     });
   }
 
@@ -586,8 +598,13 @@ export class PouchDatabase extends Database {
    * @param designDoc The PouchDB style design document for the map/reduce query
    */
   saveDatabaseIndex(designDoc: any): Promise<void> {
-    const creationPromise = this.createOrUpdateDesignDoc(designDoc).catch(
+    const creationPromise = this.createOrUpdateDesignDoc(designDoc).then(
+      () => {
+        this.failedIndexCreations.delete(designDoc._id);
+      },
       (err) => {
+        // an older version of the index may still exist, so only a query failing on it reports this
+        this.failedIndexCreations.set(designDoc._id, err);
         Logging.debug(
           "Could not create/update database index (may be expected in online-only mode)",
           err,
