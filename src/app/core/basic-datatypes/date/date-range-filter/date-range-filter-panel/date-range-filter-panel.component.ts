@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   inject,
   Injectable,
   ChangeDetectionStrategy,
@@ -138,6 +139,14 @@ export class DateRangeFilterPanelComponent {
     ? null
     : (this.data?.dateRange?.start ?? this.highlightRange.start ?? null);
 
+  /**
+   * A start date is picked but no end date yet, so the period can be saved as still ongoing.
+   * Only offered for a field, as a filter does not have an open-ended range.
+   */
+  readonly canSaveWithoutEnd = computed(
+    () => !!this.selectedRangeValue().start && !this.selectedRangeValue().end,
+  );
+
   preselectRange(dateRangeOption: DateRangeOption): void {
     this.comparisonRange.set(calculateDateRange(dateRangeOption));
   }
@@ -161,6 +170,17 @@ export class DateRangeFilterPanelComponent {
     } else {
       result = [];
     }
+    this.selectedOptionValues.set(result);
+    this.dialogRef.close({ selectedOptionValues: result });
+  }
+
+  /** Close with only the start date, encoded like a manually entered range with a missing date. */
+  saveWithoutEndDate(): void {
+    const start = this.selectedRangeValue().start;
+    if (!start) {
+      return;
+    }
+    const result = [dateToString(start), ""];
     this.selectedOptionValues.set(result);
     this.dialogRef.close({ selectedOptionValues: result });
   }
