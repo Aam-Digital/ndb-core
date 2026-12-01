@@ -121,7 +121,12 @@ export class ImportExistingService {
     return matchingEntity;
   }
 
-  private buildImportUndo(
+  /**
+   * The values of the given fields before and after a change (in database format), to undo it later.
+   * @param existingEntity the record before the change
+   * @param importEntity the record after the change
+   */
+  buildImportUndo(
     existingEntity: Entity,
     importEntity: Entity,
     mappedFields: string[],

@@ -17,6 +17,7 @@ import { TestEntity } from "../../utils/test-utils/TestEntity";
 import { createEntityOfType } from "../demo-data/create-entity-of-type";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
 import { Logging } from "../logging/logging.service";
+import { AlertService } from "../alerts/alert.service";
 import { ImportAdditionalService } from "./additional-actions/import-additional.service";
 import { AutomatedFieldUpdateConfigService } from "../../features/inherited-field/automated-field-update/automated-field-update-config.service";
 import { ImportExistingService } from "./update-existing/import-existing.service";
@@ -366,6 +367,25 @@ describe("ImportService", () => {
       expect(reverted.name).toBe(expectedValue);
     });
 
+    it("keeps the import undoable while the user decides about the related records", async () => {
+      let historyDuringDialog: ImportMetadata[];
+      vi.spyOn(
+        TestBed.inject(AutomatedFieldUpdateConfigService),
+        "applyRulesToChanges",
+      ).mockImplementation(async () => {
+        // e.g. the tab is closed while the dialog is open
+        historyDuringDialog = await entityMapper.loadType(ImportMetadata);
+        return [];
+      });
+
+      await service.executeImport(
+        [TestEntity.create({ name: "imported" })],
+        settings,
+      );
+
+      expect(historyDuringDialog).toHaveLength(1);
+    });
+
     it("finishes the undo if an updated record or the target of a link action was deleted since", async () => {
       const importMeta = new ImportMetadata();
       importMeta.config = settings;
@@ -391,9 +411,10 @@ describe("ImportService", () => {
       ).rejects.toBeDefined();
     });
 
-    it("keeps the import undoable if a related record cannot be loaded after the update", async () => {
-      // e.g. deleted by a sync right after the update
+    it("keeps the import undoable, without a warning, if a related record was deleted right after the update", async () => {
+      // e.g. deleted by a sync
       const notLoadable = TestEntity.create({ name: "before" });
+      const warn = vi.spyOn(Logging, "warn");
       vi.spyOn(
         TestBed.inject(AutomatedFieldUpdateConfigService),
         "applyRulesToChanges",
@@ -405,6 +426,7 @@ describe("ImportService", () => {
       );
 
       expect(importMeta.updatedRelatedEntities).toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
       await expect(
         entityMapper.load(ImportMetadata, importMeta.getId()),
       ).resolves.toBeDefined();
@@ -413,7 +435,7 @@ describe("ImportService", () => {
     it.each([
       ["finishes the undo if a related record was deleted since", 404, true],
       [
-        "keeps the import for another undo if a related record could not be reverted",
+        "tells the user and keeps the import for another undo if a related record could not be reverted",
         409,
         false,
       ],
@@ -434,13 +456,11 @@ describe("ImportService", () => {
         "revertChanges",
       ).mockRejectedValue({ status });
 
-      const undo = service.undoImport(importMeta);
+      const addDanger = vi.spyOn(TestBed.inject(AlertService), "addDanger");
 
-      if (undone) {
-        await expect(undo).resolves.toBeUndefined();
-      } else {
-        await expect(undo).rejects.toEqual({ status });
-      }
+      await service.undoImport(importMeta);
+
+      expect(addDanger).toHaveBeenCalledTimes(undone ? 0 : 1);
       expect(
         await entityMapper
           .load(ImportMetadata, importMeta.getId())
