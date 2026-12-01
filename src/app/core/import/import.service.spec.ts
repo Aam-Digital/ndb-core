@@ -339,33 +339,42 @@ describe("ImportService", () => {
     });
 
     it.each([
-      ["reverts a related record that the import updated", "updated", "before"],
+      // field, value before the update, value after the update, value before the undo, expected value
+      ["name", "before", "updated", "updated", "before"],
+      ["name", "before", "updated", "changed since", "changed since"],
+      // e.g. a collected multi-select
       [
-        "keeps a related record that was changed since",
-        "changed since",
-        "changed since",
+        "refMixed",
+        ["Note:1"],
+        ["Note:1", "Note:2"],
+        ["Note:1", "Note:2"],
+        ["Note:1"],
       ],
-    ])("%s on undo", async (_, valueBeforeUndo, expectedValue) => {
-      const related = TestEntity.create({ name: "updated" });
-      await entityMapper.save(related);
-      const previous = related.copy();
-      previous.name = "before";
-      vi.spyOn(
-        TestBed.inject(AutomatedFieldUpdateConfigService),
-        "applyRulesToChanges",
-      ).mockResolvedValue([previous]);
-      const importMeta = await service.executeImport(
-        [TestEntity.create({ name: "imported" })],
-        settings,
-      );
+      ["refMixed", ["Note:1"], ["Note:1", "Note:2"], ["Note:3"], ["Note:3"]],
+    ])(
+      "reverts the %s of a related record from %j to %j on undo, unless it was changed since (%j → %j)",
+      async (field, previousValue, updatedValue, valueBeforeUndo, expected) => {
+        const related = TestEntity.create({ [field]: updatedValue });
+        await entityMapper.save(related);
+        const previous = related.copy();
+        previous[field] = previousValue;
+        vi.spyOn(
+          TestBed.inject(AutomatedFieldUpdateConfigService),
+          "applyRulesToChanges",
+        ).mockResolvedValue([previous]);
+        const importMeta = await service.executeImport(
+          [TestEntity.create({ name: "imported" })],
+          settings,
+        );
 
-      related.name = valueBeforeUndo;
-      await entityMapper.save(related);
-      await service.undoImport(importMeta);
+        related[field] = valueBeforeUndo;
+        await entityMapper.save(related);
+        await service.undoImport(importMeta);
 
-      const reverted = await entityMapper.load(TestEntity, related.getId());
-      expect(reverted.name).toBe(expectedValue);
-    });
+        const reverted = await entityMapper.load(TestEntity, related.getId());
+        expect(reverted[field]).toEqual(expected);
+      },
+    );
 
     it("keeps the import undoable while the user decides about the related records", async () => {
       let historyDuringDialog: ImportMetadata[];
