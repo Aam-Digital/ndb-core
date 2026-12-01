@@ -307,7 +307,9 @@ export async function loadApp(page: Page, entities?: Entity[]) {
 
   await page.goto("/?useCase=all-features");
 
-  await page.getByText("Start Exploring").click({ timeout: 10_000 });
+  // Setting up the demo system (importing the base config and, without `entities`,
+  // generating the default demo data) takes 5-10s on a CI runner shared by two workers.
+  await page.getByText("Start Exploring").click({ timeout: 30_000 });
 }
 
 /**
