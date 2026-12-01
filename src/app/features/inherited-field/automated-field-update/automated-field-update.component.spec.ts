@@ -324,7 +324,10 @@ describe("AutomatedFieldUpdateComponent", () => {
     }
 
     function shownIds() {
-      return component.shownGroups().flatMap((g) => g.rows.map((r) => r.id));
+      return component
+        .shownGroups()
+        .flatMap((g) => g.rows)
+        .map((r) => r.id);
     }
 
     it("shows only the first rows across the groups until all are requested, and updates all of them", () => {
