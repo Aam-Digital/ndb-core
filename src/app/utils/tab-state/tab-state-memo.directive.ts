@@ -1,8 +1,11 @@
 import { NavigationEnd, Router } from "@angular/router";
-import { MatTabGroup } from "@angular/material/tabs";
+import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import {
+  AfterContentChecked,
   ChangeDetectorRef,
+  contentChildren,
   Directive,
+  DoCheck,
   Input,
   OnInit,
   inject,
@@ -33,6 +36,9 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
  * distinct `tabIndexKey`. Otherwise they share the same query param and reset
  * each other on every navigation.
  *
+ * Tabs rendered only later (e.g. once the record of a details page is loaded)
+ * still open on the tab from the URL.
+ *
  * The key starts with "_" like all URL state other than filters (see {@link UrlStateService}),
  * so a list on the same page does not treat the selected tab as a filter value.
  */
@@ -42,12 +48,21 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
 })
-export class TabStateMemoDirective implements OnInit {
+export class TabStateMemoDirective
+  implements OnInit, DoCheck, AfterContentChecked
+{
   private router = inject(Router);
   private readonly urlState = inject(UrlStateService);
   private tab = inject(MatTabGroup);
   private cdr = inject(ChangeDetectorRef);
   private viewContext = inject(ViewComponentContext, { optional: true });
+  private readonly tabs = contentChildren(MatTab, { descendants: true });
+
+  /**
+   * The tab index from the URL, until the tab group has tabs to apply it to.
+   * Without tabs, MatTabGroup discards the index and later starts on the first tab.
+   */
+  private pendingTabIndex: number | null = null;
 
   /**
    * The query param key under which this tab group's selected index is stored.
@@ -95,6 +110,7 @@ export class TabStateMemoDirective implements OnInit {
           this.tab.selectedIndex !== potentialNextTabIndex
         ) {
           this.tab.selectedIndex = potentialNextTabIndex;
+          this.pendingTabIndex = potentialNextTabIndex;
           // Trigger change detection so MatTabGroup actually applies the switch.
           // Without this, an in-app navigation that only changes the tabIndex
           // query param updates the URL but not the visible tab (OnPush parents).
@@ -108,6 +124,20 @@ export class TabStateMemoDirective implements OnInit {
     this.tab.selectedIndexChange
       .pipe(untilDestroyed(this))
       .subscribe((next) => this.updateURLQueryParams(next));
+  }
+
+  ngDoCheck() {
+    // Runs before MatTabGroup checks its tabs, so the tabs rendered in this
+    // change detection run open with the index from the URL.
+    if (this.pendingTabIndex !== null) {
+      this.tab.selectedIndex = this.pendingTabIndex;
+    }
+  }
+
+  ngAfterContentChecked() {
+    if (this.tabs().length > 0) {
+      this.pendingTabIndex = null;
+    }
   }
 
   /**
