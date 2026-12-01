@@ -1,8 +1,7 @@
 import { NavigationEnd, Router } from "@angular/router";
-import { MatTab, MatTabGroup } from "@angular/material/tabs";
+import { MatTabGroup } from "@angular/material/tabs";
 import {
   ChangeDetectorRef,
-  contentChildren,
   Directive,
   DoCheck,
   Input,
@@ -35,8 +34,9 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
  * distinct `tabIndexKey`. Otherwise they share the same query param and reset
  * each other on every navigation.
  *
- * Tabs rendered only later (e.g. once the record of a details page is loaded)
- * still open on the tab from the URL.
+ * Tabs rendered only later (e.g. once the record of a details page is loaded) still open
+ * on the tab from the URL, as long as they all appear in one change detection run.
+ * A tab group that renders some tabs first and more of them later starts on the first tab.
  *
  * The key starts with "_" like all URL state other than filters (see {@link UrlStateService}),
  * so a list on the same page does not treat the selected tab as a filter value.
@@ -53,7 +53,6 @@ export class TabStateMemoDirective implements OnInit, DoCheck {
   private tab = inject(MatTabGroup);
   private cdr = inject(ChangeDetectorRef);
   private viewContext = inject(ViewComponentContext, { optional: true });
-  private readonly tabs = contentChildren(MatTab, { descendants: true });
 
   /**
    * The query param key under which this tab group's selected index is stored.
@@ -117,13 +116,13 @@ export class TabStateMemoDirective implements OnInit, DoCheck {
   }
 
   /**
-   * Without tabs, MatTabGroup discards the selected index and later starts on the first tab.
-   * Until the tabs are rendered (e.g. once the record of a details page is loaded),
-   * keep applying the index from the URL. This runs before MatTabGroup checks its tabs,
-   * so the tabs rendered in this change detection run open with that index.
+   * MatTabGroup reports selectedIndex -1 exactly while it has no tabs, and discards the
+   * index it was given. So keep re-applying the index from the URL until the tabs are
+   * rendered (e.g. once the record of a details page is loaded): this runs before the tab
+   * group checks its tabs, so the tabs rendered in this run open with that index.
    */
   ngDoCheck() {
-    if (this.viewContext?.isDialog || this.tabs().length > 0) {
+    if (this.viewContext?.isDialog || this.tab.selectedIndex !== -1) {
       return;
     }
     const tabIndex = parseInt(this.urlState.getUrlParam(this.tabIndexKey), 10);
