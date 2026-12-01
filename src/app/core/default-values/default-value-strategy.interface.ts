@@ -46,7 +46,9 @@ export abstract class DefaultValueStrategy {
     targetFormControl: AbstractControl<any, any>,
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
-  ): Promise<void> {}
+  ): Promise<void> {
+    // most default values do not depend on other fields, so there is nothing to watch by default
+  }
 
   async initEntityForm<T extends Entity>(form: EntityForm<T>): Promise<void> {}
 
