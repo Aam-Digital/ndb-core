@@ -707,6 +707,9 @@
                             <a href="#getFieldId" title="src/app/core/common-components/entity-form/entity-form/entity-form.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getFieldId</b>&nbsp;&nbsp;&nbsp;(src/.../entity-form.component.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#getFieldsOutsideForm" title="src/app/core/default-values/default-value-service/default-value.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getFieldsOutsideForm</b>&nbsp;&nbsp;&nbsp;(src/.../default-value.service.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#getFieldsReadBelow" title="src/app/features/external-links/external-links.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getFieldsReadBelow</b>&nbsp;&nbsp;&nbsp;(src/.../external-links.service.ts)</span></a>
                         </li>
                         <li>
@@ -912,6 +915,9 @@
                         </li>
                         <li>
                             <a href="#initFirebaseConfigToEnvironment" title="src/bootstrap-environment.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>initFirebaseConfigToEnvironment</b>&nbsp;&nbsp;&nbsp;(src/.../bootstrap-environment.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#initFormWithDefaultValues" title="src/app/core/default-values/default-value-service/default-value.service.test-utils.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>initFormWithDefaultValues</b>&nbsp;&nbsp;&nbsp;(src/.../default-value.service.test-utils.ts)</span></a>
                         </li>
                         <li>
                             <a href="#initKeycloakConfigToEnvironment" title="src/bootstrap-environment.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>initKeycloakConfigToEnvironment</b>&nbsp;&nbsp;&nbsp;(src/.../bootstrap-environment.ts)</span></a>
@@ -1602,6 +1608,9 @@
                         </li>
                         <li>
                             <a href="#toggleRecordSelection" title="src/app/core/common-components/entities-table/entities-table-selection.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toggleRecordSelection</b>&nbsp;&nbsp;&nbsp;(src/.../entities-table-selection.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#toParentIds" title="src/app/features/inherited-field/inherited-value.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toParentIds</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-value.service.ts)</span></a>
                         </li>
                         <li>
                             <a href="#toPropertyList" title="src/app/features/dashboard-widgets/birthday-dashboard-widget/birthday-dashboard/birthday-dashboard-index.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toPropertyList</b>&nbsp;&nbsp;&nbsp;(src/.../birthday-dashboard-index.service.ts)</span></a>
@@ -4210,7 +4219,9 @@ The use case is, when multiple services extend the same class and one of these s
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Whether the value of a field differs between the state of a record after and before a change.</p>
+                        <div class="io-description"><p>Whether the value of a field differs between the state of a record after and before a change.
+A new record did not exist before, so each of its values is a change
+(also if it was set before the user edited the record, e.g. a default value).</p>
 </div>
 
                             <div class="io-description">
@@ -13412,6 +13423,76 @@ Use in combination with a call to cleanUpTemporarySchemaFields() in afterEach.</
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="initFormWithDefaultValues"></a>
+                    <span class="name">
+                        <span ><b>initFormWithDefaultValues</b></span>
+                        <a href="#initFormWithDefaultValues"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>initFormWithDefaultValues(service: <a href="../injectables/DefaultValueService.html" target="_self">DefaultValueService</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Set the default values of the form&#39;s new record and initialize the form for them,
+like <code>EntityFormService.createEntityForm</code> does
+(except that the form controls here are not created from the record).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>service</td>
+                                            <td>
+                                                            <code><a href="../injectables/DefaultValueService.html" target="_self" >DefaultValueService</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>form</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntityForm.html" target="_self" >EntityForm</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="testDefaultValueCase"></a>
                     <span class="name">
                         <span ><b>testDefaultValueCase</b></span>
@@ -13430,6 +13511,8 @@ Use in combination with a call to cleanUpTemporarySchemaFields() in afterEach.</
 
             <tr>
                 <td class="col-md-4">
+                        <div class="io-description"><p>Expect the default value of the given field config to be set to a new record.</p>
+</div>
 
                             <div class="io-description">
                                 <b>Parameters :</b>
@@ -25544,6 +25627,65 @@ excluding automation rules (with sourceReferenceEntity), which are handled by th
             </tr>
         </tbody>
     </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toParentIds"></a>
+                    <span class="name">
+                        <span ><b>toParentIds</b></span>
+                        <a href="#toParentIds"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toParentIds(referenceFieldValue)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The ids of the parent records linked in the given value of the reference field (empty if none are linked).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>referenceFieldValue</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>string[]</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </section>
     <h3>src/app/core/common-components/entities-table/data-source/data-source-resolver.ts</h3>
     <section data-compodoc="block-methods">
@@ -27462,6 +27604,83 @@ when the edit component is created (e.g. a suggested value in the &quot;Update r
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/default-values/default-value-service/default-value.service.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getFieldsOutsideForm"></a>
+                    <span class="name">
+                        <span ><b>getFieldsOutsideForm</b></span>
+                        <a href="#getFieldsOutsideForm"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getFieldsOutsideForm(entity: <a href="../classes/Entity.html" target="_self">Entity</a>, formFields)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The fields of the record&#39;s schema that are not part of the form.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entity</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>formFields</td>
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/FormFieldConfig.html" target="_self" >FormFieldConfig[]</a></code>
 
                         </div>
                             <div class="io-description">

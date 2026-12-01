@@ -240,7 +240,7 @@ instead of from the change of one linked record only.</p>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="88" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:88</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:93</a></div>
                             </td>
                         </tr>
 
@@ -307,7 +307,7 @@ instead of from the change of one linked record only.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="88" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:88</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:93</a></div>
                         </td>
                     </tr>
 
@@ -347,8 +347,8 @@ instead of from the change of one linked record only.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="189"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:189</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="194"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:194</a></div>
                         </td>
                     </tr>
 
@@ -440,8 +440,8 @@ instead of from the change of one linked record only.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="106"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:106</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="111"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:111</a></div>
                         </td>
                     </tr>
 
@@ -522,8 +522,8 @@ or undefined if the record did not exist before.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="111"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:111</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="116"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:116</a></div>
                         </td>
                     </tr>
 
@@ -601,8 +601,8 @@ or undefined if the record did not exist before.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="161"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:161</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="166"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:166</a></div>
                         </td>
                     </tr>
 
@@ -739,8 +739,8 @@ or undefined if the record did not exist before.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="124"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:124</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="129"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:129</a></div>
                         </td>
                     </tr>
 
@@ -871,13 +871,18 @@ export function isLinkedTo(
   );
 }
 
-/** Whether the value of a field differs between the state of a record after and before a change. */
+/**
+ * Whether the value of a field differs between the state of a record after and before a change.
+ * A new record did not exist before, so each of its values is a change
+ * (also if it was set before the user edited the record, e.g. a default value).
+ */
 export function isFieldChanged(
   after: Entity,
   before: Entity,
   fieldId: string,
 ): boolean {
-  return JSON.stringify(before[fieldId]) !&#x3D;&#x3D; JSON.stringify(after[fieldId]);
+  const valueBefore &#x3D; before.isNew ? undefined : before[fieldId];
+  return JSON.stringify(valueBefore) !&#x3D;&#x3D; JSON.stringify(after[fieldId]);
 }
 
 /** The ids of the fields whose value differs between the state of a record after and before a change. */

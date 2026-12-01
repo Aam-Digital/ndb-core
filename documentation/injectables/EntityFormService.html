@@ -258,8 +258,8 @@ new changes correctly to the entity.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="344"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:344</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="356"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:356</a></div>
                         </td>
                     </tr>
 
@@ -370,8 +370,8 @@ Used where the record holding the changes is saved by someone else
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="364"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:364</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="376"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:376</a></div>
                         </td>
                     </tr>
 
@@ -713,8 +713,8 @@ so that fields and validators have no record to compare with (see <code>EntityFo
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="447"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:447</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="459"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:459</a></div>
                         </td>
                     </tr>
 
@@ -803,8 +803,8 @@ so that fields and validators have no record to compare with (see <code>EntityFo
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="293"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:293</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="305"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:305</a></div>
                         </td>
                     </tr>
 
@@ -1007,6 +1007,15 @@ export class EntityFormService {
       }
     }
 
+    // set before the form group is created, so that the form shows them as its initial values
+    const fieldsWithDefaultValue &#x3D; withDefaultValues
+      ? await this.defaultValueService.applyDefaultValues(
+          entity,
+          fields.filter((field) &#x3D;&gt; entity.getSchema().has(field.id)),
+          singleRecord,
+        )
+      : [];
+
     const typedFormGroup: TypedFormGroup&lt;Partial&lt;T&gt;&gt; &#x3D; this.createFormGroup(
       fields,
       entity,
@@ -1058,7 +1067,10 @@ export class EntityFormService {
     }
 
     if (withDefaultValues) {
-      await this.defaultValueService.handleEntityForm(entityForm, entity);
+      await this.defaultValueService.handleEntityForm(
+        entityForm,
+        fieldsWithDefaultValue,
+      );
     }
 
     return entityForm;

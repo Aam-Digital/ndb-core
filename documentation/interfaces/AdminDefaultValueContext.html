@@ -240,7 +240,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="59" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:59</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="75" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:75</a></div>
                                 </td>
                             </tr>
 
@@ -279,7 +279,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="61" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:61</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="77" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:77</a></div>
                                 </td>
                             </tr>
 
@@ -318,7 +318,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="60" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:60</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="76" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:76</a></div>
                                 </td>
                             </tr>
 
@@ -357,7 +357,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:58</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="74" class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:74</a></div>
                                 </td>
                             </tr>
 
@@ -392,17 +392,33 @@ export abstract class DefaultValueStrategy {
   abstract getAdminUI(): Promise&lt;AdminDefaultValueContext&gt;;
 
   /**
-   * Calculate and set the default value for a form control, according to the custom strategy.
-   * This is the central function to set a default value to the given targetFormControl while a form is initialized.
-   * @param targetFormControl The form control to set the default value for.
+   * Calculate the default value of a field for a new record, according to the custom strategy.
+   * This is the central function defining the default value,
+   * which the DefaultValueService sets to the new record before a form is created for it.
+   * @param record The new record, to calculate values that depend on its other fields.
+   * @param fieldConfig The field configuration of this entity field.
+   * @return the default value (in entity format) or &#x60;undefined&#x60; if there is none
+   */
+  abstract getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise&lt;unknown&gt;;
+
+  /**
+   * Keep the default value of a field up to date while a new record is edited in a form,
+   * for strategies whose value depends on what the user enters in other fields.
+   * Only called for fields that were empty before their default value was set.
+   * @param targetFormControl The form control of the field to update.
    * @param fieldConfig The field configuration of this entity field.
    * @param form The overall entity form, including all related fields to support complex, interrelated value calculations.
    */
-  abstract setDefaultValue(
+  async watchDefaultValue(
     targetFormControl: AbstractControl&lt;any, any&gt;,
     fieldConfig: EntitySchemaField,
     form: EntityForm&lt;any&gt;,
-  ): void;
+  ): Promise&lt;void&gt; {
+    // most default values do not depend on other fields, so there is nothing to watch by default
+  }
 
   async initEntityForm&lt;T extends Entity&gt;(form: EntityForm&lt;T&gt;): Promise&lt;void&gt; {}
 

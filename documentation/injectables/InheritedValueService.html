@@ -239,6 +239,12 @@ e.g. setting the category field based on the category field in a linked &quot;pa
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier"></span>
+                                    <span class="modifier">Async</span>
+                                <a href="#getDefaultValue" >getDefaultValue</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier"></span>
                                 <a href="#getDefaultValueUiHint" >getDefaultValueUiHint</a>
                             </li>
                             <li>
@@ -251,7 +257,7 @@ e.g. setting the category field based on the category field in a linked &quot;pa
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier"></span>
                                     <span class="modifier">Async</span>
-                                <a href="#setDefaultValue" >setDefaultValue</a>
+                                <a href="#watchDefaultValue" >watchDefaultValue</a>
                             </li>
                         </ul>
                     </td>
@@ -321,6 +327,96 @@ e.g. setting the category field based on the category field in a linked &quot;pa
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="getDefaultValue"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                            <span class="modifier">Async</span>
+                        <span ><b>getDefaultValue</b></span>
+                        <a href="#getDefaultValue"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>getDefaultValue(record: <a href="../classes/Entity.html" target="_self">Entity</a>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Inherited from         <code><a href="../classes/DefaultValueStrategy.html" target="_self" >DefaultValueStrategy</a></code>
+</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:154</a></code>
+</div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The value the new record inherits from the parent records it links to.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>record</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>fieldConfig</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Promise&lt;unknown&gt;</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="getDefaultValueUiHint"></a>
                     <span class="name">
                             <span class="modifier"></span>
@@ -345,7 +441,7 @@ e.g. setting the category field based on the category field in a linked &quot;pa
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:232</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:270</a></code>
 </div>
                         </td>
                     </tr>
@@ -503,19 +599,19 @@ to display to the user.</p>
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="setDefaultValue"></a>
+                    <a name="watchDefaultValue"></a>
                     <span class="name">
                             <span class="modifier"></span>
                             <span class="modifier">Async</span>
-                        <span ><b>setDefaultValue</b></span>
-                        <a href="#setDefaultValue"><span class="icon ion-ios-link"></span></a>
+                        <span ><b>watchDefaultValue</b></span>
+                        <a href="#watchDefaultValue"><span class="icon ion-ios-link"></span></a>
                     </span>
                 </td>
             </tr>
             <tr>
                 <td class="col-md-4">
                         <span class="modifier-icon icon ion-ios-reset"></span>
-                    <code>setDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm&lt;any&gt;</a>)</code>
+                    <code>watchDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm&lt;any&gt;</a>)</code>
                 </td>
             </tr>
 
@@ -528,7 +624,7 @@ to display to the user.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:158</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:184</a></code>
 </div>
                         </td>
                     </tr>
@@ -536,8 +632,8 @@ to display to the user.</p>
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Set up the inheritance value for a field, triggering an initial inheritance
-and watching future changes of the source (parent) field for automatic updates.</p>
+                        <div class="io-description"><p>Watch changes of the source (parent) field in the form
+to inherit the value of the newly linked parents automatically.</p>
 </div>
 
                             <div class="io-description">
@@ -806,13 +902,39 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
-   * Set up the inheritance value for a field, triggering an initial inheritance
-   * and watching future changes of the source (parent) field for automatic updates.
+   * The value the new record inherits from the parent records it links to.
+   */
+  override async getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise&lt;unknown&gt; {
+    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    if (!isInheritingFromParent(fieldConfig)) {
+      return undefined;
+    }
+    const config: DefaultValueConfigInheritedField &#x3D;
+      fieldConfig.defaultValue.config;
+
+    const parentIds &#x3D; toParentIds(record[config.sourceReferenceField]);
+    if (parentIds.length &#x3D;&#x3D;&#x3D; 0) {
+      return undefined;
+    }
+    const inherited &#x3D; await this.loadInheritedValue(
+      parentIds,
+      config,
+      fieldConfig.id,
+    );
+    return this.toEntityFormat(inherited.value, fieldConfig);
+  }
+
+  /**
+   * Watch changes of the source (parent) field in the form
+   * to inherit the value of the newly linked parents automatically.
    * @param targetFormControl
    * @param fieldConfig
    * @param form
    */
-  override async setDefaultValue(
+  override async watchDefaultValue(
     targetFormControl: AbstractControl&lt;any, any&gt;,
     fieldConfig: EntitySchemaField,
     form: EntityForm&lt;any&gt;,
@@ -863,21 +985,33 @@ export class InheritedValueService extends DefaultValueStrategy {
       return;
     }
 
+    targetFormControl.setValue(
+      this.toEntityFormat(inherited.value, fieldConfig),
+    );
     if (inherited.value &#x3D;&#x3D;&#x3D; undefined) {
-      targetFormControl.setValue(undefined);
       return;
     }
 
-    // always wrap a single source value in an array if the target field holds several values
-    targetFormControl.setValue(
-      this.entitySchemaService.valueToEntityFormat(
-        fieldConfig.isArray ? asArray(inherited.value) : inherited.value,
-        fieldConfig,
-      ),
-    );
-
     targetFormControl.markAsUntouched();
     targetFormControl.markAsPristine();
+  }
+
+  /**
+   * Transform the inherited value (in database format) to the entity format of the target field.
+   */
+  private toEntityFormat(
+    inheritedValue: unknown,
+    fieldConfig: EntitySchemaField,
+  ): unknown {
+    if (inheritedValue &#x3D;&#x3D;&#x3D; undefined) {
+      return undefined;
+    }
+
+    // always wrap a single source value in an array if the target field holds several values
+    return this.entitySchemaService.valueToEntityFormat(
+      fieldConfig.isArray ? asArray(inheritedValue) : inheritedValue,
+      fieldConfig,
+    );
   }
 
   /**
@@ -1108,8 +1242,15 @@ export class InheritedValueService extends DefaultValueStrategy {
       ? sourceFormControl.value
       : form.entity?.[defaultConfig.sourceReferenceField];
 
-    return asArray(linkedFieldValue ?? []).filter((id) &#x3D;&gt; !!id);
+    return toParentIds(linkedFieldValue);
   }
+}
+
+/**
+ * The ids of the parent records linked in the given value of the reference field (empty if none are linked).
+ */
+function toParentIds(referenceFieldValue: unknown): string[] {
+  return asArray(referenceFieldValue ?? []).filter((id): id is string &#x3D;&gt; !!id);
 }
 
 /**

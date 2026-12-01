@@ -228,6 +228,11 @@ e.g. dynamic placeholders or inherited values.</p>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier">Abstract</span>
+                                <a href="#getDefaultValue" >getDefaultValue</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#getDefaultValueUiHint" >getDefaultValueUiHint</a>
                             </li>
                             <li>
@@ -237,8 +242,8 @@ e.g. dynamic placeholders or inherited values.</p>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                    <span class="modifier">Abstract</span>
-                                <a href="#setDefaultValue" >setDefaultValue</a>
+                                    <span class="modifier">Async</span>
+                                <a href="#watchDefaultValue" >watchDefaultValue</a>
                             </li>
                         </ul>
                     </td>
@@ -343,6 +348,101 @@ e.g. dynamic placeholders or inherited values.</p>
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="getDefaultValue"></a>
+                    <span class="name">
+                            <span class="modifier">Abstract</span>
+                        <span ><b>getDefaultValue</b></span>
+                        <a href="#getDefaultValue"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>getDefaultValue(record: <a href="../classes/Entity.html" target="_self">Entity</a>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="32"
+                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:32</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Calculate the default value of a field for a new record, according to the custom strategy.
+This is the central function defining the default value,
+which the DefaultValueService sets to the new record before a form is created for it.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>record</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>The new record, to calculate values that depend on its other fields.</p>
+
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>fieldConfig</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>The field configuration of this entity field.</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Promise&lt;unknown&gt;</code>
+
+                        </div>
+                            <div class="io-description">
+                                <p>the default value (in entity format) or <code>undefined</code> if there is none</p>
+
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="getDefaultValueUiHint"></a>
                     <span class="name">
                         <span ><b>getDefaultValueUiHint</b></span>
@@ -359,8 +459,8 @@ e.g. dynamic placeholders or inherited values.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="46"
-                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:46</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="62"
+                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:62</a></div>
                         </td>
                     </tr>
 
@@ -452,8 +552,8 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="37"
-                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:37</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="53"
+                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:53</a></div>
                         </td>
                     </tr>
 
@@ -511,34 +611,35 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="setDefaultValue"></a>
+                    <a name="watchDefaultValue"></a>
                     <span class="name">
-                            <span class="modifier">Abstract</span>
-                        <span ><b>setDefaultValue</b></span>
-                        <a href="#setDefaultValue"><span class="icon ion-ios-link"></span></a>
+                            <span class="modifier">Async</span>
+                        <span ><b>watchDefaultValue</b></span>
+                        <a href="#watchDefaultValue"><span class="icon ion-ios-link"></span></a>
                     </span>
                 </td>
             </tr>
             <tr>
                 <td class="col-md-4">
                         <span class="modifier-icon icon ion-ios-reset"></span>
-                    <code>setDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm&lt;any&gt;</a>)</code>
+                    <code>watchDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm&lt;any&gt;</a>)</code>
                 </td>
             </tr>
 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="31"
-                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:31</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="45"
+                                    class="link-to-prism">src/app/core/default-values/default-value-strategy.interface.ts:45</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Calculate and set the default value for a form control, according to the custom strategy.
-This is the central function to set a default value to the given targetFormControl while a form is initialized.</p>
+                        <div class="io-description"><p>Keep the default value of a field up to date while a new record is edited in a form,
+for strategies whose value depends on what the user enters in other fields.
+Only called for fields that were empty before their default value was set.</p>
 </div>
 
                             <div class="io-description">
@@ -566,7 +667,7 @@ This is the central function to set a default value to the given targetFormContr
 
 
                                             <td>
-                                                    <p>The form control to set the default value for.</p>
+                                                    <p>The form control of the field to update.</p>
 
                                             </td>
                                         </tr>
@@ -606,7 +707,7 @@ This is the central function to set a default value to the given targetFormContr
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+                            <b>Returns : </b>    <code>Promise&lt;void&gt;</code>
 
                         </div>
                             <div class="io-description">
@@ -651,17 +752,33 @@ export abstract class DefaultValueStrategy {
   abstract getAdminUI(): Promise&lt;AdminDefaultValueContext&gt;;
 
   /**
-   * Calculate and set the default value for a form control, according to the custom strategy.
-   * This is the central function to set a default value to the given targetFormControl while a form is initialized.
-   * @param targetFormControl The form control to set the default value for.
+   * Calculate the default value of a field for a new record, according to the custom strategy.
+   * This is the central function defining the default value,
+   * which the DefaultValueService sets to the new record before a form is created for it.
+   * @param record The new record, to calculate values that depend on its other fields.
+   * @param fieldConfig The field configuration of this entity field.
+   * @return the default value (in entity format) or &#x60;undefined&#x60; if there is none
+   */
+  abstract getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise&lt;unknown&gt;;
+
+  /**
+   * Keep the default value of a field up to date while a new record is edited in a form,
+   * for strategies whose value depends on what the user enters in other fields.
+   * Only called for fields that were empty before their default value was set.
+   * @param targetFormControl The form control of the field to update.
    * @param fieldConfig The field configuration of this entity field.
    * @param form The overall entity form, including all related fields to support complex, interrelated value calculations.
    */
-  abstract setDefaultValue(
+  async watchDefaultValue(
     targetFormControl: AbstractControl&lt;any, any&gt;,
     fieldConfig: EntitySchemaField,
     form: EntityForm&lt;any&gt;,
-  ): void;
+  ): Promise&lt;void&gt; {
+    // most default values do not depend on other fields, so there is nothing to watch by default
+  }
 
   async initEntityForm&lt;T extends Entity&gt;(form: EntityForm&lt;T&gt;): Promise&lt;void&gt; {}
 

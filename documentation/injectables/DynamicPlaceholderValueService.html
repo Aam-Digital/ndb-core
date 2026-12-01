@@ -236,16 +236,17 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier"></span>
+                                    <span class="modifier">Async</span>
+                                <a href="#getDefaultValue" >getDefaultValue</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#getPlaceholderValue" >getPlaceholderValue</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#resolveRecordPlaceholders" >resolveRecordPlaceholders</a>
-                            </li>
-                            <li>
-                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                    <span class="modifier"></span>
-                                <a href="#setDefaultValue" >setDefaultValue</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
@@ -255,6 +256,11 @@
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Async</span>
                                 <a href="#initEntityForm" >initEntityForm</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier">Async</span>
+                                <a href="#watchDefaultValue" >watchDefaultValue</a>
                             </li>
                         </ul>
                     </td>
@@ -303,7 +309,7 @@
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:37</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:36</a></code>
 </div>
                         </td>
                     </tr>
@@ -316,6 +322,94 @@
                             <b>Returns : </b>        <code><a href="../interfaces/AdminDefaultValueContext.html" target="_self" >Promise&lt;AdminDefaultValueContext&gt;</a></code>
 
                         </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getDefaultValue"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                            <span class="modifier">Async</span>
+                        <span ><b>getDefaultValue</b></span>
+                        <a href="#getDefaultValue"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>getDefaultValue(record: <a href="../classes/Entity.html" target="_self">Entity</a>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Inherited from         <code><a href="../classes/DefaultValueStrategy.html" target="_self" >DefaultValueStrategy</a></code>
+</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:50</a></code>
+</div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>record</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>fieldConfig</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Promise&lt;unknown&gt;</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
                 </td>
             </tr>
         </tbody>
@@ -340,8 +434,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="75"
-                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:75</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="69"
+                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:69</a></div>
                         </td>
                     </tr>
 
@@ -415,8 +509,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="112"
-                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:112</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="106"
+                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:106</a></div>
                         </td>
                     </tr>
 
@@ -533,93 +627,6 @@ Linked records that are not given (e.g. because they cannot be loaded) are skipp
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="setDefaultValue"></a>
-                    <span class="name">
-                            <span class="modifier"></span>
-                        <span ><b>setDefaultValue</b></span>
-                        <a href="#setDefaultValue"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-                        <span class="modifier-icon icon ion-ios-reset"></span>
-                    <code>setDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>)</code>
-                </td>
-            </tr>
-
-
-                    <tr>
-                        <td class="col-md-4">
-                            <div class="io-line">Inherited from         <code><a href="../classes/DefaultValueStrategy.html" target="_self" >DefaultValueStrategy</a></code>
-</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:51</a></code>
-</div>
-                        </td>
-                    </tr>
-
-
-            <tr>
-                <td class="col-md-4">
-
-                            <div class="io-description">
-                                <b>Parameters :</b>
-                                
-                                <table class="params">
-                                    <thead>
-                                        <tr>
-                                            <td>Name</td>
-                                                <td>Type</td>
-                                            <td>Optional</td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                                <td>targetFormControl</td>
-                                            <td>
-                                                        <code>AbstractControl&lt;any | any&gt;</code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                        <tr>
-                                                <td>fieldConfig</td>
-                                            <td>
-                                                            <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
-
-                        </div>
-                            <div class="io-description">
-                                
-                            </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
                     <a name="getDefaultValueUiHint"></a>
                     <span class="name">
                         <span ><b>getDefaultValueUiHint</b></span>
@@ -642,7 +649,7 @@ Linked records that are not given (e.g. because they cannot be loaded) are skipp
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:46</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:62</a></code>
 </div>
                         </td>
                     </tr>
@@ -741,7 +748,7 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:37</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:53</a></code>
 </div>
                         </td>
                     </tr>
@@ -796,6 +803,122 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
             </tr>
         </tbody>
     </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="watchDefaultValue"></a>
+                    <span class="name">
+                            <span class="modifier">Async</span>
+                        <span ><b>watchDefaultValue</b></span>
+                        <a href="#watchDefaultValue"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>watchDefaultValue(targetFormControl: AbstractControl<any | any>, fieldConfig: <a href="../interfaces/EntitySchemaField.html" target="_self">EntitySchemaField</a>, form: <a href="../interfaces/EntityForm.html" target="_self">EntityForm&lt;any&gt;</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Inherited from         <code><a href="../classes/DefaultValueStrategy.html" target="_self" >DefaultValueStrategy</a></code>
+</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:45</a></code>
+</div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Keep the default value of a field up to date while a new record is edited in a form,
+for strategies whose value depends on what the user enters in other fields.
+Only called for fields that were empty before their default value was set.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>targetFormControl</td>
+                                            <td>
+                                                        <code>AbstractControl&lt;any | any&gt;</code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>The form control of the field to update.</p>
+
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>fieldConfig</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>The field configuration of this entity field.</p>
+
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>form</td>
+                                            <td>
+                                                            <code><a href="../interfaces/EntityForm.html" target="_self" >EntityForm&lt;any&gt;</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>The overall entity form, including all related fields to support complex, interrelated value calculations.</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Promise&lt;void&gt;</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </section>
 
             <section data-compodoc="block-properties">
@@ -835,7 +958,7 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:32</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:31</a></code>
 </div>
                         </td>
                     </tr>
@@ -850,7 +973,6 @@ so call it in a reactive context (e.g. a <code>computed</code>) to get updates o
 
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable } from &quot;@angular/core&quot;;
-import { AbstractControl } from &quot;@angular/forms&quot;;
 import {
   EntitySchemaField,
   PLACEHOLDERS,
@@ -899,23 +1021,18 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
     };
   }
 
-  override setDefaultValue(
-    targetFormControl: AbstractControl&lt;any, any&gt;,
+  override async getDefaultValue(
+    record: Entity,
     fieldConfig: EntitySchemaField,
-  ) {
+  ): Promise&lt;unknown&gt; {
     const config: DefaultValueConfigDynamic &#x3D; fieldConfig.defaultValue.config;
 
-    let value &#x3D; this.getPlaceholderValue(config.value);
-
+    const value &#x3D; this.getPlaceholderValue(config.value);
     if (!value) {
-      return;
+      return undefined;
     }
 
-    if (fieldConfig.isArray &amp;&amp; !Array.isArray(value)) {
-      targetFormControl.setValue([value]);
-    } else {
-      targetFormControl.setValue(value);
-    }
+    return fieldConfig.isArray ? asArray(value) : value;
   }
 
   /**

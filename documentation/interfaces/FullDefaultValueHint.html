@@ -265,7 +265,7 @@ used to display context to the user about this.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="124" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:124</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="171" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:171</a></div>
                                 </td>
                             </tr>
 
@@ -304,7 +304,7 @@ used to display context to the user about this.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="123" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:123</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="170" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:170</a></div>
                                 </td>
                             </tr>
 
@@ -348,7 +348,7 @@ used to display context to the user about this.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="133" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:133</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="180" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:180</a></div>
                                 </td>
                             </tr>
 
@@ -400,7 +400,7 @@ that link to this record in their inheritedFromField
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="137" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:137</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="184" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:184</a></div>
                                 </td>
                             </tr>
 
@@ -439,7 +439,7 @@ that link to this record in their inheritedFromField
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="122" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:122</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="169" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:169</a></div>
                                 </td>
                             </tr>
 
@@ -483,7 +483,7 @@ that link to this record in their inheritedFromField
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="138" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:138</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="185" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:185</a></div>
                                 </td>
                             </tr>
 
@@ -527,7 +527,7 @@ that link to this record in their inheritedFromField
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="135" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:135</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="182" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:182</a></div>
                                 </td>
                             </tr>
 
@@ -566,7 +566,7 @@ that link to this record in their inheritedFromField
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="126" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:126</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="173" class="link-to-prism">src/app/core/default-values/default-value-service/default-value.service.ts:173</a></div>
                                 </td>
                             </tr>
 
@@ -580,10 +580,12 @@ that link to this record in their inheritedFromField
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable } from &quot;@angular/core&quot;;
 import { Entity } from &quot;../../entity/model/entity&quot;;
 import { EntityForm } from &quot;#src/app/core/common-components/entity-form/entity-form&quot;;
-import { AbstractControl } from &quot;@angular/forms&quot;;
+import { FormFieldConfig } from &quot;../../common-components/entity-form/FormConfig&quot;;
 import { EntitySchemaField } from &quot;../../entity/schema/entity-schema-field&quot;;
 import { DefaultValueStrategy } from &quot;../default-value-strategy.interface&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
+import { isEmptyValue } from &quot;#src/app/utils/is-empty-value&quot;;
+import { AbstractControl, FormControl } from &quot;@angular/forms&quot;;
 
 /**
  * Handle default values like the current date or user for forms when editing an Entity.
@@ -596,75 +598,120 @@ export class DefaultValueService {
     DefaultValueStrategy,
   ) as unknown as DefaultValueStrategy[];
 
-  async handleEntityForm&lt;T extends Entity&gt;(
-    form: EntityForm&lt;T&gt;,
+  /**
+   * Set the default values of the empty fields of a new record,
+   * before a form is created for it, so that the form shows them as its initial values.
+   * Fields that are not part of the form get their default value as well,
+   * so that it is saved with the record.
+   * @param entity The new record (modified by this).
+   * @param formFields The fields of the form (overriding the default values configured in the schema).
+   * @param includeFieldsOutsideForm Whether also the record&#x27;s other fields get their default value
+   *   (false if the form does not edit one single record, e.g. in bulk edit).
+   * @return the fields that were empty, whose default value is kept up to date while editing the form (see {@link handleEntityForm})
+   */
+  async applyDefaultValues(
     entity: Entity,
-  ): Promise&lt;void&gt; {
-    if (!(form.fieldConfigs?.length &gt; 0)) {
-      return;
+    formFields: FormFieldConfig[],
+    includeFieldsOutsideForm &#x3D; true,
+  ): Promise&lt;FormFieldConfig[]&gt; {
+    if (!entity.isNew) {
+      return [];
     }
 
-    for (const strategy of this.defaultValueStrategies) {
-      await strategy.initEntityForm(form);
-    }
-
-    for (const fieldConfig of form.fieldConfigs) {
-      if (!fieldConfig.defaultValue) {
-        continue;
-      }
-
-      let targetFormControl &#x3D; form.formGroup.get(fieldConfig.id);
-      if (
-        !this.preConditionsFulfilled(
-          entity.isNew,
-          targetFormControl,
-          fieldConfig,
-        )
-      ) {
-        continue;
-      }
-
-      const strategy &#x3D; this.defaultValueStrategies.find(
-        (s) &#x3D;&gt; s.mode &#x3D;&#x3D;&#x3D; fieldConfig.defaultValue?.mode,
-      );
-      if (strategy) {
-        strategy.setDefaultValue(targetFormControl, fieldConfig, form);
-      } else {
-        // a config problem, not a bug: admins are warned when saving the config (see ConfigValidationService)
-        Logging.debug(&quot;DefaultValue strategy not found&quot;, {
-          field: fieldConfig.id,
-          mode: fieldConfig.defaultValue?.mode,
-        });
-      }
-    }
+    const fieldConfigs &#x3D; includeFieldsOutsideForm
+      ? [...formFields, ...getFieldsOutsideForm(entity, formFields)]
+      : formFields;
+    const emptyFields &#x3D; fieldConfigs.filter(
+      (field) &#x3D;&gt;
+        field.defaultValue &amp;&amp;
+        // a value already set (also &#x60;0&#x60; or &#x60;false&#x60;) is not overwritten by a default value
+        isEmptyValue(entity[field.id]) &amp;&amp;
+        this.getStrategy(field),
+    );
+    await Promise.all(
+      emptyFields.map(async (field) &#x3D;&gt; {
+        try {
+          const value &#x3D; await this.getStrategy(field).getDefaultValue(
+            entity,
+            field,
+          );
+          if (value !&#x3D;&#x3D; undefined) {
+            entity[field.id] &#x3D; value;
+          }
+        } catch (error) {
+          // a bug, but the form can still be used without this default value
+          Logging.error(&quot;Could not calculate the default value&quot;, error, {
+            field: field.id,
+            mode: field.defaultValue.mode,
+          });
+        }
+      }),
+    );
+    return emptyFields;
   }
 
-  private preConditionsFulfilled(
-    isNew: boolean,
-    formControl: AbstractControl,
+  /**
+   * Initialize the default value strategies for a form
+   * and keep the default values of its new record up to date while the form is edited
+   * (also of fields that are not part of the form, whose value is updated in the form&#x27;s record).
+   * @param form
+   * @param fieldsWithDefaultValue The fields that got their default value set (see {@link applyDefaultValues}).
+   */
+  async handleEntityForm&lt;T extends Entity&gt;(
+    form: EntityForm&lt;T&gt;,
+    fieldsWithDefaultValue: FormFieldConfig[],
+  ): Promise&lt;void&gt; {
+    if (form.fieldConfigs?.length &gt; 0) {
+      for (const strategy of this.defaultValueStrategies) {
+        await strategy.initEntityForm(form);
+      }
+    }
+
+    if (!form.entity.isNew) {
+      return;
+    }
+    await Promise.all(
+      fieldsWithDefaultValue.map((field) &#x3D;&gt;
+        this.getStrategy(field)?.watchDefaultValue(
+          form.formGroup.get(field.id) ??
+            this.createControlOutsideForm(form, field.id),
+          field,
+          form,
+        ),
+      ),
+    );
+  }
+
+  /**
+   * A form control for a field that is not part of the form,
+   * writing its value to the form&#x27;s record, which is saved with the values of the form.
+   */
+  private createControlOutsideForm&lt;T extends Entity&gt;(
+    form: EntityForm&lt;T&gt;,
+    fieldId: string,
+  ): AbstractControl {
+    const control &#x3D; new FormControl(form.entity[fieldId]);
+    form.watcher.set(
+      &quot;defaultValueOutsideForm_&quot; + fieldId,
+      control.valueChanges.subscribe((value) &#x3D;&gt; (form.entity[fieldId] &#x3D; value)),
+    );
+    return control;
+  }
+
+  private getStrategy(
     fieldConfig: EntitySchemaField,
-  ): boolean {
-    if (!isNew) {
-      return false;
+  ): DefaultValueStrategy | undefined {
+    const strategy &#x3D; this.defaultValueStrategies.find(
+      (s) &#x3D;&gt; s.mode &#x3D;&#x3D;&#x3D; fieldConfig.defaultValue?.mode,
+    );
+    if (!strategy) {
+      // a config problem, not a bug: admins are warned when saving the config (see ConfigValidationService)
+      Logging.debug(&quot;DefaultValue strategy not found&quot;, {
+        field: fieldConfig.id,
+        mode: fieldConfig.defaultValue?.mode,
+      });
     }
-
-    if (!formControl) {
-      return false;
-    }
-
-    if (!fieldConfig.isArray &amp;&amp; !!formControl.value) {
-      return false;
-    }
-
-    if (
-      fieldConfig.isArray &amp;&amp;
-      formControl.value &amp;&amp;
-      formControl.value.length &gt; 0
-    ) {
-      return false;
-    }
-
-    return true;
+    return strategy;
   }
 
   getDefaultValueUiHint&lt;T extends Entity&gt;(
@@ -738,6 +785,19 @@ export interface EmptyDefaultValueHint {
   inheritedFromType?: undefined;
   syncFromParentField?: undefined;
   isCollectedFromLinkedRecords?: false;
+}
+
+/**
+ * The fields of the record&#x27;s schema that are not part of the form.
+ */
+function getFieldsOutsideForm(
+  entity: Entity,
+  formFields: FormFieldConfig[],
+): FormFieldConfig[] {
+  const formFieldIds &#x3D; new Set(formFields.map((field) &#x3D;&gt; field.id));
+  return [...entity.getSchema()]
+    .filter(([id]) &#x3D;&gt; !formFieldIds.has(id))
+    .map(([id, schemaField]) &#x3D;&gt; ({ ...schemaField, id }));
 }
 </code></pre>
     </div>

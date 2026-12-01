@@ -241,7 +241,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="59" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:59</a></div>
                                 </td>
                             </tr>
 
@@ -280,7 +280,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:56</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="61" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:61</a></div>
                                 </td>
                             </tr>
 
@@ -319,7 +319,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:55</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="60" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:60</a></div>
                                 </td>
                             </tr>
 
@@ -358,7 +358,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:53</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/features/inherited-field/automated-field-update/change-set.ts:58</a></div>
                                 </td>
                             </tr>
 
@@ -388,13 +388,18 @@ export function isLinkedTo(
   );
 }
 
-/** Whether the value of a field differs between the state of a record after and before a change. */
+/**
+ * Whether the value of a field differs between the state of a record after and before a change.
+ * A new record did not exist before, so each of its values is a change
+ * (also if it was set before the user edited the record, e.g. a default value).
+ */
 export function isFieldChanged(
   after: Entity,
   before: Entity,
   fieldId: string,
 ): boolean {
-  return JSON.stringify(before[fieldId]) !&#x3D;&#x3D; JSON.stringify(after[fieldId]);
+  const valueBefore &#x3D; before.isNew ? undefined : before[fieldId];
+  return JSON.stringify(valueBefore) !&#x3D;&#x3D; JSON.stringify(after[fieldId]);
 }
 
 /** The ids of the fields whose value differs between the state of a record after and before a change. */
