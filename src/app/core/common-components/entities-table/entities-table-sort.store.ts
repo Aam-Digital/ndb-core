@@ -197,6 +197,7 @@ export function inferDefaultSort(
   if (
     sortByColumn?.viewComponent === "DisplayDate" ||
     sortByColumn?.viewComponent === "DisplayMonth" ||
+    sortByColumn?.viewComponent === "DisplayUpdateMetadata" ||
     getDatatypeOrDefault(sortByColumn?.dataType) instanceof DateDatatype
   ) {
     sortDirection = "desc";

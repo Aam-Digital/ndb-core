@@ -70,4 +70,16 @@ describe("inferDefaultSort", () => {
     );
     expect(sort).toEqual({ active: "created", direction: "desc" });
   });
+
+  it("uses descending default sort for the created and last updated date of a record", () => {
+    const columns = [
+      toFormFieldConfig({
+        id: "updated",
+        dataType: "update-metadata",
+        viewComponent: "DisplayUpdateMetadata",
+      }),
+    ];
+    const sort = inferDefaultSort(["updated"], columns, () => undefined);
+    expect(sort).toEqual({ active: "updated", direction: "desc" });
+  });
 });
