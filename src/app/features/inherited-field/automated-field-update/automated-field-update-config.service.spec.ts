@@ -2328,9 +2328,13 @@ describe("AutomatedFieldUpdateConfigService", () => {
           [activityBefore],
         );
 
-        expect(
-          new Set(previousVersions.map((record) => record.getId())),
-        ).toEqual(new Set([project.getId(), otherActivity.getId()]));
+        expect(previousVersions).toHaveLength(2);
+        expect(previousVersions).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ _id: project.getId() }),
+            expect.objectContaining({ _id: otherActivity.getId() }),
+          ]),
+        );
       });
 
       it("returns a changed record that the update changed again as it was after its own change, for callers that undo only their own changes (e.g. an import)", async () => {
@@ -2340,11 +2344,13 @@ describe("AutomatedFieldUpdateConfigService", () => {
           { entity: activity, before: activityBefore },
         ]);
 
-        const previousActivity = previousVersions.find(
-          (record) => record.getId() === activity.getId(),
+        expect(previousVersions).toContainEqual(
+          expect.objectContaining({
+            _id: activity.getId(),
+            value: toTags(["health"]),
+            inheritedTotal: [],
+          }),
         );
-        expect(previousActivity?.["value"]).toEqual(toTags(["health"]));
-        expect(previousActivity?.["inheritedTotal"]).toEqual([]);
       });
 
       it("does not return a given record that the update changed, also if its own change is not passed on", async () => {
