@@ -55,13 +55,10 @@ function groupByCause(
       : rewrappedNamedError(values, original);
 
   if (reportedError) {
-    return groupReportedError(
-      event,
-      values,
+    return groupReportedError(event, values, reportedError, {
       chainClassifications,
-      reportedError,
-      rootCauseIndex(errors),
-    );
+      rootIndex: rootCauseIndex(errors),
+    });
   }
 
   if (classification === "connectivity") {
@@ -83,9 +80,14 @@ function groupByCause(
 function groupReportedError(
   event: Sentry.ErrorEvent,
   values: Sentry.Exception[],
-  chainClassifications: (ErrorClassification | undefined)[],
   reportedError: Sentry.Exception,
-  rootIndex: number,
+  {
+    chainClassifications,
+    rootIndex,
+  }: {
+    chainClassifications: (ErrorClassification | undefined)[];
+    rootIndex: number;
+  },
 ): Sentry.ErrorEvent {
   const thrown = values[values.length - 1];
   if (isAppCodeNotLoadedAtStartup(values, reportedError)) {
