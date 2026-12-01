@@ -106,6 +106,14 @@ with the standalone `generate*()` functions of the demo data generators (e.g.
 `generateActivity()`) and use `faker` (from `#src/app/core/demo-data/faker.js`)
 for randomized fields.
 
+`faker` is seeded, and reseeded before every test, so a test gets the same data
+in every run, whichever tests ran before it in the same worker. Keep it that way,
+because a screenshot of different data shows up as a change in Argos:
+
+- take random values only from `faker`, never from `Math.random()`,
+- give entities that you create directly (e.g. `new Todo()`) a fixed id (`new Todo("e2e-my-task")`) or one
+  from `faker.string.uuid()`, so that lists show records with equal sort values in the same order.
+
 The clock is mocked to a fixed date. Use `E2E_REF_DATE` from
 `#e2e/fixtures.js` (`"2025-01-23"`) for date-dependent logic. Dates are
 displayed as `dd.MM.yyyy`.
@@ -211,6 +219,9 @@ await argosScreenshot(page, "content-created");
 This approach captures the app in a stable state rather than during transitions.
 
 The `argosScreenshot()` function waits for page stabilization before capturing.
+It scrolls the page, or the content of an open dialog, back to the top (pass
+`keepDialogScroll: true` for a screenshot that deliberately shows a lower part of a dialog),
+hides tooltips and skips CSS transitions.
 Use [`aria-busy=true`][aria-busy] on loading elements to help ensure screenshots
 are taken only when the UI is ready. On the dashboard, call
 `await waitForDashboardWidgetsToLoad(page)` before taking a screenshot.

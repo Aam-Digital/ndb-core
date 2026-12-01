@@ -85,7 +85,7 @@ test("translates the whole app when the user picks a language on the welcome scr
     .getByRole("button", { name: "System erstellen" })
     .scrollIntoViewIfNeeded();
 
-  await argosScreenshot(page, "i18n-de_init");
+  await argosScreenshot(page, "i18n-de_init", { keepDialogScroll: true });
 
   await page.getByRole("button", { name: "System erstellen" }).click();
 

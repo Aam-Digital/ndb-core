@@ -74,6 +74,10 @@ export const test = base.extend<{ forEachTest: void } & E2eOptions>({
 
   forEachTest: [
     async ({ page, baseURL, allowedConsoleErrors }, use) => {
+      // A worker runs several test files after each other, all using this faker instance.
+      // Reseed it, so a test generates the same data however the tests are spread across workers.
+      faker.seed(1);
+
       await page.clock.install();
       await page.clock.setFixedTime(E2E_REF_DATE);
       // The mock clock replaces `Date` with a function that always returns a
@@ -174,18 +178,29 @@ async function stubExternalRequests(page: Page, baseURL: string | undefined) {
   );
 }
 
-const ARGOS_BASE_CSS =
+const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
-  ".mat-mdc-tooltip { display: none !important; }";
+  ".mat-mdc-tooltip { display: none !important; }",
+  // Jump CSS transitions (e.g. of the dashboard widgets) to their end state
+  "*, *::before, *::after { transition: none !important; }",
+].join("\n");
+
+export interface E2eScreenshotOptions extends ArgosScreenshotOptions {
+  /**
+   * Keep the scroll position within an open dialog, for a screenshot that deliberately
+   * shows a part further down in the dialog. By default, dialogs are scrolled to the top.
+   */
+  keepDialogScroll?: boolean;
+}
 
 export async function argosScreenshot(
   page: Page,
   name: string,
-  options?: ArgosScreenshotOptions,
+  options?: E2eScreenshotOptions,
 ): Promise<void> {
   if (process.env.CI || process.env.SCREENSHOT) {
-    const { argosCSS, ...restOptions } = options || {};
-    await resetMainContentScroll(page);
+    const { argosCSS, keepDialogScroll, ...restOptions } = options || {};
+    await resetScroll(page, keepDialogScroll ?? false);
     await argosScreenshotBase(page, name, {
       fullPage: true,
       argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
@@ -195,24 +210,31 @@ export async function argosScreenshot(
 }
 
 /**
- * Scroll the page to the top before capturing a screenshot.
+ * Scroll the page, or the content of an open dialog, to the top before capturing a screenshot.
  *
  * Actions like `fill()` call `scrollIntoViewIfNeeded()`, which can leave the
- * page scrolled by a few pixels whenever the content is just slightly taller
+ * page or a dialog scrolled by a few pixels whenever the content is just slightly taller
  * than the viewport. That stray, timing-dependent offset shifts the whole
- * content and produces flaky screenshot diffs (notably the
- * `site-settings-edited` screenshot).
+ * content and produces flaky screenshot diffs (e.g. `site-settings-edited`
+ * and `api-access-create-dialog`).
  *
- * Skip resetting while an interactive overlay is open: dialogs, selects and
- * menus create a `.cdk-overlay-backdrop`, and some screenshots intentionally
- * scroll within a dialog (e.g. `i18n-de_init`) or show an open panel. Tooltips
- * do not create a backdrop, so lingering tooltips don't block the reset.
+ * Leave the page itself as it is while an interactive overlay is open: dialogs, selects and
+ * menus create a `.cdk-overlay-backdrop`, and scrolling the page could move or close an open panel.
+ * Tooltips do not create a backdrop, so lingering tooltips don't block the reset.
  */
-async function resetMainContentScroll(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    if (document.querySelector(".cdk-overlay-backdrop")) return;
-    window.scrollTo(0, 0);
-  });
+async function resetScroll(
+  page: Page,
+  keepDialogScroll: boolean,
+): Promise<void> {
+  await page.evaluate((keepDialogScroll) => {
+    if (!document.querySelector(".cdk-overlay-backdrop")) {
+      window.scrollTo(0, 0);
+    } else if (!keepDialogScroll) {
+      document
+        .querySelectorAll(".mat-mdc-dialog-content")
+        .forEach((content) => content.scrollTo(0, 0));
+    }
+  }, keepDialogScroll);
 }
 
 /**
