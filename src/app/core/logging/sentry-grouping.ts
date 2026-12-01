@@ -1,7 +1,14 @@
 import type * as Sentry from "@sentry/angular";
 import { classifyError, ErrorClassification } from "./error-classification";
-import { classifyReportedError } from "./uncaught-error-classification";
-import { LoggedError, NamedError } from "./reported-errors";
+import {
+  classifyReportedError,
+  isAppCodeLoadFailure,
+} from "./uncaught-error-classification";
+import {
+  APP_BOOTSTRAP_ERROR,
+  LoggedError,
+  NamedError,
+} from "./reported-errors";
 
 /**
  * Set a grouping fingerprint (and a matching title) where Sentry's default
@@ -48,6 +55,9 @@ function groupByCause(
       : rewrappedNamedError(values, original);
 
   if (reportedError) {
+    if (isAppCodeNotLoadedAtStartup(values, reportedError)) {
+      return groupAsAppCodeLoadFailure(event, thrown, values[0]);
+    }
     // a connectivity failure itself (e.g. an unhandled `ConnectivityError`)
     if (
       chainClassifications[values.indexOf(reportedError)] === "connectivity"
@@ -255,6 +265,57 @@ function groupAsNetworkError(
 
   thrown.type = "NetworkError";
   thrown.value = "Failed to reach the server";
+  return event;
+}
+
+/**
+ * Whether the app could not start because a part of its code did not load: a
+ * chunk (offline, or a stale chunk after a deployment, served as the HTML page),
+ * or the polyfills script, after which `main` still runs and fails on the first
+ * use of `$localize` (only at startup does a missing `$localize` mean that).
+ */
+function isAppCodeNotLoadedAtStartup(
+  values: Sentry.Exception[],
+  reportedError: Sentry.Exception,
+): boolean {
+  const rootCause = values[0];
+  if (
+    reportedError.type !== APP_BOOTSTRAP_ERROR ||
+    rootCause === reportedError
+  ) {
+    return false;
+  }
+  // Chrome, Firefox: "$localize is not defined"; Safari: "Can't find variable: $localize"
+  const polyfillsMissing =
+    rootCause.type === "ReferenceError" &&
+    !!rootCause.value?.includes("$localize");
+  return (
+    polyfillsMissing ||
+    isAppCodeLoadFailure({ name: rootCause.type, message: rootCause.value })
+  );
+}
+
+/**
+ * Collect every start of the app that failed for code that did not load into one
+ * issue, whichever browser wording or follow-up error reported it. The browser's
+ * message is kept as a tag (normalized) and as extra data.
+ */
+function groupAsAppCodeLoadFailure(
+  event: Sentry.ErrorEvent,
+  thrown: Sentry.Exception,
+  rootCause: Sentry.Exception,
+): Sentry.ErrorEvent {
+  event.fingerprint = [APP_BOOTSTRAP_ERROR, "app-code-load-failed"];
+  event.tags = {
+    ...event.tags,
+    code_load_error: truncateTag(
+      `${rootCause.type ?? "Error"}: ${normalizeErrorValue(rootCause.value)}`,
+    ),
+  };
+  event.extra = { ...event.extra, originalError: rootCause.value };
+
+  thrown.type = APP_BOOTSTRAP_ERROR;
+  thrown.value = "Application code could not be loaded";
   return event;
 }
 

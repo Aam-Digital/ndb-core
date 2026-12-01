@@ -216,6 +216,12 @@ wrong key, see `sentry-grouping.ts` for the rules:
 - A request that never reached the server goes into the one network issue,
   unless a named error wrapping it says the app could not continue (e.g.
   `AppBootstrapError`).
+- An `AppBootstrapError` caused by app code that did not load goes into one
+  issue ("Application code could not be loaded"), whatever the browser's wording
+  (a chunk that could not be fetched, a stale chunk served as `text/html` after a
+  deployment) or follow-up error (`$localize is not defined` when the polyfills
+  script did not load). The browser's message is kept as the `code_load_error`
+  tag. Any other cause of a failed start keeps an issue of its own.
 - Errors without a stack and message events are grouped by their message, with
   ids, URLs and numbers masked (`fingerprintKey`).
 
