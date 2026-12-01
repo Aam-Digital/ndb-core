@@ -250,19 +250,15 @@ export class InheritedValueService extends DefaultValueStrategy {
    */
   async inheritIntoNewRecords(entities: Entity[]): Promise<void> {
     // many records link to the same parents (e.g. imported children of one school)
-    const loaded = new Map<string, Promise<CommonValueOfParents>>();
+    const loaded = new Map<string, Promise<unknown>>();
     const inheriting = entities
       .filter((entity) => entity.isNew)
-      .flatMap((entity) => {
-        const fields = [...entity.getSchema().entries()].map(([id, field]) => ({
-          id,
-          ...field,
-        }));
-        return [...getConfigsForInheritedMode(fields)].map(
-          ([fieldId, config]) =>
-            this.inheritIntoEmptyField(entity, fieldId, config, loaded),
-        );
-      });
+      .flatMap((entity) =>
+        [...entity.getSchema().entries()]
+          .map(([id, field]) => ({ id, ...field }))
+          .filter(isInheritingFromParent)
+          .map((field) => this.inheritIntoEmptyField(entity, field, loaded)),
+      );
     // the parents of all records are loaded at the same time, not one record after another
     await Promise.all(inheriting);
   }
@@ -273,24 +269,21 @@ export class InheritedValueService extends DefaultValueStrategy {
    */
   private async inheritIntoEmptyField(
     entity: Entity,
-    fieldId: string,
-    config: DefaultValueConfigInheritedField,
-    loaded: Map<string, Promise<CommonValueOfParents>>,
+    field: EntitySchemaField,
+    loaded: Map<string, Promise<unknown>>,
   ): Promise<void> {
+    const config: DefaultValueConfigInheritedField = field.defaultValue.config;
     const parentIds = toParentIds(entity[config.sourceReferenceField]);
-    if (parentIds.length === 0 || !isEmptyValue(entity[fieldId])) return;
+    if (parentIds.length === 0 || !isEmptyValue(entity[field.id])) return;
 
-    const key = [entity.getType(), fieldId, ...parentIds].join("|");
+    const key = [entity.getType(), field.id, ...parentIds].join("|");
     if (!loaded.has(key)) {
-      loaded.set(key, this.loadInheritedValue(parentIds, config, fieldId));
+      loaded.set(key, this.getDefaultValue(entity, field));
     }
-    const { value, noCommonValue } = await loaded.get(key);
-    if (noCommonValue || value === undefined) return;
-
-    entity[fieldId] = this.toEntityFormat(
-      value,
-      entity.getSchema().get(fieldId),
-    );
+    const value = await loaded.get(key);
+    if (value === undefined) return;
+    // each record gets its own list, as the loaded value is shared
+    entity[field.id] = Array.isArray(value) ? [...value] : value;
   }
 
   /**
