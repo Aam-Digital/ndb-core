@@ -221,11 +221,10 @@ export async function argosScreenshot(
  * in the middle of `fill()`, so that the text ends up in its first field instead.
  */
 export async function waitForOpenDialogs(page: Page): Promise<void> {
-  await expect(
-    page.locator("mat-dialog-container.mdc-dialog--opening"),
-  ).toHaveCount(0);
-  // The dialog moves the focus in shortly after. Some dialogs (e.g. the assistant panel)
-  // do not take the focus at all, so give up waiting for it after a while.
+  // Wait for the focus rather than the end of the animation: a dialog opened without animation
+  // (e.g. the assistant panel) keeps its "mdc-dialog--opening" class.
+  // Some dialogs (also the assistant panel) do not take the focus at all,
+  // so give up waiting for it after a while.
   await page
     .waitForFunction(
       () => {
@@ -235,7 +234,7 @@ export async function waitForOpenDialogs(page: Page): Promise<void> {
         return !topDialog || topDialog.contains(document.activeElement);
       },
       undefined,
-      { timeout: 2_000 },
+      { timeout: 1_000 },
     )
     .catch(() => undefined);
 }
