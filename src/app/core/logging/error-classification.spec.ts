@@ -239,9 +239,10 @@ describe("classifyReportedError", () => {
       "connectivity",
     ],
     [
+      // not the device's connection: an old tab asks for code a new deployment replaced
       "a stale chunk served as the HTML page after a deployment",
       new TypeError("'text/html' is not a valid JavaScript MIME type."),
-      "connectivity",
+      undefined,
     ],
     [
       "an IndexedDB error raised in PouchDB's callbacks",

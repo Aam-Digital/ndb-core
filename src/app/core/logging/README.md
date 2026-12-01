@@ -221,7 +221,8 @@ wrong key, see `sentry-grouping.ts` for the rules:
   (a chunk that could not be fetched, a stale chunk served as `text/html` after a
   deployment) or follow-up error (`$localize is not defined` when the polyfills
   script did not load). The browser's message is kept as the `code_load_error`
-  tag. Any other cause of a failed start keeps an issue of its own.
+  tag. Any other cause of a failed start keeps an issue of its own. After
+  startup, a stale chunk is not a connectivity failure and keeps its own issue.
 - Errors without a stack and message events are grouped by their message, with
   ids, URLs and numbers masked (`fingerprintKey`).
 
