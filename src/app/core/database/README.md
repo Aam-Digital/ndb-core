@@ -48,6 +48,8 @@ This is one of the rare cases where you will need to inject `Database` directly 
 
 Beware, unfortunately the `map:` function has to be a string containing the javascript function (to prevent the build optimization from messing this up).
 
+If saving the design document fails (e.g. a user without permission to write design documents to the server in online-only mode), `saveDatabaseIndex` only logs this at debug level, as an older version of the index may still exist. A query that then finds no index rejects with a `MissingDatabaseIndexError`, which has the failure of the creation as its `cause`.
+
 ## Loading data through a query
 
 After following above steps to `saveDatabaseIndex` that query is now available in the database.
@@ -96,7 +98,7 @@ The migration is tracked as usage analytics events (category `indexeddb_adapter_
 - `indexeddb-migration.service.ts` — chooses the local database's adapter and names, and migrates from the legacy `idb` adapter
 - `db-name-helpers.ts` — the new and the legacy names of the local databases
 - `pouchdb/pouch-database.ts` — `PouchDatabase`, the PouchDB-backed implementation
-- `pouchdb/database-exception.ts`, `pouchdb/pouchdb-errors.ts` — converting the errors of PouchDB and IndexedDB into typed errors (see the logging README); `pouchdb/database-errors.ts` — the typed errors of the database (`WriteConflictError`, `LocalStorageError`)
+- `pouchdb/database-exception.ts`, `pouchdb/pouchdb-errors.ts` — converting the errors of PouchDB and IndexedDB into typed errors (see the logging README); `pouchdb/database-errors.ts` — the typed errors of the database (`WriteConflictError`, `LocalStorageError`) and the `MissingDatabaseIndexError`
 - `pouchdb/pouchdb-corruption-recovery.service.ts` — recognizes a corrupted local database (seen after using the app in several tabs) and offers the user to reset it; `pouchdb/indexeddb-sequence-check.ts` checks the `indexeddb` adapter's stored state for it, as PouchDB reports the failing writes only as "transaction was aborted"
 - `query-data-source.ts` — data source that runs a query and exposes its results
 - `../entity/schema/entity-schema.service.ts` — `loadDataIntoEntity()` used to turn raw query rows into entity instances

@@ -2,7 +2,7 @@ import type * as Sentry from "@sentry/angular";
 import { LoggedError, NamedError } from "./reported-errors";
 import { processSentryEvent } from "./sentry-event-processing";
 import { resetReportedEvents } from "./report-once";
-import { normalizeErrorValue } from "./sentry-grouping";
+import { normalizeErrorValue, truncateTag } from "./sentry-grouping";
 import { ServerError } from "#src/app/utils/backend-errors";
 import { databaseError } from "../database/pouchdb/database-exception";
 import { RegistryLookupError } from "#src/app/core/config/registry/dynamic-registry";
@@ -40,6 +40,12 @@ describe("normalizeErrorValue", () => {
     expect(normalizeErrorValue(value)).toBe(expected);
   });
 });
+
+/** What `main.ts` reports when the app could not start. */
+const bootstrapError = (cause: Error) =>
+  new NamedError("AppBootstrapError", "Application Bootstrap failed", {
+    cause,
+  });
 
 describe("processSentryEvent", () => {
   setUpPageLoad();
@@ -97,15 +103,7 @@ describe("processSentryEvent", () => {
       },
       {
         case: "a named error caused by a network failure, in an issue of its own",
-        error: new NamedError(
-          "AppBootstrapError",
-          "Application Bootstrap failed",
-          {
-            cause: new TypeError(
-              "Failed to fetch dynamically imported module: https://example.org/chunk-A1.js",
-            ),
-          },
-        ),
+        error: bootstrapError(new TypeError("Failed to fetch")),
         fingerprint: [
           "AppBootstrapError",
           "application bootstrap failed",
@@ -179,6 +177,103 @@ describe("processSentryEvent", () => {
         expect(event.fingerprint).toEqual(fingerprint);
         expect(title(event)).toBe(expected);
         expect(event.tags?.reported_by).toBe(reportedBy);
+      },
+    );
+
+    it.each([
+      ["Safari", new TypeError("Importing a module script failed.")],
+      [
+        "Chrome",
+        new TypeError(
+          "Failed to fetch dynamically imported module: https://example.org/chunk-A1B2.js",
+        ),
+      ],
+      [
+        "Firefox",
+        new TypeError(
+          "error loading dynamically imported module: https://example.org/chunk-A1B2.js",
+        ),
+      ],
+      // a stale chunk after a deployment, answered with the HTML page instead
+      [
+        "Safari, served as HTML",
+        new TypeError("'text/html' is not a valid JavaScript MIME type."),
+      ],
+      [
+        "Chrome, served as HTML",
+        new TypeError(
+          'Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html". Strict MIME type checking is enforced for module scripts per HTML spec.',
+        ),
+      ],
+      [
+        "Firefox, served as HTML",
+        new TypeError(
+          "Loading module from \u201chttps://example.org/chunk-A1B2.js\u201d was blocked because of a disallowed MIME type (\u201ctext/html\u201d).",
+        ),
+      ],
+      // the polyfills script did not load, so main fails on the first `$localize`
+      ["polyfills missing", new ReferenceError("$localize is not defined")],
+      [
+        "polyfills missing, Safari",
+        new ReferenceError("Can't find variable: $localize"),
+      ],
+    ])(
+      "should group every bootstrap failure because the app code did not load into one issue (%s)",
+      (_, cause) => {
+        const event = processError(bootstrapError(cause), withStack);
+
+        expect(event.fingerprint).toEqual([
+          "AppBootstrapError",
+          "app-code-load-failed",
+        ]);
+        expect(title(event)).toBe(
+          "AppBootstrapError: Application code could not be loaded",
+        );
+        expect(event.tags.code_load_error).toBe(
+          truncateTag(`${cause.name}: ${normalizeErrorValue(cause.message)}`),
+        );
+        expect(event.extra.originalError).toBe(cause.message);
+      },
+    );
+
+    it.each([
+      [
+        "a bug at startup",
+        bootstrapError(new TypeError("x is undefined")),
+        [
+          "AppBootstrapError",
+          "application bootstrap failed",
+          "TypeError",
+          "x is undefined",
+        ],
+      ],
+      [
+        "an undefined variable other than `$localize` at startup",
+        bootstrapError(new ReferenceError("foo is not defined")),
+        [
+          "AppBootstrapError",
+          "application bootstrap failed",
+          "ReferenceError",
+          "foo is not defined",
+        ],
+      ],
+      [
+        "a missing `$localize` after startup",
+        new LoggedError(
+          "Could not render",
+          new ReferenceError("$localize is not defined"),
+        ),
+        [
+          "Error",
+          "could not render",
+          "ReferenceError",
+          "$localize is not defined",
+        ],
+      ],
+    ])(
+      "should keep %s out of the issue of app code that did not load",
+      (_, error, fingerprint) => {
+        expect(processError(error, withStack).fingerprint).toEqual(fingerprint);
       },
     );
 
