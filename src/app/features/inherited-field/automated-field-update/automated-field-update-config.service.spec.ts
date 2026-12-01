@@ -582,6 +582,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
     mentorship.status = TEST_MENTORSHIP_ENUM[0];
     mentorship.mentee = mentee.getId();
 
+    mentorship._rev = "1-existing";
     entityMapper.addAll([mentee, mentorship]);
 
     const originalMentorship = mentorship.copy();
@@ -821,6 +822,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
     child.category = "";
     child.getSchema();
 
+    school._rev = "1-existing";
     entityMapper.addAll([school, child]);
 
     const originalSchool = school.copy();
@@ -1194,6 +1196,21 @@ describe("AutomatedFieldUpdateConfigService", () => {
         expect(mockDialog.open).not.toHaveBeenCalled();
       },
     );
+
+    it("adds the values of a new sub-action that were set before the form was opened (e.g. default values)", async () => {
+      const parent = new AggregatingAction();
+      parent.tags = toTags(["health"]);
+      const subAction = createSubAction(parent, ["water"]);
+      entityMapper.addAll([parent]);
+
+      // the state before saving the new record already has its pre-filled values
+      const subActionBefore = subAction.copy();
+      mockDialog.open.mockClear();
+
+      await service.applyRulesToDependentEntities(subAction, subActionBefore);
+
+      expect(suggestions()).toEqual([[parent.getId(), ["health", "water"]]]);
+    });
 
     it("does not remove values of a pre-filled new sub-action that were never collected", async () => {
       const parent = new AggregatingAction();
@@ -1599,6 +1616,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
       otherMemberIds: string[] = [],
     ) {
       const school = createSchool(previousCategory);
+      school._rev = "1-existing";
       const otherSchools = otherSchoolCategories.map(createSchool);
       const group = new CommonValueGroup();
       group.members = [school, ...otherSchools]

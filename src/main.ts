@@ -3,7 +3,10 @@ import { enableProdMode } from "@angular/core";
 import { platformBrowserDynamic } from "@angular/platform-browser-dynamic";
 import { initEnvironmentConfig } from "./bootstrap-environment";
 import { Logging } from "./app/core/logging/logging.service";
-import { NamedError } from "./app/core/logging/reported-errors";
+import {
+  APP_BOOTSTRAP_ERROR,
+  NamedError,
+} from "./app/core/logging/reported-errors";
 import { registerPWAInstallListener } from "./bootstrap-pwa-install";
 import { initLanguage } from "./bootstrap-i18n";
 import { runPendingReset } from "./bootstrap-reset";
@@ -15,7 +18,7 @@ bootstrap().catch((reason) => {
   // a named error, so that a bootstrap failure keeps an issue of its own even
   // when caused by a network failure (e.g. a code chunk that could not be loaded)
   Logging.error(
-    new NamedError("AppBootstrapError", "Application Bootstrap failed", {
+    new NamedError(APP_BOOTSTRAP_ERROR, "Application Bootstrap failed", {
       cause: reason,
     }),
   );
