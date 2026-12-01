@@ -5,7 +5,7 @@ import { FormFieldConfig } from "../../common-components/entity-form/FormConfig"
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { DefaultValueStrategy } from "../default-value-strategy.interface";
 import { Logging } from "../../logging/logging.service";
-import { asArray } from "#src/app/utils/asArray";
+import { isEmptyValue } from "#src/app/utils/is-empty-value";
 import { AbstractControl, FormControl } from "@angular/forms";
 
 /**
@@ -45,7 +45,8 @@ export class DefaultValueService {
     const emptyFields = fieldConfigs.filter(
       (field) =>
         field.defaultValue &&
-        !hasValue(entity[field.id], field) &&
+        // a value already set (also `0` or `false`) is not overwritten by a default value
+        isEmptyValue(entity[field.id]) &&
         this.getStrategy(field),
     );
     await Promise.all(
@@ -205,13 +206,6 @@ export interface EmptyDefaultValueHint {
   inheritedFromType?: undefined;
   syncFromParentField?: undefined;
   isCollectedFromLinkedRecords?: false;
-}
-
-/**
- * Whether the field already has a value, which a default value does not overwrite.
- */
-function hasValue(value: unknown, fieldConfig: EntitySchemaField): boolean {
-  return fieldConfig.isArray ? asArray(value || []).length > 0 : !!value;
 }
 
 /**

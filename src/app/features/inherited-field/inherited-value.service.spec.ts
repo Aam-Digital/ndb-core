@@ -71,7 +71,7 @@ describe("InheritedValueService", () => {
     cleanUpTemporarySchemaFields();
   });
 
-  it("should do nothing, if field in parent entity is missing", () => {
+  it("should do nothing, if field in parent entity is missing", async () => {
     // given
     let entity = new Entity();
 
@@ -88,7 +88,7 @@ describe("InheritedValueService", () => {
     let targetFormControl = form.formGroup.get("field1");
 
     // when
-    service.watchDefaultValue(
+    await service.watchDefaultValue(
       targetFormControl,
       {
         id: "field1",
@@ -129,7 +129,7 @@ describe("InheritedValueService", () => {
       let targetFormControl = form.formGroup.get("field1");
 
       // when
-      service.watchDefaultValue(
+      await service.watchDefaultValue(
         targetFormControl,
         {
           id: "field1",
@@ -180,7 +180,7 @@ describe("InheritedValueService", () => {
       let targetFormControl = form.formGroup.get("newField1");
 
       // when
-      service.watchDefaultValue(
+      await service.watchDefaultValue(
         targetFormControl,
         {
           id: "newField1",
@@ -231,7 +231,7 @@ describe("InheritedValueService", () => {
       mockEntityMapperService.load.mockReturnValue(Promise.resolve(entity0));
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
       form.formGroup.get("reference-1").setValue(["Entity:0"]);
       await vi.advanceTimersByTimeAsync(10); // fetching reference is always async
@@ -283,7 +283,7 @@ describe("InheritedValueService", () => {
           Promise.resolve(parents.get(id)),
         );
 
-        initFormWithDefaultValues(defaultValueService, form);
+        await initFormWithDefaultValues(defaultValueService, form);
         await vi.advanceTimersByTimeAsync(0);
         form.formGroup.get("reference-1").setValue([...parents.keys()]);
         await vi.advanceTimersByTimeAsync(10); // fetching reference is always async
@@ -318,7 +318,7 @@ describe("InheritedValueService", () => {
           return Promise.resolve(parent);
         });
 
-        initFormWithDefaultValues(defaultValueService, form);
+        await initFormWithDefaultValues(defaultValueService, form);
         await vi.advanceTimersByTimeAsync(0);
         form.formGroup
           .get("reference-1")
@@ -357,7 +357,7 @@ describe("InheritedValueService", () => {
       mockEntityMapperService.load.mockReturnValue(Promise.resolve(entity0));
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
       form.formGroup.get("reference-1").setValue("foo");
       await vi.advanceTimersByTimeAsync(0);
@@ -403,7 +403,7 @@ describe("InheritedValueService", () => {
       mockEntityMapperService.load.mockReturnValue(Promise.resolve(entity0));
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
       form.formGroup.get("reference-1").setValue("foo");
       await vi.advanceTimersByTimeAsync(0);
@@ -484,7 +484,7 @@ describe("InheritedValueService", () => {
       mockEntityMapperService.load.mockReturnValue(Promise.resolve(undefined));
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       // when/then
@@ -553,7 +553,7 @@ describe("InheritedValueService", () => {
       mockEntityMapperService.load.mockReturnValue(Promise.resolve(undefined));
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       // when/then
@@ -589,7 +589,7 @@ describe("InheritedValueService", () => {
       form.entity["reference-1"] = entity0.getId();
 
       // when
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       // then
@@ -620,7 +620,7 @@ describe("InheritedValueService", () => {
       let targetFormControl = form.formGroup.get("field1");
 
       // when
-      service.watchDefaultValue(
+      await service.watchDefaultValue(
         targetFormControl,
         {
           isArray: true,
@@ -647,7 +647,7 @@ describe("InheritedValueService", () => {
       entity["status"] = ["status_1", "status_2"];
       form.formGroup.reset();
 
-      service.watchDefaultValue(
+      await service.watchDefaultValue(
         targetFormControl,
         {
           isArray: true,
@@ -697,7 +697,7 @@ describe("InheritedValueService", () => {
       form.entity["parent"] = parentEntity.getId();
       form.formGroup.get("field").setValue("primary");
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -734,7 +734,7 @@ describe("InheritedValueService", () => {
       form.entity["field"] = "secondary";
       form.formGroup.get("field").setValue("secondary");
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -771,7 +771,7 @@ describe("InheritedValueService", () => {
       form.entity["field"] = "secondary";
       form.formGroup.get("field").setValue("secondary");
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -821,7 +821,7 @@ describe("InheritedValueService", () => {
       form.entity["parent"] = parentEntity.getId();
       form.formGroup.get("field").setValue("in-progress");
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -862,7 +862,7 @@ describe("InheritedValueService", () => {
       form.entity["field"] = "wrong-value";
       form.formGroup.get("field").setValue("wrong-value");
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
 
       const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -939,7 +939,7 @@ describe("InheritedValueService", () => {
           return Promise.resolve(parent);
         });
 
-        initFormWithDefaultValues(defaultValueService, form);
+        await initFormWithDefaultValues(defaultValueService, form);
         await vi.advanceTimersByTimeAsync(0);
 
         const hint = defaultValueService.getDefaultValueUiHint(form, "field");
@@ -981,7 +981,7 @@ describe("InheritedValueService", () => {
           }),
       );
 
-      initFormWithDefaultValues(defaultValueService, form);
+      await initFormWithDefaultValues(defaultValueService, form);
       await vi.advanceTimersByTimeAsync(0);
       form.formGroup.get("reference-1").setValue(["Entity:A"]);
       form.formGroup.get("reference-1").setValue(["Entity:A", "Entity:B"]);

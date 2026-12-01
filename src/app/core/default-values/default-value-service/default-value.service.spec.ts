@@ -112,6 +112,8 @@ describe("DefaultValueService", () => {
   it.each<[string, EntitySchemaField, unknown]>([
     ["single value", {}, "pre-filled"],
     ["array", { isArray: true }, ["pre-filled"]],
+    ["false", {}, false],
+    ["zero", {}, 0],
   ])(
     "should not overwrite a value already set on the new record (%s)",
     async (_, fieldConfig, existingValue) => {
