@@ -54,6 +54,12 @@
                     mat-menu-item
                     type="button"
                     (click)="editGroupDisplayCondition(i)"
+                    [matTooltip]="
+                      group.displayCondition
+                        ? displayConditionOnTooltip
+                        : displayConditionOffTooltip
+                    "
+                    matTooltipPosition="after"
                   >
                     <app-fa-dynamic-icon
                       icon="filter"
