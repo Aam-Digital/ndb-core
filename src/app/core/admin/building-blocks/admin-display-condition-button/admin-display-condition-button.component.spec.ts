@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MatButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
+import { By } from "@angular/platform-browser";
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { AdminDisplayConditionButtonComponent } from "./admin-display-condition-button.component";
@@ -34,16 +36,19 @@ describe("AdminDisplayConditionButtonComponent", () => {
   const button = (): HTMLButtonElement =>
     fixture.nativeElement.querySelector("button");
 
+  const buttonColor = () =>
+    fixture.debugElement.query(By.css("button")).injector.get(MatButton).color;
+
   it.each([
-    { condition: undefined, accent: false },
-    { condition: null, accent: false },
-    { condition: { name: "x" }, accent: true },
+    { condition: undefined, color: undefined },
+    { condition: null, color: undefined },
+    { condition: { name: "x" }, color: "accent" },
   ])(
     "should only highlight the button in the accent color while a condition is configured (condition: $condition)",
-    ({ condition, accent }) => {
+    ({ condition, color }) => {
       setup({ condition });
 
-      expect(button().classList.contains("mat-accent")).toBe(accent);
+      expect(buttonColor()).toBe(color);
     },
   );
 
