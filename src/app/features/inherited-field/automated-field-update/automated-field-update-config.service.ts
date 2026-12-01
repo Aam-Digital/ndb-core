@@ -27,6 +27,7 @@ import { addMissingValues } from "../add-missing-values";
 import { CommonValue, getCommonValue, isSameValue } from "../get-common-value";
 import { ChangeSet, getChangedFields, StartingChange } from "./change-set";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
+import { getRulesWithSource } from "../inherited-field-rules";
 import {
   AffectedEntitiesCalculation,
   AffectedEntitiesContext,
@@ -139,8 +140,8 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       }))
       .filter(
         (trigger) =>
-          this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 })
-            .length > 0 && !this.checkRefAlreadyProcessed(trigger.entity),
+          this.getTriggeredRules(trigger.entity, trigger).length > 0 &&
+          !this.checkRefAlreadyProcessed(trigger.entity),
       );
     if (triggers.length === 0) return [];
 
@@ -150,20 +151,28 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   }
 
   /**
-   * Whether the given field of the entity is passed on to other entities that the entity links to
-   * by an automation rule (e.g. a sub-item's field that updates its linked parent).
+   * Whether the given field of the entity is passed on to other records by a rule,
+   * e.g. a sub-item's field that updates its linked parent (automation rule)
+   * or a parent's field that the records linking to it inherit (inherit rule).
+   * For inherit rules, the records linking to the entity are not looked up, to avoid a database query for each field.
    */
   public hasLinkedRecordsToUpdate(entity: Entity, fieldId: string): boolean {
     return (
       !entity.isNew &&
-      this.getRulesUsingFieldAsSource(entity.getConstructor(), fieldId).some(
-        ({ rule }) => asArray(entity[rule.sourceReferenceField] ?? []).length,
+      getRulesWithSource(
+        this.entityRegistry,
+        entity.getConstructor(),
+        fieldId,
+      ).some(
+        ({ kind, rule }) =>
+          kind === "inherit" ||
+          asArray(entity[rule.sourceReferenceField] ?? []).length > 0,
       )
     );
   }
 
   /**
-   * Open the dialog to update the entities linked by the given entity with the value of the given field,
+   * Open the dialog to update the records that the given field of the entity is passed on to,
    * regardless of whether the field was changed recently.
    * @return whether there were any linked entities to update
    */
@@ -176,7 +185,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         entity,
         before: entity,
         changedFields: [fieldId],
-        onlyLinkedEntities: true,
       },
     ]);
     return hasAffectedEntities;
@@ -202,22 +210,18 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    */
   public getTriggeredRules(
     source: Entity,
-    { changedFields, onlyLinkedEntities }: QueuedChange,
+    { changedFields }: Pick<QueuedChange, "changedFields">,
   ): AffectedRule[] {
     const isChanged = (fieldId: string) => changedFields.includes(fieldId);
-    const directRules = this.getInheritanceRulesFromDirectEntity(
+    return getRulesWithSource(
+      this.entityRegistry,
       source.getConstructor(),
     ).filter(
-      ({ rule }) =>
+      ({ kind, rule }) =>
         isChanged(rule.sourceValueField) ||
-        isChanged(rule.sourceReferenceField),
+        // a changed link of an automation rule updates the records linked before and after
+        (kind === "automation" && isChanged(rule.sourceReferenceField)),
     );
-    const indirectRules = onlyLinkedEntities
-      ? []
-      : this.getInheritanceRulesReferencingThisEntity(
-          source.getConstructor(),
-        ).filter(({ rule }) => isChanged(rule.sourceValueField));
-    return [...directRules, ...indirectRules];
   }
 
   /**
@@ -230,15 +234,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     );
   }
 
-  private getRulesUsingFieldAsSource(
-    entityType: EntityConstructor,
-    fieldId: string,
-  ): AffectedRule[] {
-    return this.getInheritanceRulesFromDirectEntity(entityType).filter(
-      ({ rule }) => rule.sourceValueField === fieldId,
-    );
-  }
-
   /**
    * skip if already processed this specific entity revision
    * Note views can otherwise open multiple overlapping dialogs (because the note-details component contains three components, all sharing the same form instance)
@@ -248,67 +243,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     const alreadyProcessed = this.processedRevisions.has(entityKey);
     this.processedRevisions.add(entityKey);
     return alreadyProcessed;
-  }
-
-  /**
-   * Find all Inheritance Rules on other entity types that list the given sourceReferenceEntity.
-   *
-   * For example:
-   * Given the method parameter sourceReferenceEntity = School
-   * Return any Rule in Child entity type, which refers to sourceReferenceEntity = School
-   * (as well as any other such rule in any entity type)
-   */
-  private getInheritanceRulesFromDirectEntity(
-    sourceReferenceEntity: EntityConstructor,
-  ): AffectedRule[] {
-    return this.getAllRules().filter(
-      ({ rule }) =>
-        rule?.sourceReferenceEntity === sourceReferenceEntity.ENTITY_TYPE,
-    );
-  }
-
-  /**
-   * Find all Inheritance Rules where the sourceReferenceField's entity type (in "additional") matches the given sourceReferenceEntity.
-   *
-   * For example:
-   * Given the method parameter sourceReferenceEntity = School
-   * Return any Rule in Child entity type, which has an undefined sourceReferenceEntity
-   *      and the sourceReferenceField (on the Child entity) has an "additional" = School dataType
-   * (as well as any other such rule in any entity type)
-   */
-  private getInheritanceRulesReferencingThisEntity(
-    sourceReferenceEntity: EntityConstructor,
-  ): AffectedRule[] {
-    return this.getAllRules().filter(({ rule, entityType }) => {
-      // For inheritance rules: sourceReferenceEntity is undefined
-      if (rule?.sourceReferenceEntity || !rule?.sourceReferenceField) {
-        return false;
-      }
-
-      // Check if the sourceReferenceField is configured to reference our entity type
-      const referenceFieldConfig = entityType.schema.get(
-        rule.sourceReferenceField,
-      );
-      return (
-        referenceFieldConfig?.dataType === "entity" &&
-        referenceFieldConfig?.additional === sourceReferenceEntity.ENTITY_TYPE
-      );
-    });
-  }
-
-  /**
-   * Get the inheritance and automation rules defined in the field schemas of all entity types.
-   */
-  private getAllRules(): AffectedRule[] {
-    return [...this.entityRegistry.values()].flatMap((entityType) =>
-      [...entityType.schema.entries()]
-        .filter(([, field]) => field.defaultValue?.mode === "inherited-field")
-        .map(([fieldId, field]) => ({
-          rule: field.defaultValue.config as DefaultValueConfigInheritedField,
-          entityType,
-          fieldId,
-        })),
-    );
   }
 
   /** The value of the field of the entity in database format */

@@ -37,8 +37,6 @@ export interface QueuedChange {
   changedFields: string[];
   /** the field of the changed entity that this change is based on (not set for the changed entity itself) */
   sourceFieldId?: string;
-  /** only update the entities that the entity links to (not the ones linking to it) */
-  onlyLinkedEntities?: boolean;
 }
 
 /**
@@ -181,11 +179,10 @@ export class AffectedEntitiesCalculation {
    */
   async run(): Promise<AffectedEntity[]> {
     const queue: QueuedChange[] = this.triggers.map(
-      ({ entity, changedFields, onlyLinkedEntities }) => ({
+      ({ entity, changedFields }) => ({
         entity,
         level: 0,
         changedFields,
-        onlyLinkedEntities,
       }),
     );
 

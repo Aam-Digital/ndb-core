@@ -446,6 +446,18 @@ describe("AutomatedFieldUpdateConfigService", () => {
     return school;
   }
 
+  /** mark the entity as saved before */
+  function existing<E extends Entity>(entity: E): E {
+    entity._rev = "1-existing";
+    return entity;
+  }
+
+  function linkedMentorship(): Mentorship {
+    const mentorship = new Mentorship();
+    mentorship.mentee = new Mentee().getId();
+    return mentorship;
+  }
+
   /** Like the real indexing service this finds the records of a type by a reference property. */
   let mockIndexing: {
     generateIndexOnProperty: ReturnType<typeof vi.fn>;
@@ -740,6 +752,58 @@ describe("AutomatedFieldUpdateConfigService", () => {
     const updatedChild = await entityMapper.load(Child, child.getId());
     expect(updatedChild.category).toBe("secondary-student");
   });
+
+  it("suggests the parent's value for the records inheriting it even if the field was not changed", async () => {
+    const school = createSchool("secondary");
+    school._rev = "1-existing";
+    const child = new Child();
+    child.school = school.getId();
+    child.category = "primary-student";
+    entityMapper.addAll([school, child]);
+
+    const wasOpened = await service.updateLinkedRecords(school, "category");
+
+    expect(wasOpened).toBe(true);
+    const suggestion = mockDialog.open.mock.calls[0][1].data.entities[0];
+    expect(suggestion.id).toBe(child.getId());
+    expect(suggestion.newValue).toBe("secondary-student");
+  });
+
+  it.each<[string, () => Entity, string, boolean]>([
+    [
+      "linked automation source",
+      () => existing(linkedMentorship()),
+      "status",
+      true,
+    ],
+    [
+      "unlinked automation source",
+      () => existing(new Mentorship()),
+      "status",
+      false,
+    ],
+    ["new automation source", () => linkedMentorship(), "status", false],
+    [
+      "field without rule",
+      () => existing(linkedMentorship()),
+      "otherField",
+      false,
+    ],
+    [
+      "inherit source, linking records not looked up",
+      () => existing(createSchool()),
+      "category",
+      true,
+    ],
+    ["new inherit source", () => createSchool(), "category", false],
+  ])(
+    "offers to update the linked records only for a saved source field: %s",
+    (_, createEntity, fieldId, expected) => {
+      expect(service.hasLinkedRecordsToUpdate(createEntity(), fieldId)).toBe(
+        expected,
+      );
+    },
+  );
 
   it("should apply inheritance value mapping correctly", async () => {
     const school = new School();
@@ -1296,31 +1360,11 @@ describe("AutomatedFieldUpdateConfigService", () => {
 
         const wasOpened = await service.updateLinkedRecords(
           subAction,
-          "category",
+          "inheritedTags",
         );
 
         expect(wasOpened).toBe(false);
         expect(mockDialog.open).not.toHaveBeenCalled();
-      });
-
-      it("offers the update only for fields passed on to an existing parent", () => {
-        const linkedSubAction = createLinkedSubAction([], ["education"]);
-        const unlinkedSubAction = new AggregatingAction();
-        unlinkedSubAction._rev = "1-existing";
-        const newSubAction = createSubAction(new AggregatingAction(), []);
-
-        expect(service.hasLinkedRecordsToUpdate(linkedSubAction, "tags")).toBe(
-          true,
-        );
-        expect(
-          service.hasLinkedRecordsToUpdate(linkedSubAction, "category"),
-        ).toBe(false);
-        expect(
-          service.hasLinkedRecordsToUpdate(unlinkedSubAction, "tags"),
-        ).toBe(false);
-        expect(service.hasLinkedRecordsToUpdate(newSubAction, "tags")).toBe(
-          false,
-        );
       });
     });
 
