@@ -231,12 +231,6 @@ export class BulkMergeService {
    * Updates participant references in all attendance-type fields of the related entity.
    * This handles any field with dataType "attendance" or "event-attendance-map".
    */
-  private withParticipant(item: AttendanceItem, participant: string) {
-    const copy = item.copy();
-    copy.participant = participant;
-    return copy;
-  }
-
   private updateAttendanceFields(
     relatedEntity: Entity,
     oldId: string,
@@ -261,5 +255,11 @@ export class BulkMergeService {
         );
       }
     }
+  }
+
+  private withParticipant(item: AttendanceItem, participant: string) {
+    const copy = item.copy();
+    copy.participant = participant;
+    return copy;
   }
 }
