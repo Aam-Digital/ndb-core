@@ -196,43 +196,50 @@ export class AutomatedFieldUpdateComponent {
   readonly showAllRows = signal(false);
 
   /**
-   * The groups with only the rows that are shown: the first {@link MAX_ROWS_SHOWN} rows,
-   * and the rows the user edited, which stay visible also if a recalculation moves them further down.
-   * Rows suggesting a change come first, so that they are not hidden by rows only listed for their hints.
+   * The rows that are shown: the first {@link MAX_ROWS_SHOWN} rows, and the rows the user edited,
+   * which stay visible also if a recalculation moves them further down.
+   * Rows suggesting a change are picked first, so that rows only listed for their hints do not hide them,
+   * but the picked rows keep their order (by level).
    */
-  readonly shownGroups = computed<UpdateGroup[]>(() => {
-    const groups = this.groups();
-    if (this.showAllRows()) return groups;
+  private readonly shownRows = computed(() => {
+    const rows = this.rows();
+    if (this.showAllRows()) return new Set(rows);
+    const changesFirst = sortBy(rows, (row) =>
+      isSameValue(row.newValue, row.savedValue),
+    );
+    return new Set(
+      changesFirst.filter((row, i) => i < MAX_ROWS_SHOWN || row.edited),
+    );
+  });
 
-    let index = 0;
-    return groups
+  /** The groups with only the rows that are shown */
+  readonly shownGroups = computed<UpdateGroup[]>(() => {
+    const shown = this.shownRows();
+    return this.groups()
       .map((group) => ({
         ...group,
-        rows: sortBy(group.rows, (row) =>
-          isSameValue(row.newValue, row.savedValue),
-        ).filter((row) => index++ < MAX_ROWS_SHOWN || row.edited),
+        rows: group.rows.filter((row) => shown.has(row)),
       }))
       .filter((group) => group.rows.length > 0);
   });
 
   /** The rows that are not shown */
   readonly hiddenRows = computed<DialogRow[]>(() => {
-    const shown = new Set(this.shownGroups().flatMap((group) => group.rows));
+    const shown = this.shownRows();
     return this.rows().filter((row) => !shown.has(row));
   });
 
-  /** How many records are updated without being shown (a record has a row for each updated field) */
-  readonly hiddenUpdatedRecordCount = computed(() => {
-    const shownIds = new Set(
-      this.shownGroups().flatMap((group) => group.rows.map((row) => row.id)),
-    );
-    return new Set(
-      this.hiddenRows()
-        .filter((row) => !isSameValue(row.value, row.savedValue))
-        .map((row) => row.id)
-        .filter((id) => !shownIds.has(id)),
-    ).size;
-  });
+  /** How many changes are saved without being shown (a record has a row for each updated field) */
+  readonly hiddenChangeCount = computed(
+    () =>
+      this.hiddenRows().filter((row) => !isSameValue(row.value, row.savedValue))
+        .length,
+  );
+
+  /** Whether the user can hide the rows above {@link MAX_ROWS_SHOWN} again */
+  readonly canShowFewerRows = computed(
+    () => this.showAllRows() && this.rows().length > MAX_ROWS_SHOWN,
+  );
 
   /**
    * The change of a field of a changed entity, by entity id and field, which does not depend on the values

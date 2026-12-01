@@ -340,7 +340,7 @@ describe("AutomatedFieldUpdateComponent", () => {
           .map((r) => r.id),
       );
       expect(component.shownGroups()).toHaveLength(2);
-      expect(component.hiddenUpdatedRecordCount()).toBe(20);
+      expect(component.hiddenChangeCount()).toBe(20);
 
       component.onConfirm();
       expect(dialogRef.close.mock.calls[0][0]).toHaveLength(
@@ -361,33 +361,36 @@ describe("AutomatedFieldUpdateComponent", () => {
       component.showAllRows.set(false);
 
       expect(shownIds()).toContain(last);
-      expect(component.hiddenUpdatedRecordCount()).toBe(4);
+      expect(component.hiddenChangeCount()).toBe(4);
     });
 
-    it("shows the rows that change a value first and counts only the hidden records that are updated", () => {
+    it("picks the rows that change a value first, also from a later group, and keeps their order", () => {
       const unchanged = Array.from({ length: MAX_ROWS_SHOWN }, (_, i) => ({
         ...affected(`Entity:same${i}`, SAVED, 1),
         noCommonValue: "conflict" as const,
       }));
-      const changed = affected("Entity:changed", ["a"], 1);
-      const otherField = { ...changed, targetFieldId: "other" };
-      initDialog([...unchanged, changed, otherField]);
+      const changed = {
+        ...affected("Entity:changed", ["a"], 1),
+        sourceFieldId: "other",
+      };
+      initDialog([...unchanged, changed]);
 
-      expect(shownIds().slice(0, 2)).toEqual([changed.id, changed.id]);
-      expect(component.hiddenRows()).toHaveLength(2);
-      expect(component.hiddenUpdatedRecordCount()).toBe(0);
+      expect(component.shownGroups()).toHaveLength(2);
+      expect(shownIds().at(-1)).toBe(changed.id);
+      expect(component.hiddenRows()).toHaveLength(1);
+      expect(component.hiddenChangeCount()).toBe(0);
     });
 
-    it("counts a hidden record once, also if several of its fields are updated", () => {
+    it("counts a hidden change also if another field of the same record is shown", () => {
       const extra = affected("Entity:extra", ["a"], 1);
       initDialog([
-        ...manyRows(MAX_ROWS_SHOWN, 0),
+        ...manyRows(MAX_ROWS_SHOWN - 1, 0),
         extra,
         { ...extra, targetFieldId: "other" },
       ]);
 
-      expect(component.hiddenRows()).toHaveLength(2);
-      expect(component.hiddenUpdatedRecordCount()).toBe(1);
+      expect(shownIds()).toContain(extra.id);
+      expect(component.hiddenChangeCount()).toBe(1);
     });
   });
 
