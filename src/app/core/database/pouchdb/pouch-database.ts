@@ -75,7 +75,7 @@ export class PouchDatabase extends Database {
   protected indexPromises: Promise<any>[] = [];
 
   /** The error of the last failed creation of each design document (by its `_id`), to report it when querying the index */
-  private failedIndexCreations = new Map<string, unknown>();
+  private readonly failedIndexCreations = new Map<string, unknown>();
 
   /**
    * An observable that emits a value whenever the PouchDB receives a new change.

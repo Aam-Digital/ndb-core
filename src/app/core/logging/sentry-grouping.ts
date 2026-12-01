@@ -55,16 +55,7 @@ function groupByCause(
       : rewrappedNamedError(values, original);
 
   if (reportedError) {
-    if (isAppCodeNotLoadedAtStartup(values, reportedError)) {
-      return groupAsAppCodeLoadFailure(event, thrown, values[0]);
-    }
-    // a connectivity failure itself (e.g. an unhandled `ConnectivityError`)
-    if (
-      chainClassifications[values.indexOf(reportedError)] === "connectivity"
-    ) {
-      return groupAsNetworkError(event, thrown, reportedError);
-    }
-    return groupByRootCause(
+    return groupReportedError(
       event,
       values,
       chainClassifications,
@@ -83,6 +74,34 @@ function groupByCause(
     reportNormalized(event, thrown);
   }
   return event;
+}
+
+/**
+ * Group an event whose error chain holds a named error that we reported
+ * (`NamedError` / `LoggedError`), by what made it fail.
+ */
+function groupReportedError(
+  event: Sentry.ErrorEvent,
+  values: Sentry.Exception[],
+  chainClassifications: (ErrorClassification | undefined)[],
+  reportedError: Sentry.Exception,
+  rootIndex: number,
+): Sentry.ErrorEvent {
+  const thrown = values[values.length - 1];
+  if (isAppCodeNotLoadedAtStartup(values, reportedError)) {
+    return groupAsAppCodeLoadFailure(event, thrown, values[0]);
+  }
+  // a connectivity failure itself (e.g. an unhandled `ConnectivityError`)
+  if (chainClassifications[values.indexOf(reportedError)] === "connectivity") {
+    return groupAsNetworkError(event, thrown, reportedError);
+  }
+  return groupByRootCause(
+    event,
+    values,
+    chainClassifications,
+    reportedError,
+    rootIndex,
+  );
 }
 
 /**
