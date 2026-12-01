@@ -175,38 +175,42 @@ describe("TabStateMemoDirective in a routed component", () => {
 });
 
 describe("TabStateMemoDirective with tabs rendered after loading", () => {
-  it("selects the tab from the URL once the tabs are rendered", async () => {
-    TestBed.configureTestingModule({
-      imports: [
-        NoopAnimationsModule,
-        RouterTestingModule.withRoutes([
-          { path: "child/:id", component: LateTabsTestComponent },
-        ]),
-      ],
-    });
-    const harness = await RouterTestingHarness.create();
-    const component = await harness.navigateByUrl(
-      "/child/1?_tabIndex=2",
-      LateTabsTestComponent,
-    );
-    harness.detectChanges();
+  it.each([
+    ["/child/1?_tabIndex=2", "C", "2"],
+    ["/child/1", "A", "0"],
+  ])(
+    "selects the tab from the URL %s once the tabs are rendered",
+    async (url, expectedTab, expectedTabIndexParam) => {
+      TestBed.configureTestingModule({
+        imports: [
+          NoopAnimationsModule,
+          RouterTestingModule.withRoutes([
+            { path: "child/:id", component: LateTabsTestComponent },
+          ]),
+        ],
+      });
+      const harness = await RouterTestingHarness.create();
+      const component = await harness.navigateByUrl(url, LateTabsTestComponent);
+      harness.detectChanges();
 
-    // e.g. the details page renders its tabs only once the record is loaded
-    component.tabs.set(["A", "B", "C"]);
-    harness.detectChanges();
-    await harness.fixture.whenStable();
+      // e.g. the details page renders its tabs only once the record is loaded
+      component.tabs.set(["A", "B", "C"]);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
 
-    const tabGroup = await TestbedHarnessEnvironment.harnessForFixture(
-      harness.fixture,
-      MatTabGroupHarness,
-    );
-    expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe("C");
-    expect(
-      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams[
-        "_tabIndex"
-      ],
-    ).toBe("2");
-  });
+      const tabGroup = await TestbedHarnessEnvironment.harnessForFixture(
+        harness.fixture,
+        MatTabGroupHarness,
+      );
+      expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe(
+        expectedTab,
+      );
+      const router = TestBed.inject(Router);
+      expect(router.parseUrl(router.url).queryParams["_tabIndex"]).toBe(
+        expectedTabIndexParam,
+      );
+    },
+  );
 });
 
 @Component({
