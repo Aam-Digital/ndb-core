@@ -18,6 +18,7 @@ import { DecimalPipe } from "@angular/common";
 import { EntityBlockComponent } from "../../../../core/basic-datatypes/entity/entity-block/entity-block.component";
 import { Note } from "../../model/note";
 import { DashboardListWidgetComponent } from "../../../../core/dashboard/dashboard-list-widget/dashboard-list-widget.component";
+import { Logging } from "../../../../core/logging/logging.service";
 
 interface NotesDashboardConfig {
   entityType?: string;
@@ -102,7 +103,12 @@ export class NotesDashboardComponent {
       let isCurrent = true;
       this.entries.set(undefined);
       untracked(() => {
-        void this.loadConcernedEntities(() => isCurrent);
+        this.loadConcernedEntities(() => isCurrent).catch((err) => {
+          Logging.error("Failed to load notes dashboard entries", err);
+          if (isCurrent) {
+            this.entries.set([]);
+          }
+        });
       });
 
       onCleanup(() => {
