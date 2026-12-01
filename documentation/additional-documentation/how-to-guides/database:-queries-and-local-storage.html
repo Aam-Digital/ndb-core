@@ -164,6 +164,7 @@ private createQueryIndex() {
  this.db.saveDatabaseIndex(designDoc);
 }</code></pre></div><p>This is one of the rare cases where you will need to inject <code>Database</code> directly rather than only interacting with <code>EntityMapperService</code>.</p>
 <p>Beware, unfortunately the <code>map:</code> function has to be a string containing the javascript function (to prevent the build optimization from messing this up).</p>
+<p>If saving the design document fails (e.g. a user without permission to write design documents to the server in online-only mode), <code>saveDatabaseIndex</code> only logs this at debug level, as an older version of the index may still exist. A query that then finds no index rejects with a <code>MissingDatabaseIndexError</code>, which has the failure of the creation as its <code>cause</code>.</p>
 <h2>Loading data through a query</h2>
 <p>After following above steps to <code>saveDatabaseIndex</code> that query is now available in the database.</p>
 <p>You can now use this query to load data through its query id,
@@ -196,7 +197,7 @@ The migration is tracked as usage analytics events (category <code>indexeddb_ada
 <li><code>indexeddb-migration.service.ts</code> — chooses the local database&#39;s adapter and names, and migrates from the legacy <code>idb</code> adapter</li>
 <li><code>db-name-helpers.ts</code> — the new and the legacy names of the local databases</li>
 <li><code>pouchdb/pouch-database.ts</code> — <code>PouchDatabase</code>, the PouchDB-backed implementation</li>
-<li><code>pouchdb/database-exception.ts</code>, <code>pouchdb/pouchdb-errors.ts</code> — converting the errors of PouchDB and IndexedDB into typed errors (see the logging README); <code>pouchdb/database-errors.ts</code> — the typed errors of the database (<code>WriteConflictError</code>, <code>LocalStorageError</code>)</li>
+<li><code>pouchdb/database-exception.ts</code>, <code>pouchdb/pouchdb-errors.ts</code> — converting the errors of PouchDB and IndexedDB into typed errors (see the logging README); <code>pouchdb/database-errors.ts</code> — the typed errors of the database (<code>WriteConflictError</code>, <code>LocalStorageError</code>) and the <code>MissingDatabaseIndexError</code></li>
 <li><code>pouchdb/pouchdb-corruption-recovery.service.ts</code> — recognizes a corrupted local database (seen after using the app in several tabs) and offers the user to reset it; <code>pouchdb/indexeddb-sequence-check.ts</code> checks the <code>indexeddb</code> adapter&#39;s stored state for it, as PouchDB reports the failing writes only as &quot;transaction was aborted&quot;</li>
 <li><code>query-data-source.ts</code> — data source that runs a query and exposes its results</li>
 <li><code>../entity/schema/entity-schema.service.ts</code> — <code>loadDataIntoEntity()</code> used to turn raw query rows into entity instances</li>

@@ -558,7 +558,7 @@ export class EmailClientService {
         text: $localize&#x60;If nothing is happening, please check your default email client. &lt;a href&#x3D;&quot;https://chatwoot.help/hc/aam-digital/articles/1756720692-send-e_mail-and-use-mail-templates&quot; target&#x3D;&quot;_blank&quot;&gt;link to user guide&lt;/a&gt;&#x60;,
         closeButton: true,
         buttons: [{ text: $localize&#x60;Continue&#x60; }],
-      } as ConfirmationDialogConfig,
+      } satisfies ConfirmationDialogConfig,
     });
 
     setTimeout(() &#x3D;&gt; {

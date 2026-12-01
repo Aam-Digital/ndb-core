@@ -317,6 +317,13 @@ the <code>reported_by</code> tag.</li>
 <li>A request that never reached the server goes into the one network issue,
 unless a named error wrapping it says the app could not continue (e.g.
 <code>AppBootstrapError</code>).</li>
+<li>An <code>AppBootstrapError</code> caused by app code that did not load goes into one
+issue (&quot;Application code could not be loaded&quot;), whatever the browser&#39;s wording
+(a chunk that could not be fetched, a stale chunk served as <code>text/html</code> after a
+deployment) or follow-up error (<code>$localize is not defined</code> when the polyfills
+script did not load). The browser&#39;s message is kept as the <code>code_load_error</code>
+tag. Any other cause of a failed start keeps an issue of its own. After
+startup, a stale chunk is not a connectivity failure and keeps its own issue.</li>
 <li>Errors without a stack and message events are grouped by their message, with
 ids, URLs and numbers masked (<code>fingerprintKey</code>).</li>
 </ul>

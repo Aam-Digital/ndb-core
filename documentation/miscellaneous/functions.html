@@ -830,6 +830,9 @@
                             <a href="#groupAllowedActions" title="src/app/core/admin/admin-role-permissions/permission-matrix.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupAllowedActions</b>&nbsp;&nbsp;&nbsp;(src/.../permission-matrix.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#groupAsAppCodeLoadFailure" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupAsAppCodeLoadFailure</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#groupAsNetworkError" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupAsNetworkError</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
                         </li>
                         <li>
@@ -852,6 +855,9 @@
                         </li>
                         <li>
                             <a href="#groupingValue" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupingValue</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#groupReportedError" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupReportedError</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
                         </li>
                         <li>
                             <a href="#groupSentryEvent" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupSentryEvent</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
@@ -924,6 +930,12 @@
                         </li>
                         <li>
                             <a href="#isAlreadyReported" title="src/app/core/logging/report-once.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isAlreadyReported</b>&nbsp;&nbsp;&nbsp;(src/.../report-once.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#isAppCodeLoadFailure" title="src/app/core/logging/uncaught-error-classification.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isAppCodeLoadFailure</b>&nbsp;&nbsp;&nbsp;(src/.../uncaught-error-classification.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#isAppCodeNotLoadedAtStartup" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isAppCodeNotLoadedAtStartup</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
                         </li>
                         <li>
                             <a href="#isBackendRequest" title="src/app/utils/typed-http-error.interceptor.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isBackendRequest</b>&nbsp;&nbsp;&nbsp;(src/.../typed-http-error.interceptor.ts)</span></a>
@@ -1161,6 +1173,9 @@
                         </li>
                         <li>
                             <a href="#matches" title="src/app/utils/test-utils/array-test-utils.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>matches</b>&nbsp;&nbsp;&nbsp;(src/.../array-test-utils.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#matchesAny" title="src/app/core/logging/uncaught-error-classification.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>matchesAny</b>&nbsp;&nbsp;&nbsp;(src/.../uncaught-error-classification.ts)</span></a>
                         </li>
                         <li>
                             <a href="#matchesSelectionCondition" title="src/app/core/basic-datatypes/entity/selection-condition.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>matchesSelectionCondition</b>&nbsp;&nbsp;&nbsp;(src/.../selection-condition.ts)</span></a>
@@ -10864,6 +10879,85 @@ punctuation that libraries are inconsistent about (&quot;Unauthorized&quot;/&quo
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="groupAsAppCodeLoadFailure"></a>
+                    <span class="name">
+                        <span ><b>groupAsAppCodeLoadFailure</b></span>
+                        <a href="#groupAsAppCodeLoadFailure"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>groupAsAppCodeLoadFailure(event, thrown, rootCause)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Collect every start of the app that failed for code that did not load into one
+issue, whichever browser wording or follow-up error reported it. The browser&#39;s
+message is kept as a tag (normalized) and as extra data.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>event</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>thrown</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>rootCause</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Sentry.ErrorEvent</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="groupAsNetworkError"></a>
                     <span class="name">
                         <span ><b>groupAsNetworkError</b></span>
@@ -11271,6 +11365,115 @@ of its own. The endpoint is the masked <code>requestPath</code> the boundaries a
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="groupReportedError"></a>
+                    <span class="name">
+                        <span ><b>groupReportedError</b></span>
+                        <a href="#groupReportedError"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>groupReportedError(event, values, reportedError, __namedParameters: {chainClassifications: <a href="../miscellaneous/typealiases.html#ErrorClassification" target="_self">(ErrorClassification | undefined)[]</a>, rootIndex: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>})</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Group an event whose error chain holds a named error that we reported
+(<code>NamedError</code> / <code>LoggedError</code>), by what made it fail.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>event</td>
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>values</td>
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>reportedError</td>
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>chainClassifications</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#ErrorClassification" target="_self" >(ErrorClassification | undefined)[]</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>rootIndex</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Sentry.ErrorEvent</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="groupSentryEvent"></a>
                     <span class="name">
                         <span ><b>groupSentryEvent</b></span>
@@ -11355,6 +11558,77 @@ the rules are documented on the functions below.</p>
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>    <code>Sentry.ErrorEvent</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="isAppCodeNotLoadedAtStartup"></a>
+                    <span class="name">
+                        <span ><b>isAppCodeNotLoadedAtStartup</b></span>
+                        <a href="#isAppCodeNotLoadedAtStartup"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>isAppCodeNotLoadedAtStartup(values, reportedError)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Whether the app could not start because a part of its code did not load: a
+chunk (offline, or a stale chunk after a deployment, served as the HTML page),
+or the polyfills script, after which <code>main</code> still runs and fails on the first
+use of <code>$localize</code> (only at startup does a missing <code>$localize</code> mean that).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>values</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>reportedError</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
 
                         </div>
                             <div class="io-description">
@@ -12265,6 +12539,66 @@ classified by its wording (e.g. &quot;Failed to fetch roles&quot; is no failed <
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="isAppCodeLoadFailure"></a>
+                    <span class="name">
+                        <span ><b>isAppCodeLoadFailure</b></span>
+                        <a href="#isAppCodeLoadFailure"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>isAppCodeLoadFailure(error)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Whether the error says that a part of the application code could not be loaded,
+because the device is offline or because a new deployment replaced it.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>error</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="isExpectedFailure"></a>
                     <span class="name">
                         <span ><b>isExpectedFailure</b></span>
@@ -12302,6 +12636,72 @@ named error (e.g. <code>AppBootstrapError</code>) says what could not be done, a
                                     <tbody>
                                         <tr>
                                                 <td>error</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="matchesAny"></a>
+                    <span class="name">
+                        <span ><b>matchesAny</b></span>
+                        <a href="#matchesAny"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>matchesAny(error, patterns)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>error</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>patterns</td>
 
                                             <td>
                                                     No

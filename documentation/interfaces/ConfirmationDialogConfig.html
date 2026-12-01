@@ -553,7 +553,9 @@ export const DELETE_CONFIRMATION_KEYWORD &#x3D; $localize&#x60;:Keyword to be ty
 export interface ConfirmationDialogButton {
   text: string;
   dialogResult?: boolean | string | undefined;
-  click();
+
+  /** optional action on click, in addition to closing the dialog with the &#x60;dialogResult&#x60; */
+  click?(): void;
 }
 
 export const OkButton: ConfirmationDialogButton[] &#x3D; [

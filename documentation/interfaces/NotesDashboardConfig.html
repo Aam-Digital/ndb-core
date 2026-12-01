@@ -242,7 +242,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="23" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:23</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="24" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:24</a></div>
                                 </td>
                             </tr>
 
@@ -286,7 +286,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="25" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:25</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="26" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:26</a></div>
                                 </td>
                             </tr>
 
@@ -330,7 +330,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="26" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:26</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="27" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:27</a></div>
                                 </td>
                             </tr>
 
@@ -374,7 +374,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="24" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:24</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="25" class="link-to-prism">src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts:25</a></div>
                                 </td>
                             </tr>
 
@@ -405,6 +405,7 @@ import { DecimalPipe } from &quot;@angular/common&quot;;
 import { EntityBlockComponent } from &quot;../../../../core/basic-datatypes/entity/entity-block/entity-block.component&quot;;
 import { Note } from &quot;../../model/note&quot;;
 import { DashboardListWidgetComponent } from &quot;../../../../core/dashboard/dashboard-list-widget/dashboard-list-widget.component&quot;;
+import { Logging } from &quot;../../../../core/logging/logging.service&quot;;
 
 interface NotesDashboardConfig {
   entityType?: string;
@@ -489,7 +490,12 @@ export class NotesDashboardComponent {
       let isCurrent &#x3D; true;
       this.entries.set(undefined);
       untracked(() &#x3D;&gt; {
-        void this.loadConcernedEntities(() &#x3D;&gt; isCurrent);
+        this.loadConcernedEntities(() &#x3D;&gt; isCurrent).catch((err) &#x3D;&gt; {
+          Logging.error(&quot;Failed to load notes dashboard entries&quot;, err);
+          if (isCurrent) {
+            this.entries.set([]);
+          }
+        });
       });
 
       onCleanup(() &#x3D;&gt; {

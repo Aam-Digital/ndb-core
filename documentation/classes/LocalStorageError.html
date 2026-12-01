@@ -242,7 +242,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/core/database/pouchdb/database-errors.ts:20</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="21" class="link-to-prism">src/app/core/database/pouchdb/database-errors.ts:21</a></div>
                             </td>
                         </tr>
 
@@ -436,6 +436,7 @@ its class (as PouchDB&#39;s <code>createError()</code> makes) still has it.</p>
   TypedError,
   TypedErrorOptions,
 } from &quot;../../logging/error-classification&quot;;
+import { NamedError } from &quot;../../logging/reported-errors&quot;;
 
 /**
  * The typed errors of the database: converted from PouchDB&#x27;s and IndexedDB&#x27;s
@@ -454,6 +455,21 @@ export class WriteConflictError extends TypedError {
 export class LocalStorageError extends TypedError {
   constructor(message: string, options?: TypedErrorOptions) {
     super(&quot;LocalStorageError&quot;, &quot;local-storage&quot;, message, options);
+  }
+}
+
+/**
+ * A query ran into a missing database index, after creating that index had failed
+ * (e.g. not permitted to write design documents to the server in online-only mode).
+ * The failure of the creation is its &#x60;cause&#x60;.
+ */
+export class MissingDatabaseIndexError extends NamedError {
+  constructor(index: string, creationError: unknown) {
+    super(
+      &quot;MissingDatabaseIndexError&quot;,
+      &quot;Database index is missing because it could not be created&quot;,
+      { cause: creationError, details: { index } },
+    );
   }
 }
 </code></pre>

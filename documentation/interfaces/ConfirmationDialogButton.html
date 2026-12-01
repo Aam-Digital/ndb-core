@@ -194,6 +194,7 @@
                 <td class="col-md-9">
                     <ul class="index-list">
                         <li>
+                                <span class="modifier">Optional</span>
                             <a href="#click" class="reference-link ">
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span><span class="reference-link-label">click</span>
                             </a>
@@ -216,6 +217,7 @@
                 <td class="col-md-4">
                     <a name="click"></a>
                     <span class="name">
+                            <span class="modifier">Optional</span>
                         <span ><b>click</b></span>
                         <a href="#click"><span class="icon ion-ios-link"></span></a>
                     </span>
@@ -230,17 +232,19 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="97"
-                                    class="link-to-prism">src/app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component.ts:97</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="99"
+                                    class="link-to-prism">src/app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component.ts:99</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
+                        <div class="io-description"><p>optional action on click, in addition to closing the dialog with the <code>dialogResult</code></p>
+</div>
 
                         <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
 
                         </div>
                 </td>
@@ -436,7 +440,9 @@ export const DELETE_CONFIRMATION_KEYWORD &#x3D; $localize&#x60;:Keyword to be ty
 export interface ConfirmationDialogButton {
   text: string;
   dialogResult?: boolean | string | undefined;
-  click();
+
+  /** optional action on click, in addition to closing the dialog with the &#x60;dialogResult&#x60; */
+  click?(): void;
 }
 
 export const OkButton: ConfirmationDialogButton[] &#x3D; [
