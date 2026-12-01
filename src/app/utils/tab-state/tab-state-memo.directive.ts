@@ -1,7 +1,6 @@
 import { NavigationEnd, Router } from "@angular/router";
 import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import {
-  AfterContentChecked,
   ChangeDetectorRef,
   contentChildren,
   Directive,
@@ -48,21 +47,13 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
 })
-export class TabStateMemoDirective
-  implements OnInit, DoCheck, AfterContentChecked
-{
+export class TabStateMemoDirective implements OnInit, DoCheck {
   private router = inject(Router);
   private readonly urlState = inject(UrlStateService);
   private tab = inject(MatTabGroup);
   private cdr = inject(ChangeDetectorRef);
   private viewContext = inject(ViewComponentContext, { optional: true });
   private readonly tabs = contentChildren(MatTab, { descendants: true });
-
-  /**
-   * The tab index from the URL, until the tab group has tabs to apply it to.
-   * Without tabs, MatTabGroup discards the index and later starts on the first tab.
-   */
-  private pendingTabIndex: number | null = null;
 
   /**
    * The query param key under which this tab group's selected index is stored.
@@ -110,7 +101,6 @@ export class TabStateMemoDirective
           this.tab.selectedIndex !== potentialNextTabIndex
         ) {
           this.tab.selectedIndex = potentialNextTabIndex;
-          this.pendingTabIndex = potentialNextTabIndex;
           // Trigger change detection so MatTabGroup actually applies the switch.
           // Without this, an in-app navigation that only changes the tabIndex
           // query param updates the URL but not the visible tab (OnPush parents).
@@ -126,17 +116,19 @@ export class TabStateMemoDirective
       .subscribe((next) => this.updateURLQueryParams(next));
   }
 
+  /**
+   * Without tabs, MatTabGroup discards the selected index and later starts on the first tab.
+   * Until the tabs are rendered (e.g. once the record of a details page is loaded),
+   * keep applying the index from the URL. This runs before MatTabGroup checks its tabs,
+   * so the tabs rendered in this change detection run open with that index.
+   */
   ngDoCheck() {
-    // Runs before MatTabGroup checks its tabs, so the tabs rendered in this
-    // change detection run open with the index from the URL.
-    if (this.pendingTabIndex !== null) {
-      this.tab.selectedIndex = this.pendingTabIndex;
+    if (this.viewContext?.isDialog || this.tabs().length > 0) {
+      return;
     }
-  }
-
-  ngAfterContentChecked() {
-    if (this.tabs().length > 0) {
-      this.pendingTabIndex = null;
+    const tabIndex = parseInt(this.urlState.getUrlParam(this.tabIndexKey), 10);
+    if (!Number.isNaN(tabIndex)) {
+      this.tab.selectedIndex = tabIndex;
     }
   }
 
