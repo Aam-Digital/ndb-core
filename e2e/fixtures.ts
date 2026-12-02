@@ -178,10 +178,11 @@ async function stubExternalRequests(page: Page, baseURL: string | undefined) {
   );
 }
 
-/** Marks the elements that a screenshot shows in their full height, see `expandScrollContainers()`. */
+/**
+ * Marks the elements that a screenshot shows in their full height, see `expandScrollContainers()`
+ * (set as `dataset.e2eFullHeight`).
+ */
 const FULL_HEIGHT_ATTRIBUTE = "data-e2e-full-height";
-/** {@link FULL_HEIGHT_ATTRIBUTE} as a key of `HTMLElement.dataset` */
-const FULL_HEIGHT_DATASET_KEY = "e2eFullHeight";
 
 const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
@@ -225,16 +226,13 @@ export async function argosScreenshot(
       });
     } finally {
       // restore the layout for the next steps of the test
-      await page.evaluate(
-        ({ attribute, key }) => {
-          for (const element of document.querySelectorAll<HTMLElement>(
-            `[${attribute}]`,
-          )) {
-            delete element.dataset[key];
-          }
-        },
-        { attribute: FULL_HEIGHT_ATTRIBUTE, key: FULL_HEIGHT_DATASET_KEY },
-      );
+      await page.evaluate((attribute) => {
+        for (const element of document.querySelectorAll<HTMLElement>(
+          `[${attribute}]`,
+        )) {
+          delete element.dataset.e2eFullHeight;
+        }
+      }, FULL_HEIGHT_ATTRIBUTE);
     }
   }
 }
@@ -284,7 +282,7 @@ async function alignContentWithSideNavigation(page: Page): Promise<void> {
  * and so does the page while an overlay is open, as the screenshot is about the overlay then.
  */
 async function expandScrollContainers(page: Page): Promise<void> {
-  await page.evaluate((key) => {
+  await page.evaluate(() => {
     const content = document.querySelector("mat-sidenav-content");
     if (!content || document.querySelector(".cdk-overlay-backdrop")) {
       return;
@@ -299,11 +297,11 @@ async function expandScrollContainers(page: Page): Promise<void> {
       }
       let current: HTMLElement | null = element;
       while (current && current !== content) {
-        current.dataset[key] = "";
+        current.dataset.e2eFullHeight = "";
         current = current.parentElement;
       }
     }
-  }, FULL_HEIGHT_DATASET_KEY);
+  });
 }
 
 /**
