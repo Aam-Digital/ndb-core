@@ -173,6 +173,14 @@ async function importChildrenWithValueMappings(page: Page) {
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "Creating" })).toHaveCount(3);
 
+  // the children of Springfield Elementary inherit its center, although no column is mapped to it
+  await expect(
+    page.getByRole("columnheader", { name: "Center" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: CENTER_BARABAZAR.label }),
+  ).toHaveCount(2);
+
   await argosScreenshot(page, "import-step4-review-data");
 
   // Execute the import
