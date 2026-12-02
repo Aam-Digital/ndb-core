@@ -11,6 +11,7 @@ import { DatabaseEntity } from "app/core/entity/database-entity.decorator";
 import { DatabaseField } from "app/core/entity/database-field.decorator";
 import { SchemaEmbedDatatype } from "app/core/basic-datatypes/schema-embed/schema-embed.datatype";
 import { EntityFieldSelectComponent } from "app/core/entity/entity-field-select/entity-field-select.component";
+import { DefaultDatatype } from "app/core/entity/default-datatype/default.datatype";
 
 @DatabaseEntity("ConditionsEditorTestEntity")
 class ConditionsEditorTestEntity extends Entity {
@@ -65,6 +66,12 @@ class ConditionsEditorRecordTestEntity extends Entity {
   related: string;
 }
 
+/** a dropdown field offers options, other fields of the test entities do not */
+const datatypeStub = (dataType?: string) =>
+  Object.assign(new DefaultDatatype(), {
+    offersOptions: dataType === "configurable-enum",
+  });
+
 describe("ConditionsEditorComponent", () => {
   let component: ConditionsEditorComponent;
   let fixture: ComponentFixture<ConditionsEditorComponent>;
@@ -82,7 +89,8 @@ describe("ConditionsEditorComponent", () => {
       getComponent: vi.fn().mockName("EntitySchemaService.getComponent"),
       getDatatypeOrDefault: vi
         .fn()
-        .mockName("EntitySchemaService.getDatatypeOrDefault"),
+        .mockName("EntitySchemaService.getDatatypeOrDefault")
+        .mockImplementation(datatypeStub),
     };
     mockDialog = {
       open: vi.fn().mockName("MatDialog.open"),
@@ -792,7 +800,7 @@ describe("ConditionsEditorComponent", () => {
       );
       mockEntitySchemaService.getDatatypeOrDefault.mockImplementation(
         (dataType: string) =>
-          dataType === "schema-embed" ? embedDatatype : undefined,
+          dataType === "schema-embed" ? embedDatatype : datatypeStub(dataType),
       );
       fixture.componentRef.setInput(
         "entityConstructor",

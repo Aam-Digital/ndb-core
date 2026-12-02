@@ -333,7 +333,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
         !!recordField?.isArray ||
         shouldUseMultiSelectCondition(
           fieldConfig,
-          this.entitySchemaService.getComponent(fieldConfig, "edit"),
+          this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
         ),
     };
     const positive = wrapConditionValue(
@@ -400,7 +400,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     );
     const isDropdownMultiSelect = shouldUseMultiSelectCondition(
       fieldConfig,
-      editComponent,
+      this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
     );
     const conditionFieldConfig = {
       ...fieldConfig,

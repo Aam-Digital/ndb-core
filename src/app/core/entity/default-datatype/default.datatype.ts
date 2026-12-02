@@ -168,6 +168,12 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   readonly importAllowsMultiMapping: boolean = false;
 
   /**
+   * Whether a value is one of a list of options (like a dropdown option or a linked record),
+   * so that a condition on the field can match any of several selected values.
+   */
+  readonly offersOptions: boolean = false;
+
+  /**
    * Validators that every value of this datatype has to pass in entity forms,
    * in addition to the `validators` configured for the field.
    */

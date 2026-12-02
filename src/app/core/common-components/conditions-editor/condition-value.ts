@@ -1,24 +1,17 @@
 import { asArray } from "../../../utils/asArray";
+import { DefaultDatatype } from "../../entity/default-datatype/default.datatype";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { splitNegation } from "./condition-negation";
 
 /**
  * Whether the value of a row is edited as a list of options: for a multi-value field,
- * and for a field whose edit component offers several options to select (matched with `$in`).
+ * and for a field whose datatype offers options to select from (matched with `$in`).
  */
 export function shouldUseMultiSelectCondition(
   fieldConfig: EntitySchemaField,
-  editComponent: string,
+  datatype: Pick<DefaultDatatype, "offersOptions">,
 ): boolean {
-  if (fieldConfig.isArray) {
-    return true;
-  }
-
-  return (
-    editComponent === "EditConfigurableEnum" ||
-    editComponent === "EditEntity" ||
-    editComponent === "EditEntityType"
-  );
+  return !!fieldConfig.isArray || datatype.offersOptions;
 }
 
 /**

@@ -57,6 +57,7 @@ export class EntityDatatype extends StringDatatype {
   override viewComponent = "DisplayEntity";
   override importConfigComponent = "EntityImportConfig";
   override importAllowsMultiMapping = true;
+  override offersOptions = true;
 
   override getExportColumns(
     schemaField: EntitySchemaField,

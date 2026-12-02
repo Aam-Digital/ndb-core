@@ -11,15 +11,13 @@ describe("condition value helpers", () => {
   const editedAsList: EntitySchemaField = { ...singleField, isArray: true };
 
   it.each([
-    [listField, "EditText", true],
-    [singleField, "EditConfigurableEnum", true],
-    [singleField, "EditEntity", true],
-    [singleField, "EditEntityType", true],
-    [singleField, "EditText", false],
+    [listField, false, true],
+    [singleField, true, true],
+    [singleField, false, false],
   ])(
-    "decides for %j with %s whether the value is a list: %s",
-    (field, editComponent, expected) => {
-      expect(shouldUseMultiSelectCondition(field, editComponent)).toBe(
+    "decides for %j with a datatype offering options: %s whether the value is a list: %s",
+    (field, offersOptions, expected) => {
+      expect(shouldUseMultiSelectCondition(field, { offersOptions })).toBe(
         expected,
       );
     },
