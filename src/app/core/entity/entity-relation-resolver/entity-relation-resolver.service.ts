@@ -39,6 +39,14 @@ export interface ResolveRelationsOptions {
 }
 
 /**
+ * Where a value is resolved: the options, and the ids of the records above the value, whose links are being resolved.
+ * `idsOnly` applies to the fields of the value itself only, not to nested values.
+ */
+interface ResolveContext extends ResolveRelationsOptions {
+  path?: string[];
+}
+
+/**
  * Resolve entity-reference fields (`dataType: "entity"`) within a record's data,
  * replacing the plain id string(s) with the actual referenced {@link Entity} objects.
  *
@@ -87,32 +95,25 @@ export class EntityRelationResolverService {
     loadedEntitiesByType: LoadedEntitiesCache = new Map(),
     options: ResolveRelationsOptions = {},
   ): Promise<any> {
-    const idsOnly = options.idsOnly ?? [];
-    const levels = options.levels ?? 1;
     if (Array.isArray(data)) {
       return Promise.all(
         data.map((item) =>
-          this.resolveValue(item, loadedEntitiesByType, idsOnly, levels),
+          this.resolveValue(item, loadedEntitiesByType, options),
         ),
       );
     }
-    return this.resolveValue(data, loadedEntitiesByType, idsOnly, levels);
+    return this.resolveValue(data, loadedEntitiesByType, options);
   }
 
   /**
    * Resolve one value: if it has an entity schema, return a new object with its
    * relation fields resolved (recursing into nested schema-holding values found
    * on it); otherwise return the value unchanged.
-   * @param idsOnly Fields of this value (not of nested values) to hold only stubs of the ids
-   * @param levels How many levels of linked records to resolve from this value
-   * @param path The ids of the records above this value, whose links are being resolved
    */
   private async resolveValue(
     value: any,
     loadedEntitiesByType: LoadedEntitiesCache,
-    idsOnly: string[] = [],
-    levels = 1,
-    path: string[] = [],
+    { idsOnly = [], levels = 1, path = [] }: ResolveContext = {},
   ): Promise<any> {
     if (value === null || typeof value !== "object") {
       return value;
@@ -164,17 +165,17 @@ export class EntityRelationResolverService {
       } else if (Array.isArray(raw)) {
         resolved[fieldId] = await Promise.all(
           raw.map((item) =>
-            this.resolveValue(item, loadedEntitiesByType, [], levels, branch),
+            this.resolveValue(item, loadedEntitiesByType, {
+              levels,
+              path: branch,
+            }),
           ),
         );
       } else if (typeof raw === "object") {
-        resolved[fieldId] = await this.resolveValue(
-          raw,
-          loadedEntitiesByType,
-          [],
+        resolved[fieldId] = await this.resolveValue(raw, loadedEntitiesByType, {
           levels,
-          branch,
-        );
+          path: branch,
+        });
       } else {
         resolved[fieldId] = raw;
       }
@@ -207,13 +208,10 @@ export class EntityRelationResolverService {
     try {
       const match = await this.getEntity(entityType, id, loadedEntitiesByType);
       if (match && levels > 1 && !path.includes(match.getId())) {
-        return await this.resolveValue(
-          match,
-          loadedEntitiesByType,
-          [],
-          levels - 1,
+        return await this.resolveValue(match, loadedEntitiesByType, {
+          levels: levels - 1,
           path,
-        );
+        });
       }
       // a shallow, one-level copy: protects the entity instance still held
       // elsewhere in the app from being mutated through the resolved data,
