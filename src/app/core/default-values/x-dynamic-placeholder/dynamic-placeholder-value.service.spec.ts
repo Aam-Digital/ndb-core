@@ -44,7 +44,7 @@ describe("DynamicPlaceholderValueService", () => {
           config: { value: "invalid-placeholder" },
         },
       },
-      null,
+      undefined,
     );
   });
 

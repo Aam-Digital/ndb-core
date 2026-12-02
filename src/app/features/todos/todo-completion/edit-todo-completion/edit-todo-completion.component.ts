@@ -15,6 +15,7 @@ import { EntityFormService } from "../../../../core/common-components/entity-for
 import { FormFieldConfig } from "../../../../core/common-components/entity-form/FormConfig";
 import { DynamicComponent } from "../../../../core/config/dynamic-components/dynamic-component.decorator";
 import { EditComponent } from "../../../../core/entity/entity-field-edit/dynamic-edit/edit-component.interface";
+import { EntityFieldEditComponent } from "../../../../core/entity/entity-field-edit/entity-field-edit.component";
 import { Entity } from "../../../../core/entity/model/entity";
 import { Todo } from "../../model/todo";
 import { TodoCompletion } from "../../model/todo-completion";
@@ -49,14 +50,16 @@ export class EditTodoCompletionComponent
   private readonly entityFormService = inject(EntityFormService);
   private readonly todoService = inject(TodoService);
   private readonly dialogRef? = inject(MatDialogRef, { optional: true });
+  /** the form field rendering this component, holding the form of the whole record */
+  private readonly fieldEdit = inject(EntityFieldEditComponent, {
+    optional: true,
+  });
 
   async completeTodo() {
-    if (this.formControl.parent?.dirty) {
+    const form = this.fieldEdit?.form();
+    if (form?.formGroup.dirty) {
       // we assume the user always wants to save pending changes rather than discard them
-      await this.entityFormService.saveChanges(
-        { formGroup: this.formControl.parent } as any,
-        this.entity(),
-      );
+      await this.entityFormService.saveChanges(form, this.entity());
     }
     await this.todoService.completeTodo(this.entity());
 

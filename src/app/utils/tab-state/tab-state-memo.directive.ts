@@ -3,6 +3,7 @@ import { MatTabGroup } from "@angular/material/tabs";
 import {
   ChangeDetectorRef,
   Directive,
+  DoCheck,
   Input,
   OnInit,
   inject,
@@ -33,6 +34,10 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
  * distinct `tabIndexKey`. Otherwise they share the same query param and reset
  * each other on every navigation.
  *
+ * Tabs rendered only later (e.g. once the record of a details page is loaded) still open
+ * on the tab from the URL, as long as they all appear in one change detection run.
+ * A tab group that renders some tabs first and more of them later starts on the first tab.
+ *
  * The key starts with "_" like all URL state other than filters (see {@link UrlStateService}),
  * so a list on the same page does not treat the selected tab as a filter value.
  */
@@ -42,7 +47,7 @@ import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
 })
-export class TabStateMemoDirective implements OnInit {
+export class TabStateMemoDirective implements OnInit, DoCheck {
   private router = inject(Router);
   private readonly urlState = inject(UrlStateService);
   private tab = inject(MatTabGroup);
@@ -108,6 +113,22 @@ export class TabStateMemoDirective implements OnInit {
     this.tab.selectedIndexChange
       .pipe(untilDestroyed(this))
       .subscribe((next) => this.updateURLQueryParams(next));
+  }
+
+  /**
+   * MatTabGroup reports selectedIndex -1 exactly while it has no tabs, and discards the
+   * index it was given. So keep re-applying the index from the URL until the tabs are
+   * rendered (e.g. once the record of a details page is loaded): this runs before the tab
+   * group checks its tabs, so the tabs rendered in this run open with that index.
+   */
+  ngDoCheck() {
+    if (this.viewContext?.isDialog || this.tab.selectedIndex !== -1) {
+      return;
+    }
+    const tabIndex = parseInt(this.urlState.getUrlParam(this.tabIndexKey), 10);
+    if (!Number.isNaN(tabIndex)) {
+      this.tab.selectedIndex = tabIndex;
+    }
   }
 
   /**
