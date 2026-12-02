@@ -54,12 +54,8 @@ import {
 } from "../../../language/active-locale";
 import { generateIdFromLabel } from "../../../../utils/generate-id-from-label/generate-id-from-label";
 import { merge } from "rxjs";
-import { filter, pairwise } from "rxjs/operators";
-import {
-  takeUntilDestroyed,
-  toObservable,
-  toSignal,
-} from "@angular/core/rxjs-interop";
+import { filter } from "rxjs/operators";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { uniquePropertyValidator } from "app/core/common-components/entity-form/unique-property-validator/unique-property-validator";
 import { ConfigureEntityFieldValidatorComponent } from "./configure-entity-field-validator/configure-entity-field-validator.component";
 import { FormValidatorConfig } from "app/core/common-components/entity-form/dynamic-form-validators/form-validator-config";
@@ -75,6 +71,9 @@ import { AttendanceDatatype } from "#src/app/features/attendance/model/attendanc
 import { asArray } from "app/utils/asArray";
 import { DateRangeDatatype } from "../../../basic-datatypes/date-range/date-range.datatype";
 import { DateRangeFilterConfigOption } from "../../../entity-list/EntityListConfig";
+import { LongTextDatatype } from "../../../basic-datatypes/string/long-text.datatype";
+import { JsonEditorService } from "../../json-editor/json-editor.service";
+import { FaDynamicIconComponent } from "../../../common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 
 /**
  * Dialog data for AdminEntityFieldComponent
@@ -128,6 +127,7 @@ export interface AdminEntityFieldData {
     EntityTypeSelectComponent,
     AdminSearchableCheckboxComponent,
     TranslatableTextInputComponent,
+    FaDynamicIconComponent,
   ],
 })
 export class AdminEntityFieldComponent implements OnInit {
@@ -141,6 +141,7 @@ export class AdminEntityFieldComponent implements OnInit {
   private readonly confirmationDialog = inject(ConfirmationDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly entityConfigService = inject(EntityConfigService);
+  private readonly jsonEditorService = inject(JsonEditorService);
   private readonly labelValue = signal<TranslatableText | undefined>(undefined);
 
   /** the label text of the active language, for display outside the form field */
@@ -151,6 +152,9 @@ export class AdminEntityFieldComponent implements OnInit {
   private readonly validatorConfig = viewChild(
     ConfigureEntityFieldValidatorComponent,
   );
+
+  /** the index of the shown tab: 0 "Basics", 1 "Advanced Options", 2 "Validation" */
+  protected readonly selectedTab = signal(0);
 
   fieldId: string;
   entityType: EntityConstructor;
@@ -208,13 +212,27 @@ export class AdminEntityFieldComponent implements OnInit {
     EntityDatatype.dataType,
   ];
 
-  constructor() {
-    // a `selectionCondition` refers to fields of the linked record type, so it is removed when that type changes
-    // (the validator settings then show the field's validators without it, see ConfigureEntityFieldValidatorComponent)
-    toObservable(this.selectionConditionTargetType)
-      .pipe(pairwise(), takeUntilDestroyed())
-      .subscribe(() => this.removeSelectionCondition());
-  }
+  /**
+   * dataTypes whose `additional` options have no specific UI here yet
+   * and can be edited as raw JSON instead, with an example of the options shown as tooltip.
+   */
+  private static readonly RAW_JSON_ADDITIONAL_DATATYPES: Record<
+    string,
+    string
+  > = {
+    [LongTextDatatype.dataType]: $localize`Advanced settings for this field as JSON. For example, ${'{"rows": 10, "maxRows": 30}'}:EXAMPLE_JSON: makes the text box in forms at least 10 lines high (instead of 4), growing with its text up to 30 lines (instead of 20).`,
+  };
+
+  /**
+   * Tooltip with an example of the `additional` options, if the selected dataType offers to edit them as raw JSON
+   * (undefined otherwise).
+   */
+  protected readonly rawJsonAdditionalTooltip = computed<string | undefined>(
+    () =>
+      AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES[
+        this.selectedDataType()
+      ],
+  );
 
   ngOnInit() {
     this.entityType = this.data.entityType;
@@ -411,14 +429,6 @@ export class AdminEntityFieldComponent implements OnInit {
     }
   }
 
-  private removeSelectionCondition() {
-    const validators = this.schemaFieldsForm.get("validators");
-    const { selectionCondition, ...otherValidators } = validators.value ?? {};
-    if (selectionCondition) {
-      validators.setValue(otherValidators);
-    }
-  }
-
   entityFieldValidatorChanges(validatorData: FormValidatorConfig) {
     this.schemaFieldsForm.get("validators").setValue(validatorData);
   }
@@ -511,6 +521,24 @@ export class AdminEntityFieldComponent implements OnInit {
     // hasInnerType: [ArrayDatatype.dataType].includes(d.dataType),
 
     // TODO: this mapping of having an "additional" schema should probably become part of Datatype classes
+  }
+
+  /** Edit the `additional` options of the field as raw JSON, for dataTypes without a specific UI for them. */
+  editAdditionalAsJson() {
+    this.jsonEditorService
+      .openJsonEditorDialog(this.additionalForm.value ?? {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result === null || result === undefined) {
+          // cancelled
+          return;
+        }
+        const isEmptyObject =
+          typeof result === "object" &&
+          !Array.isArray(result) &&
+          Object.keys(result).length === 0;
+        this.additionalForm.setValue(isEmptyObject ? null : result);
+      });
   }
 
   private initAdditionalForEnum(newAdditional?: string) {
@@ -711,7 +739,15 @@ export class AdminEntityFieldComponent implements OnInit {
     const validatorForm = this.validatorConfig()?.validatorForm();
     validatorForm?.markAllAsTouched();
 
-    if (this.form.invalid || validatorForm?.invalid) return;
+    const settingsInvalid = validatorForm?.invalid;
+    if (this.form.invalid) {
+      // all checked controls of `form` (id, label, type) are on the "Basics" tab
+      this.selectedTab.set(0);
+    } else if (settingsInvalid) {
+      // show the errors of the settings, which are not visible on the other tabs
+      this.selectedTab.set(2);
+    }
+    if (this.form.invalid || settingsInvalid) return;
     this.data.entitySchemaField.id = this.fieldIdForm.getRawValue();
     this.dialogRef.close(this.data.entitySchemaField);
   }
