@@ -415,11 +415,11 @@ test("Bulk actions on selected records", async ({ page }) => {
     await expect(
       updateDialog.getByRole("row").filter({ hasText: MERGE_SCHOOL_NAME }),
     ).toHaveCount(1);
-    // several changed records of a group are only listed when it is expanded
-    const severalTriggers = updateDialog.getByText(/Triggered by/);
-    if ((await severalTriggers.count()) > 0) {
-      await severalTriggers.first().click();
-    }
+    // the kept and the discarded child both trigger the update, so they are only listed when expanded
+    await updateDialog
+      .getByText(/Triggered by/)
+      .first()
+      .click();
     await expect(updateDialog).toContainText("(removed)");
     await updateDialog
       .getByRole("button", { name: "Update related records", exact: true })
