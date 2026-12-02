@@ -222,7 +222,9 @@ await argosScreenshot(page, "content-created");
 This approach captures the app in a stable state rather than during transitions.
 
 The `argosScreenshot()` function waits for page stabilization before capturing.
-It waits for open dialogs to finish opening, scrolls the page, its scroll containers and
+It waits for open dialogs to finish opening, lets scroll containers of the main content
+(e.g. on the "Configure Data Structure" admin page) grow to their full height for the screenshot,
+so that the full page screenshot shows their whole content, scrolls the page, its scroll containers and
 open dialogs back to the start (pass `keepDialogScroll: true` for a screenshot that deliberately
 shows a lower part of a dialog), hides tooltips and skips CSS transitions.
 Use [`aria-busy=true`][aria-busy] on loading elements to help ensure screenshots

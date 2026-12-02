@@ -178,6 +178,9 @@ async function stubExternalRequests(page: Page, baseURL: string | undefined) {
   );
 }
 
+/** Marks the elements that a screenshot shows in their full height, see `expandScrollContainers()`. */
+const FULL_HEIGHT_ATTRIBUTE = "data-e2e-full-height";
+
 const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
   ".mat-mdc-tooltip { display: none !important; }",
@@ -186,6 +189,8 @@ const ARGOS_BASE_CSS = [
   ".mat-mdc-button-persistent-ripple::before { opacity: 0 !important; }",
   // Jump CSS transitions (e.g. of the dashboard widgets) to their end state
   "*, *::before, *::after { transition: none !important; }",
+  // Let scroll containers marked by `expandScrollContainers()` grow to their full content height
+  `[${FULL_HEIGHT_ATTRIBUTE}] { height: auto !important; max-height: none !important; overflow-y: visible !important; }`,
 ].join("\n");
 
 export interface E2eScreenshotOptions extends ArgosScreenshotOptions {
@@ -203,14 +208,65 @@ export async function argosScreenshot(
 ): Promise<void> {
   if (process.env.CI || process.env.SCREENSHOT) {
     const { argosCSS, keepDialogScroll, ...restOptions } = options || {};
+    const fullPage = restOptions.fullPage ?? true;
     await waitForOpenDialogs(page);
+    if (fullPage) {
+      await expandScrollContainers(page);
+    }
     await resetScroll(page, keepDialogScroll ?? false);
-    await argosScreenshotBase(page, name, {
-      fullPage: true,
-      argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
-      ...restOptions,
-    });
+    try {
+      await argosScreenshotBase(page, name, {
+        argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
+        ...restOptions,
+        fullPage,
+      });
+    } finally {
+      // restore the layout for the next steps of the test
+      await page.evaluate(
+        (attribute) =>
+          document
+            .querySelectorAll(`[${attribute}]`)
+            .forEach((element) => element.removeAttribute(attribute)),
+        FULL_HEIGHT_ATTRIBUTE,
+      );
+    }
   }
+}
+
+/**
+ * Mark scroll containers of the main content whose content is taller than they are,
+ * together with their parents, so that the screenshot CSS lets them grow to the full height
+ * of their content.
+ *
+ * A full page screenshot shows the whole page, but not what is scrolled out of view within
+ * a container of a fixed height (e.g. the "Configure Data Structure" admin page).
+ * Growing the containers makes the page itself as tall as the content.
+ *
+ * The side navigation and overlays (dialogs, menus) keep their size,
+ * and so does the page while an overlay is open, as the screenshot is about the overlay then.
+ */
+async function expandScrollContainers(page: Page): Promise<void> {
+  await page.evaluate((attribute) => {
+    const content = document.querySelector("mat-sidenav-content");
+    if (!content || document.querySelector(".cdk-overlay-backdrop")) {
+      return;
+    }
+    for (const element of Array.from(content.querySelectorAll("*"))) {
+      const { overflowY } = getComputedStyle(element);
+      if (
+        (overflowY === "auto" || overflowY === "scroll") &&
+        element.scrollHeight > element.clientHeight
+      ) {
+        for (
+          let current: Element | null = element;
+          current && current !== content;
+          current = current.parentElement
+        ) {
+          current.setAttribute(attribute, "");
+        }
+      }
+    }
+  }, FULL_HEIGHT_ATTRIBUTE);
 }
 
 /**
