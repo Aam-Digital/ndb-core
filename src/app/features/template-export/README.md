@@ -40,7 +40,8 @@ with 2, the links of those records are resolved as well (`{d.child.family.addres
   so the placeholders for its other fields stay empty.
 - A record linking back to a record above it (a circle) is included with its own fields,
   but its links are not followed again.
-- Each record type is loaded only once per generated file, but every level makes the request data bigger.
+- Every record type reached at any level is loaded completely (all its records), once per generated file.
+  So a further level can add record types to load, and it makes the request data bigger.
 
 ## Related records
 

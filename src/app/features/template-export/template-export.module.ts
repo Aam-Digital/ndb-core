@@ -139,7 +139,7 @@ See the documentation of the [carbone system](https://carbone.io/documentation.h
 The placeholder keys must match the field "Field ID" of the record data structure in Aam Digital.
 You can find this in the Admin UI form builder (Edit Data Structure -> Details View) and edit a specific field to view its details.
 
-Fields that link to another record give access to the fields of that record (e.g. {d.school.name}).
+Fields that link to another record give access to the fields of that record (e.g. {d.school.name}). To also use the records that this record links to (e.g. {d.child.family.address}), set "Levels of Linked Records".
 To list other records that link to the selected record (e.g. the sub-tasks of a task), add them under "Related Records to Include" and use the placeholder shown there.
 
 In addition to the selected record, you can also use fields of the currently logged-in user's own record by prefixing them with "c.user." (e.g. {c.user.name}). This works both in the template file and in the file name pattern.

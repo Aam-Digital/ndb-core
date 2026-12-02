@@ -92,7 +92,7 @@ export class TemplateExport extends Entity {
    */
   @DatabaseField({
     label: $localize`:TemplateExport:Levels of Linked Records`,
-    description: $localize`:TemplateExport:How many levels of linked records are available in the template: 1 (default) for the records that the selected record links to (e.g. {d.child.name}), 2 to also include the records that those link to (e.g. {d.child.family.address}), and so on. Choose the lowest level the template needs, as every level adds data to each generated file. Records that link to the selected record are added under "Related Records to Include" instead.`,
+    description: $localize`:TemplateExport:How many levels of linked records are available in the template: 1 (default) for the records that the selected record links to (e.g. {d.child.name}), 2 to also include the records that those link to (e.g. {d.child.family.address}), and so on. Choose the lowest level the template needs, as every level adds data to each generated file. Records that link to the selected record are added under "Related Records to Include" instead; this setting does not apply to them, so only the records they link to directly are available there.`,
     dataType: "number",
     validators: { min: 1, max: MAX_LEVELS },
   })
