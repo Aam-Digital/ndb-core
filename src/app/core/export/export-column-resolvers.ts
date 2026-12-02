@@ -1,9 +1,6 @@
 import { ExportColumnMapping } from "../entity/default-datatype/default.datatype";
-import { METADATA_FIELD_IDS } from "../entity/model/update-metadata";
 import { EntitySchemaField } from "../entity/schema/entity-schema-field";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
-
-const SELECTABLE_INTERNAL_FIELDS = ["_id", ...METADATA_FIELD_IDS];
 
 export interface ExportColumnResolver {
   sourceFieldId: string;
@@ -18,9 +15,10 @@ export interface ExportColumnResolver {
  * the columns the datatype contributes via `getExportColumns`.
  *
  * Internal fields are excluded, except the record's internal id `_id`, which users
- * need to relate exported records to each other, and the metadata of when and by whom a
- * record was created and last updated. These can be selected for an export but are left out
- * of an export that selects no columns, see `DownloadService.prepareExportData`.
+ * need to relate exported records to each other, and fields that are `internal-but-visible`
+ * (e.g. when and by whom a record was created and last updated). These can be selected for
+ * an export but are left out of an export that selects no columns,
+ * see `DownloadService.prepareExportData`.
  *
  * @param useFieldIdAsFallbackLabel When true, fields without an explicit label
  *   use the field id as label (useful for embedded schemas like attendance items).
@@ -33,7 +31,11 @@ export function buildExportColumnResolvers(
   const resolvers: ExportColumnResolver[] = [];
 
   for (const [fieldId, field] of schema.entries()) {
-    if (field.isInternalField && !SELECTABLE_INTERNAL_FIELDS.includes(fieldId))
+    if (
+      field.isInternalField &&
+      field.isInternalField !== "internal-but-visible" &&
+      fieldId !== "_id"
+    )
       continue;
 
     const schemaField: EntitySchemaField = {

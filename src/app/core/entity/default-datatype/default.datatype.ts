@@ -400,6 +400,9 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
     return undefined;
   }
 
+  /** The direction in which a list starts when it is sorted by this field, e.g. newest first for dates. */
+  defaultSortDirection: "asc" | "desc" = "asc";
+
   /**
    * The property of the stored document that a database query sorts this field by
    * (`sortValue` only applies to lists sorted in memory).

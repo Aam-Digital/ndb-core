@@ -1,9 +1,6 @@
 import { DatabaseField } from "../database-field.decorator";
 import { EntitySchema } from "../schema/entity-schema";
 
-/** The fields of every entity that hold an `UpdateMetadata`: when and by whom it was created and last updated. */
-export const METADATA_FIELD_IDS = ["created", "updated"];
-
 /**
  * Object to store metadata about a "revision" of a document including date and author of the change.
  */

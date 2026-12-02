@@ -682,7 +682,14 @@ describe("AdminEntityFieldComponent", () => {
       static override readonly label = "Test Entity";
       static override readonly schema = new Map<string, EntitySchemaField>([
         ["field1", { id: "field1", label: "Existing Label" }],
-        ["created", { id: "created", label: "Created", isInternalField: true }],
+        [
+          "created",
+          {
+            id: "created",
+            label: "Created",
+            isInternalField: "internal-but-visible",
+          },
+        ],
       ]);
     }
 

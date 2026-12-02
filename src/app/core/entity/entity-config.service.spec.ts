@@ -257,7 +257,7 @@ describe("EntityConfigService", () => {
   it("should keep the internal flag and label of a core field that the config lists again", () => {
     const coreField = Entity.schema.get("created");
     expect(coreField).toMatchObject({
-      isInternalField: true,
+      isInternalField: "internal-but-visible",
       label: expect.any(String),
     });
 
@@ -271,7 +271,7 @@ describe("EntityConfigService", () => {
       id: "created",
       dataType: "update-metadata",
       anonymize: "retain",
-      isInternalField: true,
+      isInternalField: "internal-but-visible",
       label: coreField.label,
     });
   });

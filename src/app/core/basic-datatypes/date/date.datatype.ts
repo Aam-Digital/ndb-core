@@ -38,6 +38,9 @@ export class DateDatatype<DBFormat = string> extends DefaultDatatype<
   DBFormat
 > {
   static override dataType = "date";
+
+  override defaultSortDirection = "desc" as const;
+
   // currently not shown to users in Admin UI, as this is not supported well with timezones and UI
   // static override label: string = $localize`:datatype-label:date (with time)`;
 

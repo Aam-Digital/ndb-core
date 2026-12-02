@@ -25,6 +25,8 @@ export class UpdateMetadataDatatype extends SchemaEmbedDatatype {
   /** Looked up on demand, as the entity mapper itself depends on the datatypes of the schema. */
   private readonly injector = inject(Injector);
 
+  override defaultSortDirection = "desc" as const;
+
   /** Sort by the date of the update. */
   override sortValue(value: UpdateMetadata): number | undefined {
     return value?.at?.getTime();

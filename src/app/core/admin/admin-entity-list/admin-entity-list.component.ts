@@ -31,11 +31,10 @@ import {
   getEmbeddedFieldRefs,
 } from "../../entity/schema/embedded-schema-field.util";
 import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
-import { METADATA_FIELD_IDS } from "../../entity/model/update-metadata";
 
-function isDateOfInternalField(ref: EmbeddedFieldRef): boolean {
+function isDateOfVisibleInternalField(ref: EmbeddedFieldRef): boolean {
   return (
-    !!ref.outerSchema.isInternalField &&
+    ref.outerSchema.isInternalField === "internal-but-visible" &&
     ref.innerSchema.dataType === DateDatatype.dataType
   );
 }
@@ -108,8 +107,8 @@ export class AdminEntityListComponent {
    * Nested properties that are already configured as filters are always offered, so that
    * they are not silently dropped from the config once their embedded field is no longer
    * displayed as a column.
-   * The dates of internal fields (created, updated) are always offered, whether the field is
-   * a column or not.
+   * The dates of internal but visible fields (e.g. created, updated) are always offered, whether
+   * the field is a column or not.
    */
   private readonly embeddedFilterFields = computed<ColumnConfig[]>(() => {
     const displayedColumnIds = new Set(
@@ -121,7 +120,7 @@ export class AdminEntityListComponent {
         (ref) =>
           displayedColumnIds.has(ref.outerProp) ||
           configuredFilterIds.has(getEmbeddedFieldId(ref)) ||
-          isDateOfInternalField(ref),
+          isDateOfVisibleInternalField(ref),
       )
       .map((ref) => ({
         id: getEmbeddedFieldId(ref),
@@ -130,12 +129,14 @@ export class AdminEntityListComponent {
   });
 
   /**
-   * The internal fields of when a record was created and last updated are not offered by the
-   * schema (see `EntityFieldsMenuComponent`) but can be added as columns.
+   * Internal but visible fields (e.g. created, updated) are not offered by the schema
+   * (see `EntityFieldsMenuComponent`) but can be added as columns.
    */
   columnAdditionalFields = computed<ColumnConfig[]>(() => [
     ...(this.config().columns ?? []),
-    ...METADATA_FIELD_IDS.map((id) => ({ id })),
+    ...Array.from(this.entityConstructor().schema.entries())
+      .filter(([, field]) => field.isInternalField === "internal-but-visible")
+      .map(([id]) => ({ id })),
   ]);
 
   filterAdditionalFields = computed<ColumnConfig[]>(() => [

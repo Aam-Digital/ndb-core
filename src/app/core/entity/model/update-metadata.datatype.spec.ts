@@ -24,7 +24,7 @@ describe("Schema data type: update-metadata", () => {
     ],
   );
 
-  it("sorts by the date of the update, records without update last in the default order", () => {
+  it("sorts by the date of the update, newest first", () => {
     TestBed.configureTestingModule({ providers: [EntitySchemaService] });
     const datatype = TestBed.runInInjectionContext(
       () => new UpdateMetadataDatatype(),
@@ -35,6 +35,7 @@ describe("Schema data type: update-metadata", () => {
       at.getTime(),
     );
     expect(datatype.sortValue(undefined)).toBeUndefined();
+    expect(datatype.defaultSortDirection).toBe("desc");
   });
 
   describe("export of the user", () => {
