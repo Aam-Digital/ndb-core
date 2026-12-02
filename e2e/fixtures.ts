@@ -210,6 +210,7 @@ export async function argosScreenshot(
     const { argosCSS, keepDialogScroll, ...restOptions } = options || {};
     const fullPage = restOptions.fullPage ?? true;
     await waitForOpenDialogs(page);
+    await alignContentWithSideNavigation(page);
     if (fullPage) {
       await expandScrollContainers(page);
     }
@@ -231,6 +232,38 @@ export async function argosScreenshot(
       );
     }
   }
+}
+
+/**
+ * Let the main content start exactly where the side navigation ends.
+ *
+ * The side navigation container sets the margin of the content from the width of the navigation
+ * when it changes during change detection. The navigation can become a little wider afterwards
+ * (e.g. once the font is loaded), leaving the content shifted by a few pixels in some runs only.
+ * A resize event makes it measure the navigation again.
+ */
+async function alignContentWithSideNavigation(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page
+    .waitForFunction(
+      () => {
+        const nav = document.querySelector("mat-sidenav.mat-drawer-side");
+        const content = document.querySelector("mat-sidenav-content");
+        if (!nav || !content || !nav.classList.contains("mat-drawer-opened")) {
+          return true;
+        }
+        const navRect = nav.getBoundingClientRect();
+        const contentRect = content.getBoundingClientRect();
+        // the navigation is on the right in right-to-left languages
+        return (
+          Math.abs(contentRect.left - navRect.right) < 1 ||
+          Math.abs(contentRect.right - navRect.left) < 1
+        );
+      },
+      undefined,
+      { timeout: 2_000 },
+    )
+    .catch(() => undefined);
 }
 
 /**
