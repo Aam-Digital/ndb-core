@@ -85,6 +85,7 @@
     [appKeepPanelOpenOnSelect]="!!multi()"
     [matAutocompleteConnectedTo]="autocompleteOrigin"
     (focusout)="onFocusOut($event)"
+    (input)="searchTextChange.emit(inputElement.value)"
     [placeholder]="placeholder"
   />
 </div>

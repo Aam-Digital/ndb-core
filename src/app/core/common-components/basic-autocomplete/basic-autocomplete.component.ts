@@ -232,7 +232,10 @@ export class BasicAutocompleteComponent<O, V = O>
   );
   autocompleteFilterFunction: (option: O) => boolean;
   autocompleteFilterChange = output<(o: O) => boolean>();
-  /** the text the user searches the options for (empty when not searching) */
+  /**
+   * The text the user typed to search the options (empty when the dropdown closes).
+   * Not emitted when the component resets its own search input.
+   */
   searchTextChange = output<string>();
 
   /** whether the "add new" option is logically allowed in the current context (e.g. not creating a duplicate) */
@@ -545,8 +548,6 @@ export class BasicAutocompleteComponent<O, V = O>
         ? ""
         : inputText;
 
-    this.searchTextChange.emit(filterText);
-
     let filteredOptions = this._options.filter(
       (o) => !this.hideOption()(o.initial) && !o.isHidden,
     );
@@ -814,6 +815,7 @@ export class BasicAutocompleteComponent<O, V = O>
    * (e.g. after closing the dropdown with the Escape key).
    */
   protected onDropdownClosed() {
+    this.searchTextChange.emit("");
     if (!this.focused) {
       this.endSearchMode();
     }

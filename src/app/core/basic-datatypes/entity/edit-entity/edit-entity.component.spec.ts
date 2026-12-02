@@ -771,11 +771,20 @@ describe("EditEntityComponent", () => {
       expect(component.currentlyMatchingIneligible()).toBe(1);
     });
 
+    /** the user types into the search input of the dropdown */
+    function typeSearchText(text: string) {
+      const input = component.autocompleteComponent.inputElement()!._elementRef
+        .nativeElement as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+      fixture.detectChanges();
+    }
+
     it.each([
       // Bcd and Aba do not match the condition, Abd is inactive
-      ["not matching the condition", "bcd", ["Abc", "Bcd"], 1],
-      ["inactive", "ABD", ["Abc", "Abd"], 2],
-      ["only part of its name", "Ab", ["Abc"], 2],
+      ["not matching the condition", "bcd", ["Abc", "Bcd"], 0],
+      ["inactive", "ABD", ["Abc", "Abd"], 0],
+      ["only part of its name", "Ab", ["Abc"], 1],
     ])(
       "offers a record named exactly like the searched text even if it is %s",
       async (_, searchText, expectedNames, expectedIneligibleCount) => {
@@ -783,16 +792,25 @@ describe("EditEntityComponent", () => {
         editRecordWithCondition({ other: { $in: ["BERLIN"] } });
         await expectOfferedNames(["Abc"]);
 
-        component.searchText.set(searchText);
-        fixture.detectChanges();
+        typeSearchText(searchText);
 
         await expectOfferedNames(expectedNames);
-        // the toggle only counts the records it would still add
+        // the toggle only counts the records matching the text that it would still add
         expect(component.currentlyMatchingIneligible()).toBe(
           expectedIneligibleCount,
         );
       },
     );
+
+    it("stops offering the record named like the searched text when the text is cleared", async () => {
+      editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+      typeSearchText("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+
+      typeSearchText("");
+
+      await expectOfferedNames(["Abc", "Abd"]);
+    });
 
     it("does not count selected records, which are shown anyway", async () => {
       test1Entities[2].inactive = true; // Abd: matching, inactive
