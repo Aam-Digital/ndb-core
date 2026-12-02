@@ -223,6 +223,10 @@ wrong key, see `sentry-grouping.ts` for the rules:
   script did not load). The browser's message is kept as the `code_load_error`
   tag. Any other cause of a failed start keeps an issue of its own. After
   startup, a stale chunk is not a connectivity failure and keeps its own issue.
+  `main.ts` first reloads the page once on such a failure (see
+  `src/bootstrap-failure.ts`), so only a start that failed again after that
+  reload is reported (with `reloadedOnce` in its details), and the user sees a
+  message with a reload button instead of the loading screen.
 - Errors without a stack and message events are grouped by their message, with
   ids, URLs and numbers masked (`fingerprintKey`).
 
