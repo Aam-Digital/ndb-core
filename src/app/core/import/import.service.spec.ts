@@ -477,6 +477,24 @@ describe("ImportService", () => {
           .catch(() => false),
       ).toBe(!undone);
     });
+
+    it("tells the user and keeps the import for another undo if a created record could not be removed", async () => {
+      const created = new TestEntity("created");
+      const importMeta = new ImportMetadata();
+      importMeta.config = settings;
+      importMeta.createdEntities = [created.getId()];
+      await entityMapper.saveAll([created, importMeta]);
+      // e.g. the user may not delete it
+      vi.spyOn(entityMapper, "remove").mockRejectedValueOnce({ status: 403 });
+      const addDanger = vi.spyOn(TestBed.inject(AlertService), "addDanger");
+
+      await service.undoImport(importMeta);
+
+      expect(addDanger).toHaveBeenCalledTimes(1);
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).resolves.toBeDefined();
+    });
   });
 
   it("should allow to remove entities with undo", async () => {

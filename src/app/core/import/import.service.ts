@@ -333,7 +333,7 @@ export class ImportService {
       this.entityMapper
         .load(item.config.entityType, id)
         .then((e) => this.entityMapper.remove(e))
-        .catch(() => undefined),
+        .catch(ignoreDeletedRecord),
     );
 
     await Promise.all([
