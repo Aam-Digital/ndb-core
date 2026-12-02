@@ -692,9 +692,6 @@
                             <a href="#MAX_CALCULATIONS_PER_RECORD" title="src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_CALCULATIONS_PER_RECORD</b>&nbsp;&nbsp;&nbsp;(src/.../affected-entities-calculation.ts)</span></a>
                         </li>
                         <li>
-                            <a href="#MAX_ENTITIES_TO_REVIEW" title="src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_ENTITIES_TO_REVIEW</b>&nbsp;&nbsp;&nbsp;(src/.../automated-field-update-config.service.ts)</span></a>
-                        </li>
-                        <li>
                             <a href="#MAX_HIERARCHY_LEVELS" title="src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_HIERARCHY_LEVELS</b>&nbsp;&nbsp;&nbsp;(src/.../affected-entities-calculation.ts)</span></a>
                         </li>
                         <li>
@@ -705,6 +702,9 @@
                         </li>
                         <li>
                             <a href="#MAX_RESPONSE_BODY_LENGTH" title="src/app/core/database/pouchdb/remote-pouch-database.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_RESPONSE_BODY_LENGTH</b>&nbsp;&nbsp;&nbsp;(src/.../remote-pouch-database.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#MAX_ROWS_SHOWN" title="src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_ROWS_SHOWN</b>&nbsp;&nbsp;&nbsp;(src/.../automated-field-update.component.ts)</span></a>
                         </li>
                         <li>
                             <a href="#MAX_UNGROUPED_LINKS" title="src/app/features/external-links/external-links.service.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>MAX_UNGROUPED_LINKS</b>&nbsp;&nbsp;&nbsp;(src/.../external-links.service.ts)</span></a>
@@ -11157,41 +11157,6 @@ how often the same record is calculated again, regardless of how many records ar
         </tbody>
     </table>
 </section>
-    <h3>src/app/features/inherited-field/automated-field-update/automated-field-update-config.service.ts</h3>
-    <section data-compodoc="block-properties">
-    <h3></h3>    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="MAX_ENTITIES_TO_REVIEW"></a>
-                    <span class="name">
-                        <span ><b>MAX_ENTITIES_TO_REVIEW</b></span>
-                        <a href="#MAX_ENTITIES_TO_REVIEW"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-                <tr>
-                    <td class="col-md-4">
-                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
-
-                    </td>
-                </tr>
-                <tr>
-                    <td class="col-md-4">
-                        <i>Default value : </i><code>100</code>
-                    </td>
-                </tr>
-
-            <tr>
-                <td class="col-md-4">
-                    <div class="io-description"><p>Above this number of affected records, the dialog to review them can take long to show, so the user is asked first</p>
-</div>
-                </td>
-            </tr>
-
-        </tbody>
-    </table>
-</section>
     <h3>src/app/core/logging/report-once.ts</h3>
     <section data-compodoc="block-properties">
     <h3></h3>    <table class="table table-sm table-bordered">
@@ -11347,6 +11312,74 @@ error on every change detection) flooding monitoring and the quota.</p>
                     </td>
                 </tr>
 
+
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts</h3>
+    <section data-compodoc="block-properties">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="MAX_ROWS_SHOWN"></a>
+                    <span class="name">
+                        <span ><b>MAX_ROWS_SHOWN</b></span>
+                        <a href="#MAX_ROWS_SHOWN"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>miscellaneous</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>50</code>
+                    </td>
+                </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>How many rows the dialog shows until the user asks for all of them,
+as thousands of rows take minutes to render. All rows are updated in any case.</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="RECALCULATION_DELAY_MS"></a>
+                    <span class="name">
+                        <span ><b>RECALCULATION_DELAY_MS</b></span>
+                        <a href="#RECALCULATION_DELAY_MS"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>300</code>
+                    </td>
+                </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>How long to wait for further changes of the user before the entities above are updated</p>
+</div>
+                </td>
+            </tr>
 
         </tbody>
     </table>
@@ -12740,41 +12773,6 @@ dependencies while doing so.</p>
                     </td>
                 </tr>
 
-
-        </tbody>
-    </table>
-</section>
-    <h3>src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts</h3>
-    <section data-compodoc="block-properties">
-    <h3></h3>    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="RECALCULATION_DELAY_MS"></a>
-                    <span class="name">
-                        <span ><b>RECALCULATION_DELAY_MS</b></span>
-                        <a href="#RECALCULATION_DELAY_MS"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-                <tr>
-                    <td class="col-md-4">
-                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
-
-                    </td>
-                </tr>
-                <tr>
-                    <td class="col-md-4">
-                        <i>Default value : </i><code>300</code>
-                    </td>
-                </tr>
-
-            <tr>
-                <td class="col-md-4">
-                    <div class="io-description"><p>How long to wait for further changes of the user before the entities above are updated</p>
-</div>
-                </td>
-            </tr>
 
         </tbody>
     </table>

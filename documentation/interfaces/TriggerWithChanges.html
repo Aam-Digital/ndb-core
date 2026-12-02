@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="81" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts:81</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="88" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts:88</a></div>
                                 </td>
                             </tr>
 
@@ -275,7 +275,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="79" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts:79</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts:86</a></div>
                                 </td>
                             </tr>
 
@@ -314,7 +314,14 @@ import { FormFieldConfig } from &quot;#src/app/core/common-components/entity-for
 import { EntityFieldViewComponent } from &quot;#src/app/core/entity/entity-field-view/entity-field-view.component&quot;;
 import { HelpButtonComponent } from &quot;#src/app/core/common-components/help-button/help-button.component&quot;;
 import { EntityFieldLabelPipe } from &quot;#src/app/core/entity/entity-field-label/entity-field-label.pipe&quot;;
-import { differenceWith, groupBy, isEqual, uniq, uniqWith } from &quot;lodash-es&quot;;
+import {
+  differenceWith,
+  groupBy,
+  isEqual,
+  sortBy,
+  uniq,
+  uniqWith,
+} from &quot;lodash-es&quot;;
 import { asArray } from &quot;#src/app/utils/asArray&quot;;
 import {
   catchError,
@@ -375,6 +382,12 @@ interface UpdateGroup {
   triggers: TriggerWithChanges[];
   rows: DialogRow[];
 }
+
+/**
+ * How many rows the dialog shows until the user asks for all of them,
+ * as thousands of rows take minutes to render. All rows are updated in any case.
+ */
+export const MAX_ROWS_SHOWN &#x3D; 50;
 
 /** How long to wait for further changes of the user before the entities above are updated */
 const RECALCULATION_DELAY_MS &#x3D; 300;
@@ -466,6 +479,55 @@ export class AutomatedFieldUpdateComponent {
 
   /** The affected entities, grouped by the field of the changed entity that the update is based on */
   readonly groups &#x3D; computed(() &#x3D;&gt; this.groupByTriggerField(this.rows()));
+
+  /** Whether the user asked to see all rows, also above {@link MAX_ROWS_SHOWN} */
+  readonly showAllRows &#x3D; signal(false);
+
+  /**
+   * The rows that are shown: the first {@link MAX_ROWS_SHOWN} rows, and the rows the user edited,
+   * which stay visible also if a recalculation moves them further down.
+   * Rows suggesting a change are picked first, so that rows only listed for their hints do not hide them,
+   * but the picked rows keep their order (by level).
+   */
+  private readonly shownRows &#x3D; computed(() &#x3D;&gt; {
+    const rows &#x3D; this.rows();
+    if (this.showAllRows()) return new Set(rows);
+    const changesFirst &#x3D; sortBy(rows, (row) &#x3D;&gt;
+      isSameValue(row.newValue, row.savedValue),
+    );
+    return new Set(
+      changesFirst.filter((row, i) &#x3D;&gt; i &lt; MAX_ROWS_SHOWN || row.edited),
+    );
+  });
+
+  /** The groups with only the rows that are shown */
+  readonly shownGroups &#x3D; computed&lt;UpdateGroup[]&gt;(() &#x3D;&gt; {
+    const shown &#x3D; this.shownRows();
+    return this.groups()
+      .map((group) &#x3D;&gt; ({
+        ...group,
+        rows: group.rows.filter((row) &#x3D;&gt; shown.has(row)),
+      }))
+      .filter((group) &#x3D;&gt; group.rows.length &gt; 0);
+  });
+
+  /** The rows that are not shown */
+  readonly hiddenRows &#x3D; computed&lt;DialogRow[]&gt;(() &#x3D;&gt; {
+    const shown &#x3D; this.shownRows();
+    return this.rows().filter((row) &#x3D;&gt; !shown.has(row));
+  });
+
+  /** How many changes are saved without being shown (a record has a row for each updated field) */
+  readonly hiddenChangeCount &#x3D; computed(
+    () &#x3D;&gt;
+      this.hiddenRows().filter((row) &#x3D;&gt; !isSameValue(row.value, row.savedValue))
+        .length,
+  );
+
+  /** Whether the user can hide the rows above {@link MAX_ROWS_SHOWN} again */
+  readonly canShowFewerRows &#x3D; computed(
+    () &#x3D;&gt; this.showAllRows() &amp;&amp; this.rows().length &gt; MAX_ROWS_SHOWN,
+  );
 
   /**
    * The change of a field of a changed entity, by entity id and field, which does not depend on the values
