@@ -46,6 +46,17 @@ export class PaginatedDataSource<
   /** The records arrive sorted from the database, so the table must not re-sort them (by different collation rules). */
   override sortData = (data: T[]) => data;
 
+  /** The sort as sent to the database: by the stored property that holds the field's sortable value. */
+  private get dbSort(): { prop?: string; dir?: "asc" | "desc" } {
+    const { prop, dir } = this.sortState;
+    if (!prop) {
+      return {};
+    }
+    const field = this.loadRecordConfig()?.entityCtr?.schema.get(prop);
+    const datatype = this.schemaService.getDatatypeOrDefault(field?.dataType);
+    return { prop: field ? datatype.getSortDbPath(prop) : prop, dir };
+  }
+
   private updateSort(active: string, direction: "asc" | "desc" | "") {
     if (
       (direction === "" && this.sortState.dir === undefined) ||
@@ -137,7 +148,7 @@ export class PaginatedDataSource<
       const res = await this.fetchPage(
         this.effectiveFilter,
         { limit: deficit, bookmark: this.bookmark },
-        this.sortState,
+        this.dbSort,
       );
       if (generation !== this.loadGeneration) {
         // filter/sort/entity-update invalidated this request while it was in
@@ -197,7 +208,7 @@ export class PaginatedDataSource<
         entityCtr,
         filter,
         { limit: FULL_LOAD_PAGE_SIZE, bookmark: exportBookmark },
-        this.sortState,
+        this.dbSort,
       );
       page = res.records;
       exportBookmark = res.bookmark;

@@ -401,6 +401,15 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   }
 
   /**
+   * The property of the stored document that a database query sorts this field by
+   * (`sortValue` only applies to lists sorted in memory).
+   * Override this in datatypes that store an object, where only one of its values is comparable.
+   */
+  getSortDbPath(fieldId: string): string {
+    return fieldId;
+  }
+
+  /**
    * Mango conditions matching documents whose `fieldId` references any of the given entity ids,
    * used to query related entities instead of loading a whole entity type (see
    * {@link EntityRelationsService.loadAllLinkingToEntity}).
