@@ -1,7 +1,13 @@
+import { Location } from "@angular/common";
 import { Injectable, inject, Signal } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router } from "@angular/router";
-import { distinctUntilChanged, map } from "rxjs";
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from "@angular/core/rxjs-interop";
+import { ActivatedRoute, NavigationStart, Router } from "@angular/router";
+import { debounce, distinctUntilChanged, filter, map, race, timer } from "rxjs";
+import { getPathOfUrl } from "../utils";
 
 /**
  * Service to persist and restore view state (filters, sort, selected tab, ...) via URL query params.
@@ -19,6 +25,7 @@ import { distinctUntilChanged, map } from "rxjs";
 export class UrlStateService {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   /**
    * Update a query param in the URL (without reloading the page).
@@ -27,8 +34,71 @@ export class UrlStateService {
     params: Record<string, string | null | undefined>,
     replaceUrl = true,
   ) {
+    this.navigateWithParams(this.mergeUrlParams(params), replaceUrl);
+  }
+
+  /**
+   * Keep a URL param in sync with a value that changes often, e.g. the text typed into a field.
+   * The value is written once it has not changed for `debounceMs`, so that typing does not
+   * navigate on every keystroke. An empty value removes the param.
+   *
+   * When the user leaves the page earlier (e.g. opens a record right after typing),
+   * the value is written right away, into the history entry of the page,
+   * so that it is restored when the user comes back.
+   *
+   * This only writes: read the value with {@link getUrlParam} when the view opens.
+   * Call this in an injection context: it stops when that context is destroyed.
+   */
+  syncUrlParam(key: string, value: Signal<string>, debounceMs: number) {
+    const leavePage$ = this.router.events.pipe(
+      filter((event) => event instanceof NavigationStart),
+      filter(
+        (event) => getPathOfUrl(event.url) !== getPathOfUrl(this.router.url),
+      ),
+    );
+
+    toObservable(value)
+      .pipe(
+        debounce(() => race(timer(debounceMs), leavePage$)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((newValue) => this.writeSyncedUrlParam(key, newValue));
+  }
+
+  private writeSyncedUrlParam(key: string, value: string) {
+    if (value === (this.getUrlParam(key) ?? "")) {
+      return;
+    }
+
+    const params = { [key]: value || null };
+    const navigation = this.router.currentNavigation();
+    if (!navigation) {
+      this.updateUrlParams(params);
+    } else if (navigation.trigger !== "popstate") {
+      // A router navigation now would replace the one in progress (e.g. opening a record).
+      // The browser still shows this page, so the value goes into its history entry directly.
+      this.replaceUrlParamsInHistory(params);
+    }
+    // On Back or Forward the browser already shows the target page: leave its history entry alone.
+  }
+
+  /** Change the URL of the current history entry, without a router navigation. */
+  private replaceUrlParamsInHistory(
+    params: Record<string, string | null | undefined>,
+  ) {
+    const url = this.createUrlWithParams(this.mergeUrlParams(params));
+    this.location.replaceState(url, "", this.location.getState());
+  }
+
+  /**
+   * The current query params with the given changes (`null` or `""` removes a param),
+   * without the longest param if the URL would get too long.
+   */
+  private mergeUrlParams(
+    params: Record<string, string | null | undefined>,
+  ): Record<string, string> {
     const MAX_URL_LENGTH = 2000;
-    let queryParams = { ...this.route.snapshot.queryParams };
+    const queryParams = { ...this.route.snapshot.queryParams };
     for (const key of Object.keys(params)) {
       const value = params[key];
       if (value == null || value === "") {
@@ -37,14 +107,7 @@ export class UrlStateService {
         queryParams[key] = value;
       }
     }
-    let potentialUrl = this.router
-      .createUrlTree([], {
-        relativeTo: this.route,
-        queryParams,
-        queryParamsHandling: "merge",
-      })
-      .toString();
-    if (potentialUrl.length > MAX_URL_LENGTH) {
+    if (this.createUrlWithParams(queryParams).length > MAX_URL_LENGTH) {
       let longestKey: string | null = null;
       let maxLength = 0;
       Object.keys(queryParams).forEach((key) => {
@@ -61,7 +124,17 @@ export class UrlStateService {
         delete queryParams[lastKey];
       }
     }
-    this.navigateWithParams(queryParams, replaceUrl);
+    return queryParams;
+  }
+
+  private createUrlWithParams(queryParams: Record<string, string>): string {
+    return this.router
+      .createUrlTree([], {
+        relativeTo: this.route,
+        queryParams,
+        queryParamsHandling: "merge",
+      })
+      .toString();
   }
 
   /**

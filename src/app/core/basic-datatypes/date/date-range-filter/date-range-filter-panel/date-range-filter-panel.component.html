@@ -11,6 +11,18 @@
     >
     </mat-calendar>
     <div class="panel">
+      @if (!showAllOption) {
+        <button
+          class="button"
+          mat-button
+          color="primary"
+          [disabled]="!canSaveWithoutEnd()"
+          (click)="saveWithoutEndDate()"
+          i18n
+        >
+          Save without end date
+        </button>
+      }
       <button
         class="button"
         mat-button
