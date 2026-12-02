@@ -74,7 +74,7 @@ export class DemoChildSchoolRelationGenerator extends DemoDataGenerator<ChildSch
 
       offset++;
     }
-    if (Math.random() < 0.8) {
+    if (faker.datatype.boolean(0.8)) {
       // 80% of the latest records for each child don't have an end date, which means the child currently attends this school.
       delete data[data.length - 1].end;
     }
@@ -88,7 +88,9 @@ export class DemoChildSchoolRelationGenerator extends DemoDataGenerator<ChildSch
     schoolClass: number,
     school: Entity,
   ): ChildSchoolRelation {
-    const schoolRelation: ChildSchoolRelation = new ChildSchoolRelation();
+    const schoolRelation: ChildSchoolRelation = new ChildSchoolRelation(
+      faker.string.uuid(),
+    );
     schoolRelation.childId = child.getId();
     schoolRelation.schoolId = school.getId();
     schoolRelation.start = new Date(year + "-01-01");

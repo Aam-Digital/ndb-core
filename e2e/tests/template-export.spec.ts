@@ -72,6 +72,9 @@ test("Template-export action generates a file in the selected format, including 
   await expect(
     page.getByText("{d._related.Note.relatedEntities[i].subject}"),
   ).toBeVisible();
+  // the screenshot scrolls the page back only once the options are closed
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(page.locator(".cdk-overlay-backdrop")).toHaveCount(0);
 
   await argosScreenshot(page, "template-export-related-records");
   await page.getByRole("button", { name: "Save" }).click();

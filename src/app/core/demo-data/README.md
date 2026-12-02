@@ -116,6 +116,10 @@ Such a generator:
   miss everything else the use case configured on that type
 - must not assume the field names of one use case. Check the schema (`schema.has(...)`) before
   writing a field that only some use cases have.
+- takes every random value from the seeded `faker`, never `Math.random()`, and gives each record
+  an id from it as well (`createEntityOfType("Type")` does that, otherwise
+  `new Note(faker.string.uuid())`). The seed is what keeps the demo data identical on every
+  start and the e2e screenshots stable.
 
 ## Key files
 

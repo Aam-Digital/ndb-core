@@ -238,7 +238,7 @@ export function generateNote(params: {
 }
 
 function generateGroupNote(params: { children: Entity[]; author?: Entity }) {
-  const note = new Note();
+  const note = new Note(faker.string.uuid());
 
   const selectedStory = faker.helpers.arrayElement(noteGroupStories);
   Object.assign(note, selectedStory);

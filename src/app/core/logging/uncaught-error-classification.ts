@@ -51,7 +51,7 @@ export function isExpectedFailure(error: unknown): boolean {
 
 /**
  * Wordings of a lazily loaded application chunk that could not be fetched: the
- * device is offline, or a new deployment replaced the chunk the running app asks for.
+ * device is offline (or the connection broke off while loading it).
  */
 const CHUNK_LOAD_FAILURE_PATTERNS = [
   // Chrome/Edge: "Failed to fetch dynamically imported module: <url>"
@@ -59,6 +59,38 @@ const CHUNK_LOAD_FAILURE_PATTERNS = [
   "dynamically imported module",
   "Importing a module script failed", // Safari
 ];
+
+/**
+ * Wordings of a chunk the server answered with the HTML page instead of code: a new
+ * deployment replaced the chunk the running app (e.g. an old tab) asks for. Not a
+ * connectivity failure, so only grouped together with the others at startup.
+ */
+const STALE_CHUNK_PATTERNS = [
+  // Safari: "'text/html' is not a valid JavaScript MIME type."
+  "is not a valid JavaScript MIME type",
+  // Chrome: "Failed to load module script: Expected a JavaScript-or-Wasm module
+  // script but the server responded with a MIME type of "text/html". ..."
+  "Failed to load module script",
+  // Firefox: "Loading module from “<url>” was blocked because of a disallowed MIME type (“text/html”)."
+  "disallowed MIME type",
+];
+// (`ChunkLoadError` / "Loading chunk … failed" are webpack's, which we do not use.)
+
+function matchesAny(error: unknown, patterns: string[]): boolean {
+  const text = errorText(error);
+  return patterns.some((pattern) => text.includes(pattern));
+}
+
+/**
+ * Whether the error says that a part of the application code could not be loaded,
+ * because the device is offline or because a new deployment replaced it.
+ */
+export function isAppCodeLoadFailure(error: unknown): boolean {
+  return (
+    matchesAny(error, CHUNK_LOAD_FAILURE_PATTERNS) ||
+    matchesAny(error, STALE_CHUNK_PATTERNS)
+  );
+}
 
 /**
  * ONLY for foreign error objects that reach us uncaught (Angular's `ErrorHandler`,
@@ -83,11 +115,10 @@ function classifyUncaughtError(
   ) {
     return undefined;
   }
-  const text = errorText(error);
   if (
     CONNECTIVITY_ERROR_STATUS.has((error as { status?: number }).status) ||
     isFailedFetch(error) ||
-    CHUNK_LOAD_FAILURE_PATTERNS.some((pattern) => text.includes(pattern))
+    matchesAny(error, CHUNK_LOAD_FAILURE_PATTERNS)
   ) {
     return "connectivity";
   }
