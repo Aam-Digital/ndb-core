@@ -855,8 +855,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="147"
-                                    class="link-to-prism">src/app/core/basic-datatypes/configurable-enum/edit-configurable-enum/edit-configurable-enum.component.ts:147</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="158"
+                                    class="link-to-prism">src/app/core/basic-datatypes/configurable-enum/edit-configurable-enum/edit-configurable-enum.component.ts:158</a></div>
                         </td>
                     </tr>
 
@@ -930,7 +930,7 @@
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../directives/CustomFormControlDirective.html#source" target="_self" >CustomFormControlDirective:225</a></code>
+                                <div class="io-line">        <code><a href="../directives/CustomFormControlDirective.html#source" target="_self" >CustomFormControlDirective:236</a></code>
 </div>
                         </td>
                     </tr>
@@ -997,8 +997,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="189"
-                                    class="link-to-prism">src/app/core/basic-datatypes/configurable-enum/edit-configurable-enum/edit-configurable-enum.component.ts:189</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="200"
+                                    class="link-to-prism">src/app/core/basic-datatypes/configurable-enum/edit-configurable-enum/edit-configurable-enum.component.ts:200</a></div>
                         </td>
                     </tr>
 
@@ -1804,7 +1804,7 @@ that links the form control value to the component value</p>
       return [value];
     }
     if (this.multi() &amp;&amp; Array.isArray(value)) {
-      return value.filter((option) &#x3D;&gt; (option as any).isInvalidOption);
+      return value.filter((option) &#x3D;&gt; (option as any)?.isInvalidOption);
     }
     return [];
   })</code>
@@ -2493,7 +2493,7 @@ export class EditConfigurableEnumComponent
       return [value];
     }
     if (this.multi() &amp;&amp; Array.isArray(value)) {
-      return value.filter((option) &#x3D;&gt; (option as any).isInvalidOption);
+      return value.filter((option) &#x3D;&gt; (option as any)?.isInvalidOption);
     }
     return [];
   });
@@ -2507,11 +2507,22 @@ export class EditConfigurableEnumComponent
 
   ngOnInit() {
     if (this.formControl) {
-      this.formControlValue.set(this.formControl.value);
+      this.applyValue(this.formControl.value);
       this.formControl.valueChanges
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((value) &#x3D;&gt; this.formControlValue.set(value));
+        .subscribe((value) &#x3D;&gt; this.applyValue(value));
     }
+  }
+
+  private applyValue(
+    value: ConfigurableEnumValue | ConfigurableEnumValue[] | undefined,
+  ) {
+    if (Array.isArray(value) &amp;&amp; value.some((option) &#x3D;&gt; !option)) {
+      // empty entries only exist in memory but would be saved as &#x60;null&#x60; and come back as an invalid option
+      value &#x3D; value.filter((option) &#x3D;&gt; !!option);
+      this.formControl.setValue(value, { emitEvent: false });
+    }
+    this.formControlValue.set(value);
   }
 
   async addNewOption(name: string) {
