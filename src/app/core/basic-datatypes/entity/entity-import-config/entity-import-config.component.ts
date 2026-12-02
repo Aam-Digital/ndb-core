@@ -131,7 +131,7 @@ export class EntityImportConfigComponent {
       const entityLabel = entity.label ?? entity.ENTITY_TYPE;
 
       for (const [prop, schema] of entity.schema.entries()) {
-        if (!((!!schema.label && !schema.isInternalField) || prop === "_id"))
+        if (!((!!schema.label && !schema.internalField) || prop === "_id"))
           continue;
 
         const existing = properties.get(prop);

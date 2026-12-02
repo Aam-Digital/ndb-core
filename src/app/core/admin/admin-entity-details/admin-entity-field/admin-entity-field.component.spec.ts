@@ -687,7 +687,7 @@ describe("AdminEntityFieldComponent", () => {
           {
             id: "created",
             label: "Created",
-            isInternalField: "internal-but-visible",
+            internalField: "visible",
           },
         ],
       ]);

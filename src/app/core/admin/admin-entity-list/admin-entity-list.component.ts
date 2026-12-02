@@ -34,7 +34,7 @@ import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
 
 function isDateOfVisibleInternalField(ref: EmbeddedFieldRef): boolean {
   return (
-    ref.outerSchema.isInternalField === "internal-but-visible" &&
+    ref.outerSchema.internalField === "visible" &&
     ref.innerSchema.dataType === DateDatatype.dataType
   );
 }
@@ -135,7 +135,7 @@ export class AdminEntityListComponent {
   columnAdditionalFields = computed<ColumnConfig[]>(() => [
     ...(this.config().columns ?? []),
     ...Array.from(this.entityConstructor().schema.entries())
-      .filter(([, field]) => field.isInternalField === "internal-but-visible")
+      .filter(([, field]) => field.internalField === "visible")
       .map(([id]) => ({ id })),
   ]);
 

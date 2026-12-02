@@ -15,7 +15,7 @@ export interface ExportColumnResolver {
  * the columns the datatype contributes via `getExportColumns`.
  *
  * Internal fields are excluded, except the record's internal id `_id`, which users
- * need to relate exported records to each other, and fields that are `internal-but-visible`
+ * need to relate exported records to each other, and fields with `internalField: "visible"`
  * (e.g. when and by whom a record was created and last updated). These can be selected for
  * an export but are left out of an export that selects no columns,
  * see `DownloadService.prepareExportData`.
@@ -32,8 +32,8 @@ export function buildExportColumnResolvers(
 
   for (const [fieldId, field] of schema.entries()) {
     if (
-      field.isInternalField &&
-      field.isInternalField !== "internal-but-visible" &&
+      field.internalField &&
+      field.internalField !== "visible" &&
       fieldId !== "_id"
     )
       continue;

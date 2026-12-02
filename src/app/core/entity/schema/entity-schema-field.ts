@@ -156,11 +156,11 @@ export interface EntitySchemaField {
    * Marks an internal system field (e.g., _id, _rev, created, updated)
    * that should not be shown in the admin form builder or saved to config.
    *
-   * - `"internal"`: the field is not offered anywhere.
-   * - `"internal-but-visible"`: the field is read-only, but offered where records are listed and exported
+   * - `"hidden"`: the field is not offered anywhere.
+   * - `"visible"`: the field is read-only, but offered where records are listed and exported
    *   (list columns, list filters and export columns).
    */
-  isInternalField?: "internal" | "internal-but-visible";
+  internalField?: "hidden" | "visible";
 
   /**
    * (Optional) A Mango/MongoDB style query condition, evaluated against the current

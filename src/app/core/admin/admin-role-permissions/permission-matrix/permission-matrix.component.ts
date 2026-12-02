@@ -482,7 +482,7 @@ export class PermissionMatrixComponent {
     }
     const schema = this.entityRegistry.get(subject).schema;
     return [...schema.values()].some(
-      (field) => !field.isInternalField && !!field.label,
+      (field) => !field.internalField && !!field.label,
     );
   }
 

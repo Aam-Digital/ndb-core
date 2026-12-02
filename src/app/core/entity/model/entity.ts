@@ -251,36 +251,36 @@ export class Entity {
    */
   @DatabaseField({
     anonymize: "retain",
-    isInternalField: "internal",
+    internalField: "hidden",
     label: $localize`ID (internal unique ID)`,
   })
   private _id: string;
 
   /** internal database doc revision, used to detect conflicts by PouchDB/CouchDB */
-  @DatabaseField({ anonymize: "retain", isInternalField: "internal" })
+  @DatabaseField({ anonymize: "retain", internalField: "hidden" })
   _rev: string;
 
   @DatabaseField({
     anonymize: "retain",
-    isInternalField: "internal-but-visible",
+    internalField: "visible",
     label: $localize`Created`,
   })
   created: UpdateMetadata;
 
   @DatabaseField({
     anonymize: "retain",
-    isInternalField: "internal-but-visible",
+    internalField: "visible",
     label: $localize`Last updated`,
   })
   updated: UpdateMetadata;
 
-  @DatabaseField({ anonymize: "retain", isInternalField: "internal" })
+  @DatabaseField({ anonymize: "retain", internalField: "hidden" })
   inactive: boolean;
 
   /**
    * Whether this entity has been anonymized and therefore cannot be re-activated.
    */
-  @DatabaseField({ anonymize: "retain", isInternalField: "internal" })
+  @DatabaseField({ anonymize: "retain", internalField: "hidden" })
   anonymized: boolean;
 
   /** whether this entity object is newly created and not yet saved to database */

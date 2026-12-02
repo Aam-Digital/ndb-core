@@ -193,12 +193,12 @@ export class EntityConfigService {
     configField: EntitySchemaField,
   ): EntitySchemaField {
     const coreField = entityType.schema.get(fieldId);
-    if (!coreField?.isInternalField) {
+    if (!coreField?.internalField) {
       return configField;
     }
     return {
       ...configField,
-      isInternalField: coreField.isInternalField,
+      internalField: coreField.internalField,
       label: coreField.label ?? configField.label,
     };
   }
