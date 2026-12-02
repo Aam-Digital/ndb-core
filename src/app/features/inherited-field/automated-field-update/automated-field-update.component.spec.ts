@@ -5,7 +5,10 @@ import { EntityFormService } from "#src/app/core/common-components/entity-form/e
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
-import { AutomatedFieldUpdateComponent } from "./automated-field-update.component";
+import {
+  AutomatedFieldUpdateComponent,
+  MAX_ROWS_SHOWN,
+} from "./automated-field-update.component";
 import {
   AffectedEntity,
   EnteredValue,
@@ -310,6 +313,86 @@ describe("AutomatedFieldUpdateComponent", () => {
       expect(component.allLinkedThroughSameField).toBe(expected);
     },
   );
+
+  describe("many rows", () => {
+    /** rows in two groups, so that the limit spans both of them */
+    function manyRows(firstGroup: number, secondGroup: number) {
+      return Array.from({ length: firstGroup + secondGroup }, (_, i) => ({
+        ...affected(`Entity:r${i}`, ["a"], 1),
+        sourceFieldId: i < firstGroup ? "source" : "other",
+      }));
+    }
+
+    function shownIds() {
+      return component
+        .shownGroups()
+        .flatMap((g) => g.rows)
+        .map((r) => r.id);
+    }
+
+    it("shows only the first rows across the groups until all are requested, and updates all of them", () => {
+      initDialog(manyRows(MAX_ROWS_SHOWN - 10, 30));
+
+      expect(shownIds()).toEqual(
+        component
+          .rows()
+          .slice(0, MAX_ROWS_SHOWN)
+          .map((r) => r.id),
+      );
+      expect(component.shownGroups()).toHaveLength(2);
+      expect(component.hiddenChangeCount()).toBe(20);
+
+      component.onConfirm();
+      expect(dialogRef.close.mock.calls[0][0]).toHaveLength(
+        MAX_ROWS_SHOWN + 20,
+      );
+
+      component.showAllRows.set(true);
+      expect(shownIds()).toHaveLength(MAX_ROWS_SHOWN + 20);
+      expect(component.hiddenRows()).toHaveLength(0);
+    });
+
+    it("keeps showing a row the user edited, also beyond the limit", () => {
+      initDialog(manyRows(MAX_ROWS_SHOWN + 5, 0));
+      const last = `Entity:r${MAX_ROWS_SHOWN + 4}`;
+
+      component.showAllRows.set(true);
+      edit(last, ["mine"]);
+      component.showAllRows.set(false);
+
+      expect(shownIds()).toContain(last);
+      expect(component.hiddenChangeCount()).toBe(4);
+    });
+
+    it("picks the rows that change a value first, also from a later group, and keeps their order", () => {
+      const unchanged = Array.from({ length: MAX_ROWS_SHOWN }, (_, i) => ({
+        ...affected(`Entity:same${i}`, SAVED, 1),
+        noCommonValue: "conflict" as const,
+      }));
+      const changed = {
+        ...affected("Entity:changed", ["a"], 1),
+        sourceFieldId: "other",
+      };
+      initDialog([...unchanged, changed]);
+
+      expect(component.shownGroups()).toHaveLength(2);
+      expect(shownIds().at(-1)).toBe(changed.id);
+      expect(component.hiddenRows()).toHaveLength(1);
+      expect(component.hiddenChangeCount()).toBe(0);
+    });
+
+    it("counts a hidden change also if another field of the same record is shown", () => {
+      const extra = affected("Entity:extra", ["a"], 1);
+      initDialog([
+        ...manyRows(MAX_ROWS_SHOWN - 1, 0),
+        extra,
+        { ...extra, targetFieldId: "other" },
+      ]);
+
+      expect(shownIds()).toContain(extra.id);
+      expect(component.hiddenChangeCount()).toBe(1);
+    });
+  });
 
   describe("grouping by the field of the changed entity", () => {
     function basedOn(row: AffectedEntity, sourceFieldId: string) {
