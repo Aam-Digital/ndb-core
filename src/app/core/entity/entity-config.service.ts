@@ -157,7 +157,11 @@ export class EntityConfigService {
       }
       delete value["_isCustomizedField"]; // clean up previous flag that is not deprecated
       const normalized = this.normalizeDatatypeDefaults(value);
-      addPropertySchema(entityType.prototype, key, normalized);
+      addPropertySchema(
+        entityType.prototype,
+        key,
+        this.keepCoreInternalAttributes(entityType, key, normalized),
+      );
     }
 
     // TODO: shall we just assign all properties that are present in the config object?
@@ -176,6 +180,27 @@ export class EntityConfigService {
       entityConfig?.enableUserAccounts ?? entityType?.enableUserAccounts;
 
     entityType._isCustomizedType = true;
+  }
+
+  /**
+   * A config entry replaces the whole schema field.
+   * For a core internal field (e.g. `created`) that would drop its internal flag and label,
+   * so these always stay as defined in the core schema.
+   */
+  private keepCoreInternalAttributes(
+    entityType: EntityConstructor,
+    fieldId: string,
+    configField: EntitySchemaField,
+  ): EntitySchemaField {
+    const coreField = entityType.schema.get(fieldId);
+    if (!coreField?.isInternalField) {
+      return configField;
+    }
+    return {
+      ...configField,
+      isInternalField: coreField.isInternalField,
+      label: coreField.label ?? configField.label,
+    };
   }
 
   /**
