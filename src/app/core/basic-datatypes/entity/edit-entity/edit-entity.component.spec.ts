@@ -771,6 +771,29 @@ describe("EditEntityComponent", () => {
       expect(component.currentlyMatchingIneligible()).toBe(1);
     });
 
+    it.each([
+      // Bcd and Aba do not match the condition, Abd is inactive
+      ["not matching the condition", "bcd", ["Abc", "Bcd"], 1],
+      ["inactive", "ABD", ["Abc", "Abd"], 2],
+      ["only part of its name", "Ab", ["Abc"], 2],
+    ])(
+      "offers a record named exactly like the searched text even if it is %s",
+      async (_, searchText, expectedNames, expectedIneligibleCount) => {
+        test1Entities[2].inactive = true;
+        editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+        await expectOfferedNames(["Abc"]);
+
+        component.searchText.set(searchText);
+        fixture.detectChanges();
+
+        await expectOfferedNames(expectedNames);
+        // the toggle only counts the records it would still add
+        expect(component.currentlyMatchingIneligible()).toBe(
+          expectedIneligibleCount,
+        );
+      },
+    );
+
     it("does not count selected records, which are shown anyway", async () => {
       test1Entities[2].inactive = true; // Abd: matching, inactive
       formControl.setValue([

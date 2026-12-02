@@ -232,6 +232,8 @@ export class BasicAutocompleteComponent<O, V = O>
   );
   autocompleteFilterFunction: (option: O) => boolean;
   autocompleteFilterChange = output<(o: O) => boolean>();
+  /** the text the user searches the options for (empty when not searching) */
+  searchTextChange = output<string>();
 
   /** whether the "add new" option is logically allowed in the current context (e.g. not creating a duplicate) */
   showAddOption = signal(false);
@@ -542,6 +544,8 @@ export class BasicAutocompleteComponent<O, V = O>
       inputText === this.displayText
         ? ""
         : inputText;
+
+    this.searchTextChange.emit(filterText);
 
     let filteredOptions = this._options.filter(
       (o) => !this.hideOption()(o.initial) && !o.isHidden,

@@ -298,9 +298,32 @@ export class EditEntityComponent<
       { equal: isEqual },
     );
 
+  /** the text the user is currently searching the options for */
+  readonly searchText = signal("");
+
+  /**
+   * The ids of the records named exactly like the text the user is searching for.
+   * These are always offered, so that users find an existing record instead of creating a duplicate.
+   */
+  private readonly identicalToSearchText: Signal<Set<string>> = computed(
+    () => {
+      const text = this.searchText().toLowerCase();
+      if (!text) {
+        return new Set<string>();
+      }
+      return new Set(
+        this.offerableEntities()
+          .filter((e) => this.accessor(e).toLowerCase() === text)
+          .map((e) => e.getId()),
+      );
+    },
+    { equal: isEqual },
+  );
+
   /**
    * Whether a record is offered as an option (besides the selected ones, which always are):
-   * only active ones matching the `selectionCondition`, unless the user includes the others.
+   * only active ones matching the `selectionCondition`, unless the user includes the others
+   * or the record is named exactly like the text the user searches for.
    * None while the records that the `selectionCondition` refers to are loading, as it is not known yet which match.
    */
   private readonly isOffered: Signal<
@@ -308,10 +331,12 @@ export class EditEntityComponent<
   > = computed(() => {
     const isEligible = this.isEligible();
     const isPending = this.placeholderLinkedRecords.isLoading();
+    const identical = this.identicalToSearchText();
     return (e, { includeInactive, includeIneligible }) =>
       !isPending &&
-      (includeInactive || !e.inactive) &&
-      (includeIneligible || isEligible(e));
+      (identical.has(e.getId()) ||
+        ((includeInactive || !e.inactive) &&
+          (includeIneligible || isEligible(e))));
   });
 
   private readonly isEligible: Signal<(e: E) => boolean> = computed(() =>
