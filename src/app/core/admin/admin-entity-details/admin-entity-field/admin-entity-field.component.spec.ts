@@ -29,11 +29,15 @@ import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { AttendanceDatatype } from "#src/app/features/attendance/model/attendance.datatype";
 import { MatButtonHarness } from "@angular/material/button/testing";
+import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
 import { By } from "@angular/platform-browser";
+import { AdminModule } from "../../admin.module";
 import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { EntityConfigService } from "../../../entity/entity-config.service";
 import { TranslatableText } from "../../../config/multi-lingual-config";
+import { JsonEditorService } from "../../json-editor/json-editor.service";
+import { of } from "rxjs";
 
 describe("AdminEntityFieldComponent", () => {
   let component: AdminEntityFieldComponent;
@@ -47,6 +51,7 @@ describe("AdminEntityFieldComponent", () => {
 
   let mockEnumService: any;
   let confirmationDialog: any;
+  let mockJsonEditor: { openJsonEditorDialog: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockEnumService = {
@@ -59,6 +64,7 @@ describe("AdminEntityFieldComponent", () => {
       getConfirmation: vi.fn(),
     };
     confirmationDialog.getConfirmation.mockResolvedValue(true);
+    mockJsonEditor = { openJsonEditorDialog: vi.fn() };
     mockEnumService.listEnums.mockReturnValue([]);
     dialogData = {
       entitySchemaField: { datatype: "" } as unknown as EntitySchemaField,
@@ -86,9 +92,12 @@ describe("AdminEntityFieldComponent", () => {
         { provide: MatDialogRef, useValue: { close: () => null } },
         { provide: ConfigurableEnumService, useValue: mockEnumService },
         { provide: ConfirmationDialogService, useValue: confirmationDialog },
+        { provide: JsonEditorService, useValue: mockJsonEditor },
         { provide: DefaultDatatype, useClass: AttendanceDatatype, multi: true },
       ],
     });
+    // the components that edit the settings of the validation rules
+    TestBed.runInInjectionContext(() => new AdminModule());
     fixture = TestBed.createComponent(AdminEntityFieldComponent);
     loader = TestbedHarnessEnvironment.loader(fixture);
     component = fixture.componentInstance;
@@ -118,6 +127,48 @@ describe("AdminEntityFieldComponent", () => {
     component.schemaFieldsForm.get("label").setValue("Changed Label");
     await fixture.whenStable();
     expect(component.fieldIdForm.value).toBe("new_id");
+  });
+
+  it.each([
+    ["saved", { rows: 4 }, { rows: 12 }],
+    ["cleared", { rows: 4 }, null],
+    ["cancelled", { rows: 4 }, { rows: 4 }],
+  ])(
+    "should edit the 'additional' of a long-text field as raw JSON (%s)",
+    async (action, initial, expected) => {
+      await recreateComponentWithData({
+        id: "description",
+        dataType: LongTextDatatype.dataType,
+        additional: initial,
+      });
+      const dialogResult = {
+        saved: { rows: 12 },
+        cleared: {},
+        cancelled: null,
+      }[action];
+      mockJsonEditor.openJsonEditorDialog.mockReturnValue(of(dialogResult));
+
+      const button = await loader.getHarness(
+        MatButtonHarness.with({ text: /Edit Type Details \(JSON\)/ }),
+      );
+      await button.click();
+      await fixture.whenStable();
+
+      expect(mockJsonEditor.openJsonEditorDialog).toHaveBeenCalledWith(initial);
+      expect(component.additionalForm.value).toEqual(expected);
+    },
+  );
+
+  it("should not offer to edit 'additional' as raw JSON for datatypes without such options", async () => {
+    await recreateComponentWithData({
+      id: "name",
+      dataType: StringDatatype.dataType,
+    });
+
+    const buttons = await loader.getAllHarnesses(
+      MatButtonHarness.with({ text: /Edit Type Details \(JSON\)/ }),
+    );
+    expect(buttons).toHaveLength(0);
   });
 
   it("should include 'additional' field only for relevant datatypes", async () => {
@@ -708,6 +759,38 @@ describe("AdminEntityFieldComponent", () => {
     expect(component.fieldIdForm.errors).toBeNull();
   });
 
+  it.each([
+    ["Basics", ""],
+    ["Validation", "Phone"],
+  ])(
+    "shows the tab %s when Apply finds an invalid pattern and the label is '%s'",
+    async (expectedTab, label) => {
+      await recreateComponentWithData({
+        id: "phone",
+        label: "Phone",
+        dataType: "string",
+      });
+      const tabs = await loader.getHarness(MatTabGroupHarness);
+      await tabs.selectTab({ label: "Validation" });
+      await (
+        await loader.getHarness(
+          MatSelectHarness.with({ ancestor: ".add-rule-field" }),
+        )
+      ).clickOptions({ text: "Pattern (Regex)" });
+      // the setting of the rule is loaded when it is needed
+      const patternInput = await vi.waitFor(() =>
+        loader.getHarness(MatInputHarness.with({ ancestor: ".validator-row" })),
+      );
+      await patternInput.setValue("[a-z");
+      await tabs.selectTab({ label: "Advanced Options" });
+      component.schemaFieldsForm.get("label").setValue(label);
+
+      await component.save();
+
+      expect(await (await tabs.getSelectedTab()).getLabel()).toBe(expectedTab);
+    },
+  );
+
   describe("selection filter", () => {
     /** the filter is configured in the Validation tab, whose content is only displayed while it is open */
     async function openValidationTab() {
@@ -715,11 +798,20 @@ describe("AdminEntityFieldComponent", () => {
       await tabs.selectTab({ label: "Validation" });
     }
 
-    async function findSelectionFilterButton() {
+    async function addRuleSelect() {
       await openValidationTab();
       return loader.getHarnessOrNull(
-        MatButtonHarness.with({ text: /Selection Filter/ }),
+        MatSelectHarness.with({ ancestor: ".add-rule-field" }),
       );
+    }
+
+    async function offersSelectionFilter() {
+      const select = await addRuleSelect();
+      if (!select) {
+        return false;
+      }
+      await select.open();
+      return (await select.getOptions({ text: "Selection Filter" })).length > 0;
     }
 
     const entityRef: EntitySchemaField = {
@@ -770,7 +862,7 @@ describe("AdminEntityFieldComponent", () => {
       async (_, field, expectedOffered) => {
         await recreateComponentWithData({ label: "ref", ...field });
 
-        expect(!!(await findSelectionFilterButton())).toBe(expectedOffered);
+        expect(await offersSelectionFilter()).toBe(expectedOffered);
       },
     );
 
@@ -881,13 +973,21 @@ describe("AdminEntityFieldComponent", () => {
         } as EntitySchemaField,
         Note,
       );
-      await openValidationTab();
-      const button = fixture.debugElement
-        .queryAll(By.directive(AdminDisplayConditionButtonComponent))
-        .map(
-          (el) => el.componentInstance as AdminDisplayConditionButtonComponent,
-        )
-        .find((b) => !!b.currentRecordType());
+      await (await addRuleSelect()).clickOptions({ text: "Selection Filter" });
+      const findButton = () =>
+        fixture.debugElement
+          .queryAll(By.directive(AdminDisplayConditionButtonComponent))
+          .map(
+            (el) =>
+              el.componentInstance as AdminDisplayConditionButtonComponent,
+          )
+          .find((b) => !!b.currentRecordType());
+      // the setting of the rule is loaded when it is needed
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(findButton()).toBeDefined();
+      });
+      const button = findButton();
 
       expect(button.entityType()).toBe(TestEntity);
       expect(button.currentRecordType()).toBe(Note);

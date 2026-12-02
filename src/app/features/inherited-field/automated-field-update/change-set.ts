@@ -17,13 +17,18 @@ export function isLinkedTo(
   );
 }
 
-/** Whether the value of a field differs between the state of a record after and before a change. */
+/**
+ * Whether the value of a field differs between the state of a record after and before a change.
+ * A new record did not exist before, so each of its values is a change
+ * (also if it was set before the user edited the record, e.g. a default value).
+ */
 export function isFieldChanged(
   after: Entity,
   before: Entity,
   fieldId: string,
 ): boolean {
-  return JSON.stringify(before[fieldId]) !== JSON.stringify(after[fieldId]);
+  const valueBefore = before.isNew ? undefined : before[fieldId];
+  return JSON.stringify(valueBefore) !== JSON.stringify(after[fieldId]);
 }
 
 /** The ids of the fields whose value differs between the state of a record after and before a change. */
