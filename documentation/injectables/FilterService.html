@@ -152,7 +152,8 @@
                 <h3>Description</h3>
             </p>
             <p class="comment">
-                <p>Utility service to help handling and aligning filters with entities.</p>
+                <p>Works with conditions on records: matches records in memory, offers the fields a condition can be set on,
+and pre-fills a new record so that it matches a condition.</p>
 
             </p>
 
@@ -191,6 +192,22 @@
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#combineFilters" >combineFilters</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#conditionToEditorRow" >conditionToEditorRow</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#editorRowToCondition" >editorRowToCondition</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#getConditionFields" >getConditionFields</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#getFieldAtPath" >getFieldAtPath</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
@@ -234,8 +251,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="64"
-                                    class="link-to-prism">src/app/core/filter/filter.service.ts:64</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="240"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:240</a></div>
                         </td>
                     </tr>
 
@@ -250,8 +267,11 @@
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Patches an entity with values required to pass the filter query.
-This patch happens in-place.</p>
+                        <div class="io-description"><p>Set the values the condition requires on the entity (in place), so that it matches the condition afterwards.</p>
+<p>Only conditions requiring one specific value are applied, like <code>{ category: &quot;A&quot; }</code>, <code>{ category: { $in: [&quot;A&quot;] } }</code>
+or <code>{ tags: { $elemMatch: { $eq: &quot;A&quot; } } }</code> (only for a multi-value field), every branch of <code>$or</code> and <code>$and</code>.
+A condition on an entry of an embedded field (like <code>{ attendance: { $elemMatch: { participant: &quot;Child:1&quot; } } }</code>)
+adds such an entry. The values are converted from the stored format through the datatype of the field.</p>
 </div>
 
                             <div class="io-description">
@@ -263,7 +283,6 @@ This patch happens in-place.</p>
                                             <td>Name</td>
                                                 <td>Type</td>
                                             <td>Optional</td>
-                                                <td>Description</td>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -278,10 +297,6 @@ This patch happens in-place.</p>
                                             </td>
 
 
-                                            <td>
-                                                    <p>the entity to be patched</p>
-
-                                            </td>
                                         </tr>
                                         <tr>
                                                 <td>filter</td>
@@ -294,10 +309,6 @@ This patch happens in-place.</p>
                                             </td>
 
 
-                                            <td>
-                                                    <p>the filter which the entity should pass afterward</p>
-
-                                            </td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -333,8 +344,8 @@ This patch happens in-place.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="35"
-                                    class="link-to-prism">src/app/core/filter/filter.service.ts:35</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="151"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:151</a></div>
                         </td>
                     </tr>
 
@@ -392,6 +403,366 @@ This patch happens in-place.</p>
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="conditionToEditorRow"></a>
+                    <span class="name">
+                        <span ><b>conditionToEditorRow</b></span>
+                        <a href="#conditionToEditorRow"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>conditionToEditorRow&lt;T&gt;(entityType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, condition: <a href="../classes/Filter.html" target="_self">DataFilter&lt;T&gt;</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="125"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:125</a></div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="col-md-4">
+                            <b>Type parameters :</b>
+                            <ul class="type-parameters">
+                                    <li>T</li>
+                            </ul>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The reverse of <a href="editorRowToCondition">editorRowToCondition</a>: a condition on one entry of an embedded field becomes one on the path of the property.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>condition</td>
+                                            <td>
+                                                            <code><a href="../classes/Filter.html" target="_self" >DataFilter&lt;T&gt;</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Filter.html" target="_self" >DataFilter&lt;T&gt;</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="editorRowToCondition"></a>
+                    <span class="name">
+                        <span ><b>editorRowToCondition</b></span>
+                        <a href="#editorRowToCondition"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>editorRowToCondition&lt;T&gt;(entityType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, condition: <a href="../classes/Filter.html" target="_self">DataFilter&lt;T&gt;</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="108"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:108</a></div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="col-md-4">
+                            <b>Type parameters :</b>
+                            <ul class="type-parameters">
+                                    <li>T</li>
+                            </ul>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>A condition on a field path (see <a href="getConditionFields">getConditionFields</a>) as it is stored:
+one on a property of an embedded field is a condition on one of its entries
+(e.g. <code>{ &quot;attendance.status&quot;: &quot;A&quot; }</code> becomes <code>{ attendance: { $elemMatch: { status: &quot;A&quot; } } }</code>).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>condition</td>
+                                            <td>
+                                                            <code><a href="../classes/Filter.html" target="_self" >DataFilter&lt;T&gt;</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Filter.html" target="_self" >DataFilter&lt;T&gt;</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getConditionFields"></a>
+                    <span class="name">
+                        <span ><b>getConditionFields</b></span>
+                        <a href="#getConditionFields"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getConditionFields(entityType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, onStoredDocuments: unknown)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="57"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:57</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The fields of the entity type that a condition can be set on, for a field select, in the order of the schema:
+its own fields and, in place of an embedded field itself, the properties of its entries (with paths like &quot;attendance.status&quot;).
+The <code>excludedFields</code> are the embedded fields replaced by their properties.
+The options include the record&#39;s own fields, as the field select lists given options before the ones it infers.</p>
+<p>   which do not support conditions on the entries of an embedded field: embedded fields are then kept whole</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Default value</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>onStoredDocuments</td>
+                                            <td>
+                                                        <code>unknown</code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+                                            <td>
+                                                    <code>false</code>
+                                            </td>
+
+                                            <td>
+                                                    <p>the conditions are matched against the stored documents (e.g. permissions, notification rules),
+which do not support conditions on the entries of an embedded field: embedded fields are then kept whole</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/FormFieldConfig.html" target="_self" >{ options: FormFieldConfig[]; excludedFields: string[] }</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getFieldAtPath"></a>
+                    <span class="name">
+                        <span ><b>getFieldAtPath</b></span>
+                        <a href="#getFieldAtPath"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getFieldAtPath(entityType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, fieldPath: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="92"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:92</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The schema of the field at the path (see <a href="getConditionFields">getConditionFields</a>).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>fieldPath</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/EntitySchemaField.html" target="_self" >EntitySchemaField | undefined</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="getFilterPredicate"></a>
                     <span class="name">
                         <span ><b>getFilterPredicate</b></span>
@@ -408,8 +779,8 @@ This patch happens in-place.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="54"
-                                    class="link-to-prism">src/app/core/filter/filter.service.ts:54</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="168"
+                                    class="link-to-prism">src/app/core/filter/filter.service.ts:168</a></div>
                         </td>
                     </tr>
 
@@ -424,10 +795,10 @@ This patch happens in-place.</p>
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Builds a predicate for a given filter object.
-This predicate can be used to filter arrays of objects.</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-javascript">const predicate = this.filterService.getFilterPredicate(filterObj);
-const filtered = this.data.filter(predicate)</code></pre></div></div>
+                        <div class="io-description"><p>A function telling whether a record matches the condition, e.g. to filter a list of records.
+Records are matched in the stored format, like the database matches them
+(see the README of the filter module).</p>
+</div>
 
                             <div class="io-description">
                                 <b>Parameters :</b>
@@ -438,7 +809,6 @@ const filtered = this.data.filter(predicate)</code></pre></div></div>
                                             <td>Name</td>
                                                 <td>Type</td>
                                             <td>Optional</td>
-                                                <td>Description</td>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -453,20 +823,23 @@ const filtered = this.data.filter(predicate)</code></pre></div></div>
                                             </td>
 
 
-                                            <td>
-                                                    <p>a valid filter object, e.g. as provided by the <code>FilterComponent</code></p>
-
-                                            </td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
 
                         </div>
                             <div class="io-description">
                                 
+                            </div>
+                            <div class="io-description">
+                                <b>Throws :</b>
+                                <ul>
+                                        <li><p>if the condition cannot be parsed</p>
+</li>
+                                </ul>
                             </div>
                 </td>
             </tr>
@@ -481,37 +854,153 @@ const filtered = this.data.filter(predicate)</code></pre></div></div>
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable } from &quot;@angular/core&quot;;
 import { EntitySchemaField } from &quot;../entity/schema/entity-schema-field&quot;;
-import { Entity } from &quot;../entity/model/entity&quot;;
-import {
-  allInterpreters,
-  allParsingInstructions,
-  createFactory,
-  Filter,
-} from &quot;@ucast/mongo2js&quot;;
-import moment from &quot;moment&quot;;
-import { ConfigurableEnumService } from &quot;../basic-datatypes/configurable-enum/configurable-enum.service&quot;;
+import { Entity, EntityConstructor } from &quot;../entity/model/entity&quot;;
 import {
   combineFilterConditions,
   DataFilter,
   Filter as EntityFilter,
 } from &quot;./filters/filters&quot;;
-import { MongoQuery } from &quot;@casl/ability&quot;;
-import { extendedCompare } from &quot;../../utils/filter-compare-utils&quot;;
+import {
+  createFilterPredicate,
+  isPlainObject,
+} from &quot;../../utils/filter-compare-utils&quot;;
+import { isEqual } from &quot;lodash-es&quot;;
+import { EntitySchemaService } from &quot;../entity/schema/entity-schema.service&quot;;
+import { EntitySchema } from &quot;../entity/schema/entity-schema&quot;;
+import { toStoredFormatCondition, toStoredFormatRecord } from &quot;./stored-format&quot;;
+import {
+  getEmbeddedFieldId,
+  getEmbeddedFieldLabel,
+  getEmbeddedFieldRefs,
+  getSchemaEmbedDatatype,
+  resolveEmbeddedField,
+} from &quot;../entity/schema/embedded-schema-field.util&quot;;
+import { conditionOnEmbeddedField } from &quot;./embedded-field-filter&quot;;
+import { FormFieldConfig } from &quot;../common-components/entity-form/FormConfig&quot;;
+import { asArray } from &quot;../../utils/asArray&quot;;
+import { Logging } from &quot;../logging/logging.service&quot;;
+import { SchemaEmbedDatatype } from &quot;../basic-datatypes/schema-embed/schema-embed.datatype&quot;;
+import { requiredEntry, requiredStoredValue } from &quot;./required-values&quot;;
+import { resolveLocaleText } from &quot;../language/active-locale&quot;;
 
 /**
- * Utility service to help handling and aligning filters with entities.
+ * Works with conditions on records: matches records in memory, offers the fields a condition can be set on,
+ * and pre-fills a new record so that it matches a condition.
  */
 @Injectable({
   providedIn: &quot;root&quot;,
 })
 export class FilterService {
-  private enumService &#x3D; inject(ConfigurableEnumService);
+  private readonly schemaService &#x3D; inject(EntitySchemaService);
 
-  private filterFactory &#x3D; createFactory(
-    allParsingInstructions,
-    allInterpreters,
-    { compare: extendedCompare },
-  ) as Filter;
+  /** the records in the stored format, kept per saved revision (see {@link toStoredFormat}) */
+  private readonly storedFormatCache &#x3D; new WeakMap&lt;
+    Entity,
+    { rev: string; record: object | undefined }
+  &gt;();
+
+  /**
+   * The fields of the entity type that a condition can be set on, for a field select, in the order of the schema:
+   * its own fields and, in place of an embedded field itself, the properties of its entries (with paths like &quot;attendance.status&quot;).
+   * The &#x60;excludedFields&#x60; are the embedded fields replaced by their properties.
+   * The options include the record&#x27;s own fields, as the field select lists given options before the ones it infers.
+   *
+   * @param onStoredDocuments the conditions are matched against the stored documents (e.g. permissions, notification rules),
+   *    which do not support conditions on the entries of an embedded field: embedded fields are then kept whole
+   */
+  getConditionFields(
+    entityType: EntityConstructor,
+    onStoredDocuments &#x3D; false,
+  ): {
+    options: FormFieldConfig[];
+    excludedFields: string[];
+  } {
+    const embeddedRefs &#x3D; onStoredDocuments
+      ? []
+      : getEmbeddedFieldRefs(this.schemaService, entityType);
+
+    const options: FormFieldConfig[] &#x3D; [];
+    const excludedFields: string[] &#x3D; [];
+    for (const [id, field] of entityType.schema) {
+      const [option] &#x3D; fieldOptions([[id, field]]);
+      if (!option) continue;
+
+      const refs &#x3D; embeddedRefs.filter((ref) &#x3D;&gt; ref.outerProp &#x3D;&#x3D;&#x3D; id);
+      if (refs.length &#x3D;&#x3D;&#x3D; 0) {
+        options.push(option);
+        continue;
+      }
+      options.push(
+        ...refs.map((ref) &#x3D;&gt; ({
+          ...ref.innerSchema,
+          id: getEmbeddedFieldId(ref),
+          label: getEmbeddedFieldLabel(ref),
+        })),
+      );
+      excludedFields.push(id);
+    }
+    return { options, excludedFields };
+  }
+
+  /** The schema of the field at the path (see {@link getConditionFields}). */
+  getFieldAtPath(
+    entityType: EntityConstructor,
+    fieldPath: string,
+  ): EntitySchemaField | undefined {
+    return (
+      entityType.schema.get(fieldPath) ??
+      resolveEmbeddedField(this.schemaService, entityType, fieldPath)
+        ?.innerSchema
+    );
+  }
+
+  /**
+   * A condition on a field path (see {@link getConditionFields}) as it is stored:
+   * one on a property of an embedded field is a condition on one of its entries
+   * (e.g. &#x60;{ &quot;attendance.status&quot;: &quot;A&quot; }&#x60; becomes &#x60;{ attendance: { $elemMatch: { status: &quot;A&quot; } } }&#x60;).
+   */
+  editorRowToCondition&lt;T extends Entity&gt;(
+    entityType: EntityConstructor,
+    condition: DataFilter&lt;T&gt;,
+  ): DataFilter&lt;T&gt; {
+    const fields &#x3D; Object.keys(condition ?? {});
+    // a row with conditions on several fields stays as it is, like in {@link conditionToEditorRow}:
+    // wrapping it in &#x60;$elemMatch&#x60; would turn the conditions on other fields into conditions on the entry
+    const fieldPath &#x3D; fields.length &#x3D;&#x3D;&#x3D; 1 ? fields[0] : undefined;
+    const embedded &#x3D;
+      fieldPath &amp;&amp;
+      resolveEmbeddedField(this.schemaService, entityType, fieldPath);
+    return embedded
+      ? conditionOnEmbeddedField(condition, fieldPath, embedded)
+      : condition;
+  }
+
+  /** The reverse of {@link editorRowToCondition}: a condition on one entry of an embedded field becomes one on the path of the property. */
+  conditionToEditorRow&lt;T extends Entity&gt;(
+    entityType: EntityConstructor,
+    condition: DataFilter&lt;T&gt;,
+  ): DataFilter&lt;T&gt; {
+    const fields &#x3D; Object.keys(condition ?? {});
+    // a row with conditions on several fields stays as it is, so that none of them gets lost
+    const fieldId &#x3D; fields.length &#x3D;&#x3D;&#x3D; 1 ? fields[0] : undefined;
+    const operators &#x3D; condition?.[fieldId] ?? {};
+    const entryCondition &#x3D; operators.$elemMatch;
+    const innerKeys &#x3D; isPlainObject(entryCondition)
+      ? Object.keys(entryCondition)
+      : [];
+    // another operator on the field (like &#x60;$size&#x60;) would get lost in a row of one property
+    if (
+      Object.keys(operators).length !&#x3D;&#x3D; 1 ||
+      innerKeys.length !&#x3D;&#x3D; 1 ||
+      innerKeys[0].startsWith(&quot;$&quot;)
+    ) {
+      return condition;
+    }
+    const fieldPath &#x3D; &#x60;${fieldId}.${innerKeys[0]}&#x60;;
+    return resolveEmbeddedField(this.schemaService, entityType, fieldPath)
+      ? ({ [fieldPath]: entryCondition[innerKeys[0]] } as DataFilter&lt;T&gt;)
+      : condition;
+  }
 
   combineFilters&lt;T extends Entity&gt;(
     entityFilters: EntityFilter&lt;T&gt;[],
@@ -524,114 +1013,206 @@ export class FilterService {
   }
 
   /**
-   * Builds a predicate for a given filter object.
-   * This predicate can be used to filter arrays of objects.
-   * &#x60;&#x60;&#x60;javascript
-   * const predicate &#x3D; this.filterService.getFilterPredicate(filterObj);
-   * const filtered &#x3D; this.data.filter(predicate)
-   * &#x60;&#x60;&#x60;
-   * @param filter a valid filter object, e.g. as provided by the &#x60;FilterComponent&#x60;
+   * A function telling whether a record matches the condition, e.g. to filter a list of records.
+   * Records are matched in the stored format, like the database matches them
+   * (see the README of the filter module).
+   *
+   * @throws if the condition cannot be parsed
    */
-  getFilterPredicate&lt;T extends Entity&gt;(filter: DataFilter&lt;T&gt;) {
-    return this.filterFactory&lt;T&gt;((filter ?? {}) as MongoQuery&lt;T&gt;);
+  getFilterPredicate&lt;T extends Entity&gt;(
+    filter: DataFilter&lt;T&gt;,
+  ): (record: T) &#x3D;&gt; boolean {
+    if (Object.keys(filter ?? {}).length &#x3D;&#x3D;&#x3D; 0) {
+      // matches every record, so a list without active filter does not convert its records
+      return () &#x3D;&gt; true;
+    }
+    const matchesAsIs &#x3D; createFilterPredicate&lt;T&gt;(filter);
+    const matchesPerSchema &#x3D; new Map&lt;
+      EntitySchema,
+      (record: object) &#x3D;&gt; boolean
+    &gt;();
+    return (record: T) &#x3D;&gt; {
+      if (!(record instanceof Entity)) {
+        return matchesAsIs(record);
+      }
+      const schema &#x3D; record.getSchema();
+      let matches &#x3D; matchesPerSchema.get(schema);
+      if (!matches) {
+        matches &#x3D; createFilterPredicate(
+          toStoredFormatCondition(filter, schema, this.schemaService, true),
+        );
+        matchesPerSchema.set(schema, matches);
+      }
+      const storedRecord &#x3D; this.toStoredFormat(record);
+      return !!storedRecord &amp;&amp; matches(storedRecord);
+    };
   }
 
   /**
-   * Patches an entity with values required to pass the filter query.
-   * This patch happens in-place.
-   * @param entity the entity to be patched
-   * @param filter the filter which the entity should pass afterward
+   * The record as the database stores it (see {@link toStoredFormatRecord}).
+   *
+   * Saved records are converted once per revision (also when that fails). A record without revision (e.g. a new record) is converted every time,
+   * as it may still change. A copy with unsaved changes (like the current state of a form) is a new object and converted anew.
+   *
+   * @returns the stored format, or &#x60;undefined&#x60; for a record with a value that cannot be converted
+   */
+  private toStoredFormat(record: Entity): object | undefined {
+    const cached &#x3D; this.storedFormatCache.get(record);
+    if (record._rev &amp;&amp; cached?.rev &#x3D;&#x3D;&#x3D; record._rev) {
+      return cached.record;
+    }
+
+    let storedRecord: object | undefined;
+    try {
+      storedRecord &#x3D; toStoredFormatRecord(record, this.schemaService);
+    } catch (err) {
+      // a data problem of this record, not a reason to fail the whole list: the record is left out,
+      // as matching its entity format against a condition in the stored format would give wrong results
+      Logging.warn(
+        &quot;[FILTER] could not convert a record to the stored format, leaving it out of the result&quot;,
+        err,
+        { id: record.getId() },
+      );
+    }
+    if (record._rev) {
+      this.storedFormatCache.set(record, {
+        rev: record._rev,
+        record: storedRecord,
+      });
+    }
+    return storedRecord;
+  }
+
+  /**
+   * Set the values the condition requires on the entity (in place), so that it matches the condition afterwards.
+   *
+   * Only conditions requiring one specific value are applied, like &#x60;{ category: &quot;A&quot; }&#x60;, &#x60;{ category: { $in: [&quot;A&quot;] } }&#x60;
+   * or &#x60;{ tags: { $elemMatch: { $eq: &quot;A&quot; } } }&#x60; (only for a multi-value field), every branch of &#x60;$or&#x60; and &#x60;$and&#x60;.
+   * A condition on an entry of an embedded field (like &#x60;{ attendance: { $elemMatch: { participant: &quot;Child:1&quot; } } }&#x60;)
+   * adds such an entry. The values are converted from the stored format through the datatype of the field.
    */
   alignEntityWithFilter&lt;T extends Entity&gt;(entity: T, filter: DataFilter&lt;T&gt;) {
-    const schema &#x3D; entity.getSchema();
-    Object.entries(filter ?? {}).forEach(([key, value]) &#x3D;&gt; {
+    for (const [key, condition] of Object.entries(filter ?? {})) {
       if (key &#x3D;&#x3D;&#x3D; &quot;_id&quot;) {
         // a filter selecting existing records by id does not describe a new record
-        return;
+        continue;
       }
-      if (key &#x3D;&#x3D;&#x3D; &quot;$or&quot; &amp;&amp; Array.isArray(value)) {
-        // for $or filters, try each branch
-        for (const branch of value) {
-          this.alignEntityWithFilter(entity, branch);
-        }
-      } else if (typeof value !&#x3D;&#x3D; &quot;object&quot;) {
-        // only simple equality filters are automatically applied to new entities, complex conditions (e.g. $lt / $gt) are ignored)
-        this.assignValueToEntity(key, value, schema, entity);
-      } else if (value[&quot;$elemMatch&quot;]?.[&quot;$eq&quot;]) {
-        // e.g. { children: { $elemMatch: { $eq: &quot;Child:some-id&quot; } } }
-        this.assignValueToEntity(
-          key,
-          value[&quot;$elemMatch&quot;][&quot;$eq&quot;],
-          schema,
-          entity,
-          true,
+      if ((key &#x3D;&#x3D;&#x3D; &quot;$or&quot; || key &#x3D;&#x3D;&#x3D; &quot;$and&quot;) &amp;&amp; Array.isArray(condition)) {
+        // apply each branch of the alternatives ($or) or required parts ($and)
+        condition.forEach((branch) &#x3D;&gt;
+          this.alignEntityWithFilter(entity, branch),
         );
-      } else if (isSingleOptionList(value?.[&quot;$in&quot;])) {
-        // e.g. { category: { $in: [&quot;GUARDIAN_TALK&quot;] } } (as saved by the conditions editor)
-        this.assignValueToEntity(key, value[&quot;$in&quot;][0], schema, entity);
-      } else if (isSingleOptionList(value?.[&quot;$elemMatch&quot;]?.[&quot;$in&quot;])) {
-        this.assignValueToEntity(
-          key,
-          value[&quot;$elemMatch&quot;][&quot;$in&quot;][0],
-          schema,
+      } else {
+        this.alignFieldCondition(entity, key, condition);
+      }
+    }
+  }
+
+  /** Set the value a condition on one field (or on a property of an embedded field) requires. */
+  private alignFieldCondition(entity: Entity, key: string, condition: unknown) {
+    const schema &#x3D; entity.getSchema();
+    const [path, storedCondition] &#x3D; Object.entries(
+      toStoredFormatCondition({ [key]: condition }, schema, this.schemaService),
+    )[0];
+    const [fieldId, ...innerPath] &#x3D; path.split(&quot;.&quot;);
+    const field &#x3D; schema.get(fieldId);
+    const container &#x3D; getSchemaEmbedDatatype(this.schemaService, field);
+
+    if (container &amp;&amp; innerPath.length &gt; 0) {
+      // a single embedded object, e.g. { &quot;phone.type&quot;: &quot;mobile&quot; }
+      this.addEmbeddedEntry(entity, fieldId, field, container, {
+        [innerPath.join(&quot;.&quot;)]: storedCondition,
+      });
+    } else if (container &amp;&amp; isPlainObject(storedCondition?.[&quot;$elemMatch&quot;])) {
+      this.addEmbeddedEntry(
+        entity,
+        fieldId,
+        field,
+        container,
+        storedCondition[&quot;$elemMatch&quot;],
+      );
+    } else if (field &amp;&amp; innerPath.length &#x3D;&#x3D;&#x3D; 0) {
+      const value &#x3D; requiredStoredValue(
+        storedCondition,
+        field,
+        this.schemaService,
+      );
+      if (value !&#x3D;&#x3D; undefined) {
+        entity[fieldId] &#x3D; this.schemaService.valueToEntityFormat(
+          field.isArray
+            ? this.storedValuesWith(entity[fieldId], field, value)
+            : value,
+          field,
           entity,
-          true,
         );
       }
-    });
+    }
+  }
+
+  /** the stored values of a multi-value field with the value added, as several parts of a condition can each require one */
+  private storedValuesWith(
+    current: unknown,
+    field: EntitySchemaField,
+    value: unknown,
+  ): unknown[] {
+    const stored &#x3D; asArray(
+      this.schemaService.valueToDatabaseFormat(current ?? [], field) ?? [],
+    );
+    return stored.some((storedValue) &#x3D;&gt; isEqual(storedValue, value))
+      ? stored
+      : [...stored, value];
   }
 
   /**
-   * @param isElemMatch whether the value comes from an &#x60;$elemMatch&#x60; filter condition.
+   * Add the entry required by the conditions on the inner properties of an embedded field
+   * to its list of entries, or into its single embedded object.
    */
-  private assignValueToEntity&lt;T extends Entity&gt;(
-    key: string,
-    value,
-    schema: Map&lt;string, EntitySchemaField&gt;,
-    newEntity: T,
-    isElemMatch &#x3D; false,
+  private addEmbeddedEntry(
+    entity: Entity,
+    fieldId: string,
+    field: EntitySchemaField,
+    container: SchemaEmbedDatatype,
+    innerConditions: object,
   ) {
-    if (key.includes(&quot;.&quot;)) {
-      // TODO only one level deep nesting is supported (also by ucast https://github.com/stalniy/ucast/issues/32)
-      [key, value] &#x3D; this.transformNestedKey(key, value);
-    }
-    const property &#x3D; schema.get(key);
-
-    if (!property) {
-      // not a schema property
-      return;
-    }
-    if (isElemMatch &amp;&amp; !property.isArray) {
-      // Filter options (e.g. of ConfigurableEnumFilter, EntityFilter) offer a plain equality and an
-      // &#x60;$elemMatch&#x60; variant side by side to also match data saved while the field had the other
-      // (single / multi select) setting. Only the variant fitting the current field applies here.
+    const storedEntry &#x3D; requiredEntry(
+      container,
+      field,
+      innerConditions,
+      this.schemaService,
+    );
+    if (!storedEntry) {
       return;
     }
 
-    if (property?.dataType &#x3D;&#x3D;&#x3D; &quot;configurable-enum&quot;) {
-      value &#x3D; this.parseConfigurableEnumValue(property, value);
+    if (container.holdsArray(field)) {
+      const entries &#x3D; asArray(entity[fieldId] ?? []);
+      const [newEntry] &#x3D; asArray(
+        this.schemaService.valueToEntityFormat([storedEntry], field, entity),
+      );
+      // the alternatives of a condition (like the shapes a field may be stored in) can require the same entry
+      if (!entries.some((entry) &#x3D;&gt; isEqual(entry, newEntry))) {
+        entity[fieldId] &#x3D; [...entries, newEntry];
+      }
+    } else {
+      entity[fieldId] &#x3D; {
+        ...(entity[fieldId] ?? {}),
+        ...this.schemaService.valueToEntityFormat(storedEntry, field, entity),
+      };
     }
-    if (property?.dataType.includes(&quot;date&quot;)) {
-      value &#x3D; moment(value).toDate();
-    }
-    newEntity[key] &#x3D; property.isArray ? [value] : value;
-  }
-
-  private transformNestedKey(key: string, value): any[] {
-    const [first, second] &#x3D; key.split(&quot;.&quot;);
-    return [first, { [second]: value }];
-  }
-
-  private parseConfigurableEnumValue(property: EntitySchemaField, value) {
-    const enumValues &#x3D; this.enumService.getEnumValues(property.additional);
-    const valueId &#x3D; typeof value &#x3D;&#x3D;&#x3D; &quot;string&quot; ? value : value[&quot;id&quot;];
-    return enumValues.find(({ id }) &#x3D;&gt; id &#x3D;&#x3D;&#x3D; valueId);
   }
 }
 
-/** a list with exactly one option, which can be applied as plain value */
-function isSingleOptionList(value: unknown): value is [unknown] {
-  return Array.isArray(value) &amp;&amp; value.length &#x3D;&#x3D;&#x3D; 1;
+/** the options for the given fields that an admin can select (not the internal ones, nor those without a label) */
+export function fieldOptions(
+  fields: [string, EntitySchemaField][],
+): FormFieldConfig[] {
+  return fields
+    .filter(([, field]) &#x3D;&gt; !field.isInternalField &amp;&amp; !!field.label)
+    .map(([id, field]) &#x3D;&gt; ({
+      ...field,
+      id,
+      label: resolveLocaleText(field.label),
+    }));
 }
 </code></pre>
     </div>

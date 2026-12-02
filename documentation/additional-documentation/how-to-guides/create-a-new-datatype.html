@@ -155,6 +155,9 @@ You can use Angular&#39;s dependency injection to access any other services, if 
 <li><code>viewComponent</code>: The string ID for the DisplayComponent (see below) used for read-only presentation of the value in tables</li>
 <li><code>editComponent</code>: The string ID for the EditComponent (see below) used for form field UI of the value in detail views</li>
 <li><code>internalValidators</code>: Rules that every value of the type has to pass, added to every entity form field of this type (independent of the edit component and in addition to the <code>validators</code> configured for the field, see <a href="../common-components/entity-form/dynamic-form-validators/README.md">Form Validators</a>)</li>
+<li><code>storedFormat</code>: How the database format of a value relates to the entity&#39;s value (as is, a text for an object like a <code>Date</code>, or the id of a dropdown option), which conditions on the field depend on (see the <a href="../filter/README.md">filter module</a>)</li>
+<li><code>offersOptions</code>: Whether a value is one of a list of options (like a dropdown option or a linked record), so that the conditions editor lets the user select several values for a condition on the field</li>
+<li><code>toStoredDayBound()</code> and <code>toStoredDay()</code>: If the database does not store a day as <code>&quot;YYYY-MM-DD&quot;</code> (e.g. a timestamp), override them to convert a day into the stored format. Filters compare with the result (<code>$gte</code>, <code>$lte</code>, ...), and &quot;Add new&quot; pre-fills a field with it. Without them, a day string is compared with the stored value.</li>
 </ul>
 </li>
 <li>Override any of the other aspects and methods if you want to customize, like the data transformation methods (see below)</li>

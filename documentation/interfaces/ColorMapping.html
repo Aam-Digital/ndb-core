@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/entity/model/entity.ts:55</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/core/entity/model/entity.ts:56</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/entity/model/entity.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/entity/model/entity.ts:55</a></div>
                                 </td>
                             </tr>
 
@@ -299,12 +299,13 @@ import { UpdateMetadata } from &quot;./update-metadata&quot;;
 import { EntityBlockConfig } from &quot;../../basic-datatypes/entity/entity-block/entity-block-config&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
 import { DataFilter } from &quot;../../filter/filters/filters&quot;;
-import {
-  allInterpreters,
-  allParsingInstructions,
-  createFactory,
-} from &quot;@ucast/mongo2js&quot;;
-import { extendedCompare } from &quot;../../../utils/filter-compare-utils&quot;;
+import { createFilterPredicate } from &quot;../../../utils/filter-compare-utils&quot;;
+
+/** whether an entity matches a condition of its conditional colors (see {@link Entity.matchColorConditionsWith}) */
+export type ColorConditionMatcher &#x3D; (
+  entity: Entity,
+  condition: DataFilter&lt;Entity&gt;,
+) &#x3D;&gt; boolean;
 
 /**
  * This represents a static class of type &lt;T&gt;.
@@ -441,6 +442,19 @@ export class Entity {
    * - An array of ColorMapping objects for conditional colors based on entity properties
    */
   static color: string | ColorMapping[];
+
+  /** see {@link matchColorConditionsWith} */
+  private static colorConditionMatcher?: ColorConditionMatcher;
+
+  /**
+   * Match the conditions of conditional colors (see {@link color}) with the given function.
+   * The app sets the matching of the &#x60;FilterService&#x60; at its start, in the stored format like all other conditions
+   * (see &#x60;matchColorConditionsInStoredFormat&#x60;), as an entity cannot inject that service.
+   * Without a function, the entity is matched as it is.
+   */
+  static matchColorConditionsWith(matcher: ColorConditionMatcher | undefined) {
+    Entity.colorConditionMatcher &#x3D; matcher;
+  }
 
   /**
    * Base route of the entity (list/details) view for this entity type.
@@ -673,11 +687,6 @@ export class Entity {
     // Handle conditional colors array
     if (Array.isArray(colorConfig) &amp;&amp; colorConfig.length &gt; 0) {
       try {
-        const interpret &#x3D; createFactory(
-          allParsingInstructions,
-          allInterpreters,
-          { compare: extendedCompare },
-        );
         let fallbackColor: string | null &#x3D; null;
 
         for (const mapping of colorConfig) {
@@ -693,8 +702,12 @@ export class Entity {
           }
 
           try {
-            const test &#x3D; interpret(mapping.condition as any);
-            if (test(entity)) return mapping.color;
+            const matches &#x3D;
+              Entity.colorConditionMatcher ??
+              ((record, condition) &#x3D;&gt; createFilterPredicate(condition)(record));
+            if (matches(entity, mapping.condition)) {
+              return mapping.color;
+            }
           } catch (e) {
             Logging.debug(
               &quot;Error evaluating color condition&quot;,

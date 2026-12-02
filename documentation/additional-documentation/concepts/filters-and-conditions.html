@@ -1,0 +1,313 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>ndb-core documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../../images/favicon.ico">
+	   <link rel="stylesheet" href="../../styles/style.css">
+        <link rel="stylesheet" href="../../styles/dark.css">
+    </head>
+    <body>
+          <script>
+               // Blocking script to avoid flickering dark mode
+               // Dark mode toggle button
+               var useDark = window.matchMedia('(prefers-color-scheme: dark)');
+               var darkModeState = useDark.matches;
+               var $darkModeToggleSwitchers = document.querySelectorAll('.dark-mode-switch input');
+               var $darkModeToggles = document.querySelectorAll('.dark-mode-switch');
+               var darkModeStateLocal = localStorage.getItem('compodoc_darkmode-state');
+
+               function checkToggle(check) {
+                    for (var i = 0; i < $darkModeToggleSwitchers.length; i++) {
+                         $darkModeToggleSwitchers[i].checked = check;
+                    }
+               }
+
+               function toggleDarkMode(state) {
+                    if (window.localStorage) {
+                         localStorage.setItem('compodoc_darkmode-state', state);
+                    }
+
+                    checkToggle(state);
+
+                    const hasClass = document.body.classList.contains('dark');
+
+                    if (state) {
+                         for (var i = 0; i < $darkModeToggles.length; i++) {
+                              $darkModeToggles[i].classList.add('dark');
+                         }
+                         if (!hasClass) {
+                              document.body.classList.add('dark');
+                         }
+                    } else {
+                         for (var i = 0; i < $darkModeToggles.length; i++) {
+                              $darkModeToggles[i].classList.remove('dark');
+                         }
+                         if (hasClass) {
+                              document.body.classList.remove('dark');
+                         }
+                    }
+               }
+
+               useDark.addEventListener('change', function (evt) {
+                    toggleDarkMode(evt.matches);
+               });
+               if (darkModeStateLocal) {
+                    darkModeState = darkModeStateLocal === 'true';
+               }
+               toggleDarkMode(darkModeState);
+          </script>
+          <script>
+              // --- Iframe navigation tracking for Template Playground ---
+              function sendCurrentUrlToParent() {
+                  if (window.parent && window.parent !== window) {
+                      window.parent.postMessage({
+                          type: 'compodoc-iframe-navigate',
+                          url: window.location.pathname + window.location.hash
+                      }, '*');
+                  }
+              }
+              window.addEventListener('hashchange', sendCurrentUrlToParent, false);
+              window.addEventListener('popstate', sendCurrentUrlToParent, false);
+              window.addEventListener('DOMContentLoaded', sendCurrentUrlToParent, false);
+          </script>
+
+        <div class="navbar navbar-default navbar-fixed-top d-md-none p-0">
+               <div class="d-flex">
+                    <a href="../../" class="navbar-brand">ndb-core documentation</a>
+                    <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+               </div>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search">
+    <input type="text" placeholder="Type to search">
+    <button type="button"
+        class="search-input-clear"
+        aria-label="Clear search"
+        data-search-input-clear>&times;</button>
+</div>
+            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="d-none d-md-block menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content additional-page">
+                   <div class="content-data">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h1>Filters and Conditions</h1>
+<p>Wherever records are selected by a configurable rule, the rule is a <code>DataFilter</code>:
+a MongoDB-style query as understood by <a href="https://github.com/stalniy/ucast">ucast</a>,
+e.g. <code>{ &quot;gender&quot;: &quot;F&quot;, &quot;dateOfBirth&quot;: { &quot;$gte&quot;: &quot;2010-01-01&quot; } }</code>.
+This module holds the filter UI of lists and the shared code to evaluate these queries.</p>
+<h2>Where conditions are used</h2>
+<table class="table table-bordered compodoc-table">
+<thead>
+<tr><th>Use</th><th>Configured in</th><th>Evaluated by</th></tr>
+</thead>
+<tbody>
+<tr><td>List filters (filter UI) and prefilter</td><td><code>filters</code> and <code>filter</code> of a list view</td><td>in memory, or CouchDB for lists of an online-only session (see <a href="#engines">Engines</a>)</td></tr>
+<tr><td>Related entities</td><td>the relation property and <code>filter</code> of the related entities tab</td><td>in memory, or CouchDB as above</td></tr>
+<tr><td>Matching entities, roll call setup</td><td><code>prefilter</code> / <code>filter</code> of the view</td><td>in memory</td></tr>
+<tr><td>Entity select</td><td><code>validators.selectionCondition</code> of an entity field</td><td>in memory, on the record with its unsaved form values</td></tr>
+<tr><td>Display conditions</td><td><code>displayCondition</code> of a form field or field group</td><td>in memory, on the record with its unsaved form values</td></tr>
+<tr><td>Conditional colors</td><td><code>color</code> of an entity type</td><td>in memory</td></tr>
+<tr><td>Delete / anonymize cascades</td><td>the reference fields of the record types</td><td>a database query (<code>EntityRelationsService</code>, built with <code>referenceIdCondition</code> and normalized like list queries) where the database supports queries, otherwise checked in code on all records of the type</td></tr>
+<tr><td>Permissions</td><td><code>conditions</code> of the rules in <code>Config:Permissions</code></td><td>CASL on the stored format, see <a href="../permissions/README.md">permissions</a></td></tr>
+<tr><td>Notification rules</td><td>the conditions of a notification rule</td><td>aam-services backend, on the stored format</td></tr>
+</tbody>
+</table>
+<h2>Writing a condition</h2>
+<p><strong>Values in the stored format.</strong> Compare a field with its value as it is saved in the database:
+the id of a dropdown option (<code>{ &quot;gender&quot;: &quot;F&quot; }</code>), the id of a referenced record,
+<code>&quot;YYYY-MM-DD&quot;</code> for a <code>date-only</code> field and <code>&quot;YYYY-MM&quot;</code> for a <code>month</code> field.
+Records are matched in this format everywhere, also in memory (see <a href="#engines">Engines</a>).
+Older configs address dropdown options by their object (<code>{ &quot;gender.id&quot;: &quot;F&quot; }</code>), which still works,
+except in permissions: they are matched on the stored document as it is, so use the stored path (<code>{ &quot;gender&quot;: &quot;F&quot; }</code>) there.
+Values that only the entity has, like a getter of the entity class or the <code>age</code> of a date of birth
+(<code>{ &quot;dateOfBirth.age&quot;: { &quot;$gte&quot;: 18 } }</code>), can be used in memory, but not in a database query,
+and not for the properties of embedded fields, whose entries are only matched in the stored format.</p>
+<p><strong>Dates are compared by day.</strong> For a <code>date</code> field (a timestamp), compare with a day (<code>&quot;YYYY-MM-DD&quot;</code>) using <code>$gte</code>, <code>$gt</code>, <code>$lte</code> or <code>$lt</code>:
+the day becomes the start or end of that day in local time (see <code>toStoredDayBound</code> of the datatypes). A <code>month</code> counts as its first day.
+For one day, use both bounds (<code>{ &quot;date&quot;: { &quot;$gte&quot;: &quot;2024-01-15&quot;, &quot;$lte&quot;: &quot;2024-01-15&quot; } }</code>):
+an equality (<code>{ &quot;date&quot;: &quot;2024-01-15&quot; }</code>) matches by day in memory, but not in a database query.</p>
+<p><strong>Multi-value fields</strong> match if one of their values matches: <code>{ &quot;category&quot;: { &quot;$elemMatch&quot;: { &quot;$eq&quot;: &quot;A&quot; } } }</code>
+or <code>{ &quot;category&quot;: { &quot;$elemMatch&quot;: { &quot;$in&quot;: [&quot;A&quot;, &quot;B&quot;] } } }</code>.</p>
+<p><strong>Embedded fields</strong> (like the entries of an <code>attendance</code> field) are addressed by a dotted path (<code>attendance.status</code>).
+A condition on one entry is wrapped in <code>$elemMatch</code>: <code>{ &quot;attendance&quot;: { &quot;$elemMatch&quot;: { &quot;status&quot;: &quot;ABSENT&quot; } } }</code>.
+Inside <code>$elemMatch</code>, write several conditions on the same entry as keys of one object, never with <code>$and</code> or <code>$or</code>:
+the in-memory engine rejects both there. Alternatives go outside, as an <code>$or</code> of <code>$elemMatch</code> conditions.
+The conditions editor offers the properties of embedded fields, listed in place of the embedded field,
+and stores a row on one as such a condition on an entry (<code>FilterService.getConditionFields</code> and <code>editorRowToCondition</code>);
+two rows on the same embedded field may match different entries.
+Permissions and notification rules match the stored documents, which do not support conditions on the entries
+of an embedded field, so there the editor offers an embedded field only as a whole.</p>
+<p><strong>&quot;Not defined&quot;</strong> (<code>createEmptyValueFilter</code>) matches a missing, <code>null</code> or empty value (and an empty list for multi-value fields).
+For an embedded list it matches records without entries or with at least one entry without a value.</p>
+<p><strong>Negation</strong> (<code>$ne</code>, <code>$nin</code>) inside <code>$elemMatch</code> matches records with at least one entry not having the value.</p>
+<p><strong>Placeholders</strong> in condition values are resolved before the condition is evaluated:
+<code>&quot;$current_record.&lt;fieldId&gt;&quot;</code> (in a <code>selectionCondition</code>) stands for a field of the record being edited,
+see <code>DynamicPlaceholderValueService.resolveRecordPlaceholders</code>. A row referencing an empty field is left out.</p>
+<h2>Engines</h2>
+<table class="table table-bordered compodoc-table">
+<thead>
+<tr><th>Engine</th><th>Used for</th><th>Pitfalls</th></tr>
+</thead>
+<tbody>
+<tr><td>in memory: <code>FilterService.getFilterPredicate</code></td><td>everything evaluated in memory</td><td>a comparison with a missing value counts as equal (add <code>$exists: true</code>); no <code>$and</code>/<code>$or</code> in <code>$elemMatch</code></td></tr>
+<tr><td>CouchDB Mango, via <code>PaginatedDataSource</code></td><td>lists of an online-only session</td><td>case-insensitive <code>$regex</code> is rewritten to <code>(?i)</code> (<code>convertToCouchRegex</code>); values only the entity has cannot be queried</td></tr>
+<tr><td>pouchdb-find</td><td><code>MemoryPouchDatabase</code> in tests</td><td>gets an <code>$and</code> of several <code>$or</code> wrong</td></tr>
+<tr><td>CASL (<code>EntityAbility</code>, replication-backend)</td><td>permissions</td><td>its own, stricter matcher on the record converted to the stored format; matches conditions in the stored format like in memory (see <code>entity-ability.spec.ts</code>)</td></tr>
+</tbody>
+</table>
+<p>Both the in-memory engine and the database query normalize a condition first (<code>toStoredFormatCondition</code> in <code>stored-format.ts</code>):
+old <code>.id</code> keys, the stored paths of embedded fields (like the tuples of an old attendance field) and the day bounds of date fields.
+In memory, <code>FilterService</code> then matches each record converted to the stored format (<code>toStoredFormatRecord</code>),
+once per saved revision of a record.
+Conditional colors (<code>Entity.getColorWithConditions</code>) are matched by <code>FilterService</code> as well,
+through <code>Entity.matchColorConditionsWith</code>, which the app calls at its start (<code>color-conditions.app-initializer.ts</code>).
+The <code>MockEntityMapperService</code> of the unit tests uses the same engine (<code>createFilterPredicate</code> in <code>utils/filter-compare-utils.ts</code>),
+but on the entity as it is.
+The engine compares with <code>extendedCompare</code>, so that a <code>Date</code> matches a day string and a dropdown option object matches its id.</p>
+<h2>Key files</h2>
+<ul>
+<li><code>filters/filters.ts</code> — <code>DataFilter</code>, the <code>Filter</code> base class of the list filter UI, helpers to combine conditions,
+the &quot;not defined&quot; condition and the <code>$current_record</code> placeholder helpers</li>
+<li><code>filter-generator/filter-generator.service.ts</code> — builds the list filters from config, including those for embedded fields</li>
+<li><code>embedded-field-filter.ts</code> — turns a condition on a property of an embedded field into one on the embedding field,
+and defines &quot;not defined&quot; for it; used by list filters, <code>FilterService</code> and <code>EntityRelationsService</code></li>
+<li><code>../entity/default-datatype/default.datatype.ts</code> (<code>referenceIdCondition</code>) — &quot;the field contains one of these ids&quot;,
+for both single-value and multi-value fields (<code>$in</code> also matches an element of a list); used by list filters and <code>EntityRelationsService</code></li>
+<li><code>../entity/entity-mapper/entity-relations.service.ts</code> (<code>referenceConditions</code>) — &quot;the record links to this record&quot;,
+in every shape the link may be stored in, also inside the entries of an embedded field;
+used by related entities and the delete / anonymize cascades</li>
+<li><code>filters/*Filter.ts</code> — the filter types offered in lists (dropdown, entity, date, boolean, prebuilt)</li>
+<li><code>filter.service.ts</code> — the in-memory engine; the fields a condition can be set on (also the properties of embedded fields)
+and the stored form of a condition on such a field (<code>editorRowToCondition</code>), used by the conditions editor;
+and <code>alignEntityWithFilter</code> to pre-fill a new record so that it matches a condition
+(&quot;Add new&quot; in related entities and the entity select): it applies the conditions requiring one specific value,
+also for an entry of an embedded field, and converts the stored values through the field&#39;s datatype</li>
+<li><code>required-values.ts</code> — the one value (or the embedded entry) a condition requires, in the stored format, for <code>alignEntityWithFilter</code></li>
+<li><code>stored-format.ts</code> — normalizes conditions and converts records to the stored format, for the in-memory engine and database queries</li>
+</ul>
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 2;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'additional-page';
+            var COMPODOC_CURRENT_PAGE_URL = 'filters-and-conditions.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script>
+               $darkModeToggleSwitchers = document.querySelectorAll('.dark-mode-switch input');
+               var updateDarkModeSwitchOffset = function () {
+                    var content = document.querySelector('.content');
+                    var scrollbarWidth = 0;
+
+                    if (content) {
+                         scrollbarWidth = Math.max(0, content.offsetWidth - content.clientWidth);
+                    }
+
+                    document.documentElement.style.setProperty(
+                         '--content-scrollbar-width',
+                         scrollbarWidth + 'px'
+                    );
+               };
+
+               updateDarkModeSwitchOffset();
+               requestAnimationFrame(updateDarkModeSwitchOffset);
+               window.addEventListener('resize', updateDarkModeSwitchOffset);
+
+               checkToggle(darkModeState);
+               if ($darkModeToggleSwitchers.length > 0) {
+                    for (var i = 0; i < $darkModeToggleSwitchers.length; i++) {
+                         $darkModeToggleSwitchers[i].addEventListener('change', function (event) {
+                              darkModeState = !darkModeState;
+                              toggleDarkMode(darkModeState);
+                         });
+                    }
+               }
+          </script>
+
+       <script src="../../js/libs/custom-elements.min.js"></script>
+       <script src="../../js/libs/lit-html.js"></script>
+
+       <script src="../../js/menu-wc.js" defer></script>
+
+       <script src="../../js/libs/bootstrap-native.js"></script>
+
+       <script src="../../js/libs/es6-shim.min.js"></script>
+       <script src="../../js/libs/EventDispatcher.js"></script>
+       <script src="../../js/libs/promise.min.js"></script>
+
+       <script src="../../js/compodoc.js"></script>
+
+       <script src="../../js/tabs.js"></script>
+       <script src="../../js/menu.js"></script>
+       <script src="../../js/libs/clipboard.min.js"></script>
+       <script src="../../js/libs/prism.js"></script>
+       <script src="../../js/sourceCode.js"></script>
+          <script src="../../js/search/search.js"></script>
+          <script src="../../js/search/lunr.min.js"></script>
+          <script src="../../js/search/search-lunr.js"></script>
+          <script src="../../js/search/search_index.js"></script>
+       <script src="../../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

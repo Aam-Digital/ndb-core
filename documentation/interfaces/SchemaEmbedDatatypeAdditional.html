@@ -189,7 +189,7 @@ phoneNumber: { phoneNumber: string; type: string };</code></pre></div>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/core/basic-datatypes/schema-embed/schema-embed.datatype.ts:58</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/basic-datatypes/schema-embed/schema-embed.datatype.ts:55</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -203,12 +203,9 @@ phoneNumber: { phoneNumber: string; type: string };</code></pre></div>
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
   DefaultDatatype,
   ExportColumnMapping,
-  referenceIdCondition,
 } from &quot;../../entity/default-datatype/default.datatype&quot;;
 import { EntitySchemaService } from &quot;../../entity/schema/entity-schema.service&quot;;
 import { EntitySchemaField } from &quot;../../entity/schema/entity-schema-field&quot;;
-import { getInnerEntityReferenceFields } from &quot;../../entity/schema/entity-reference-fields&quot;;
-import type { DataFilter } from &quot;../../filter/filters/filters&quot;;
 import {
   EntitySchema,
   SchemaEmbeddedType,
@@ -337,34 +334,6 @@ export class SchemaEmbedDatatype&lt;
    */
   getEmbeddedFieldDbPath(innerProp: string): string {
     return innerProp;
-  }
-
-  /**
-   * The embedded object is stored as-is, so an inner reference is matched through the
-   * outer field - either inside an array of embedded objects or, where a single object
-   * is stored, through the dotted path to the inner property.
-   *
-   * The inner keys come from {@link getEffectiveSchema}.
-   */
-  override getReferenceSelector(
-    fieldId: string,
-    schemaField: EntitySchemaField,
-    referencedIds: string[],
-  ): DataFilter&lt;any&gt;[] | undefined {
-    const innerKeys &#x3D; getInnerEntityReferenceFields(
-      this.getEffectiveSchema(schemaField),
-    ).map(([key]) &#x3D;&gt; key);
-    if (innerKeys.length &#x3D;&#x3D;&#x3D; 0) {
-      // nothing we could match on - let the caller load the whole type instead
-      return undefined;
-    }
-
-    return innerKeys.flatMap((key) &#x3D;&gt; [
-      // an array of embedded objects (&#x60;$in&#x60; also matches an inner array of ids)
-      { [fieldId]: { $elemMatch: { [key]: { $in: referencedIds } } } },
-      // a single embedded object
-      referenceIdCondition(&#x60;${fieldId}.${key}&#x60;, referencedIds),
-    ]);
   }
 
   /**

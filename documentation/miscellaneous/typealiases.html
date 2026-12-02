@@ -164,6 +164,9 @@
                             <a href="#ChangeSetState" title="src/app/features/inherited-field/automated-field-update/change-set.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ChangeSetState</b>&nbsp;&nbsp;&nbsp;(src/.../change-set.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#ColorConditionMatcher" title="src/app/core/entity/model/entity.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ColorConditionMatcher</b>&nbsp;&nbsp;&nbsp;(src/.../entity.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#ColumnConfig" title="src/app/core/common-components/entity-form/FormConfig.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ColumnConfig</b>&nbsp;&nbsp;&nbsp;(src/.../FormConfig.ts)</span></a>
                         </li>
                         <li>
@@ -419,6 +422,9 @@
                             <a href="#Status" title="src/app/features/hierarchy/demo-data/demo-action-generator.service.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>Status</b>&nbsp;&nbsp;&nbsp;(src/.../demo-action-generator.service.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#StoredFormat" title="src/app/core/entity/default-datatype/default.datatype.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>StoredFormat</b>&nbsp;&nbsp;&nbsp;(src/.../default.datatype.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#Suggestion" title="src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>Suggestion</b>&nbsp;&nbsp;&nbsp;(src/.../affected-entities-calculation.ts)</span></a>
                         </li>
                         <li>
@@ -672,6 +678,56 @@ sub-features are nested under their parent feature (e.g. <code>admin.api-client<
             <tr>
                 <td class="col-md-4">
                     <code>    <code>&quot;before&quot; | &quot;after&quot;</code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/entity/model/entity.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="ColorConditionMatcher"></a>
+                    <span class="name "><b>ColorConditionMatcher</b><a href="#ColorConditionMatcher"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>whether an entity matches a condition of its conditional colors (see <a href="Entity.matchColorConditionsWith">Entity.matchColorConditionsWith</a>)</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/function" target="_blank" >function</a></code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="EntityConstructor"></a>
+                    <span class="name "><b>EntityConstructor</b><a href="#EntityConstructor"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>This represents a static class of type <T>.
+It can be used for passing a class from which new objects should be created.
+It can also be used to check the ENTITY_TYPE of a class
+For example usage check the <a href="../injectables/EntityMapperService.html">EntityMapperService</a>.</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>    <code>unknown &amp; unknown</code>
 </code>
                 </td>
             </tr>
@@ -1394,34 +1450,6 @@ May be async, e.g. to load the records that define the actions.</p>
             <tr>
                 <td class="col-md-4">
                     <code>        <code><a href="../interfaces/EntityAction.html" target="_self" >Extract&lt;EntityActionsMenuEntry | { kind: group }&gt;</a></code>
-</code>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-</section>
-    <h3>src/app/core/entity/model/entity.ts</h3>
-    <section data-compodoc="block-typealias">
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="EntityConstructor"></a>
-                    <span class="name "><b>EntityConstructor</b><a href="#EntityConstructor"><span class="icon ion-ios-link"></span></a></span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-                    <div class="io-description"><p>This represents a static class of type <T>.
-It can be used for passing a class from which new objects should be created.
-It can also be used to check the ENTITY_TYPE of a class
-For example usage check the <a href="../injectables/EntityMapperService.html">EntityMapperService</a>.</p>
-</div>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-                    <code>    <code>unknown &amp; unknown</code>
 </code>
                 </td>
             </tr>
@@ -2718,6 +2746,31 @@ comparable value or <code>undefined</code> to fall back to default sorting in <a
             <tr>
                 <td class="col-md-4">
                     <code>    <code>&quot;PLANNED&quot; | &quot;IN_PROGRESS&quot; | &quot;DONE&quot;</code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/entity/default-datatype/default.datatype.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="StoredFormat"></a>
+                    <span class="name "><b>StoredFormat</b><a href="#StoredFormat"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>see <a href="DefaultDatatype.storedFormat">DefaultDatatype.storedFormat</a></p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>    <code>&quot;as-is&quot; | &quot;serialized&quot; | &quot;id&quot;</code>
 </code>
                 </td>
             </tr>

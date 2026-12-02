@@ -223,7 +223,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="13" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-combinator.ts:13</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="14" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-combinator.ts:14</a></div>
                                 </td>
                             </tr>
 
@@ -262,7 +262,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="15" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-combinator.ts:15</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="16" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-combinator.ts:16</a></div>
                                 </td>
                             </tr>
 
@@ -280,6 +280,7 @@
 
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { splitNegation } from &quot;./condition-negation&quot;;
+import { isPlainObject } from &quot;../../../utils/filter-compare-utils&quot;;
 
 /** How the rows of a condition combine: any one row (&quot;or&quot;) or every row (&quot;and&quot;) has to match. */
 export type Combinator &#x3D; &quot;any&quot; | &quot;all&quot;;
@@ -295,9 +296,6 @@ export interface ParsedConditions {
   /** one object per row, e.g. &#x60;{ center: &quot;x&quot; }&#x60; */
   rows: any[];
 }
-
-const isPlainObject &#x3D; (value: any): boolean &#x3D;&gt;
-  !!value &amp;&amp; typeof value &#x3D;&#x3D;&#x3D; &quot;object&quot; &amp;&amp; !Array.isArray(value);
 
 /**
  * Whether a row&#x27;s value is set: not null, undefined or an empty list. Negating an empty value
@@ -316,7 +314,7 @@ const hasValue &#x3D; (value: any): boolean &#x3D;&gt; {
 };
 
 /** A row is complete once its field has a value. */
-const isCompleteRow &#x3D; (row: any): boolean &#x3D;&gt;
+export const isCompleteRow &#x3D; (row: any): boolean &#x3D;&gt;
   isPlainObject(row) &amp;&amp;
   Object.keys(row).length &gt; 0 &amp;&amp;
   Object.values(row).every(hasValue);

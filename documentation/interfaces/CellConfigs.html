@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="363" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:363</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="365" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:365</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="362" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:362</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="364" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:364</a></div>
                                 </td>
                             </tr>
 
@@ -294,6 +294,8 @@ import { RowOptions } from &quot;#src/app/core/common-components/entities-table/
 import { DynamicComponentConfig } from &quot;#src/app/core/config/dynamic-components/dynamic-component-config.interface&quot;;
 import { Entity } from &quot;#src/app/core/entity/model/entity&quot;;
 import { UpdatedEntity } from &quot;#src/app/core/entity/model/entity-update&quot;;
+import { isEqual } from &quot;lodash-es&quot;;
+import { referenceIdCondition } from &quot;#src/app/core/entity/default-datatype/default.datatype&quot;;
 import { DataFilter } from &quot;#src/app/core/filter/filters/filters&quot;;
 import { UrlStateService } from &quot;#src/app/utils/url-state/url-state.service&quot;;
 import { isHierarchyField } from &quot;./hierarchy-fields&quot;;
@@ -656,17 +658,19 @@ function rowClasses(row: HierarchyRow): string | undefined {
 }
 
 /**
- * The filter without the condition &#x60;{ [key]: value }&#x60;,
+ * The filter without the condition that the field &#x60;key&#x60; links to the record with the id &#x60;value&#x60;
+ * (as built by &#x60;EntityRelationsService.referenceConditions&#x60;, alone or as the only option of an &#x60;$or&#x60;),
  * also inside &#x60;$and&#x60; (e.g. combined with the restriction to records that are not archived).
  */
 export function withoutCondition&lt;T&gt;(
   filter: DataFilter&lt;T&gt;,
   key: string,
-  value: unknown,
+  value: string,
 ): DataFilter&lt;T&gt; {
+  const link &#x3D; referenceIdCondition(key, [value]);
   const result: DataFilter&lt;T&gt; &#x3D; {};
   for (const [k, v] of Object.entries(filter ?? {})) {
-    if (k &#x3D;&#x3D;&#x3D; key &amp;&amp; v &#x3D;&#x3D;&#x3D; value) {
+    if (isEqual({ [k]: v }, link) || (k &#x3D;&#x3D;&#x3D; &quot;$or&quot; &amp;&amp; isEqual(v, [link]))) {
       continue;
     }
     result[k] &#x3D;

@@ -284,7 +284,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="4" class="link-to-prism">src/app/core/filter/filters/entityFilter.ts:4</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="5" class="link-to-prism">src/app/core/filter/filters/entityFilter.ts:5</a></div>
                             </td>
                         </tr>
 
@@ -978,6 +978,7 @@ If the given key is undefined or invalid, the returned filter matches any elemen
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Entity } from &quot;../../entity/model/entity&quot;;
 import { FilterSelectionOption, SelectableFilter } from &quot;./filters&quot;;
+import { referenceIdCondition } from &quot;../../entity/default-datatype/default.datatype&quot;;
 
 export class EntityFilter&lt;T extends Entity&gt; extends SelectableFilter&lt;T&gt; {
   constructor(name: string, label: string, filterEntities: Entity[]) {
@@ -986,12 +987,7 @@ export class EntityFilter&lt;T extends Entity&gt; extends SelectableFilter&lt;T&
       (filterEntity) &#x3D;&gt; ({
         key: filterEntity.getId(),
         label: filterEntity.toString(),
-        filter: {
-          $or: [
-            { [name]: filterEntity.getId() },
-            { [name]: { $elemMatch: { $eq: filterEntity.getId() } } },
-          ],
-        },
+        filter: referenceIdCondition(name, [filterEntity.getId()]),
       }),
     );
     super(name, options, label);

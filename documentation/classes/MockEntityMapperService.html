@@ -1949,7 +1949,7 @@ import { UpdatedEntity } from &quot;../model/entity-update&quot;;
 import { Provider } from &quot;@angular/core&quot;;
 import { DatabaseResolverService } from &quot;../../database/database-resolver.service&quot;;
 import { CurrentUserSubject } from &quot;../../session/current-user-subject&quot;;
-import { filter as buildFilterPredicate } from &quot;@ucast/mongo2js&quot;;
+import { createFilterPredicate } from &quot;../../../utils/filter-compare-utils&quot;;
 import { DataFilter } from &quot;#src/app/core/filter/filters/filters&quot;;
 
 export function createEntityMapperSpyObj() {
@@ -2108,7 +2108,7 @@ export class MockEntityMapperService extends EntityMapperService {
     let records &#x3D; await this.loadType&lt;T&gt;(entityType);
 
     // filter
-    const predicate &#x3D; buildFilterPredicate(filter as any);
+    const predicate &#x3D; createFilterPredicate(filter);
     records &#x3D; records.filter((record) &#x3D;&gt; predicate(record as any));
 
     // sort

@@ -222,8 +222,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="67"
-                                    class="link-to-prism">src/app/core/filter/filter-generator/filter-generator.service.ts:67</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="71"
+                                    class="link-to-prism">src/app/core/filter/filter-generator/filter-generator.service.ts:71</a></div>
                         </td>
                     </tr>
 
@@ -388,6 +388,10 @@ import {
   getEmbeddedFieldLabel,
   resolveEmbeddedField,
 } from &quot;../../entity/schema/embedded-schema-field.util&quot;;
+import {
+  conditionOnEmbeddedField,
+  emptyValueFilterOfEmbeddedField,
+} from &quot;../embedded-field-filter&quot;;
 
 @Injectable({
   providedIn: &quot;root&quot;,
@@ -595,36 +599,9 @@ export class FilterGeneratorService {
     includeEmptyArray &#x3D; false,
     embedded?: EmbeddedFieldRef,
   ): FilterSelectionOption&lt;T&gt; {
-    let filter: DataFilter&lt;T&gt;;
-    if (embedded) {
-      const innerIsArray &#x3D; embedded.innerSchema.isArray &#x3D;&#x3D;&#x3D; true;
-      const innerEmpty &#x3D; createEmptyValueFilter&lt;T&gt;(
-        embedded.innerProp,
-        includeNestedId,
-        innerIsArray,
-      );
-      filter &#x3D; embedded.isArray
-        ? ({
-            // an entry counts as &quot;not defined&quot; if there are no embedded items at all,
-            // or if at least one of the items does not have a value for this property
-            $or: [
-              { [embedded.outerProp]: { $exists: false } },
-              { [embedded.outerProp]: { $size: 0 } },
-              this.wrapInElemMatch&lt;T&gt;(innerEmpty, embedded.outerProp),
-            ],
-          } as DataFilter&lt;T&gt;)
-        : createEmptyValueFilter&lt;T&gt;(
-            &#x60;${embedded.outerProp}.${embedded.innerProp}&#x60;,
-            includeNestedId,
-            innerIsArray,
-          );
-    } else {
-      filter &#x3D; createEmptyValueFilter(
-        fieldName,
-        includeNestedId,
-        includeEmptyArray,
-      );
-    }
+    const filter: DataFilter&lt;T&gt; &#x3D; embedded
+      ? emptyValueFilterOfEmbeddedField&lt;T&gt;(embedded, includeNestedId)
+      : createEmptyValueFilter(fieldName, includeNestedId, includeEmptyArray);
 
     return {
       key: EMPTY_FILTER_OPTION_KEY,
@@ -648,7 +625,7 @@ export class FilterGeneratorService {
   /**
    * Adapt the filter built for a property nested inside an embedded field
    * (built as if &#x60;filterId&#x60; were a normal, flat field) so that its query actually matches
-   * against the outer, embedding field - see {@link wrapEmbeddedDataFilter}.
+   * against the outer, embedding field - see {@link conditionOnEmbeddedField}.
    *
    * This works generically for any {@link Filter} produced by {@link generate}, regardless of its
    * concrete type: for a {@link SelectableFilter} (and its subclasses), each option&#x27;s query is
@@ -660,7 +637,7 @@ export class FilterGeneratorService {
     embedded: EmbeddedFieldRef,
   ): void {
     const rewrap &#x3D; (query: DataFilter&lt;T&gt; | undefined) &#x3D;&gt;
-      this.wrapEmbeddedDataFilter(query, filterId, embedded);
+      conditionOnEmbeddedField(query, filterId, embedded);
 
     if (filter instanceof SelectableFilter) {
       // the empty/&quot;not defined&quot; option is already built directly against the embedded
@@ -686,88 +663,6 @@ export class FilterGeneratorService {
           : rewrap(originalGetFilter.call(this));
       };
     }
-  }
-
-  /**
-   * Adapt a query built for the full id of a property nested inside an embedded field
-   * (e.g. &quot;childrenAttendance.participant&quot;) into a query that matches against the outer,
-   * embedding field instead:
-   * - if the outer field holds an array of embedded objects, using &#x60;$elemMatch&#x60;
-   *   (e.g. &#x60;{ childrenAttendance: { $elemMatch: { participant: id } } }&#x60;,
-   *   matching if *any* of the entries has this value)
-   * - if the outer field holds a single embedded object, using a flat dot-path query
-   *   (e.g. &#x60;{ &quot;phoneNumber.type&quot;: &quot;mobile&quot; }&#x60;)
-   */
-  private wrapEmbeddedDataFilter&lt;T extends Entity&gt;(
-    query: DataFilter&lt;T&gt; | undefined,
-    filterId: string,
-    embedded: EmbeddedFieldRef,
-  ): DataFilter&lt;T&gt; | undefined {
-    if (!query || Object.keys(query).length &#x3D;&#x3D;&#x3D; 0) {
-      return query;
-    }
-
-    if (!embedded.isArray) {
-      return this.rewriteEmbeddedKeys(
-        query,
-        filterId,
-        &#x60;${embedded.outerProp}.${embedded.innerProp}&#x60;,
-      ) as DataFilter&lt;T&gt;;
-    }
-
-    const rewritten &#x3D; this.rewriteEmbeddedKeys(
-      query,
-      filterId,
-      embedded.innerProp,
-    );
-    return this.wrapInElemMatch&lt;T&gt;(rewritten, embedded.outerProp);
-  }
-
-  /**
-   * Wrap a per-item query in &#x60;$elemMatch&#x60; to match against an array field, matching if *any*
-   * item satisfies it - hoisting a top-level &#x60;$or&#x60; out of &#x60;$elemMatch&#x60; first (e.g. turning
-   * &#x60;{ $elemMatch: { $or: [A, B] } }&#x60; into &#x60;{ $or: [{ $elemMatch: A }, { $elemMatch: B }] }&#x60;),
-   * since a compound operator like &#x60;$or&#x60; directly inside &#x60;$elemMatch&#x60; is not supported by the
-   * mongo2js query parser used here. Both forms are logically equivalent for &#x60;$elemMatch&#x60;
-   * (an item matching A-or-B exists iff an item matching A exists, or one matching B exists).
-   * The same goes for &#x60;$and&#x60;, which cannot be hoisted that way: a filter with several conditions on one item
-   * has to state them as keys of one object instead (see the overlap query of {@link DateFilter}).
-   */
-  private wrapInElemMatch&lt;T extends Entity&gt;(
-    query: any,
-    outerProp: string,
-  ): DataFilter&lt;T&gt; {
-    if (query &amp;&amp; typeof query &#x3D;&#x3D;&#x3D; &quot;object&quot; &amp;&amp; Array.isArray(query.$or)) {
-      return {
-        $or: query.$or.map((branch: any) &#x3D;&gt;
-          this.wrapInElemMatch&lt;T&gt;(branch, outerProp),
-        ),
-      } as DataFilter&lt;T&gt;;
-    }
-    return { [outerProp]: { $elemMatch: query } } as DataFilter&lt;T&gt;;
-  }
-
-  /**
-   * Recursively replace &#x60;fromKey&#x60; with &#x60;toKey&#x60; in the keys of a DataFilter query object,
-   * also where it starts a path into the value (e.g. &#x60;fromKey + &quot;.id&quot;&#x60; of configurable-enum values,
-   * or &#x60;fromKey + &quot;.start&quot;&#x60; of a date range).
-   */
-  private rewriteEmbeddedKeys(query: any, fromKey: string, toKey: string): any {
-    if (Array.isArray(query)) {
-      return query.map((q) &#x3D;&gt; this.rewriteEmbeddedKeys(q, fromKey, toKey));
-    }
-    if (query &amp;&amp; typeof query &#x3D;&#x3D;&#x3D; &quot;object&quot;) {
-      const result: any &#x3D; {};
-      for (const [key, value] of Object.entries(query)) {
-        const newKey &#x3D;
-          key &#x3D;&#x3D;&#x3D; fromKey || key.startsWith(&#x60;${fromKey}.&#x60;)
-            ? toKey + key.substring(fromKey.length)
-            : key;
-        result[newKey] &#x3D; this.rewriteEmbeddedKeys(value, fromKey, toKey);
-      }
-      return result;
-    }
-    return query;
   }
 
   /**

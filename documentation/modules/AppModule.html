@@ -1080,6 +1080,7 @@ import { HierarchyModule } from &quot;./features/hierarchy/hierarchy.module&quot
 import { waitForChangeTo } from &quot;./core/session/session-states/session-utils&quot;;
 import { LoginState } from &quot;./core/session/session-states/login-state.enum&quot;;
 import { APP_INITIALIZER_PROPAGATE_CONFIG_UPDATES } from &quot;./core/config/config.app-initializer&quot;;
+import { APP_INITIALIZER_COLOR_CONDITIONS } from &quot;./core/filter/color-conditions.app-initializer&quot;;
 import { ImportModule } from &quot;./core/import/import.module&quot;;
 import { ShortcutDashboardWidgetModule } from &quot;./features/dashboard-widgets/shortcut-dashboard-widget/shortcut-dashboard-widget.module&quot;;
 import { EntityCountDashboardWidgetModule } from &quot;./features/dashboard-widgets/entity-count-dashboard-widget/entity-count-dashboard-widget.module&quot;;
@@ -1194,6 +1195,7 @@ import { DeDuplicationModule } from &quot;./features/de-duplication/de-duplicati
       deps: [LoginStateSubject],
     },
     APP_INITIALIZER_PROPAGATE_CONFIG_UPDATES,
+    APP_INITIALIZER_COLOR_CONDITIONS,
     provideHttpClient(
       withXhr(),
       withInterceptorsFromDi(),

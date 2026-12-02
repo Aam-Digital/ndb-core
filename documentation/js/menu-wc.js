@@ -132,6 +132,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                                 <a href="additional-documentation/concepts/configuration.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Configuration</a>
                                             </li>
                                             <li class="link for-chapter2">
+                                                <a href="additional-documentation/concepts/filters-and-conditions.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Filters and Conditions</a>
+                                            </li>
+                                            <li class="link for-chapter2">
                                                 <a href="additional-documentation/concepts/user-roles-and-permissions.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">User Roles and Permissions</a>
                                             </li>
                                             <li class="link for-chapter2">
@@ -244,13 +247,13 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="modules/AppModule.html" data-type="entity-link" >AppModule</a>
                                     <li class="chapter inner">
                                         <div class="simple menu-toggler" data-bs-toggle="collapse" ${ isNormalMode ?
-                                            'data-bs-target="#components-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' : 'data-bs-target="#xs-components-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' }>
+                                            'data-bs-target="#components-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' : 'data-bs-target="#xs-components-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' }>
                                             <span class="icon ion-md-cog"></span>
                                             <span>Components</span>
                                             <span class="icon ion-ios-arrow-down"></span>
                                         </div>
-                                        <ul class="links collapse" ${ isNormalMode ? 'id="components-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' :
-                                            'id="xs-components-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' }>
+                                        <ul class="links collapse" ${ isNormalMode ? 'id="components-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' :
+                                            'id="xs-components-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' }>
                                             <li class="link">
                                                 <a href="components/AppComponent.html" data-type="entity-link" data-context="sub-entity" data-context-id="modules" >AppComponent</a>
                                             </li>
@@ -258,13 +261,13 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                     </li>
                                 <li class="chapter inner">
                                     <div class="simple menu-toggler" data-bs-toggle="collapse" ${ isNormalMode ?
-                                        'data-bs-target="#injectables-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' : 'data-bs-target="#xs-injectables-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' }>
+                                        'data-bs-target="#injectables-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' : 'data-bs-target="#xs-injectables-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' }>
                                         <span class="icon ion-md-arrow-round-down"></span>
                                         <span>Injectables</span>
                                         <span class="icon ion-ios-arrow-down"></span>
                                     </div>
-                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' :
-                                        'id="xs-injectables-links-module-AppModule-45bd27fad9ee27f979481bafe628dbf3e8e93643ed066a5a72423b81001de0075725518ecca7f8f51441cf485a3c598b816ac81a5f9cb5abfc4ab3e808e86d72"' }>
+                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' :
+                                        'id="xs-injectables-links-module-AppModule-39e9c698bd27f26dfe8e3c70689ab1c8e3346c81413e174854f6b14527290b9e2d059baa4e7974ae1b4eaef9613d5ad43f680952285dcf7784a02a66c709c8d1"' }>
                                         <li class="link">
                                             <a href="injectables/AnalyticsService.html" data-type="entity-link" data-context="sub-entity" data-context-id="modules" >AnalyticsService</a>
                                         </li>

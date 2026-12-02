@@ -240,7 +240,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="24" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:24</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="30" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:30</a></div>
                                 </td>
                             </tr>
 
@@ -285,7 +285,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="21" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:21</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="27" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:27</a></div>
                                 </td>
                             </tr>
 
@@ -324,7 +324,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="22" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:22</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="28" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:28</a></div>
                                 </td>
                             </tr>
 
@@ -363,7 +363,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:20</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="26" class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:26</a></div>
                                 </td>
                             </tr>
 
@@ -388,7 +388,13 @@ import { EntityRegistry } from &quot;../database-entity.decorator&quot;;
 import { EntityMapperService } from &quot;./entity-mapper.service&quot;;
 import { EntitySchemaField } from &quot;../schema/entity-schema-field&quot;;
 import { EntitySchemaService } from &quot;../schema/entity-schema.service&quot;;
-import { getEmbeddedEntityReferenceFields } from &quot;../schema/embedded-schema-field.util&quot;;
+import {
+  getEmbeddedEntityReferenceFields,
+  resolveEmbeddedField,
+} from &quot;../schema/embedded-schema-field.util&quot;;
+import { referenceIdCondition } from &quot;../default-datatype/default.datatype&quot;;
+import { conditionOnEmbeddedField } from &quot;../../filter/embedded-field-filter&quot;;
+import { toStoredFormatCondition } from &quot;../../filter/stored-format&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
 import type { DataFilter } from &quot;../../filter/filters/filters&quot;;
 import { EntityDatatype } from &quot;../../basic-datatypes/entity/entity.datatype&quot;;
@@ -485,6 +491,81 @@ export class EntityRelationsService {
   }
 
   /**
+   * The fields of the entity type that link to records of the referenced type, as paths:
+   * the id of a field linking to a record, or &#x60;&lt;field&gt;.&lt;inner field&gt;&#x60; for the link inside the entries
+   * of an embedded field (e.g. &quot;attendance.participant&quot;).
+   */
+  getReferencingFieldPaths(
+    entityType: EntityConstructor,
+    referencedType: string,
+  ): string[] {
+    return [...entityType.schema].flatMap(([fieldId, field]) &#x3D;&gt;
+      isEntityLinkTo(field, referencedType)
+        ? [fieldId]
+        : this.innerFieldsLinkingTo(field, referencedType).map(
+            (innerId) &#x3D;&gt; &#x60;${fieldId}.${innerId}&#x60;,
+          ),
+    );
+  }
+
+  /**
+   * The path of a field linking to records of the referenced type, for a field given by its id alone:
+   * an embedded field with one inner field linking to that type is resolved to the path of that inner field
+   * (e.g. &quot;attendance&quot; to &quot;attendance.participant&quot;).
+   */
+  resolveReferencingFieldPath(
+    entityType: EntityConstructor,
+    fieldPath: string,
+    referencedType: string,
+  ): string {
+    const field &#x3D; entityType.schema.get(fieldPath);
+    if (!field) {
+      return fieldPath;
+    }
+    const innerIds &#x3D; this.innerFieldsLinkingTo(field, referencedType);
+    return innerIds.length &#x3D;&#x3D;&#x3D; 1 ? &#x60;${fieldPath}.${innerIds[0]}&#x60; : fieldPath;
+  }
+
+  /**
+   * The conditions (to combine with &#x60;$or&#x60;) that the field at the path (see {@link getReferencingFieldPaths})
+   * links to one of the records with the ids, in any of the shapes it may be stored in:
+   * a single id or a list of them, and for a field inside the entries of an embedded field,
+   * a list of entries or a single one (saved while the field had the other setting).
+   */
+  referenceConditions(
+    entityType: EntityConstructor,
+    fieldPath: string,
+    referencedIds: string[],
+  ): DataFilter&lt;Entity&gt;[] {
+    const condition &#x3D; referenceIdCondition(fieldPath, referencedIds);
+    const embedded &#x3D; resolveEmbeddedField(
+      this.schemaService,
+      entityType,
+      fieldPath,
+    );
+    if (!embedded) {
+      return [condition];
+    }
+    return [true, false].flatMap((isArray) &#x3D;&gt; {
+      const onEmbeddedField &#x3D; conditionOnEmbeddedField(condition, fieldPath, {
+        ...embedded,
+        isArray,
+      });
+      return onEmbeddedField[&quot;$or&quot;] ?? [onEmbeddedField];
+    });
+  }
+
+  /** ids of the inner fields of an embedded field linking to records of the type */
+  private innerFieldsLinkingTo(
+    field: EntitySchemaField | undefined,
+    referencedType: string,
+  ): string[] {
+    return getEmbeddedEntityReferenceFields(this.schemaService, field)
+      .filter(([, inner]) &#x3D;&gt; isEntityLinkTo(inner, referencedType))
+      .map(([innerId]) &#x3D;&gt; innerId);
+  }
+
+  /**
    * Check whether a schema field references (any of) the given entity types,
    * including nested references inside embedded schemas (e.g. attendance fields).
    */
@@ -492,22 +573,15 @@ export class EntityRelationsService {
     field: EntitySchemaField | undefined,
     types: string[],
   ): boolean {
-    if (!field) {
-      return false;
-    }
-    if (asArray(field.additional).some((type) &#x3D;&gt; types.includes(type))) {
-      return true;
-    }
-
-    return getEmbeddedEntityReferenceFields(this.schemaService, field).some(
-      ([, inner]) &#x3D;&gt; asArray(inner.additional).some((t) &#x3D;&gt; types.includes(t)),
+    return types.some(
+      (type) &#x3D;&gt;
+        asArray(field?.additional).includes(type) ||
+        this.innerFieldsLinkingTo(field, type).length &gt; 0,
     );
   }
 
   /**
-   * Find all entities that reference the given entity.
-   * @param entity The entity to find references to
-   * @returns An array of objects containing an entity referencing the given entity and its specific fields that reference it
+   * The records referencing the given entity, each with its fields that reference it.
    */
   async loadAllLinkingToEntity(
     entity: Entity,
@@ -651,11 +725,7 @@ export class EntityRelationsService {
   }
 
   /**
-   * Search through all entities of the given type and find those that reference the given entity.
-   * @param primaryEntity The entity to which the other entities include a reference
-   * @param refType The entity type of the entities to search for references to primaryEntity
-   * @param refProperties The fields of the refType entities that may contain a reference (based on the refType&#x27;s schema)
-   * @private
+   * The records of the type referencing the primary entity through one of the given fields (of the type&#x27;s schema).
    */
   private async loadLinkedEntitiesOfType(
     primaryEntity: Entity,
@@ -704,31 +774,36 @@ export class EntityRelationsService {
       return this.entityMapper.loadType(refType);
     }
 
-    const conditions: DataFilter&lt;any&gt;[] &#x3D; [];
+    const conditions: DataFilter&lt;Entity&gt;[] &#x3D; [];
     for (const refProperty of refProperties) {
-      const datatype &#x3D; this.schemaService.getDatatypeOrDefault(
-        refProperty.dataType,
-      );
-      const selectors &#x3D; datatype.getReferenceSelector(
-        refProperty.id,
+      const propertyConditions &#x3D; this.fieldReferenceConditions(
+        refType,
         refProperty,
         referencedIds,
       );
-      if (!selectors?.length) {
+
+      if (propertyConditions.length &#x3D;&#x3D;&#x3D; 0) {
         Logging.debug(
           &quot;loading all records of an entity type because a referencing field cannot be queried&quot;,
           { entityType: refType.ENTITY_TYPE, field: refProperty.id },
         );
         return this.entityMapper.loadType(refType);
       }
-      conditions.push(...selectors);
+      conditions.push(...propertyConditions);
     }
 
     if (conditions.length &#x3D;&#x3D;&#x3D; 0) {
       return [];
     }
     try {
-      return await this.entityMapper.findAllType(refType, { $or: conditions });
+      return await this.entityMapper.findAllType(
+        refType,
+        toStoredFormatCondition(
+          { $or: conditions },
+          refType.schema,
+          this.schemaService,
+        ),
+      );
     } catch (error) {
       // a failure of the user&#x27;s environment (e.g. offline) is logged at debug by Logging itself
       Logging.warn(
@@ -741,6 +816,27 @@ export class EntityRelationsService {
       );
       return this.entityMapper.loadType(refType);
     }
+  }
+
+  /**
+   * The conditions that the given field of a record references one of the ids, in any of the shapes it may be stored in,
+   * also inside the entries of an embedded field.
+   * None if the field&#x27;s datatype does not hold the reference in a way a query can match.
+   */
+  private fieldReferenceConditions(
+    refType: EntityConstructor,
+    refProperty: FormFieldConfig,
+    referencedIds: string[],
+  ): DataFilter&lt;Entity&gt;[] {
+    const paths &#x3D;
+      refProperty.dataType &#x3D;&#x3D;&#x3D; EntityDatatype.dataType
+        ? [refProperty.id]
+        : this.innerReferenceKeys(refProperty).map(
+            (innerProp) &#x3D;&gt; &#x60;${refProperty.id}.${innerProp}&#x60;,
+          );
+    return paths.flatMap((path) &#x3D;&gt;
+      this.referenceConditions(refType, path, referencedIds),
+    );
   }
 
   /**
@@ -762,11 +858,7 @@ export class EntityRelationsService {
   }
 
   /**
-   * Return the fields of entity that contain the given refId.
-   * If there is no such referenced ID, the array will be empty.
-   * @param entity
-   * @param refId
-   * @param relevantFields The entity fields to check for the refId
+   * The fields of the entity (out of the relevant ones) that contain the id.
    */
   private fieldsIncludingId(
     entity: Entity,
@@ -780,6 +872,14 @@ export class EntityRelationsService {
       ).includes(refId),
     );
   }
+}
+
+/** whether the field links to records of the type */
+function isEntityLinkTo(field: EntitySchemaField, type: string): boolean {
+  return (
+    field.dataType &#x3D;&#x3D;&#x3D; EntityDatatype.dataType &amp;&amp;
+    asArray(field.additional).includes(type)
+  );
 }
 
 /**
