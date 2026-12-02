@@ -114,6 +114,15 @@ export class EntityFormService {
       }
     }
 
+    // set before the form group is created, so that the form shows them as its initial values
+    const fieldsWithDefaultValue = withDefaultValues
+      ? await this.defaultValueService.applyDefaultValues(
+          entity,
+          fields.filter((field) => entity.getSchema().has(field.id)),
+          singleRecord,
+        )
+      : [];
+
     const typedFormGroup: TypedFormGroup<Partial<T>> = this.createFormGroup(
       fields,
       entity,
@@ -165,7 +174,10 @@ export class EntityFormService {
     }
 
     if (withDefaultValues) {
-      await this.defaultValueService.handleEntityForm(entityForm, entity);
+      await this.defaultValueService.handleEntityForm(
+        entityForm,
+        fieldsWithDefaultValue,
+      );
     }
 
     return entityForm;
