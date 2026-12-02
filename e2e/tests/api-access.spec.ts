@@ -65,6 +65,12 @@ test("API Access: manage the credentials of external systems", async ({
   await argosScreenshot(page, "api-access-create-dialog");
 
   await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.getByText("api-partner-platform")).toBeVisible();
+  // the hint of the closing create dialog also shows the client id, so check the new dialog
+  const credentialsDialog = page.getByRole("dialog", {
+    name: "API credentials",
+  });
+  await expect(
+    credentialsDialog.getByText("api-partner-platform"),
+  ).toBeVisible();
   await argosScreenshot(page, "api-access-credentials-dialog");
 });
