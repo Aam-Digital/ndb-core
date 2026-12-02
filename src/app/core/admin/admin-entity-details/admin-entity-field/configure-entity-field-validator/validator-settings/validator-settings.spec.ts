@@ -28,7 +28,9 @@ import { AdminDisplayConditionButtonComponent } from "#src/app/core/admin/buildi
 import { PatternValidatorSettingComponent } from "./pattern-validator-setting.component";
 import { WithinParentValidatorSettingComponent } from "./within-parent-validator-setting.component";
 import { SelectionConditionValidatorSettingComponent } from "./selection-condition-validator-setting.component";
-import { DateValidatorSettingComponent } from "./date-validator-setting.component";
+import { RangeConfig } from "#src/app/core/common-components/entity-form/dynamic-form-validators/range-config";
+import { DateRangeValidatorSettingComponent } from "./date-range-validator-setting.component";
+import { NumberRangeValidatorSettingComponent } from "./number-range-validator-setting.component";
 
 @DatabaseEntity("ValidatorSettingProject")
 class ValidatorSettingProject extends Entity {
@@ -275,7 +277,7 @@ describe("settings components of the validation rules", () => {
     });
   });
 
-  describe("DateValidatorSettingComponent", () => {
+  describe("DateRangeValidatorSettingComponent", () => {
     /** the date as the date input shows it, and as an admin types it */
     function asInputText(date: Date): string {
       return TestBed.inject(DateAdapter).format(
@@ -284,46 +286,76 @@ describe("settings components of the validation rules", () => {
       );
     }
 
-    async function createSetting(value: string | null) {
-      const control = new FormControl<Date | string | null>(value);
-      const fixture = TestBed.createComponent(DateValidatorSettingComponent);
-      fixture.componentRef.setInput("formControl", control);
-      fixture.componentRef.setInput("label", "Minimum Date");
-      fixture.detectChanges();
-      const input = await TestbedHarnessEnvironment.loader(fixture).getHarness(
-        MatDatepickerInputHarness,
+    async function createSetting(value: RangeConfig<string> | null) {
+      const control = new FormControl<RangeConfig<string> | null>(value);
+      const fixture = TestBed.createComponent(
+        DateRangeValidatorSettingComponent,
       );
-      return { control, input };
+      fixture.componentRef.setInput("formControl", control);
+      fixture.componentRef.setInput("label", "Date Range");
+      fixture.detectChanges();
+      const [min, max] = await TestbedHarnessEnvironment.loader(
+        fixture,
+      ).getAllHarnesses(MatDatepickerInputHarness);
+      return { control, min, max };
     }
 
-    it.each<[string, Date]>([
-      ["2020-03-01", new Date(2020, 2, 1)],
-      ["$now", new Date()],
-    ])(
-      "shows the date %s, leaving the text of the config as it is",
-      async (text, expected) => {
-        const { control, input } = await createSetting(text);
+    it("shows both ends, leaving the text of the config as it is", async () => {
+      const setting = { min: "2020-03-01", max: "$now" };
+      const { control, min, max } = await createSetting(setting);
 
-        expect(await input.getValue()).toBe(asInputText(expected));
-        expect(control.value).toBe(text);
-        expect(control.dirty).toBe(false);
-      },
-    );
+      expect(await min.getValue()).toBe(asInputText(new Date(2020, 2, 1)));
+      expect(await max.getValue()).toBe(asInputText(new Date()));
+      expect(control.value).toEqual(setting);
+      expect(control.dirty).toBe(false);
+    });
 
-    it("saves a changed date as a text of the day, regardless of the time zone", async () => {
-      const { control, input } = await createSetting("2020-03-01");
+    it("saves a changed date as a text of the day, keeping the text of the other end", async () => {
+      const { control, min } = await createSetting({
+        min: "2020-03-01",
+        max: "$now",
+      });
 
-      await input.setValue(asInputText(new Date(2021, 0, 5)));
+      await min.setValue(asInputText(new Date(2021, 0, 5)));
 
-      expect(control.value).toBe("2021-01-05");
+      expect(control.value).toEqual({ min: "2021-01-05", max: "$now" });
       expect(control.dirty).toBe(true);
     });
 
-    it("removes the setting when the date is cleared", async () => {
-      const { control, input } = await createSetting("2020-03-01");
+    it("removes an end that is cleared, and the setting when both are", async () => {
+      const { control, min, max } = await createSetting({
+        min: "2020-03-01",
+        max: "2021-01-05",
+      });
 
-      await input.setValue("");
+      await min.setValue("");
+      expect(control.value).toEqual({ max: "2021-01-05" });
 
+      await max.setValue("");
+      expect(control.value).toBeNull();
+    });
+  });
+
+  describe("NumberRangeValidatorSettingComponent", () => {
+    it("saves the ends that are set as one value, and null without any", async () => {
+      const control = new FormControl<RangeConfig<number> | null>({ min: 6 });
+      const fixture = TestBed.createComponent(
+        NumberRangeValidatorSettingComponent,
+      );
+      fixture.componentRef.setInput("formControl", control);
+      fixture.componentRef.setInput("label", "Value Range");
+      fixture.detectChanges();
+      const [min, max] =
+        await TestbedHarnessEnvironment.loader(fixture).getAllHarnesses(
+          MatInputHarness,
+        );
+      expect(await min.getValue()).toBe("6");
+
+      await max.setValue("18");
+      expect(control.value).toEqual({ min: 6, max: 18 });
+
+      await min.setValue("");
+      await max.setValue("");
       expect(control.value).toBeNull();
     });
   });
