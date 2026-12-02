@@ -359,8 +359,6 @@ export interface EditConditionConfig {
     &lt;div class&#x3D;&quot;flex-row align-center gap-regular&quot;&gt;
       &lt;span class&#x3D;&quot;flex-grow&quot;&gt;{{ summary() }}&lt;/span&gt;
       &lt;app-admin-display-condition-button
-        target&#x3D;&quot;field&quot;
-        [showLabel]&#x3D;&quot;true&quot;
         [disabled]&#x3D;&quot;!enabled() || !entityType()&quot;
         [entityType]&#x3D;&quot;entityType()&quot;
         [condition]&#x3D;&quot;hasCondition() ? valueSignal() : undefined&quot;
