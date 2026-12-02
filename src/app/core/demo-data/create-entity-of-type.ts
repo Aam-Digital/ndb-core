@@ -1,6 +1,6 @@
-import { v4 as uuid } from "uuid";
 import { Entity } from "../entity/model/entity";
 import { entityRegistry } from "../entity/database-entity.decorator";
+import { faker } from "./faker";
 
 /**
  * "Simulate" a custom entity type that saves all fields without transformations through a mocked EntitySchema.
@@ -9,11 +9,11 @@ import { entityRegistry } from "../entity/database-entity.decorator";
  * because the dynamically migrated config is not ready at the time of demo data generation yet.
  *
  * @param type
- * @param id
+ * @param id (default: a uuid from the seeded faker, so that generated demo data is the same on every run)
  */
 export function createEntityOfType(
   type: string,
-  id: string = uuid(),
+  id: string = faker.string.uuid(),
 ): Entity & { [key: string]: any } {
   const entity = new Entity(id);
   // @ts-ignore

@@ -31,18 +31,19 @@ test("Tasks: add, edit, archive and complete them and see them on the dashboard"
 
   // Task assigned to demo-admin with deadline 08.03.2026; no startDate so it
   // passes the dashboard filter (moment(undefined) == today <= today).
-  const dashboardTask = Todo.create({
+  const dashboardTask = Object.assign(new Todo("e2e-dashboard-task"), {
     subject: DASHBOARD_TASK_SUBJECT,
     deadline: new Date("2026-03-08"),
     assignedTo: [demoAdmin.getId()],
   });
-  // no startDate, so both are visible under the default filter of the tasks list
-  const taskToArchive = Todo.create({
+  // no startDate, so both are visible under the default filter of the tasks list.
+  // Fixed ids, so the list sorts these two tasks with the same deadline always the same way.
+  const taskToArchive = Object.assign(new Todo("e2e-task-to-archive"), {
     subject: ARCHIVE_TASK_SUBJECT,
     deadline: new Date("2025-02-28"),
     assignedTo: [demoAdmin.getId()],
   });
-  const taskToComplete = Todo.create({
+  const taskToComplete = Object.assign(new Todo("e2e-task-to-complete"), {
     subject: COMPLETE_TASK_SUBJECT,
     deadline: new Date("2025-02-28"),
     assignedTo: [demoAdmin.getId()],
@@ -393,5 +394,7 @@ async function archiveAndCompleteTasks(page: Page) {
   await expect(completedDialog.getByText(/by demo-admin on/)).toBeVisible();
 
   // [screenshot] details dialog showing the completed field
-  await argosScreenshot(page, "task-completed-dialog");
+  await argosScreenshot(page, "task-completed-dialog", {
+    keepDialogScroll: true,
+  });
 }
