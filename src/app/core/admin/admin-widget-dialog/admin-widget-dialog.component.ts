@@ -1,7 +1,10 @@
 import {
   Component,
+  computed,
   inject,
   ChangeDetectionStrategy,
+  resource,
+  signal,
   Signal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -16,6 +19,7 @@ import { DynamicComponentConfig } from "../../config/dynamic-components/dynamic-
 import { DynamicComponentDirective } from "../../config/dynamic-components/dynamic-component.directive";
 import { FormControl, FormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatSelectModule } from "@angular/material/select";
 import {
   MatExpansionPanel,
   MatExpansionPanelHeader,
@@ -24,6 +28,9 @@ import {
 import { TranslatableText } from "../../config/multi-lingual-config";
 import { TranslatableTextInputComponent } from "../../config/translatable-text-input/translatable-text-input.component";
 import { resolveLocaleText } from "../../language/active-locale";
+import { HintBoxComponent } from "../../common-components/hint-box/hint-box.component";
+import { Logging } from "../../logging/logging.service";
+import { RolePermissionsService } from "../admin-role-permissions/role-permissions.service";
 
 export interface AdminWidgetDialogData {
   widgetConfig: DynamicComponentConfig;
@@ -43,7 +50,9 @@ export interface AdminWidgetDialogData {
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatSelectModule,
     FormsModule,
+    HintBoxComponent,
     DynamicComponentDirective,
     MatExpansionPanel,
     MatExpansionPanelHeader,
@@ -65,8 +74,48 @@ export class AdminWidgetDialogComponent {
     explanation?: TranslatableText;
   } = {};
 
+  private readonly rolePermissions = inject(RolePermissionsService);
+
   dialogRef = inject(MatDialogRef<AdminWidgetDialogComponent>);
   data = inject(MAT_DIALOG_DATA) as AdminWidgetDialogData;
+
+  /** user roles the widget is restricted to; empty = not restricted by role */
+  readonly permittedUserRoles = signal<string[]>(
+    this.data.widgetConfig.permittedUserRoles ?? [],
+  );
+
+  /** open the visibility section right away if the widget is already restricted */
+  readonly visibilityInitiallyExpanded = this.permittedUserRoles().length > 0;
+
+  private readonly loadedRoles = resource({
+    loader: async (): Promise<string[] | undefined> => {
+      try {
+        return (await this.rolePermissions.loadRoles())
+          .filter((role) => !role.isVirtual)
+          .map((role) => role.name);
+      } catch (err) {
+        Logging.error("Could not load user roles for dashboard widget", err);
+        return undefined;
+      }
+    },
+  });
+
+  /**
+   * All roles to choose from. Roles that are already configured stay listed,
+   * even if the list of roles could not be loaded or no longer contains them,
+   * so that the admin can see and remove them.
+   */
+  readonly roleOptions = computed(() => {
+    // value() throws while the resource is in an error state
+    const options = this.loadedRoles.hasValue() ? this.loadedRoles.value() : [];
+    const unknownConfigured = this.permittedUserRoles().filter(
+      (role) => !options.includes(role),
+    );
+    return [...options, ...unknownConfigured];
+  });
+  readonly rolesLoadFailed = computed(
+    () => this.loadedRoles.status() === "resolved" && !this.loadedRoles.value(),
+  );
 
   constructor() {
     this.commonConfig.subtitle = this.data.widgetConfig.config?.subtitle;
@@ -107,10 +156,15 @@ export class AdminWidgetDialogComponent {
       }
     }
 
-    const updatedConfig = {
+    const updatedConfig: DynamicComponentConfig = {
       ...this.data.widgetConfig,
       config,
     };
+    if (this.permittedUserRoles().length > 0) {
+      updatedConfig.permittedUserRoles = this.permittedUserRoles();
+    } else {
+      delete updatedConfig.permittedUserRoles;
+    }
     this.dialogRef.close(updatedConfig);
   }
 
