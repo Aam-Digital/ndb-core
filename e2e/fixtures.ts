@@ -180,6 +180,8 @@ async function stubExternalRequests(page: Page, baseURL: string | undefined) {
 
 /** Marks the elements that a screenshot shows in their full height, see `expandScrollContainers()`. */
 const FULL_HEIGHT_ATTRIBUTE = "data-e2e-full-height";
+/** {@link FULL_HEIGHT_ATTRIBUTE} as a key of `HTMLElement.dataset` */
+const FULL_HEIGHT_DATASET_KEY = "e2eFullHeight";
 
 const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
@@ -224,11 +226,14 @@ export async function argosScreenshot(
     } finally {
       // restore the layout for the next steps of the test
       await page.evaluate(
-        (attribute) =>
-          document
-            .querySelectorAll(`[${attribute}]`)
-            .forEach((element) => element.removeAttribute(attribute)),
-        FULL_HEIGHT_ATTRIBUTE,
+        ({ attribute, key }) => {
+          for (const element of document.querySelectorAll<HTMLElement>(
+            `[${attribute}]`,
+          )) {
+            delete element.dataset[key];
+          }
+        },
+        { attribute: FULL_HEIGHT_ATTRIBUTE, key: FULL_HEIGHT_DATASET_KEY },
       );
     }
   }
@@ -243,7 +248,7 @@ export async function argosScreenshot(
  * A resize event makes it measure the navigation again.
  */
 async function alignContentWithSideNavigation(page: Page): Promise<void> {
-  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("resize")));
   await page
     .waitForFunction(
       () => {
@@ -279,27 +284,26 @@ async function alignContentWithSideNavigation(page: Page): Promise<void> {
  * and so does the page while an overlay is open, as the screenshot is about the overlay then.
  */
 async function expandScrollContainers(page: Page): Promise<void> {
-  await page.evaluate((attribute) => {
+  await page.evaluate((key) => {
     const content = document.querySelector("mat-sidenav-content");
     if (!content || document.querySelector(".cdk-overlay-backdrop")) {
       return;
     }
-    for (const element of Array.from(content.querySelectorAll("*"))) {
-      const { overflowY } = getComputedStyle(element);
-      if (
+    for (const element of content.querySelectorAll<HTMLElement>("*")) {
+      const { overflowY } = globalThis.getComputedStyle(element);
+      const scrollsVertically =
         (overflowY === "auto" || overflowY === "scroll") &&
-        element.scrollHeight > element.clientHeight
-      ) {
-        for (
-          let current: Element | null = element;
-          current && current !== content;
-          current = current.parentElement
-        ) {
-          current.setAttribute(attribute, "");
-        }
+        element.scrollHeight > element.clientHeight;
+      if (!scrollsVertically) {
+        continue;
+      }
+      let current: HTMLElement | null = element;
+      while (current && current !== content) {
+        current.dataset[key] = "";
+        current = current.parentElement;
       }
     }
-  }, FULL_HEIGHT_ATTRIBUTE);
+  }, FULL_HEIGHT_DATASET_KEY);
 }
 
 /**
