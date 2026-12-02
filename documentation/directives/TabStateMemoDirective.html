@@ -164,6 +164,9 @@ of the same type from a popup on a details page).</p>
 group containing a component that itself uses a tab group), each must use a
 distinct <code>tabIndexKey</code>. Otherwise they share the same query param and reset
 each other on every navigation.</p>
+<p>Tabs rendered only later (e.g. once the record of a details page is loaded) still open
+on the tab from the URL, as long as they all appear in one change detection run.
+A tab group that renders some tabs first and more of them later starts on the first tab.</p>
 <p>The key starts with &quot;_&quot; like all URL state other than filters (see <a href="../injectables/UrlStateService.html">UrlStateService</a>),
 so a list on the same page does not treat the selected tab as a filter value.</p>
 
@@ -175,6 +178,7 @@ so a list on the same page does not treat the selected tab as a filter value.</p
             </p>
             <p class="comment">
                             <code><a href="https://angular.dev/api/core/OnInit" target="_blank" >OnInit</a></code>
+                            <code><a href="https://angular.dev/api/core/DoCheck" target="_blank" >DoCheck</a></code>
             </p>
 
             <p class="comment">
@@ -218,6 +222,9 @@ so a list on the same page does not treat the selected tab as a filter value.</p
                         <ul class="list-unstyled relationships-list">
                                 <li>
                                             <code><a href="https://angular.dev/api/core/OnInit" target="_blank" >OnInit</a></code>
+                                </li>
+                                <li>
+                                            <code><a href="https://angular.dev/api/core/DoCheck" target="_blank" >DoCheck</a></code>
                                 </li>
                         </ul>
                 </div>
@@ -277,7 +284,7 @@ so a list on the same page does not treat the selected tab as a filter value.</p
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/utils/tab-state/tab-state-memo.directive.ts:58</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="63" class="link-to-prism">src/app/utils/tab-state/tab-state-memo.directive.ts:63</a></div>
                             </td>
                         </tr>
                 <tr>
@@ -307,6 +314,7 @@ import { MatTabGroup } from &quot;@angular/material/tabs&quot;;
 import {
   ChangeDetectorRef,
   Directive,
+  DoCheck,
   Input,
   OnInit,
   inject,
@@ -337,6 +345,10 @@ import { UrlStateService } from &quot;#src/app/utils/url-state/url-state.service
  * distinct &#x60;tabIndexKey&#x60;. Otherwise they share the same query param and reset
  * each other on every navigation.
  *
+ * Tabs rendered only later (e.g. once the record of a details page is loaded) still open
+ * on the tab from the URL, as long as they all appear in one change detection run.
+ * A tab group that renders some tabs first and more of them later starts on the first tab.
+ *
  * The key starts with &quot;_&quot; like all URL state other than filters (see {@link UrlStateService}),
  * so a list on the same page does not treat the selected tab as a filter value.
  */
@@ -346,7 +358,7 @@ import { UrlStateService } from &quot;#src/app/utils/url-state/url-state.service
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
 })
-export class TabStateMemoDirective implements OnInit {
+export class TabStateMemoDirective implements OnInit, DoCheck {
   private router &#x3D; inject(Router);
   private readonly urlState &#x3D; inject(UrlStateService);
   private tab &#x3D; inject(MatTabGroup);
@@ -412,6 +424,22 @@ export class TabStateMemoDirective implements OnInit {
     this.tab.selectedIndexChange
       .pipe(untilDestroyed(this))
       .subscribe((next) &#x3D;&gt; this.updateURLQueryParams(next));
+  }
+
+  /**
+   * MatTabGroup reports selectedIndex -1 exactly while it has no tabs, and discards the
+   * index it was given. So keep re-applying the index from the URL until the tabs are
+   * rendered (e.g. once the record of a details page is loaded): this runs before the tab
+   * group checks its tabs, so the tabs rendered in this run open with that index.
+   */
+  ngDoCheck() {
+    if (this.viewContext?.isDialog || this.tab.selectedIndex !&#x3D;&#x3D; -1) {
+      return;
+    }
+    const tabIndex &#x3D; parseInt(this.urlState.getUrlParam(this.tabIndexKey), 10);
+    if (!Number.isNaN(tabIndex)) {
+      this.tab.selectedIndex &#x3D; tabIndex;
+    }
   }
 
   /**

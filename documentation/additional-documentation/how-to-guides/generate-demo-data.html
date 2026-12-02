@@ -152,7 +152,10 @@ and get your data generated on startup.</li>
 <li><p>You can import our (customized) <a href="https://github.com/marak/Faker.js/">faker.js</a>
 to easily generate realistic property values like names or dates.
 _import <code>import {faker} from &#39;../demo-data/faker&#39;;</code> (Faker is not an Angular service just a simple JavaScript module)
-_ use <code>child.name = faker.name.firstName() + &#39; &#39; + faker.name.lastName()</code> for example to generate realistic random names</p>
+_ use <code>child.name = faker.name.firstName() + &#39; &#39; + faker.name.lastName()</code> for example to generate realistic random names
+* the faker is seeded, so the demo data is the same on every start (and the e2e screenshots stay stable):
+take all random values from it (not <code>Math.random()</code>) and create entities with an id from it
+(<code>createEntityOfType(&quot;Type&quot;)</code> does that, otherwise <code>new Note(faker.string.uuid())</code>)</p>
 </li>
 <li><p>You can use Angular&#39;s dependency injection to inject any other services that you may rely on to generate meaningful demo data.
 This way you can also inject other DemoDataGenerators if you need to generate entities related to other types of entities.

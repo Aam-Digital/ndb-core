@@ -167,7 +167,10 @@ one adds to the run time and to the visual review, so cover the edge cases in un
 <li><p>Import from <code>#e2e/fixtures.js</code> instead of <code>@playwright/test</code> (enforced by ESLint):</p>
 <b>Example :</b><div><pre class="line-numbers"><code class="language-typescript">import { argosScreenshot, expect, loadApp, test } from &quot;#e2e/fixtures.js&quot;;</code></pre></div><p>This prepares the application properly and loads it in the browser. The file
 also provides helpers such as <code>selectFilterOption()</code> (entity list filters),
-<code>readCsvRows()</code> (downloaded exports) and <code>waitForDashboardWidgetsToLoad()</code>.</p>
+<code>readCsvRows()</code> (downloaded exports), <code>waitForDashboardWidgetsToLoad()</code> and
+<code>waitForOpenDialogs()</code>. Call the latter before filling a field of a dialog that was just opened:
+the dialog moves the focus to its first field only after its opening animation, which can
+send the text of <code>fill()</code> into the wrong field.</p>
 </li>
 <li><p>Prefer actions over expectations. Instead of the following</p>
 <b>Example :</b><div><pre class="line-numbers"><code class="language-typescript">const someButton = page.getByLabel(&quot;...&quot;);
@@ -197,6 +200,14 @@ with the standalone <code>generate*()</code> functions of the demo data generato
 <code>generateUsers()</code>, <code>generateChild()</code>, <code>generateNote()</code>, <code>generateTodo()</code>,
 <code>generateActivity()</code>) and use <code>faker</code> (from <code>#src/app/core/demo-data/faker.js</code>)
 for randomized fields.</p>
+<p><code>faker</code> is seeded, and reseeded before every test, so a test gets the same data
+in every run, whichever tests ran before it in the same worker. Keep it that way,
+because a screenshot of different data shows up as a change in Argos:</p>
+<ul>
+<li>take random values only from <code>faker</code>, never from <code>Math.random()</code>,</li>
+<li>give entities that you create directly (e.g. <code>new Todo()</code>) a fixed id (<code>new Todo(&quot;e2e-my-task&quot;)</code>) or one
+from <code>faker.string.uuid()</code>, so that lists show records with equal sort values in the same order.</li>
+</ul>
 <p>The clock is mocked to a fixed date. Use <code>E2E_REF_DATE</code> from
 <code>#e2e/fixtures.js</code> (<code>&quot;2025-01-23&quot;</code>) for date-dependent logic. Dates are
 displayed as <code>dd.MM.yyyy</code>.</p>
@@ -277,6 +288,11 @@ label flow. Regular PR pushes run the e2e tests without uploading screenshots.</
 await expect(page.getByText(&quot;Content created&quot;)).toBeVisible();
 await argosScreenshot(page, &quot;content-created&quot;);</code></pre></div><p>This approach captures the app in a stable state rather than during transitions.</p>
 <p>The <code>argosScreenshot()</code> function waits for page stabilization before capturing.
+It waits for open dialogs to finish opening, lets scroll containers of the main content
+(e.g. on the &quot;Configure Data Structure&quot; admin page) grow to their full height for the screenshot,
+so that the full page screenshot shows their whole content, scrolls the page, its scroll containers and
+open dialogs back to the start (pass <code>keepDialogScroll: true</code> for a screenshot that deliberately
+shows a lower part of a dialog), hides tooltips and skips CSS transitions.
 Use <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy"><code>aria-busy=true</code></a> on loading elements to help ensure screenshots
 are taken only when the UI is ready. On the dashboard, call
 <code>await waitForDashboardWidgetsToLoad(page)</code> before taking a screenshot.</p>

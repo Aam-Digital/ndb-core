@@ -714,7 +714,7 @@ export function generateNote(params: {
 }
 
 function generateGroupNote(params: { children: Entity[]; author: Entity }) {
-  const note &#x3D; new Note();
+  const note &#x3D; new Note(faker.string.uuid());
 
   const selectedStory &#x3D; faker.helpers.arrayElement(noteGroupStories);
   Object.assign(note, selectedStory);

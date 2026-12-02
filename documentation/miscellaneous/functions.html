@@ -18026,6 +18026,7 @@ because the dynamically migrated config is not ready at the time of demo data ge
                                                 <td>Type</td>
                                             <td>Optional</td>
                                                 <td>Default value</td>
+                                                <td>Description</td>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -18042,6 +18043,8 @@ because the dynamically migrated config is not ready at the time of demo data ge
                                             <td>
                                             </td>
 
+                                            <td>
+                                            </td>
                                         </tr>
                                         <tr>
                                                 <td>id</td>
@@ -18054,9 +18057,13 @@ because the dynamically migrated config is not ready at the time of demo data ge
                                             </td>
 
                                             <td>
-                                                    <code>uuid()</code>
+                                                    <code>faker.string.uuid()</code>
                                             </td>
 
+                                            <td>
+                                                    <p>(default: a uuid from the seeded faker, so that generated demo data is the same on every run)</p>
+
+                                            </td>
                                         </tr>
                                     </tbody>
                                 </table>
