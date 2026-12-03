@@ -132,6 +132,19 @@ class Assignment extends Entity {
   relatedEntities: string[] = [];
 }
 
+@DatabaseEntity("AssignmentNote")
+class AssignmentNote extends Entity {
+  @DatabaseField({ dataType: "entity", additional: ["Mentee", "Assignment"] })
+  about: string;
+  @DatabaseField({
+    defaultValue: {
+      mode: "inherited-field",
+      config: { sourceReferenceField: "about", sourceValueField: "name" },
+    },
+  })
+  aboutName: string;
+}
+
 @DatabaseEntity("Mentorship")
 class Mentorship extends Entity {
   @DatabaseField({
@@ -485,6 +498,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
     entityRegistry.set("Mentee", Mentee);
     entityRegistry.set("Mentorship", Mentorship);
     entityRegistry.set("Assignment", Assignment);
+    entityRegistry.set("AssignmentNote", AssignmentNote);
     entityRegistry.set("AggregatingAction", AggregatingAction);
     entityRegistry.set("HierarchyAction", HierarchyAction);
     entityRegistry.set("HierarchyGroup", HierarchyGroup);
@@ -796,6 +810,12 @@ describe("AutomatedFieldUpdateConfigService", () => {
       true,
     ],
     ["new inherit source", () => createSchool(), "category", false],
+    [
+      "inherit source linked in a field of several types",
+      () => existing(new Mentee()),
+      "name",
+      true,
+    ],
   ])(
     "offers to update the linked records only for a saved source field: %s",
     (_, createEntity, fieldId, expected) => {

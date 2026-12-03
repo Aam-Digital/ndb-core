@@ -1,6 +1,7 @@
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { DefaultValueConfigInheritedField } from "./inherited-field-config";
+import { asArray } from "#src/app/utils/asArray";
 import { AffectedRule } from "./automated-field-update/automated-field-update.types";
 
 /**
@@ -27,14 +28,13 @@ export function getInheritedFieldRules(
   return [...entityRegistry.values()].flatMap((entityType) =>
     [...entityType.schema.entries()]
       .filter(([, field]) => field.defaultValue?.mode === "inherited-field")
-      .map(([fieldId, field]) =>
-        toInheritedFieldRule({
+      .flatMap(([fieldId, field]) =>
+        toInheritedFieldRules({
           rule: field.defaultValue.config as DefaultValueConfigInheritedField,
           entityType,
           fieldId,
         }),
-      )
-      .filter((rule) => !!rule),
+      ),
   );
 }
 
@@ -54,28 +54,34 @@ export function getRulesWithSource(
   );
 }
 
-function toInheritedFieldRule(
+/**
+ * The rule as data flow, once for each entity type that can be its source.
+ */
+function toInheritedFieldRules(
   affectedRule: AffectedRule,
-): InheritedFieldRule | undefined {
+): InheritedFieldRule[] {
   const { rule, entityType } = affectedRule;
   if (!rule?.sourceReferenceField) {
-    return undefined;
+    return [];
   }
 
   if (rule.sourceReferenceEntity) {
-    return {
-      ...affectedRule,
-      kind: "automation",
-      sourceType: rule.sourceReferenceEntity,
-    };
+    return [
+      {
+        ...affectedRule,
+        kind: "automation",
+        sourceType: rule.sourceReferenceEntity,
+      },
+    ];
   }
 
   const linkField = entityType.schema.get(rule.sourceReferenceField);
-  if (
-    linkField?.dataType !== "entity" ||
-    typeof linkField.additional !== "string"
-  ) {
-    return undefined;
+  if (linkField?.dataType !== "entity" || !linkField.additional) {
+    return [];
   }
-  return { ...affectedRule, kind: "inherit", sourceType: linkField.additional };
+  return asArray(linkField.additional).map((sourceType: string) => ({
+    ...affectedRule,
+    kind: "inherit",
+    sourceType,
+  }));
 }

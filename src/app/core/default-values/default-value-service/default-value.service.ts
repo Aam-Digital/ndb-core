@@ -205,7 +205,7 @@ export interface EmptyDefaultValueHint {
 
   /**
    * The value is replaced by the value of the records of this type that link to this record (in inheritedFromField),
-   * whenever they are saved (an automation rule).
+   * when their value changes (an automation rule).
    */
   updatedFromType?: string;
 
