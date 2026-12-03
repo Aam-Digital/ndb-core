@@ -25,6 +25,39 @@
       ></app-translatable-text-input>
     </mat-form-field>
   </mat-expansion-panel>
+
+  <!-- Visibility by user role -->
+  <mat-expansion-panel [expanded]="visibilityInitiallyExpanded">
+    <mat-expansion-panel-header>
+      <mat-panel-title i18n> Visible for specific user roles </mat-panel-title>
+    </mat-expansion-panel-header>
+
+    <app-hint-box i18n>
+      This setting is optional. If you select no user roles, the widget is
+      visible to all users who have permission to see the records the widget
+      relates to. Select one or more roles to additionally restrict the widget
+      to users who have at least one of these roles.
+    </app-hint-box>
+
+    @if (rolesLoadFailed()) {
+      <app-hint-box type="warning" i18n>
+        Could not load the list of user roles. Please try again later.
+      </app-hint-box>
+    }
+
+    <mat-form-field appearance="fill" class="full-width">
+      <mat-label i18n>User roles</mat-label>
+      <mat-select
+        multiple
+        [value]="permittedUserRoles()"
+        (selectionChange)="permittedUserRoles.set($event.value)"
+      >
+        @for (role of roleOptions(); track role) {
+          <mat-option [value]="role">{{ role }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </mat-expansion-panel>
 </mat-dialog-content>
 
 <mat-dialog-actions class="dialog-actions">
