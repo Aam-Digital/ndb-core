@@ -12,6 +12,7 @@ import { asArray } from "../../utils/asArray";
 import { FormFieldConfig } from "../../core/common-components/entity-form/FormConfig";
 import {
   DefaultValueConfigInheritedField,
+  getRuleForNewRecord,
   isCollectingFromLinkedRecords,
   isInheritingFromParent,
 } from "./inherited-field-config";
@@ -155,12 +156,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     record: Entity,
     fieldConfig: EntitySchemaField,
   ): Promise<unknown> {
-    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    if (!isInheritingFromParent(fieldConfig)) {
+    // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    const config = getRuleForNewRecord(fieldConfig, record.getType());
+    if (!config) {
       return undefined;
     }
-    const config: DefaultValueConfigInheritedField =
-      fieldConfig.defaultValue.config;
 
     const parentIds = toParentIds(record[config.sourceReferenceField]);
     if (parentIds.length === 0) {
@@ -186,12 +186,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
   ) {
-    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    if (!isInheritingFromParent(fieldConfig)) {
+    // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    const config = getRuleForNewRecord(fieldConfig, form.entity.getType());
+    if (!config) {
       return;
     }
-    const config: DefaultValueConfigInheritedField =
-      fieldConfig.defaultValue.config;
 
     const { loaded$ } = this.getInheritedValue(form, fieldConfig.id, config);
     // inherit the value initially and whenever the linked parents change

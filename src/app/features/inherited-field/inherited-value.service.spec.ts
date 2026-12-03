@@ -20,6 +20,7 @@ import { Subject } from "rxjs";
 import { DefaultValueStrategy } from "../../core/default-values/default-value-strategy.interface";
 import { EntitySchemaService } from "../../core/entity/schema/entity-schema.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
+import { DefaultValueConfigInheritedField } from "./inherited-field-config";
 
 describe("InheritedValueService", () => {
   let service: InheritedValueService;
@@ -1212,5 +1213,64 @@ describe("InheritedValueService", () => {
 
       expect(mockEntityMapperService.load).not.toHaveBeenCalled();
     });
+  });
+
+  describe("copying the value of the parent into new records", () => {
+    async function initNewRecordForm(
+      ruleConfig: Partial<DefaultValueConfigInheritedField>,
+    ) {
+      TestBed.inject(EntityRegistry).set("Entity", Entity);
+      const parent = new Entity("Entity:parent");
+      parent["field"] = ["a", "b"];
+      parent["category"] = ["not-copied"];
+      mockEntityMapperService.load.mockResolvedValue(parent);
+
+      const form = getDefaultInheritedForm({
+        parent: { dataType: "entity", additional: "Entity" },
+        field: {
+          isArray: true,
+          defaultValue: {
+            mode: "inherited-field",
+            config: {
+              sourceReferenceEntity: "Entity",
+              sourceReferenceField: "parent",
+              sourceValueField: "category",
+              aggregation: "add",
+              ...ruleConfig,
+            },
+          },
+        },
+      });
+      form.entity["parent"] = parent.getId();
+
+      await initFormWithDefaultValues(defaultValueService, form);
+      return form;
+    }
+
+    it.each<{
+      rule: string;
+      config: Partial<DefaultValueConfigInheritedField>;
+      expected: string[] | null;
+    }>([
+      {
+        rule: "copies to new records",
+        config: { copyToNewRecords: true },
+        expected: ["a", "b"],
+      },
+      { rule: "does not copy", config: {}, expected: null },
+      {
+        rule: "collects from another type",
+        config: { copyToNewRecords: true, sourceReferenceEntity: "Other" },
+        expected: null,
+      },
+    ])(
+      "new record with rule that $rule starts with $expected",
+      async ({ config, expected }) => {
+        TestBed.inject(EntityRegistry).set("Other", Entity);
+        const form = await initNewRecordForm(config);
+
+        expect(form.formGroup.get("field").value).toEqual(expected);
+      },
+    );
   });
 });

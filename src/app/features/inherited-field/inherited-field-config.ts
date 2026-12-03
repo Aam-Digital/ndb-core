@@ -45,6 +45,13 @@ export interface DefaultValueConfigInheritedField {
    *   values removed from a related record are removed too, unless another related record still has them
    */
   aggregation?: "replace" | "add";
+
+  /**
+   * For rules where the related records are of the same type as this record (e.g. sub-actions of an action):
+   * a new record starts with the value of this field of the record it links to.
+   * Later changes of that record are not passed on to it.
+   */
+  copyToNewRecords?: boolean;
 }
 
 /**
@@ -77,4 +84,31 @@ export function isCollectingFromLinkedRecords(
     !!config?.sourceReferenceEntity &&
     config.aggregation === "add"
   );
+}
+
+/**
+ * The rule by which a new record of the given type gets the value of the record it links to (its parent):
+ * either inheriting from the parent,
+ * or copying the parent's value once for rules updating from related records of the same type.
+ */
+export function getRuleForNewRecord(
+  field: EntitySchemaField | undefined,
+  entityType: string,
+): DefaultValueConfigInheritedField | undefined {
+  if (isInheritingFromParent(field)) {
+    return field.defaultValue.config;
+  }
+
+  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
+  if (
+    field?.defaultValue?.mode === "inherited-field" &&
+    config?.copyToNewRecords &&
+    config.sourceReferenceEntity === entityType
+  ) {
+    return {
+      sourceReferenceField: config.sourceReferenceField,
+      sourceValueField: field.id,
+    };
+  }
+  return undefined;
 }
