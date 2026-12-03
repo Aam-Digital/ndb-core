@@ -293,6 +293,10 @@ It waits for open dialogs to finish opening, lets scroll containers of the main 
 so that the full page screenshot shows their whole content, scrolls the page, its scroll containers and
 open dialogs back to the start (pass <code>keepDialogScroll: true</code> for a screenshot that deliberately
 shows a lower part of a dialog), hides tooltips and skips CSS transitions.
+For a full page screenshot of a page taller than the viewport, it makes the viewport as tall as the
+page before capturing (and restores it afterwards). Otherwise Chromium would enlarge the viewport only
+during the capture, and the app could still be reacting to that resize (e.g. shifting the content next
+to the side navigation) while the screenshot is taken.
 Use <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy"><code>aria-busy=true</code></a> on loading elements to help ensure screenshots
 are taken only when the UI is ready. On the dashboard, call
 <code>await waitForDashboardWidgetsToLoad(page)</code> before taking a screenshot.</p>
