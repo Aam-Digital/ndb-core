@@ -282,11 +282,14 @@ export class InheritedValueService extends DefaultValueStrategy {
     }
 
     if (defaultConfig.sourceReferenceEntity) {
-      return {
-        inheritedFromField: defaultConfig.sourceReferenceField,
-        isEmpty: true,
-        updatedFromType: defaultConfig.sourceReferenceEntity,
-      };
+      // a new record (e.g. in a public form) has no records linking to it yet
+      return form.entity.isNew
+        ? undefined
+        : {
+            inheritedFromField: defaultConfig.sourceReferenceField,
+            isEmpty: true,
+            updatedFromType: defaultConfig.sourceReferenceEntity,
+          };
     }
 
     // only watched for inheritance configs (not automation rules)
