@@ -145,6 +145,16 @@ export class AutomatedFieldMappingComponent {
    */
   addToExisting = signal(false);
 
+  /**
+   * Only offered if the related records are of the same type as this record (e.g. sub-actions of an action).
+   */
+  readonly isCopyToNewRecordsAvailable: boolean;
+
+  /**
+   * If the user enabled that a new record starts with the value of the record it links to
+   */
+  copyToNewRecords = signal(false);
+
   isInvalidMapping: boolean = false;
 
   constructor() {
@@ -169,6 +179,10 @@ export class AutomatedFieldMappingComponent {
     this.isAddToExistingAvailable =
       !!this.value?.sourceReferenceEntity && !!data.currentField?.isArray;
     this.addToExisting.set(this.value?.aggregation === "add");
+
+    this.isCopyToNewRecordsAvailable =
+      this.value?.sourceReferenceEntity === data.currentEntityType.ENTITY_TYPE;
+    this.copyToNewRecords.set(!!this.value?.copyToNewRecords);
   }
 
   save() {
@@ -203,6 +217,11 @@ export class AutomatedFieldMappingComponent {
       newValue.aggregation = "add";
     } else {
       delete newValue.aggregation;
+    }
+    if (this.isCopyToNewRecordsAvailable && this.copyToNewRecords()) {
+      newValue.copyToNewRecords = true;
+    } else {
+      delete newValue.copyToNewRecords;
     }
 
     this.dialogRef.close(newValue);

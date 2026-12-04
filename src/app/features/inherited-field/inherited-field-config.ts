@@ -45,6 +45,24 @@ export interface DefaultValueConfigInheritedField {
    *   values removed from a related record are removed too, unless another related record still has them
    */
   aggregation?: "replace" | "add";
+
+  /**
+   * For rules where the related records are of the same type as this record (e.g. sub-actions of an action):
+   * a new record starts with the value of this field of the record it links to.
+   * Later changes of that record are not passed on to it.
+   */
+  copyToNewRecords?: boolean;
+}
+
+/**
+ * The inherited-field rule of the field (inheritance or automation rule), if it has one.
+ */
+function getInheritedFieldRule(
+  field: EntitySchemaField | undefined,
+): DefaultValueConfigInheritedField | undefined {
+  return field?.defaultValue?.mode === "inherited-field"
+    ? field.defaultValue.config
+    : undefined;
 }
 
 /**
@@ -54,12 +72,8 @@ export interface DefaultValueConfigInheritedField {
 export function isInheritingFromParent(
   field: EntitySchemaField | undefined,
 ): boolean {
-  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
-  return (
-    field?.defaultValue?.mode === "inherited-field" &&
-    !!config?.sourceReferenceField &&
-    !config.sourceReferenceEntity
-  );
+  const rule = getInheritedFieldRule(field);
+  return !!rule?.sourceReferenceField && !rule.sourceReferenceEntity;
 }
 
 /**
@@ -70,11 +84,35 @@ export function isInheritingFromParent(
 export function isCollectingFromLinkedRecords(
   field: EntitySchemaField | undefined,
 ): boolean {
-  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
+  const rule = getInheritedFieldRule(field);
   return (
-    field?.defaultValue?.mode === "inherited-field" &&
-    !!field.isArray &&
-    !!config?.sourceReferenceEntity &&
-    config.aggregation === "add"
+    !!field?.isArray &&
+    !!rule?.sourceReferenceEntity &&
+    rule.aggregation === "add"
   );
+}
+
+/**
+ * The rule by which a new record of the given type gets the value of the record it links to (its parent):
+ * either inheriting from the parent,
+ * or copying the parent's value once for rules updating from related records of the same type.
+ */
+export function getRuleForNewRecord(
+  field: EntitySchemaField | undefined,
+  entityType: string,
+): DefaultValueConfigInheritedField | undefined {
+  const rule = getInheritedFieldRule(field);
+  if (isInheritingFromParent(field)) {
+    return rule;
+  }
+
+  if (rule?.copyToNewRecords && rule.sourceReferenceEntity === entityType) {
+    // the parent is of the same type, so its value of this same field is copied;
+    // the rule's source field and value mapping define the update from the sub-records instead
+    return {
+      sourceReferenceField: rule.sourceReferenceField,
+      sourceValueField: field.id,
+    };
+  }
+  return undefined;
 }

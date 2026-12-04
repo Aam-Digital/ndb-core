@@ -64,6 +64,20 @@
     </p>
   }
 
+  @if (isCopyToNewRecordsAvailable) {
+    <div class="margin-bottom-regular">
+      <mat-slide-toggle
+        matTooltip="A new record starts with the value of this field of the record it links to. Later changes of that record are not passed on to it."
+        i18n-matTooltip
+        [checked]="copyToNewRecords()"
+        (change)="copyToNewRecords.set($event.checked)"
+        i18n
+      >
+        Copy value into new linked records
+      </mat-slide-toggle>
+    </div>
+  }
+
   <!--
     Detailed trigger value -> target value mapping
   -->

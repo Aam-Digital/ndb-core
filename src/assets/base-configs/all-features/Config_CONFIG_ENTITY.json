@@ -2455,6 +2455,23 @@
         "timeframe": {
           "label": "Timeframe",
           "dataType": "date-range"
+        },
+        "involvedSchools": {
+          "label": "Involved schools",
+          "description": "New sub-actions start with the schools of their parent action. Schools added to a sub-action are also added to its parent actions.",
+          "dataType": "entity",
+          "additional": "School",
+          "isArray": true,
+          "defaultValue": {
+            "mode": "inherited-field",
+            "config": {
+              "sourceReferenceEntity": "Action",
+              "sourceReferenceField": "parentAction",
+              "sourceValueField": "involvedSchools",
+              "aggregation": "add",
+              "copyToNewRecords": true
+            }
+          }
         }
       }
     },
@@ -2511,7 +2528,8 @@
                     {
                       "fields": [
                         "parentAction",
-                        "dependsOn"
+                        "dependsOn",
+                        "involvedSchools"
                       ]
                     }
                   ]
