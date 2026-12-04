@@ -13,7 +13,7 @@ import {
 describe("AutomatedFieldMappingComponent", () => {
   function saveRule(
     value: DefaultValueConfigInheritedField,
-    copyToNewRecords: boolean,
+    copyToNewRecords?: boolean,
   ): DefaultValueConfigInheritedField {
     const dialogRef = mockMatDialogRef();
     const data: AutomatedFieldMappingDialogData = {
@@ -34,7 +34,9 @@ describe("AutomatedFieldMappingComponent", () => {
     const component = TestBed.runInInjectionContext(
       () => new AutomatedFieldMappingComponent(),
     );
-    component.copyToNewRecords.set(copyToNewRecords);
+    if (copyToNewRecords !== undefined) {
+      component.copyToNewRecords.set(copyToNewRecords);
+    }
     component.save();
 
     return dialogRef.close.mock.calls[0][0];
@@ -42,9 +44,9 @@ describe("AutomatedFieldMappingComponent", () => {
 
   it.each([
     {
-      rule: "from records of the same type, switched on",
+      rule: "from records of the same type, kept switched on",
       sourceReferenceEntity: TestEntity.ENTITY_TYPE,
-      enabled: true,
+      enabled: undefined,
       expected: true,
     },
     {
