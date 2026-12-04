@@ -75,10 +75,7 @@ export interface DialogRow extends AffectedEntity {
 }
 
 /** The change that opened the update dialog (before is the same as entity if there is no change) */
-export interface UpdateTrigger extends StartingChange {
-  /** Only pass the changed fields on to the entities that the entity links to, also if they are not changed (from the button next to the field) */
-  onlyLinkedEntities?: boolean;
-}
+export type UpdateTrigger = StartingChange;
 
 /** A value that the user entered for an affected entity, instead of the suggested one */
 export interface EnteredValue {

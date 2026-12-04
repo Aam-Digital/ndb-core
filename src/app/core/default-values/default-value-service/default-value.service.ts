@@ -180,6 +180,7 @@ export interface FullDefaultValueHint {
   isCollectedFromLinkedRecords?: boolean;
 
   noCommonValue?: undefined;
+  updatedFromType?: never;
 
   isEmpty?: false;
   isLoading?: false;
@@ -201,6 +202,12 @@ export interface EmptyDefaultValueHint {
    * Parent records are linked but still being loaded.
    */
   isLoading?: boolean;
+
+  /**
+   * The value is replaced by the value of the records of this type that link to this record (in inheritedFromField),
+   * when their value changes (an automation rule).
+   */
+  updatedFromType?: string;
 
   isInSync?: undefined;
   inheritedFromType?: undefined;

@@ -1,0 +1,22 @@
+@use "variables/sizes";
+
+.rules-using-field {
+  margin-block: sizes.$small;
+}
+
+.rules-title {
+  font-weight: bold;
+}
+
+ul {
+  margin-block: sizes.$x-small 0;
+  padding-inline-start: sizes.$regular;
+}
+
+li {
+  margin-block-end: sizes.$x-small;
+}
+
+.link-icon {
+  margin-inline-start: sizes.$x-small;
+}

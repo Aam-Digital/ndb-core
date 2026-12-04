@@ -1198,13 +1198,24 @@ describe("InheritedValueService", () => {
       ).toBeUndefined();
     });
 
-    it("should not show a hint for automation rules replacing the value", async () => {
+    it("shows where the value of an automation rule replacing the value comes from, without loading the linked records", async () => {
       const form = await initCollectingForm(["a"], [["b"]], "replace");
+
+      expect(defaultValueService.getDefaultValueUiHint(form, "field")).toEqual({
+        inheritedFromField: "parent",
+        isEmpty: true,
+        updatedFromType: "Entity",
+      });
+      expect(mockIndexing.queryIndexDocs).not.toHaveBeenCalled();
+    });
+
+    it("shows no source for an automation rule replacing the value of a new record, which no records link to yet", async () => {
+      const form = await initCollectingForm(["a"], [], "replace");
+      form.entity._rev = undefined;
 
       expect(
         defaultValueService.getDefaultValueUiHint(form, "field"),
       ).toBeUndefined();
-      expect(mockIndexing.queryIndexDocs).not.toHaveBeenCalled();
     });
 
     it("should not load the record's own parent for an automation rule", async () => {

@@ -1,3 +1,4 @@
+import { EntityTypeLabelPipe } from "#src/app/core/common-components/entity-type-label/entity-type-label.pipe";
 import { EntityForm } from "../../../core/common-components/entity-form/entity-form";
 import {
   Component,
@@ -37,6 +38,7 @@ import { NoCommonValueHintComponent } from "../no-common-value-hint/no-common-va
     NoCommonValueHintComponent,
     TemplateTooltipDirective,
     MatIconButton,
+    EntityTypeLabelPipe,
   ],
   templateUrl: "./inherited-value-button.component.html",
   styleUrl: "./inherited-value-button.component.scss",
