@@ -19,7 +19,7 @@ describe("bootstrap-failure", () => {
 
   it("reloads once and replaces the loading screen with a message and reload button if the start fails again", () => {
     const appRoot = document.createElement("app-root");
-    appRoot.innerHTML = "<p>... is loading.</p>";
+    appRoot.textContent = "... is loading.";
     document.body.append(appRoot);
     const reload = vi.fn();
 
