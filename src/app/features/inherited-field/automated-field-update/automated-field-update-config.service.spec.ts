@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import type { MockInstance } from "vitest";
 import { AutomatedFieldUpdateConfigService } from "./automated-field-update-config.service";
-import { ChangeSet } from "./change-set";
+import { ChangeSet, stateBeforeCreation } from "./change-set";
 import { MatDialog } from "@angular/material/dialog";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import {
@@ -536,6 +536,12 @@ describe("AutomatedFieldUpdateConfigService", () => {
     entityMapper = TestBed.inject(
       EntityMapperService,
     ) as MockEntityMapperService;
+    // like in the database, a saved record has a revision (a record without one is new)
+    const add = entityMapper.add.bind(entityMapper);
+    vi.spyOn(entityMapper, "add").mockImplementation((entity: Entity) => {
+      entity._rev ??= "1-saved";
+      add(entity);
+    });
   });
 
   it("should update mentee status when status of linked mentorship changes", async () => {
@@ -732,6 +738,45 @@ describe("AutomatedFieldUpdateConfigService", () => {
 
     const updatedChild = await entityMapper.load(Child, child.getId());
     expect(updatedChild.category).toBe("secondary-student");
+  });
+
+  it("finds the records linking to a new record among the records created with it, without looking for saved ones", async () => {
+    const school = createSchool("secondary");
+    const child = new Child();
+    child.school = school.getId();
+    // e.g. created by the same import
+    entityMapper.addAll([school, child]);
+    const loadLinking = vi.spyOn(service, "loadRecordsLinkingTo");
+
+    await service.applyRulesToChanges(
+      [school, child].map((entity) => ({
+        entity,
+        before: stateBeforeCreation(entity),
+      })),
+    );
+
+    expect(loadLinking).not.toHaveBeenCalled();
+    const updatedChild = await entityMapper.load(Child, child.getId());
+    expect(updatedChild.category).toBe("secondary-student");
+  });
+
+  it("finds a saved record that now links to a new record, even if no rule starts at the saved record", async () => {
+    const group = new CommonValueGroup();
+    group.members = [];
+    entityMapper.addAll([group]);
+    const groupBefore = group.copy();
+    const school = createSchool("secondary");
+    // e.g. an import adds the new record to the saved one
+    group.members = [school.getId()];
+    entityMapper.addAll([school, group]);
+
+    await service.applyRulesToChanges([
+      { entity: school, before: stateBeforeCreation(school) },
+      { entity: group, before: groupBefore },
+    ]);
+
+    const updated = await entityMapper.load(CommonValueGroup, group.getId());
+    expect(updated.category).toBe("secondary");
   });
 
   it("should apply inheritance value mapping correctly", async () => {
@@ -936,6 +981,10 @@ describe("AutomatedFieldUpdateConfigService", () => {
       return subAction;
     }
 
+    function createSubActions(parent: AggregatingAction, tagsList: string[][]) {
+      return tagsList.map((tags) => createSubAction(parent, tags));
+    }
+
     async function saveSubActionTags(
       parentTags: string[] | undefined,
       tagsBefore: string[],
@@ -946,9 +995,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
       parent.tags = toTags(parentTags);
       const subAction = createSubAction(parent, tagsBefore);
       subAction._rev = "1-existing";
-      const otherSubActions = otherSubActionTags.map((tags) =>
-        createSubAction(parent, tags),
-      );
+      const otherSubActions = createSubActions(parent, otherSubActionTags);
       entityMapper.addAll([parent, subAction, ...otherSubActions]);
 
       const subActionBefore = subAction.copy();
@@ -1074,7 +1121,9 @@ describe("AutomatedFieldUpdateConfigService", () => {
       const subAction = createSubAction(parent, ["education"]);
       entityMapper.addAll([parent, subAction]);
 
+      // the pre-filled record before its first save
       const subActionBefore = subAction.copy();
+      subActionBefore._rev = undefined;
       subAction.tags = toTags([]);
       mockDialog.open.mockClear();
 
@@ -1292,6 +1341,58 @@ describe("AutomatedFieldUpdateConfigService", () => {
         expect(suggestion.id).toBe(parent.getId());
         expect(suggestion.newValue).toEqual(["health"]);
         expect(suggestion.unlinked).toBe(true);
+      });
+
+      it.each([
+        [[], ["health"]],
+        [[["education"]], undefined],
+      ])(
+        "removes the values only a removed sub-action had from its parent (other sub-actions %j)",
+        async (otherSubActionTags, expectedParentTags) => {
+          const parent = new AggregatingAction();
+          parent.tags = toTags(["health", "education"]);
+          const subAction = createSubAction(parent, ["education"]);
+          subAction._rev = "1-existing";
+          const others = createSubActions(parent, otherSubActionTags);
+          entityMapper.addAll([parent, subAction, ...others]);
+          await entityMapper.remove(subAction);
+          mockDialog.open.mockClear();
+
+          await service.applyRulesToChanges([
+            { entity: subAction, before: subAction, removed: true },
+          ]);
+
+          expect(suggestions()?.[0]).toEqual(
+            expectedParentTags && [parent.getId(), expectedParentTags],
+          );
+        },
+      );
+
+      it("adds the values of a sub-action moved away from a removed parent without loading the removed parent", async () => {
+        const removedParent = new AggregatingAction();
+        removedParent._rev = "1-existing";
+        const keptParent = new AggregatingAction();
+        keptParent.tags = toTags(["health"]);
+        const subAction = createSubAction(removedParent, ["education"]);
+        subAction._rev = "1-existing";
+        entityMapper.addAll([keptParent, subAction]);
+        const subActionBefore = subAction.copy();
+        subAction.parentAction = keptParent.getId();
+        const loadSpy = vi.spyOn(entityMapper, "load");
+        mockDialog.open.mockClear();
+
+        await service.applyRulesToChanges([
+          { entity: subAction, before: subActionBefore },
+          { entity: removedParent, before: removedParent, removed: true },
+        ]);
+
+        expect(suggestions()).toEqual([
+          [keptParent.getId(), ["health", "education"]],
+        ]);
+        expect(loadSpy).not.toHaveBeenCalledWith(
+          expect.anything(),
+          removedParent.getId(),
+        );
       });
 
       it.each([
@@ -2118,29 +2219,56 @@ describe("AutomatedFieldUpdateConfigService", () => {
         expect(alertService.addDanger).toHaveBeenCalledOnce();
       });
 
-      it("does not return a changed record that the update changed again, as the caller has it from before its change", async () => {
+      /** a project with two activities, of which one is changed (and changed again by the update) */
+      function changeActivityOfProject() {
         const project = new CycleAction();
         const activity = new CycleAction();
         const otherActivity = new CycleAction();
-        [activity, otherActivity].forEach((action) => {
+        for (const action of [activity, otherActivity]) {
           action.parent = project.getId();
           action.value = [];
           action.inheritedTotal = [];
-        });
-        [project, activity, otherActivity].forEach(
-          (action) => (action._rev = "1-existing"),
-        );
+        }
+        for (const action of [project, activity, otherActivity]) {
+          action._rev = "1-existing";
+        }
         entityMapper.addAll([project, activity, otherActivity]);
         const activityBefore = activity.copy();
         activity.value = toTags(["health"]);
+        return { project, activity, activityBefore, otherActivity };
+      }
+
+      it("does not return a changed record that the update changed again after a form or bulk edit, as the caller has it from before its change", async () => {
+        const { project, activity, activityBefore, otherActivity } =
+          changeActivityOfProject();
 
         const previousVersions = await service.applyRulesToDependentEntities(
           [activity],
           [activityBefore],
         );
 
-        expect(previousVersions.map((record) => record.getId()).sort()).toEqual(
-          [project.getId(), otherActivity.getId()].sort(),
+        expect(previousVersions).toHaveLength(2);
+        expect(previousVersions).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ _id: project.getId() }),
+            expect.objectContaining({ _id: otherActivity.getId() }),
+          ]),
+        );
+      });
+
+      it("returns a changed record that the update changed again as it was after its own change, for callers that undo only their own changes (e.g. an import)", async () => {
+        const { activity, activityBefore } = changeActivityOfProject();
+
+        const previousVersions = await service.applyRulesToChanges([
+          { entity: activity, before: activityBefore },
+        ]);
+
+        expect(previousVersions).toContainEqual(
+          expect.objectContaining({
+            _id: activity.getId(),
+            value: toTags(["health"]),
+            inheritedTotal: [],
+          }),
         );
       });
 

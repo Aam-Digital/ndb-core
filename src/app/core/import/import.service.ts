@@ -9,10 +9,17 @@ import { ColumnMapping } from "./column-mapping";
 import { EntityRegistry } from "../entity/database-entity.decorator";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
 import { ImportAdditionalService } from "./additional-actions/import-additional.service";
-import { ImportExistingService } from "./update-existing/import-existing.service";
+import {
+  ignoreDeletedRecord,
+  ImportExistingService,
+} from "./update-existing/import-existing.service";
 import { ImportProcessingContext } from "./import-processing-context";
+import { AlertService } from "../alerts/alert.service";
 import { Logging } from "../logging/logging.service";
 import { PartialBulkWriteError } from "../database/database";
+import { AutomatedFieldUpdateConfigService } from "../../features/inherited-field/automated-field-update/automated-field-update-config.service";
+import { getChangedFields } from "../../features/inherited-field/automated-field-update/change-set";
+import { InheritedValueService } from "../../features/inherited-field/inherited-value.service";
 
 /**
  * Details about a single cell transformation error during import.
@@ -106,11 +113,25 @@ export class ImportService {
   private readonly schemaService = inject(EntitySchemaService);
   private readonly importAdditionalService = inject(ImportAdditionalService);
   private readonly importExistingService = inject(ImportExistingService);
+  private readonly automatedFieldUpdate = inject(
+    AutomatedFieldUpdateConfigService,
+  );
+  private readonly inheritedValueService = inject(InheritedValueService);
+  private readonly alertService = inject(AlertService);
 
+  /**
+   * Save the imported records, run the additional actions and update the related records (after confirmation).
+   * @param onCheckingRelatedRecords called when the records are saved and the related records are checked
+   * @return the history entry of the import, to undo it
+   */
   async executeImport(
     entitiesToImport: Entity[],
     settings: ImportSettings,
+    onCheckingRelatedRecords?: () => void,
   ): Promise<ImportMetadata> {
+    const statesBefore = entitiesToImport.map((entity) =>
+      this.importExistingService.getStateBeforeImport(entity),
+    );
     try {
       await this.entityMapper.saveAll(entitiesToImport);
     } catch (error) {
@@ -123,8 +144,11 @@ export class ImportService {
       );
     }
 
+    let linkChanges: Awaited<
+      ReturnType<ImportAdditionalService["executeImport"]>
+    >;
     try {
-      await this.importAdditionalService.executeImport(
+      linkChanges = await this.importAdditionalService.executeImport(
         entitiesToImport,
         settings,
       );
@@ -143,7 +167,69 @@ export class ImportService {
       );
     }
 
-    return this.saveImportHistory(entitiesToImport, settings);
+    // saved before asking about the related records, so that the import can be undone also if the user leaves meanwhile
+    const importMeta = await this.saveImportHistory(entitiesToImport, settings);
+
+    onCheckingRelatedRecords?.();
+    const updatedRelatedRecords =
+      await this.automatedFieldUpdate.applyRulesToChanges([
+        ...entitiesToImport.map((entity, i) => ({
+          entity,
+          before: statesBefore[i],
+        })),
+        ...linkChanges,
+      ]);
+    if (updatedRelatedRecords.length > 0) {
+      importMeta.updatedRelatedEntities = await this.getChangesForUndo(
+        updatedRelatedRecords,
+      );
+      await this.entityMapper.save(importMeta);
+    }
+    return importMeta;
+  }
+
+  /**
+   * The changed fields of the updated records, to undo them together with the import.
+   * @param previousVersions the updated records as they were before
+   */
+  private getChangesForUndo(
+    previousVersions: Entity[],
+  ): Promise<ImportMetadata["updatedRelatedEntities"]> {
+    const changes = Promise.all(
+      previousVersions.map(async (previous) => {
+        const updated = await this.entityMapper
+          .load(previous.getConstructor(), previous.getId())
+          .catch((error) => this.skipUnloadableRecord(error, previous));
+        if (!updated) return undefined;
+        const changedFields = getChangedFields(updated, previous)
+          // e.g. not the time of the update
+          .filter((field) => !previous.getSchema().get(field).isInternalField);
+        return {
+          id: previous.getId(),
+          importDataChanges: this.importExistingService.buildImportUndo(
+            previous,
+            updated,
+            changedFields,
+          ),
+        };
+      }),
+    );
+    return changes.then((list) => list.filter(Boolean));
+  }
+
+  /**
+   * Leave out a record that cannot be loaded, so that the import itself stays undoable.
+   * A record deleted since (e.g. by a sync) is expected and has nothing left to undo.
+   */
+  private skipUnloadableRecord(error: unknown, record: Entity): undefined {
+    if ((error as { status?: number })?.status !== 404) {
+      Logging.warn(
+        "Import: an updated related record could not be loaded to undo it later",
+        { entityType: record.getType() },
+        error,
+      );
+    }
+    return undefined;
   }
 
   /**
@@ -220,21 +306,50 @@ export class ImportService {
     return importMeta;
   }
 
-  undoImport(item: ImportMetadata) {
+  /**
+   * Undo the import and remove it from the history.
+   * If a part cannot be undone, the user is told and the import stays in the history to try again.
+   */
+  async undoImport(item: ImportMetadata): Promise<void> {
+    try {
+      await this.revertImport(item);
+    } catch (error) {
+      Logging.warn(
+        "Import could not be undone completely",
+        { entityType: item.config.entityType },
+        error,
+      );
+      this.alertService.addDanger(
+        $localize`The import could not be undone completely. Please try again from the import history.`,
+      );
+      return;
+    }
+    // Or should the ImportMetadata still be kept indicating that it has been undone?
+    await this.entityMapper.remove(item);
+  }
+
+  private async revertImport(item: ImportMetadata) {
     const removes = item.createdEntities.map((id) =>
       this.entityMapper
         .load(item.config.entityType, id)
         .then((e) => this.entityMapper.remove(e))
-        .catch(() => undefined),
+        .catch(ignoreDeletedRecord),
     );
 
-    // Or should the ImportMetadata still be kept indicating that it has been undone?
-    return Promise.all([
+    await Promise.all([
       ...removes,
       this.importExistingService.undoImport(item),
-      this.importAdditionalService.undoImport(item),
-      this.entityMapper.remove(item),
+      // e.g. the record that the imported records were linked to
+      this.importAdditionalService.undoImport(item).catch(ignoreDeletedRecord),
     ]);
+    // afterwards, as the additional actions may have changed the same records
+    await Promise.all(
+      (item.updatedRelatedEntities ?? []).map((related) =>
+        this.importExistingService
+          .revertChanges(related)
+          .catch(ignoreDeletedRecord),
+      ),
+    );
   }
 
   /**
@@ -280,6 +395,8 @@ export class ImportService {
         mappedEntities,
         importSettings,
       );
+    // as for a new record created in a form
+    await this.inheritedValueService.inheritIntoNewRecords(entities);
     return { entities, errors };
   }
 

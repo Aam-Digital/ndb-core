@@ -17,7 +17,10 @@ import { TestEntity } from "../../utils/test-utils/TestEntity";
 import { createEntityOfType } from "../demo-data/create-entity-of-type";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
 import { Logging } from "../logging/logging.service";
+import { AlertService } from "../alerts/alert.service";
 import { ImportAdditionalService } from "./additional-actions/import-additional.service";
+import { AutomatedFieldUpdateConfigService } from "../../features/inherited-field/automated-field-update/automated-field-update-config.service";
+import { ImportExistingService } from "./update-existing/import-existing.service";
 
 describe("ImportService", () => {
   let service: ImportService;
@@ -290,6 +293,208 @@ describe("ImportService", () => {
       expectedEntities.map((e) => Object.assign(new ImportTestTarget(), e)),
       true,
     );
+  });
+
+  describe("updating related records", () => {
+    const settings: ImportSettings = {
+      entityType: TestEntity.ENTITY_TYPE,
+      columnMapping: undefined,
+    };
+
+    it("passes the imported records with their state before and the records changed by the additional actions to the value automation", async () => {
+      const created = TestEntity.create({ name: "created" });
+      const existing = TestEntity.create({ name: "old" });
+      existing._rev = "1-existing";
+      await entityMapper.save(existing);
+      const updated = existing.copy();
+      updated.name = "new";
+      updated["_importUndo"] = {
+        name: { previousValue: "old", importedValue: "new" },
+      };
+      const linkTarget = TestEntity.create({ name: "link target" });
+      vi.spyOn(
+        TestBed.inject(ImportAdditionalService),
+        "executeImport",
+      ).mockResolvedValue([{ entity: linkTarget, before: linkTarget.copy() }]);
+      const applyRules = vi
+        .spyOn(
+          TestBed.inject(AutomatedFieldUpdateConfigService),
+          "applyRulesToChanges",
+        )
+        .mockResolvedValue([]);
+
+      await service.executeImport([created, updated], settings);
+
+      expect(
+        applyRules.mock.calls[0][0].map(({ entity, before }) => [
+          entity.getId(),
+          before.isNew,
+          before["name"],
+        ]),
+      ).toEqual([
+        [created.getId(), true, undefined],
+        [existing.getId(), false, "old"],
+        [linkTarget.getId(), true, "link target"],
+      ]);
+    });
+
+    it.each([
+      // field, value before the update, value after the update, value before the undo, expected value
+      ["name", "before", "updated", "updated", "before"],
+      ["name", "before", "updated", "changed since", "changed since"],
+      // e.g. a collected multi-select
+      [
+        "refMixed",
+        ["Note:1"],
+        ["Note:1", "Note:2"],
+        ["Note:1", "Note:2"],
+        ["Note:1"],
+      ],
+      ["refMixed", ["Note:1"], ["Note:1", "Note:2"], ["Note:3"], ["Note:3"]],
+    ])(
+      "reverts the %s of a related record from %j to %j on undo, unless it was changed since (%j → %j)",
+      async (field, previousValue, updatedValue, valueBeforeUndo, expected) => {
+        const related = TestEntity.create({ [field]: updatedValue });
+        await entityMapper.save(related);
+        const previous = related.copy();
+        previous[field] = previousValue;
+        vi.spyOn(
+          TestBed.inject(AutomatedFieldUpdateConfigService),
+          "applyRulesToChanges",
+        ).mockResolvedValue([previous]);
+        const importMeta = await service.executeImport(
+          [TestEntity.create({ name: "imported" })],
+          settings,
+        );
+
+        related[field] = valueBeforeUndo;
+        await entityMapper.save(related);
+        await service.undoImport(importMeta);
+
+        const reverted = await entityMapper.load(TestEntity, related.getId());
+        expect(reverted[field]).toEqual(expected);
+      },
+    );
+
+    it("keeps the import undoable while the user decides about the related records", async () => {
+      let historyDuringDialog: ImportMetadata[];
+      vi.spyOn(
+        TestBed.inject(AutomatedFieldUpdateConfigService),
+        "applyRulesToChanges",
+      ).mockImplementation(async () => {
+        // e.g. the tab is closed while the dialog is open
+        historyDuringDialog = await entityMapper.loadType(ImportMetadata);
+        return [];
+      });
+
+      await service.executeImport(
+        [TestEntity.create({ name: "imported" })],
+        settings,
+      );
+
+      expect(historyDuringDialog).toHaveLength(1);
+    });
+
+    it("finishes the undo if an updated record or the target of a link action was deleted since", async () => {
+      const importMeta = new ImportMetadata();
+      importMeta.config = settings;
+      importMeta.createdEntities = [];
+      importMeta.updatedEntities = [
+        {
+          id: `${TestEntity.ENTITY_TYPE}:deleted`,
+          importDataChanges: {
+            name: { previousValue: "old", importedValue: "new" },
+          },
+        },
+      ];
+      await entityMapper.save(importMeta);
+      vi.spyOn(
+        TestBed.inject(ImportAdditionalService),
+        "undoImport",
+      ).mockRejectedValue({ status: 404 });
+
+      await service.undoImport(importMeta);
+
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).rejects.toBeDefined();
+    });
+
+    it("keeps the import undoable, without a warning, if a related record was deleted right after the update", async () => {
+      // e.g. deleted by a sync
+      const notLoadable = TestEntity.create({ name: "before" });
+      const warn = vi.spyOn(Logging, "warn");
+      vi.spyOn(
+        TestBed.inject(AutomatedFieldUpdateConfigService),
+        "applyRulesToChanges",
+      ).mockResolvedValue([notLoadable]);
+
+      const importMeta = await service.executeImport(
+        [TestEntity.create({ name: "imported" })],
+        settings,
+      );
+
+      expect(importMeta.updatedRelatedEntities).toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).resolves.toBeDefined();
+    });
+
+    it.each([
+      ["finishes the undo if a related record was deleted since", 404, true],
+      [
+        "tells the user and keeps the import for another undo if a related record could not be reverted",
+        409,
+        false,
+      ],
+    ])("%s", async (_, status, undone) => {
+      vi.spyOn(
+        TestBed.inject(AutomatedFieldUpdateConfigService),
+        "applyRulesToChanges",
+      ).mockResolvedValue([]);
+      const importMeta = await service.executeImport(
+        [TestEntity.create({ name: "imported" })],
+        settings,
+      );
+      importMeta.updatedRelatedEntities = [
+        { id: `${TestEntity.ENTITY_TYPE}:related`, importDataChanges: {} },
+      ];
+      vi.spyOn(
+        TestBed.inject(ImportExistingService),
+        "revertChanges",
+      ).mockRejectedValue({ status });
+
+      const addDanger = vi.spyOn(TestBed.inject(AlertService), "addDanger");
+
+      await service.undoImport(importMeta);
+
+      expect(addDanger).toHaveBeenCalledTimes(undone ? 0 : 1);
+      expect(
+        await entityMapper
+          .load(ImportMetadata, importMeta.getId())
+          .then(() => true)
+          .catch(() => false),
+      ).toBe(!undone);
+    });
+
+    it("tells the user and keeps the import for another undo if a created record could not be removed", async () => {
+      const created = new TestEntity("created");
+      const importMeta = new ImportMetadata();
+      importMeta.config = settings;
+      importMeta.createdEntities = [created.getId()];
+      await entityMapper.saveAll([created, importMeta]);
+      // e.g. the user may not delete it
+      vi.spyOn(entityMapper, "remove").mockRejectedValueOnce({ status: 403 });
+      const addDanger = vi.spyOn(TestBed.inject(AlertService), "addDanger");
+
+      await service.undoImport(importMeta);
+
+      expect(addDanger).toHaveBeenCalledTimes(1);
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).resolves.toBeDefined();
+    });
   });
 
   it("should allow to remove entities with undo", async () => {
