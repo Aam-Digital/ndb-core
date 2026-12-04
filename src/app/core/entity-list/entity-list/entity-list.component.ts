@@ -33,6 +33,8 @@ import { MatButtonModule } from "@angular/material/button";
 import { Angulartics2OnModule } from "angulartics2";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { MatMenuModule } from "@angular/material/menu";
+import { FaDynamicIconComponent } from "../../common-components/fa-dynamic-icon/fa-dynamic-icon.component";
+import { MatBadgeModule } from "@angular/material/badge";
 import { MatTabsModule } from "@angular/material/tabs";
 import { FilterComponent } from "../../filter/filter/filter.component";
 import { TabStateModule } from "../../../utils/tab-state/tab-state.module";
@@ -99,6 +101,8 @@ function indexOfGroupWithFewestColumns(groups: GroupConfig[]): number {
     Angulartics2OnModule,
     FontAwesomeModule,
     MatMenuModule,
+    FaDynamicIconComponent,
+    MatBadgeModule,
     NgTemplateOutlet,
     MatTabsModule,
     EntitiesTableComponent,
@@ -235,6 +239,22 @@ export class EntityListComponent<T extends Entity> implements OnInit {
    * owns the filters (two filters would overwrite each other's changes).
    */
   readonly filterOverlayUsed = signal(false);
+
+  /**
+   * How many filters currently hide records of the list.
+   * On small screens the filters are hidden in the menu, so we show this count then.
+   *
+   * The filter component joins the conditions of several active filters with `$and`
+   * (see `combineFilterConditions`), a single active filter is passed on as it is.
+   */
+  protected readonly activeFilterCount = computed(() => {
+    const filter = this.filterObj() ?? {};
+    const keys = Object.keys(filter);
+    if (keys.length === 1 && Array.isArray(filter["$and"])) {
+      return (filter["$and"] as unknown[]).length;
+    }
+    return keys.length > 0 ? 1 : 0;
+  });
 
   get selectedColumnGroupIndex(): number {
     return this.selectedColumnGroupIndex_;

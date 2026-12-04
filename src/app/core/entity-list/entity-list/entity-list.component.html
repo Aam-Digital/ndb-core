@@ -77,6 +77,27 @@
     <app-view-actions>
       <div class="flex-row full-width">
         <ng-container *ngTemplateOutlet="toolbarControls"></ng-container>
+        <!-- the filters are hidden in the menu on small screens: show that they hide records -->
+        @if (activeFilterCount() > 0) {
+          <button
+            mat-icon-button
+            color="primary"
+            (click)="openFilterOverlay()"
+            aria-label="Filters are active. Show filter options"
+            i18n-aria-label
+            matTooltip="Filters are active"
+            i18n-matTooltip
+          >
+            <!-- the count is only visual, the label of the button already says that filters are active -->
+            <span
+              [matBadge]="activeFilterCount()"
+              matBadgeColor="accent"
+              aria-hidden="true"
+            >
+              <app-fa-dynamic-icon icon="filter"></app-fa-dynamic-icon>
+            </span>
+          </button>
+        }
         <button
           mat-icon-button
           color="primary"
