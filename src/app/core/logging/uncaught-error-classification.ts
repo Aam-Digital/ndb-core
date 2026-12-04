@@ -35,6 +35,8 @@ const EXPECTED_FAILURES = new Set<ErrorClassification>([
  * missing permission, edit conflict. Judged by the first error along the `cause`
  * chain that is classified (see {@link classifyReportedError}) or named by us: a
  * named error (e.g. `AppBootstrapError`) says what could not be done, and stays reported.
+ * A `SyncFailedError` only wraps the failed sync, so its `cause` decides
+ * (matched by name: importing the class would be a circular import).
  */
 export function isExpectedFailure(error: unknown): boolean {
   for (const link of causeChain(error)) {
@@ -42,7 +44,7 @@ export function isExpectedFailure(error: unknown): boolean {
     if (classification) {
       return EXPECTED_FAILURES.has(classification);
     }
-    if (link instanceof NamedError) {
+    if (link instanceof NamedError && link.name !== "SyncFailedError") {
       return false;
     }
   }
