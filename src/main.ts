@@ -22,8 +22,10 @@ registerPWAInstallListener();
 bootstrap().catch((reason) => {
   // app code that did not load (e.g. an unreliable mobile connection):
   // reload once, and if that fails too, tell the user (and report it)
-  const codeNotLoaded = isAppCodeLoadFailure(reason);
-  if (codeNotLoaded && recoverFromCodeLoadFailure()) {
+  const recovery = isAppCodeLoadFailure(reason)
+    ? recoverFromCodeLoadFailure()
+    : undefined;
+  if (recovery === "reloading") {
     return;
   }
 
@@ -32,7 +34,9 @@ bootstrap().catch((reason) => {
   Logging.error(
     new NamedError(APP_BOOTSTRAP_ERROR, "Application Bootstrap failed", {
       cause: reason,
-      details: codeNotLoaded ? { reloadedOnce: true } : undefined,
+      details: recovery
+        ? { reloadedOnce: recovery === "failed-after-reload" }
+        : undefined,
     }),
   );
 }); // top-level await not possible here yet, therefore wrapped in `bootstrap()` function

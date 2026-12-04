@@ -21,20 +21,26 @@ export const LOAD_FAILED_MESSAGE_ID = "app-load-failed-message";
  * retried within the same page by all browsers), and if that start fails as
  * well, tell the user instead of leaving a page that seems to load forever.
  *
- * @returns whether the page is being reloaded (the failure need not be reported)
+ * @returns what was done: `"reloading"` (the failure need not be reported),
+ *   else whether the failed start already followed the automatic reload
  */
 export function recoverFromCodeLoadFailure(
   reload: () => void = () => location.reload(),
-): boolean {
-  if (!wasReloaded() && rememberReload()) {
+): CodeLoadRecovery {
+  const reloadedBefore = wasReloaded();
+  if (!reloadedBefore && rememberReload()) {
     reload();
-    return true;
+    return "reloading";
   }
   // the reload button starts over, with an automatic reload again
   forgetReload();
   showLoadFailedMessage(reload);
-  return false;
+  return reloadedBefore ? "failed-after-reload" : "failed-without-reload";
 }
+
+/** Result of {@link recoverFromCodeLoadFailure} */
+export type CodeLoadRecovery =
+  "reloading" | "failed-after-reload" | "failed-without-reload";
 
 function wasReloaded(): boolean {
   try {

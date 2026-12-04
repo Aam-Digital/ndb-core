@@ -15,11 +15,11 @@ describe("bootstrap-failure", () => {
   it("reloads once and shows a message with a reload button if the start fails again", () => {
     const reload = vi.fn();
 
-    expect(recoverFromCodeLoadFailure(reload)).toBe(true);
+    expect(recoverFromCodeLoadFailure(reload)).toBe("reloading");
     expect(reload).toHaveBeenCalledTimes(1);
     expect(document.getElementById(LOAD_FAILED_MESSAGE_ID)).toBeNull();
 
-    expect(recoverFromCodeLoadFailure(reload)).toBe(false);
+    expect(recoverFromCodeLoadFailure(reload)).toBe("failed-after-reload");
     expect(reload).toHaveBeenCalledTimes(1);
     const message = document.getElementById(LOAD_FAILED_MESSAGE_ID);
     expect(message?.textContent).toContain("Could not load the app");
@@ -34,7 +34,7 @@ describe("bootstrap-failure", () => {
 
     markBootstrapSucceeded();
 
-    expect(recoverFromCodeLoadFailure(reload)).toBe(true);
+    expect(recoverFromCodeLoadFailure(reload)).toBe("reloading");
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
@@ -44,7 +44,7 @@ describe("bootstrap-failure", () => {
     });
     const reload = vi.fn();
 
-    expect(recoverFromCodeLoadFailure(reload)).toBe(false);
+    expect(recoverFromCodeLoadFailure(reload)).toBe("failed-without-reload");
     expect(reload).not.toHaveBeenCalled();
     expect(document.getElementById(LOAD_FAILED_MESSAGE_ID)).not.toBeNull();
   });
