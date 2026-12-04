@@ -323,7 +323,12 @@ issue (&quot;Application code could not be loaded&quot;), whatever the browser&#
 deployment) or follow-up error (<code>$localize is not defined</code> when the polyfills
 script did not load). The browser&#39;s message is kept as the <code>code_load_error</code>
 tag. Any other cause of a failed start keeps an issue of its own. After
-startup, a stale chunk is not a connectivity failure and keeps its own issue.</li>
+startup, a stale chunk is not a connectivity failure and keeps its own issue.
+<code>main.ts</code> first reloads the page once on such a failure (see
+<code>src/bootstrap-failure.ts</code>), so only a start that failed again after that
+reload is reported (with <code>reloadedOnce: true</code> in its details; <code>false</code> if the
+browser blocks the session storage that guards the reload), and the user sees a
+message with a reload button instead of the loading screen.</li>
 <li>Errors without a stack and message events are grouped by their message, with
 ids, URLs and numbers masked (<code>fingerprintKey</code>).</li>
 </ul>
