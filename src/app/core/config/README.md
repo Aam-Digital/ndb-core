@@ -323,6 +323,7 @@ This means instead of placing an object in the `fields` array, simple strings do
 
 A field group with `"fullWidth": true` takes up a whole row of the form instead of being one of the columns,
 and its fields stretch to that width (on small screens all groups are one column anyway).
+The other groups keep the same column widths above and below it, so a row of columns before a full-width group may stay partly empty.
 This is useful for a `long-text` field holding long descriptions.
 The input box of a `long-text` field grows with its text, from `rows` (default: 4) up to `maxRows` (default: 20) lines,
 then it scrolls. Both can be set in the field's `additional`:

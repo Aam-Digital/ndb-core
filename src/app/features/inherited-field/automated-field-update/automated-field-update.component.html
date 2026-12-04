@@ -8,7 +8,7 @@
 <app-dialog-close mat-dialog-close></app-dialog-close>
 
 <mat-dialog-content>
-  @for (group of groups(); track group.sourceFieldId) {
+  @for (group of shownGroups(); track group.sourceFieldId) {
     @if (group.triggers.length > 0) {
       @let several = group.triggers.length > 1;
       <mat-expansion-panel class="trigger">
@@ -129,6 +129,32 @@
         </tr>
       }
     </table>
+  }
+
+  @if (hiddenRows().length > 0) {
+    <div class="hidden-rows">
+      @if (hiddenChangeCount() > 0) {
+        <span class="hint-text" i18n>
+          Changes not shown: {{ hiddenChangeCount() }}. They are saved with the
+          suggested values as well.
+        </span>
+      }
+      <button
+        mat-button
+        (click)="showAllRows.set(true)"
+        matTooltip="Showing all of them may take a while"
+        i18n-matTooltip
+        i18n
+      >
+        Show all {{ rows().length }} rows
+      </button>
+    </div>
+  } @else if (canShowFewerRows()) {
+    <div class="hidden-rows">
+      <button mat-button (click)="showAllRows.set(false)" i18n>
+        Show fewer rows
+      </button>
+    </div>
   }
 
   @if (recalculationFailed()) {

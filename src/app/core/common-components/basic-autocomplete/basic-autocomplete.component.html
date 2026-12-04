@@ -11,6 +11,8 @@
       (focusout)="showAutocomplete()"
       [value]="displayText"
       [placeholder]="placeholder"
+      [matTooltip]="displayText"
+      matTooltipPosition="above"
     />
   } @else {
     <input

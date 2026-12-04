@@ -6,8 +6,6 @@ import {
 } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { MatDialog } from "@angular/material/dialog";
-import { ConfirmationDialogService } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog.service";
-import { ConfirmationDialogButton } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
 import {
   AffectedEntity,
   AffectedRule,
@@ -32,9 +30,6 @@ import {
   AffectedEntitiesContext,
   QueuedChange,
 } from "./affected-entities-calculation";
-
-/** Above this number of affected records, the dialog to review them can take long to show, so the user is asked first */
-export const MAX_ENTITIES_TO_REVIEW = 100;
 
 /** Whether the update changes the value of the record (not only listed to note that there is no value in common). */
 function changesValue(update: AffectedEntity): boolean {
@@ -65,7 +60,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly entityMapper = inject(EntityMapperService);
   private readonly dialog = inject(MatDialog);
-  private readonly confirmationDialog = inject(ConfirmationDialogService);
   private readonly entitySchemaService = inject(EntitySchemaService);
   private readonly entityRelations = inject(EntityRelationsService);
   private readonly ability = inject(EntityAbility, { optional: true });
@@ -570,7 +564,10 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       return { hasAffectedEntities: false, previousVersions: [] };
     }
 
-    const userConfirmed = await this.confirmUpdates(affectedEntities, triggers);
+    const userConfirmed = await this.showConfirmationDialog(
+      affectedEntities,
+      triggers,
+    );
     const previousVersions = userConfirmed
       ? await this.saveUpdates(userConfirmed)
       : [];
@@ -621,51 +618,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       );
     }
     return previousVersions;
-  }
-
-  /**
-   * Lets the user confirm the updates. If there are too many to show them quickly for review,
-   * the user can also update all of them with the suggested values without reviewing them.
-   */
-  private async confirmUpdates(
-    entitiesToUpdate: AffectedEntity[],
-    triggers: UpdateTrigger[],
-  ): Promise<AffectedEntity[] | null> {
-    // an entity is listed once for each of its fields that is updated
-    const count = new Set(
-      entitiesToUpdate.filter(changesValue).map((entity) => entity.id),
-    ).size;
-    if (count > MAX_ENTITIES_TO_REVIEW) {
-      const choice = await this.askHowToConfirmMany(count, triggers.length > 1);
-      if (choice === "update-all") return entitiesToUpdate;
-      if (choice !== "review") return null;
-    }
-    return this.showConfirmationDialog(entitiesToUpdate, triggers);
-  }
-
-  private askHowToConfirmMany(
-    count: number,
-    afterBulkEdit: boolean,
-  ): Promise<boolean | string | undefined> {
-    let text = $localize`Showing all of them for review may take a while. You can also update all of them with the suggested values directly.`;
-    if (afterBulkEdit) {
-      text +=
-        "\n\n" + $localize`If this is too slow, edit fewer records at once.`;
-    }
-    const buttons: ConfirmationDialogButton[] = [
-      {
-        text: $localize`:button to show the related records for review:Review`,
-        dialogResult: "review",
-        click() {},
-      },
-      { text: $localize`Update all`, dialogResult: "update-all", click() {} },
-      { text: $localize`Do not update`, dialogResult: false, click() {} },
-    ];
-    return this.confirmationDialog.getConfirmation(
-      $localize`Update ${count}:count: related records?`,
-      text,
-      buttons,
-    );
   }
 
   /**

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { EntityForm } from "#src/app/core/common-components/entity-form/entity-form";
 import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
 import { FormGroup } from "@angular/forms";
+import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
@@ -447,16 +448,16 @@ describe("AdminEntityFormComponent", () => {
     });
     fixture.detectChanges();
 
-    const buttons: HTMLButtonElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll(
+    const buttons = fixture.debugElement.queryAll(
+      By.css(
         'app-admin-section-header button[aria-label="Field group options"]',
       ),
     );
 
-    expect(buttons.map((b) => b.classList.contains("mat-accent"))).toEqual([
-      false,
-      true,
-      true,
+    expect(buttons.map((b) => b.injector.get(MatIconButton).color)).toEqual([
+      undefined,
+      "accent",
+      "accent",
     ]);
   });
 
