@@ -12,6 +12,7 @@ import {
 import { MatDialog } from "@angular/material/dialog";
 import {
   BehaviorSubject,
+  config,
   EMPTY,
   firstValueFrom,
   of,
@@ -571,5 +572,22 @@ describe("CouchdbFileService", () => {
     );
 
     expect(value).toEqual("");
+  });
+
+  it("should not pass a failed upload on to later loadFile subscribers", async () => {
+    const db: any = TestBed.inject(DatabaseResolverService).getDatabase();
+    db.ensureSynced.mockRejectedValue(new Error("sync failed"));
+    const entity = new Entity("failedUpload");
+    const unhandled: unknown[] = [];
+    config.onUnhandledError = (e) => unhandled.push(e);
+
+    service
+      .uploadFile({ name: "a.png" } as File, entity, "testProp")
+      .subscribe({ error: () => {} });
+    service.loadFile(entity, "testProp").subscribe(() => {});
+    await new Promise((resolve) => setTimeout(resolve));
+    config.onUnhandledError = null;
+
+    expect(unhandled).toEqual([]);
   });
 });
