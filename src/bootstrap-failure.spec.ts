@@ -1,5 +1,4 @@
 import {
-  BOOTSTRAP_RELOAD_KEY,
   LOAD_FAILED_MESSAGE_ID,
   markBootstrapSucceeded,
   recoverFromCodeLoadFailure,
