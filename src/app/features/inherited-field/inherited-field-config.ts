@@ -55,18 +55,25 @@ export interface DefaultValueConfigInheritedField {
 }
 
 /**
+ * The inherited-field rule of the field (inheritance or automation rule), if it has one.
+ */
+function getInheritedFieldRule(
+  field: EntitySchemaField | undefined,
+): DefaultValueConfigInheritedField | undefined {
+  return field?.defaultValue?.mode === "inherited-field"
+    ? field.defaultValue.config
+    : undefined;
+}
+
+/**
  * Whether the field inherits the value of the parent records this record links to in one of its fields
  * (unlike automation rules with a sourceReferenceEntity, which update the value from the side of the related records).
  */
 export function isInheritingFromParent(
   field: EntitySchemaField | undefined,
 ): boolean {
-  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
-  return (
-    field?.defaultValue?.mode === "inherited-field" &&
-    !!config?.sourceReferenceField &&
-    !config.sourceReferenceEntity
-  );
+  const rule = getInheritedFieldRule(field);
+  return !!rule?.sourceReferenceField && !rule.sourceReferenceEntity;
 }
 
 /**
@@ -77,12 +84,11 @@ export function isInheritingFromParent(
 export function isCollectingFromLinkedRecords(
   field: EntitySchemaField | undefined,
 ): boolean {
-  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
+  const rule = getInheritedFieldRule(field);
   return (
-    field?.defaultValue?.mode === "inherited-field" &&
-    !!field.isArray &&
-    !!config?.sourceReferenceEntity &&
-    config.aggregation === "add"
+    !!field?.isArray &&
+    !!rule?.sourceReferenceEntity &&
+    rule.aggregation === "add"
   );
 }
 
@@ -95,18 +101,14 @@ export function getRuleForNewRecord(
   field: EntitySchemaField | undefined,
   entityType: string,
 ): DefaultValueConfigInheritedField | undefined {
+  const rule = getInheritedFieldRule(field);
   if (isInheritingFromParent(field)) {
-    return field.defaultValue.config;
+    return rule;
   }
 
-  const config: DefaultValueConfigInheritedField = field?.defaultValue?.config;
-  if (
-    field?.defaultValue?.mode === "inherited-field" &&
-    config?.copyToNewRecords &&
-    config.sourceReferenceEntity === entityType
-  ) {
+  if (rule?.copyToNewRecords && rule.sourceReferenceEntity === entityType) {
     return {
-      sourceReferenceField: config.sourceReferenceField,
+      sourceReferenceField: rule.sourceReferenceField,
       sourceValueField: field.id,
     };
   }
