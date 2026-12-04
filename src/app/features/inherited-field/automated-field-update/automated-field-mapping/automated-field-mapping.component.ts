@@ -181,8 +181,7 @@ export class AutomatedFieldMappingComponent {
     this.addToExisting.set(this.value?.aggregation === "add");
 
     this.isCopyToNewRecordsAvailable =
-      !!this.value?.sourceReferenceEntity &&
-      this.value.sourceReferenceEntity === data.currentEntityType?.ENTITY_TYPE;
+      this.value?.sourceReferenceEntity === data.currentEntityType.ENTITY_TYPE;
     this.copyToNewRecords.set(!!this.value?.copyToNewRecords);
   }
 

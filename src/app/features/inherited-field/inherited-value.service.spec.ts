@@ -1266,7 +1266,6 @@ describe("InheritedValueService", () => {
     ])(
       "new record with rule that $rule starts with $expected",
       async ({ config, expected }) => {
-        TestBed.inject(EntityRegistry).set("Other", Entity);
         const form = await initNewRecordForm(config);
 
         expect(form.formGroup.get("field").value).toEqual(expected);

@@ -107,6 +107,8 @@ export function getRuleForNewRecord(
   }
 
   if (rule?.copyToNewRecords && rule.sourceReferenceEntity === entityType) {
+    // the parent is of the same type, so its value of this same field is copied;
+    // the rule's source field and value mapping define the update from the sub-records instead
     return {
       sourceReferenceField: rule.sourceReferenceField,
       sourceValueField: field.id,
