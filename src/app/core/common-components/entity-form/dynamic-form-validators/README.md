@@ -6,12 +6,12 @@ Each key is one rule, the value is that rule's setting:
 ```json
 "validators": {
   "required": true,
-  "max": 100,
+  "range": { "min": 0, "max": 100 },
   "pattern": {
     "pattern": "^[0-9]{10}$",
     "message": "Enter a 10-digit phone number"
   },
-  "_warningOnly": ["max"]
+  "_warningOnly": ["range"]
 }
 ```
 
@@ -65,7 +65,7 @@ where `Config` is the type of the rule's setting in `validators`:
 export class MaxLengthValidator extends FieldValidator<number> {
   static override readonly key = "maxLength";
   readonly label = $localize`Maximum length`;
-  override readonly configComponent = "NumberValidatorSetting";
+  override readonly configComponent = "NumberRangeValidatorSetting";
   override readonly datatypesSupported = [LongTextDatatype];
 
   build(maxLength: number): ValidatorFn {
@@ -175,7 +175,7 @@ If the rule has a setting (a number, a date, a pattern …),
 name a component for it in `configComponent`.
 The core module has components for the common settings,
 reuse them before writing one:
-`NumberValidatorSetting`, `DateValidatorSetting`, `PatternValidatorSetting`.
+`NumberRangeValidatorSetting`, `DateRangeValidatorSetting`, `PatternValidatorSetting`.
 Your own component implements `ValidatorSettingComponent`
 and declares the inputs of `ValidatorSettingInputs` that it needs
 (see [validator-setting.ts](../../../admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/validator-setting.ts)).
