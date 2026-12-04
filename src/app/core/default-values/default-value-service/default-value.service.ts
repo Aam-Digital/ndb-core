@@ -180,7 +180,7 @@ export interface FullDefaultValueHint {
   isCollectedFromLinkedRecords?: boolean;
 
   noCommonValue?: undefined;
-  updatedFromType?: undefined;
+  updatedFromType?: never;
 
   isEmpty?: false;
   isLoading?: false;
