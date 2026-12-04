@@ -24,10 +24,32 @@ export abstract class DemoDataGenerator<T extends Entity> {
   protected readonly entityRegistry = inject(EntityRegistry);
 
   /**
+   * Entity types this generator creates itself, where that is not simply every type it
+   * requires - a generator that builds upon another type requires it without creating it.
+   */
+  protected createdEntityTypes?: string[];
+
+  /**
+   * Entity types the generic engine leaves to this generator.
+   * A generator that cannot run owns nothing, so the engine fills those types generically.
+   */
+  get ownedEntityTypes(): string[] {
+    if (!this.canGenerate) {
+      return [];
+    }
+    return this.createdEntityTypes ?? this.requiredEntityTypes;
+  }
+
+  /** whether the use case has every type this generator builds upon */
+  private get canGenerate(): boolean {
+    return this.requiredEntityTypes.every((e) => this.entityRegistry.has(e));
+  }
+
+  /**
    * generated demo entities
    */
   get entities() {
-    if (this.requiredEntityTypes.some((e) => !this.entityRegistry.has(e))) {
+    if (!this.canGenerate) {
       Logging.debug(
         "Skipping demo data generation because required entity types are not configured",
         this.requiredEntityTypes,

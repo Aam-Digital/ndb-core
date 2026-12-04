@@ -1,5 +1,6 @@
-import { Injectable } from "@angular/core";
+import { inject, Injectable } from "@angular/core";
 import { DemoDataGenerator } from "#src/app/core/demo-data/demo-data-generator";
+import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type";
 import { Entity } from "#src/app/core/entity/model/entity";
 
@@ -98,6 +99,7 @@ const statusLabels: Record<Status, string> = {
 @Injectable()
 export class DemoActionGeneratorService extends DemoDataGenerator<Entity> {
   override requiredEntityTypes = ["Action", "User"];
+  private readonly engine = inject(GenericDemoDataEngine);
 
   static provider() {
     return [
@@ -109,7 +111,12 @@ export class DemoActionGeneratorService extends DemoDataGenerator<Entity> {
   }
 
   protected generateEntities(): Entity[] {
-    return generateActionPlan();
+    const records = generateActionPlan();
+    for (const record of records) {
+      // whatever else this use case configured on the type
+      this.engine.fillRemainingFields(record, record.getType());
+    }
+    return records;
   }
 }
 
