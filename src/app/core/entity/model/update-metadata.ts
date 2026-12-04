@@ -9,10 +9,10 @@ export class UpdateMetadata {
   declare static schema: EntitySchema;
 
   /** when the update was saved to db */
-  @DatabaseField() at: Date;
+  @DatabaseField({ label: $localize`Date` }) at: Date;
 
   /** username who saved the update */
-  @DatabaseField() by: string;
+  @DatabaseField({ label: $localize`User` }) by: string;
 
   constructor(by: string = undefined, at: Date = new Date()) {
     this.by = by;

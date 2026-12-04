@@ -30,6 +30,14 @@ import {
   getEmbeddedFieldLabel,
   getEmbeddedFieldRefs,
 } from "../../entity/schema/embedded-schema-field.util";
+import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
+
+function isDateOfVisibleInternalField(ref: EmbeddedFieldRef): boolean {
+  return (
+    ref.outerSchema.internalField === "visible" &&
+    ref.innerSchema.dataType === DateDatatype.dataType
+  );
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +107,8 @@ export class AdminEntityListComponent {
    * Nested properties that are already configured as filters are always offered, so that
    * they are not silently dropped from the config once their embedded field is no longer
    * displayed as a column.
+   * The dates of internal but visible fields (e.g. created, updated) are always offered, whether
+   * the field is a column or not.
    */
   private readonly embeddedFilterFields = computed<ColumnConfig[]>(() => {
     const displayedColumnIds = new Set(
@@ -109,13 +119,25 @@ export class AdminEntityListComponent {
       .filter(
         (ref) =>
           displayedColumnIds.has(ref.outerProp) ||
-          configuredFilterIds.has(getEmbeddedFieldId(ref)),
+          configuredFilterIds.has(getEmbeddedFieldId(ref)) ||
+          isDateOfVisibleInternalField(ref),
       )
       .map((ref) => ({
         id: getEmbeddedFieldId(ref),
         label: getEmbeddedFieldLabel(ref),
       }));
   });
+
+  /**
+   * Internal but visible fields (e.g. created, updated) are not offered by the schema
+   * (see `EntityFieldsMenuComponent`) but can be added as columns.
+   */
+  columnAdditionalFields = computed<ColumnConfig[]>(() => [
+    ...(this.config().columns ?? []),
+    ...Array.from(this.entityConstructor().schema.entries())
+      .filter(([, field]) => field.internalField === "visible")
+      .map(([id]) => ({ id })),
+  ]);
 
   filterAdditionalFields = computed<ColumnConfig[]>(() => [
     ...(this.config().columns ?? []),

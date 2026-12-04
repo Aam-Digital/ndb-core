@@ -143,7 +143,7 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
         this.hasDiscardedFileOrPhoto = true;
       }
 
-      if (field.label && hasValue && !isFileField && !field.isInternalField) {
+      if (field.label && hasValue && !isFileField && !field.internalField) {
         const formField: FormFieldConfig =
           this.entityFormService.extendFormFieldConfig(
             { id: key },

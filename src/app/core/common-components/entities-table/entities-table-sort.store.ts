@@ -8,7 +8,6 @@ import {
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatSort, Sort, SortDirection } from "@angular/material/sort";
-import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
 import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import { DefaultDatatype } from "../../entity/default-datatype/default.datatype";
 import { Entity } from "../../entity/model/entity";
@@ -183,7 +182,7 @@ export class EntitiesTableSortStore<T extends Entity = Entity> {
 export function inferDefaultSort(
   colsToDisplay: string[],
   columns: FormFieldConfig[],
-  getDatatypeOrDefault: (dataType?: string) => unknown,
+  getDatatypeOrDefault: (dataType?: string) => DefaultDatatype | undefined,
 ): Sort | undefined {
   const sortBy = colsToDisplay
     .filter((columnId) => !columnId.startsWith("__"))
@@ -197,7 +196,8 @@ export function inferDefaultSort(
   if (
     sortByColumn?.viewComponent === "DisplayDate" ||
     sortByColumn?.viewComponent === "DisplayMonth" ||
-    getDatatypeOrDefault(sortByColumn?.dataType) instanceof DateDatatype
+    getDatatypeOrDefault(sortByColumn?.dataType)?.defaultSortDirection ===
+      "desc"
   ) {
     sortDirection = "desc";
   }

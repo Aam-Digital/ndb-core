@@ -25,6 +25,9 @@ import { DefaultDatatype } from "../../entity/default-datatype/default.datatype"
 import { EntityActionsService } from "../../entity/entity-actions/entity-actions.service";
 import { AttendanceDatatype } from "../../../features/attendance/model/attendance.datatype";
 import { SchemaEmbedDatatype } from "../../basic-datatypes/schema-embed/schema-embed.datatype";
+import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
+import { UpdateMetadata } from "../../entity/model/update-metadata";
+import { UpdateMetadataDatatype } from "../../entity/model/update-metadata.datatype";
 
 describe("DownloadService", () => {
   let service: DownloadService;
@@ -77,6 +80,12 @@ describe("DownloadService", () => {
         {
           provide: DefaultDatatype,
           useClass: SchemaEmbedDatatype,
+          multi: true,
+        },
+        { provide: DefaultDatatype, useClass: DateDatatype, multi: true },
+        {
+          provide: DefaultDatatype,
+          useClass: UpdateMetadataDatatype,
           multi: true,
         },
         {
@@ -467,6 +476,24 @@ describe("DownloadService", () => {
     expect(rows[1]).not.toContain("[object Object]");
     expect(rows[1]).toContain('""a"":1');
     expect(rows[1]).toContain('""nested"":{');
+  });
+
+  it("should export when and by whom a record was updated only if these columns are selected", async () => {
+    const testEntity = new TestEntity();
+    testEntity.updated = new UpdateMetadata(
+      "user-1",
+      new Date(2026, 10, 26, 10, 30),
+    );
+
+    const selectedCsv = await service.createCsv(
+      [testEntity],
+      [{ query: "updated_at" }, { query: "updated_by" }],
+    );
+    const defaultCsv = await service.createCsv([testEntity]);
+
+    expect(selectedCsv).toContain("2026-11-26");
+    expect(selectedCsv).toContain("user-1");
+    expect(defaultCsv).not.toContain("user-1");
   });
 
   it("should export all properties using object keys as headers, if no schema is available", async () => {

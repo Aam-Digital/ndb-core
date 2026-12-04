@@ -153,7 +153,7 @@ export class AdminEntityGeneralSettingsComponent {
   fieldAnonymizationDataSource = computed(() => {
     if (!this.showPIIDetails()) return undefined;
     const fields = Array.from(this.entityConstructor().schema.entries())
-      .filter(([, field]) => !field.isInternalField)
+      .filter(([, field]) => !field.internalField)
       .map(([key, field]) => ({
         key,
         label: resolveLocaleText(field.label),

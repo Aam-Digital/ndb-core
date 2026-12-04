@@ -294,7 +294,8 @@ export class AdminEntityFieldComponent implements OnInit {
                 field,
               ] of this.data.entityType.schema.entries()) {
                 if (key === this.data.entitySchemaField.id) continue;
-                if (field.label) {
+                // the labels of internal fields are never shown among the other fields
+                if (field.label && !field.internalField) {
                   labels.push(field.label);
                 }
               }
