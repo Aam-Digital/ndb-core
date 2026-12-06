@@ -80,6 +80,15 @@ export class FilterComponent<T extends Entity = Entity> {
    */
   filterObjChange = output<DataFilter<T>>();
 
+  /**
+   * The filter last given as input or reported through `filterObjChange`.
+   * Changes are only reported against this, so that removing the last filter is also reported
+   * when the parent only listens to `filterObjChange` (and the input stays empty).
+   */
+  private readonly currentFilter = linkedSignal<DataFilter<T>>(
+    () => this.filterObj() ?? {},
+  );
+
   filterSelections = linkedSignal<Filter<T>[]>(
     () => this.generatedFilterSelections.value() ?? [],
   );
@@ -179,7 +188,7 @@ export class FilterComponent<T extends Entity = Entity> {
   private applyFilterSelections(
     selections: Filter<T>[] = this.filterSelections(),
   ) {
-    const previousFilter: string = JSON.stringify(this.filterObj() ?? {});
+    const previousFilter: string = JSON.stringify(this.currentFilter());
 
     const newFilter: DataFilter<T> =
       this.filterService.combineFilters<T>(selections);
@@ -188,7 +197,12 @@ export class FilterComponent<T extends Entity = Entity> {
       return;
     }
 
-    this.filterObjChange.emit(newFilter);
+    this.reportFilter(newFilter);
+  }
+
+  private reportFilter(filter: DataFilter<T>) {
+    this.currentFilter.set(filter);
+    this.filterObjChange.emit(filter);
   }
 
   /**
@@ -303,7 +317,7 @@ export class FilterComponent<T extends Entity = Entity> {
       filter.selectedOptionChange.emit(filter.selectedOptionValues ?? []);
     });
 
-    this.filterObjChange.emit({});
+    this.reportFilter({});
     this.dataSource()?.searchText.set("");
 
     if (this.useUrlQueryParams()) {

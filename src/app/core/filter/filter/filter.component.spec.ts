@@ -187,6 +187,21 @@ describe("FilterComponent", () => {
     );
   });
 
+  it("reports removing the last filter also when the parent only listens to filterObjChange", async () => {
+    await setComponentInputs({
+      entityType: TestEntity,
+      filterConfig: [{ id: "other" }],
+    });
+    const emitted: unknown[] = [];
+    component.filterObjChange.subscribe((filter) => emitted.push(filter));
+
+    component.filterOptionSelected(component.filterSelections()[0], ["Doe"]);
+    component.filterOptionSelected(component.filterSelections()[0], []);
+
+    expect(emitted).toHaveLength(2);
+    expect(emitted[1]).toEqual({});
+  });
+
   it("should store filters set by their default in the url when the user changes another filter", async () => {
     const urlState = TestBed.inject(UrlStateService);
     const updateUrlParamsSpy = vi.spyOn(urlState, "updateUrlParams");
