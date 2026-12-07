@@ -71,13 +71,12 @@ export class NotificationService {
   });
 
   /**
-   * Whether the backend features are still being checked: until then, {@link isNotificationServerEnabled} is false.
+   * Whether the backend has notifications enabled; undefined while this is still being checked.
    */
-  readonly isCheckingAvailability = this.featureFlagsResource.isLoading;
-
-  readonly isNotificationServerEnabled = computed(
-    () => this.featureFlagsResource.value()?.["notification"]?.enabled ?? false,
-  );
+  readonly isNotificationServerEnabled = computed(() => {
+    const flags = this.featureFlagsResource.value();
+    return flags ? (flags["notification"]?.enabled ?? false) : undefined;
+  });
 
   readonly isEmailNotificationEnabled = computed(
     () =>
