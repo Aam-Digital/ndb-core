@@ -53,7 +53,7 @@ import {
   CdkVirtualScrollViewport,
   ViewportRuler,
 } from "@angular/cdk/scrolling";
-import { EMPTY, fromEvent, merge } from "rxjs";
+import { EMPTY, fromEvent, merge, Subject } from "rxjs";
 import { MatOptionSelectionChange } from "@angular/material/core";
 import { FaDynamicIconComponent } from "../fa-dynamic-icon/fa-dynamic-icon.component";
 import { KeepPanelOpenOnSelectDirective } from "./keep-panel-open-on-select.directive";
@@ -221,8 +221,16 @@ export class BasicAutocompleteComponent<O, V = O>
       ? this.autocompleteForm.enable()
       : this.autocompleteForm.disable();
   });
-  autocompleteSuggestedOptions = this.autocompleteForm.valueChanges.pipe(
-    filter((val) => typeof val === "string"),
+  /** the search text by which the visible options are currently filtered */
+  private appliedFilterText = "";
+  /** filter the options again by the {@link appliedFilterText}, e.g. after the options changed */
+  private readonly refilter = new Subject<void>();
+  autocompleteSuggestedOptions = merge(
+    this.autocompleteForm.valueChanges.pipe(
+      filter((val) => typeof val === "string"),
+    ),
+    this.refilter.pipe(map(() => this.appliedFilterText)),
+  ).pipe(
     map((val) => this.updateAutocomplete(val)),
     startWith([] as SelectableOption<O, V>[]),
   );
@@ -388,8 +396,9 @@ export class BasicAutocompleteComponent<O, V = O>
         this._options = options.map((o) => this.toSelectableOption(o));
         this.setInitialInputValue();
         if (this.autocomplete()?.panelOpen) {
-          // if new options have been added, update the visible autocomplete options
-          this.showAutocomplete(this.autocompleteForm.value);
+          // update the visible options, but leave the search input as it is,
+          // as the options can change while the user is typing
+          this.refilter.next();
         }
       });
     });
@@ -547,6 +556,7 @@ export class BasicAutocompleteComponent<O, V = O>
       inputText === this.displayText
         ? ""
         : inputText;
+    this.appliedFilterText = filterText;
 
     let filteredOptions = this._options.filter(
       (o) => !this.hideOption()(o.initial) && !o.isHidden,

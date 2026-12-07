@@ -302,8 +302,10 @@ export class EditEntityComponent<
   readonly searchText = signal("");
 
   /**
-   * The ids of the records named exactly like the text the user is searching for.
-   * These are always offered, so that users find an existing record instead of creating a duplicate.
+   * The ids of the records named exactly like the text the user is searching for
+   * that would otherwise not be offered (inactive or not matching the `selectionCondition`).
+   * These are offered as well, so that users find an existing record instead of creating a duplicate.
+   * Other records are left out, so that typing the name of an offered record does not change the options.
    */
   private readonly identicalToSearchText: Signal<Set<string>> = computed(
     () => {
@@ -311,9 +313,21 @@ export class EditEntityComponent<
       if (!text) {
         return new Set<string>();
       }
+      const isEligible = this.isEligible();
+      const includeInactive = this.includeInactive();
+      const includeIneligible = this.includeIneligible();
+      const selected = this.values();
       return new Set(
         this.offerableEntities()
-          .filter((e) => this.accessor(e).toLowerCase() === text)
+          .filter(
+            (e) =>
+              this.accessor(e).toLowerCase() === text &&
+              !selected.includes(e.getId()) &&
+              !(
+                (includeInactive || !e.inactive) &&
+                (includeIneligible || isEligible(e))
+              ),
+          )
           .map((e) => e.getId()),
       );
     },
