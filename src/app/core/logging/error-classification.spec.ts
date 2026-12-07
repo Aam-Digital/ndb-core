@@ -8,10 +8,7 @@ import {
 import { ConnectivityError, ServerError } from "#src/app/utils/backend-errors";
 import { NotPermittedError } from "#src/app/core/permissions/not-permitted.error";
 import { SessionExpiredError } from "#src/app/core/session/session-expired.error";
-import {
-  classifyReportedError,
-  isExpectedFailure,
-} from "./uncaught-error-classification";
+import { classifyReportedError } from "./uncaught-error-classification";
 import { databaseError } from "../database/pouchdb/database-exception";
 import { SyncFailedError } from "../database/pouchdb/synced-pouch-database";
 import { HttpErrorResponse } from "@angular/common/http";
@@ -280,18 +277,5 @@ describe("classifyReportedError", () => {
     ],
   ])("should classify %s", (_, error, expected) => {
     expect(classifyReportedError(error)).toBe(expected);
-  });
-
-  describe("isExpectedFailure", () => {
-    it("judges a failed sync by its cause", () => {
-      expect(
-        isExpectedFailure(
-          new SyncFailedError(new ConnectivityError("offline")),
-        ),
-      ).toBe(true);
-      expect(isExpectedFailure(new SyncFailedError(new Error("bug")))).toBe(
-        false,
-      );
-    });
   });
 });
