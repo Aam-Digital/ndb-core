@@ -252,7 +252,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="48" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:48</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="47" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:47</a></div>
                                 </td>
                             </tr>
 
@@ -291,7 +291,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="47" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:47</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:46</a></div>
                                 </td>
                             </tr>
 
@@ -336,7 +336,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:52</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:51</a></div>
                                 </td>
                             </tr>
 
@@ -386,7 +386,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:53</a></div>
                                 </td>
                             </tr>
 
@@ -431,7 +431,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:50</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:49</a></div>
                                 </td>
                             </tr>
 
@@ -470,7 +470,7 @@ a field of some record type that links to one of the template&#39;s applicable r
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:49</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="48" class="link-to-prism">src/app/features/template-export/template-export-related-records/edit-template-export-related-records.component.ts:48</a></div>
                                 </td>
                             </tr>
 
@@ -516,10 +516,9 @@ import {
   isHierarchyField,
   canBeUsedInPlaceholder,
   getRelatedRecordsPlaceholder,
-  RELATED_RECORDS_MAX_LEVELS,
-  clampRelatedRecordsLevels,
   TemplateExportRelatedRecords,
 } from &quot;./template-export-related-records&quot;;
+import { clampLevels, MAX_LEVELS } from &quot;../template-export-levels&quot;;
 
 /**
  * A relationship that can be selected to include related records in a template:
@@ -595,7 +594,7 @@ export class EditTemplateExportRelatedRecordsComponent
   formFieldConfig &#x3D; input&lt;FormFieldConfig&gt;();
   entity &#x3D; input&lt;Entity&gt;();
 
-  readonly maxLevels &#x3D; RELATED_RECORDS_MAX_LEVELS;
+  readonly maxLevels &#x3D; MAX_LEVELS;
 
   /**
    * The record types the template is applicable for, as currently selected in the form.
@@ -729,7 +728,7 @@ export class EditTemplateExportRelatedRecordsComponent
    * (the input keeps the entered number if the saved value does not change)
    */
   setLevels(index: number, value: string): number {
-    const levels &#x3D; clampRelatedRecordsLevels(value);
+    const levels &#x3D; clampLevels(value);
     this.updateRow(index, (config) &#x3D;&gt; {
       const { levels: _previous, ...updated } &#x3D; config;
       return levels &gt; 1 ? { ...updated, levels } : updated;

@@ -281,7 +281,7 @@
                             <a href="#childIdsByParent" title="src/app/features/hierarchy/hierarchy-tree.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>childIdsByParent</b>&nbsp;&nbsp;&nbsp;(src/.../hierarchy-tree.ts)</span></a>
                         </li>
                         <li>
-                            <a href="#clampRelatedRecordsLevels" title="src/app/features/template-export/template-export-related-records/template-export-related-records.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>clampRelatedRecordsLevels</b>&nbsp;&nbsp;&nbsp;(src/.../template-export-related-records.ts)</span></a>
+                            <a href="#clampLevels" title="src/app/features/template-export/template-export-levels.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>clampLevels</b>&nbsp;&nbsp;&nbsp;(src/.../template-export-levels.ts)</span></a>
                         </li>
                         <li>
                             <a href="#classifyError" title="src/app/core/logging/error-classification.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>classifyError</b>&nbsp;&nbsp;&nbsp;(src/.../error-classification.ts)</span></a>
@@ -10112,65 +10112,6 @@ helpers working without rewriting every existing spec immediately.</p>
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="clampRelatedRecordsLevels"></a>
-                    <span class="name">
-                        <span ><b>clampRelatedRecordsLevels</b></span>
-                        <a href="#clampRelatedRecordsLevels"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-<code>clampRelatedRecordsLevels(value)</code>
-                </td>
-            </tr>
-
-
-
-
-            <tr>
-                <td class="col-md-4">
-                        <div class="io-description"><p>A number of hierarchy levels within the supported range (1 to <a href="../miscellaneous/variables.html#RELATED_RECORDS_MAX_LEVELS">RELATED_RECORDS_MAX_LEVELS</a>).</p>
-</div>
-
-                            <div class="io-description">
-                                <b>Parameters :</b>
-                                
-                                <table class="params">
-                                    <thead>
-                                        <tr>
-                                            <td>Name</td>
-                                            <td>Optional</td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                                <td>value</td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
-
-                        </div>
-                            <div class="io-description">
-                                
-                            </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
                     <a name="getRelatedRecordsLevels"></a>
                     <span class="name">
                         <span ><b>getRelatedRecordsLevels</b></span>
@@ -10769,6 +10710,68 @@ or another <code>401</code> (e.g. an invalid token signature), which must keep b
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/features/template-export/template-export-levels.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="clampLevels"></a>
+                    <span class="name">
+                        <span ><b>clampLevels</b></span>
+                        <a href="#clampLevels"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>clampLevels(value)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>A number of levels within the supported range (1 to <a href="../miscellaneous/variables.html#MAX_LEVELS">MAX_LEVELS</a>).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>value</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
 
                         </div>
                             <div class="io-description">

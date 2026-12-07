@@ -244,7 +244,7 @@ TemplateId is provided via URL path.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:53</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:54</a></div>
                                 </td>
                             </tr>
 
@@ -289,7 +289,7 @@ TemplateId is provided via URL path.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="43" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:43</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="44" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:44</a></div>
                                 </td>
                             </tr>
 
@@ -335,7 +335,7 @@ TemplateId is provided via URL path.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="48" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:48</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/features/template-export/template-export-api/template-export-api.service.ts:49</a></div>
                                 </td>
                             </tr>
 
@@ -374,6 +374,7 @@ import {
   LoadedEntitiesCache,
 } from &quot;../../../core/entity/entity-relation-resolver/entity-relation-resolver.service&quot;;
 import { TemplateExportRelatedRecordsService } from &quot;../template-export-related-records/template-export-related-records.service&quot;;
+import { clampLevels } from &quot;../template-export-levels&quot;;
 
 /**
  * Format of API response body upon uploading a new template file.
@@ -552,7 +553,7 @@ export class TemplateExportApiService extends FileService {
   /**
    * Extend the given record(s) with the data of other records that the template can use:
    * - details of linked records (e.g. a Note&#x27;s related Child) instead of just their id,
-   *   resolved one level deep (see {@link EntityRelationResolverService})
+   *   resolved as many levels deep as configured for the template (see {@link EntityRelationResolverService})
    * - lists of records linking to the record (e.g. the sub-tasks of a task),
    *   if configured for the template (see {@link TemplateExportRelatedRecordsService})
    *
@@ -566,7 +567,9 @@ export class TemplateExportApiService extends FileService {
     // resolve to the same records: load each type only once for all of them
     const loadedEntities: LoadedEntitiesCache &#x3D; new Map();
     const [resolved, relatedRecords] &#x3D; await Promise.all([
-      this.relationResolver.resolveRelations(data, loadedEntities),
+      this.relationResolver.resolveRelations(data, loadedEntities, {
+        levels: clampLevels(template.linkedRecordsLevels),
+      }),
       this.relatedRecords.loadRelatedRecords(
         template,
         asArray(data).filter((record) &#x3D;&gt; record instanceof Entity),

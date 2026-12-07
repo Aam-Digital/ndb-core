@@ -248,7 +248,7 @@ to be used in the template as <code>{d._related.Todo.parentTask[i].subject}</cod
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="19" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:19</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:20</a></div>
                                 </td>
                             </tr>
 
@@ -298,7 +298,7 @@ to be used in the template as <code>{d._related.Todo.parentTask[i].subject}</cod
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:41</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="42" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:42</a></div>
                                 </td>
                             </tr>
 
@@ -349,7 +349,7 @@ Templates can tell them apart by their <code>inactive</code> field.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="35" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:35</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:36</a></div>
                                 </td>
                             </tr>
 
@@ -359,7 +359,7 @@ Templates can tell them apart by their <code>inactive</code> field.</p>
 through the same field (e.g. sub-tasks of sub-tasks).</p>
 <p>The related records of a related record are added to it in the same way.
 Defaults to 1 (only records directly linking to the exported record)
-and is limited to <a href="../miscellaneous/variables.html#RELATED_RECORDS_MAX_LEVELS">RELATED_RECORDS_MAX_LEVELS</a>.</p>
+and is limited to <a href="../miscellaneous/variables.html#MAX_LEVELS">MAX_LEVELS</a>.</p>
 </div>
                         </td>
                     </tr>
@@ -398,7 +398,7 @@ and is limited to <a href="../miscellaneous/variables.html#RELATED_RECORDS_MAX_L
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="25" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:25</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="26" class="link-to-prism">src/app/features/template-export/template-export-related-records/template-export-related-records.ts:26</a></div>
                                 </td>
                             </tr>
 
@@ -419,6 +419,7 @@ directly or in embedded objects (e.g. the participants of attendance items).</p>
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { EntityConstructor } from &quot;#src/app/core/entity/model/entity&quot;;
 import { EntitySchemaField } from &quot;#src/app/core/entity/schema/entity-schema-field&quot;;
 import { asArray } from &quot;#src/app/utils/asArray&quot;;
+import { clampLevels, MAX_LEVELS } from &quot;../template-export-levels&quot;;
 
 /**
  * Configuration of one list of related records that is added to the data of a
@@ -448,7 +449,7 @@ export interface TemplateExportRelatedRecords {
    *
    * The related records of a related record are added to it in the same way.
    * Defaults to 1 (only records directly linking to the exported record)
-   * and is limited to {@link RELATED_RECORDS_MAX_LEVELS}.
+   * and is limited to {@link MAX_LEVELS}.
    */
   levels?: number;
 
@@ -476,11 +477,6 @@ export function getRelatedRecordsPlaceholder(
     &quot;.&quot;,
   );
 }
-
-/**
- * Maximum number of hierarchy levels of related records loaded for a template.
- */
-export const RELATED_RECORDS_MAX_LEVELS &#x3D; 5;
 
 /**
  * Allowed format of the record type and field of a config,
@@ -529,18 +525,7 @@ export function getRelatedRecordsLevels(
     return 1;
   }
 
-  return clampRelatedRecordsLevels(config.levels);
-}
-
-/**
- * A number of hierarchy levels within the supported range (1 to {@link RELATED_RECORDS_MAX_LEVELS}).
- */
-export function clampRelatedRecordsLevels(value: unknown): number {
-  const levels &#x3D; Math.floor(Number(value));
-  if (!Number.isFinite(levels)) {
-    return 1;
-  }
-  return Math.min(Math.max(levels, 1), RELATED_RECORDS_MAX_LEVELS);
+  return clampLevels(config.levels);
 }
 </code></pre>
     </div>

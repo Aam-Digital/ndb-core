@@ -717,13 +717,13 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="modules/TemplateExportModule.html" data-type="entity-link" >TemplateExportModule</a>
                                 <li class="chapter inner">
                                     <div class="simple menu-toggler" data-bs-toggle="collapse" ${ isNormalMode ?
-                                        'data-bs-target="#injectables-links-module-TemplateExportModule-42dde12fc79e063aa48dd4c6b4accd84d88fe3df5dc6467b0c60e92796a68b1f73f6afeb8ea560d33eb47be6347753aedd4f6a7e92e38b814bfd2b00d30089c5"' : 'data-bs-target="#xs-injectables-links-module-TemplateExportModule-42dde12fc79e063aa48dd4c6b4accd84d88fe3df5dc6467b0c60e92796a68b1f73f6afeb8ea560d33eb47be6347753aedd4f6a7e92e38b814bfd2b00d30089c5"' }>
+                                        'data-bs-target="#injectables-links-module-TemplateExportModule-fbba340af6366d6474ce4509956ab6cd9909a07ed140fdf97b75fe204d807a013bf36e036c6b327fa65a15abf5dbc58f5bf8065d38146391b9de009fe13433c0"' : 'data-bs-target="#xs-injectables-links-module-TemplateExportModule-fbba340af6366d6474ce4509956ab6cd9909a07ed140fdf97b75fe204d807a013bf36e036c6b327fa65a15abf5dbc58f5bf8065d38146391b9de009fe13433c0"' }>
                                         <span class="icon ion-md-arrow-round-down"></span>
                                         <span>Injectables</span>
                                         <span class="icon ion-ios-arrow-down"></span>
                                     </div>
-                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-TemplateExportModule-42dde12fc79e063aa48dd4c6b4accd84d88fe3df5dc6467b0c60e92796a68b1f73f6afeb8ea560d33eb47be6347753aedd4f6a7e92e38b814bfd2b00d30089c5"' :
-                                        'id="xs-injectables-links-module-TemplateExportModule-42dde12fc79e063aa48dd4c6b4accd84d88fe3df5dc6467b0c60e92796a68b1f73f6afeb8ea560d33eb47be6347753aedd4f6a7e92e38b814bfd2b00d30089c5"' }>
+                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-TemplateExportModule-fbba340af6366d6474ce4509956ab6cd9909a07ed140fdf97b75fe204d807a013bf36e036c6b327fa65a15abf5dbc58f5bf8065d38146391b9de009fe13433c0"' :
+                                        'id="xs-injectables-links-module-TemplateExportModule-fbba340af6366d6474ce4509956ab6cd9909a07ed140fdf97b75fe204d807a013bf36e036c6b327fa65a15abf5dbc58f5bf8065d38146391b9de009fe13433c0"' }>
                                         <li class="link">
                                             <a href="injectables/TemplateExportFileDatatype.html" data-type="entity-link" data-context="sub-entity" data-context-id="modules" >TemplateExportFileDatatype</a>
                                         </li>
@@ -3394,6 +3394,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="interfaces/ReservedRoleInfo.html" data-type="entity-link" >ReservedRoleInfo</a>
+                            </li>
+                            <li class="link">
+                                <a href="interfaces/ResolveContext.html" data-type="entity-link" >ResolveContext</a>
                             </li>
                             <li class="link">
                                 <a href="interfaces/ResolveRelationsOptions.html" data-type="entity-link" >ResolveRelationsOptions</a>
