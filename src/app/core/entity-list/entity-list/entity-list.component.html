@@ -57,6 +57,7 @@
           [entities]="recordsDataSource().allRecords()"
           [useUrlQueryParams]="true"
           [(filterObj)]="filterObj"
+          (activeFilterCountChange)="activeFilterCount.set($event)"
           [dataSource]="recordsDataSource()"
         ></app-filter>
       }
@@ -117,6 +118,7 @@
         [entities]="recordsDataSource().allRecords()"
         [useUrlQueryParams]="true"
         [(filterObj)]="filterObj"
+        (activeFilterCountChange)="activeFilterCount.set($event)"
         [dataSource]="recordsDataSource()"
       ></app-filter>
     }

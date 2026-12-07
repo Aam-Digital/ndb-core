@@ -13,6 +13,8 @@ export interface FilterOverlayData<T extends Entity> {
   entities: T[];
   useUrlQueryParams: true;
   filterObjChange: (filter: DataFilter<T>) => void;
+  /** notified with the number of filters that have a selection */
+  activeFilterCountChange?: (count: number) => void;
   /** the data source of the filtered table, so that "Clear" also resets its free-text search */
   dataSource?: EntitiesTableDataSource<T>;
 }

@@ -93,9 +93,23 @@ export class FilterComponent<T extends Entity = Entity> {
     () => this.generatedFilterSelections.value() ?? [],
   );
 
-  hasActiveFilters = computed(() =>
-    this.filterSelections().some((f) => f.selectedOptionValues?.length > 0),
+  /**
+   * How many filters have a selection.
+   * Counted from the selections rather than the combined `filterObj`,
+   * because the condition of a single filter option can itself use `$and`.
+   */
+  private readonly activeFilterCount = computed(
+    () =>
+      this.filterSelections().filter((f) => f.selectedOptionValues?.length > 0)
+        .length,
   );
+
+  /**
+   * Notifies how many filters have a selection, e.g. to show it where the filters are hidden.
+   */
+  activeFilterCountChange = output<number>();
+
+  hasActiveFilters = computed(() => this.activeFilterCount() > 0);
 
   private readonly configuredFilterIds = computed(
     () => new Set((this.filterConfig() ?? []).map((f) => f.id)),
@@ -158,6 +172,14 @@ export class FilterComponent<T extends Entity = Entity> {
       onCleanup(() =>
         subscriptions.forEach((subscription) => subscription.unsubscribe()),
       );
+    });
+
+    effect(() => {
+      // while the filters are (re)generated, there are no selections yet
+      if (this.generatedFilterSelections.isLoading()) {
+        return;
+      }
+      this.activeFilterCountChange.emit(this.activeFilterCount());
     });
   }
 

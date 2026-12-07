@@ -241,20 +241,10 @@ export class EntityListComponent<T extends Entity> implements OnInit {
   readonly filterOverlayUsed = signal(false);
 
   /**
-   * How many filters currently hide records of the list.
+   * How many filters currently have a selection, as reported by the filter component.
    * On small screens the filters are hidden in the menu, so we show this count then.
-   *
-   * The filter component joins the conditions of several active filters with `$and`
-   * (see `combineFilterConditions`), a single active filter is passed on as it is.
    */
-  protected readonly activeFilterCount = computed(() => {
-    const filter = this.filterObj() ?? {};
-    const keys = Object.keys(filter);
-    if (keys.length === 1 && Array.isArray(filter["$and"])) {
-      return (filter["$and"] as unknown[]).length;
-    }
-    return keys.length > 0 ? 1 : 0;
-  });
+  protected readonly activeFilterCount = signal(0);
 
   get selectedColumnGroupIndex(): number {
     return this.selectedColumnGroupIndex_;
@@ -405,6 +395,8 @@ export class EntityListComponent<T extends Entity> implements OnInit {
         entities: this.recordsDataSource().allRecords(),
         useUrlQueryParams: true,
         filterObjChange: (filter: DataFilter<T>) => this.filterObj.set(filter),
+        activeFilterCountChange: (count: number) =>
+          this.activeFilterCount.set(count),
         dataSource: this.recordsDataSource(),
       },
     });

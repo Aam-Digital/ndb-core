@@ -202,6 +202,40 @@ describe("FilterComponent", () => {
     expect(emitted[1]).toEqual({});
   });
 
+  it("counts each filter with a selection once, also when its option combines several conditions", async () => {
+    const counts: number[] = [];
+    component.activeFilterCountChange.subscribe((count) => counts.push(count));
+
+    await setComponentInputs({
+      entityType: TestEntity,
+      filterConfig: [
+        {
+          id: "due",
+          type: "prebuilt",
+          default: "active",
+          options: [
+            {
+              key: "active",
+              label: "Active",
+              filter: { $and: [{ name: "A" }, { other: "B" }] },
+            },
+            { key: "all", label: "All", filter: {} },
+          ],
+        },
+        { id: "other" },
+      ],
+    });
+    expect(counts.at(-1)).toBe(1);
+
+    component.filterOptionSelected(component.filterSelections()[1], ["Doe"]);
+    fixture.detectChanges();
+    expect(counts.at(-1)).toBe(2);
+
+    component.clearAllFilters();
+    fixture.detectChanges();
+    expect(counts.at(-1)).toBe(0);
+  });
+
   it("should store filters set by their default in the url when the user changes another filter", async () => {
     const urlState = TestBed.inject(UrlStateService);
     const updateUrlParamsSpy = vi.spyOn(urlState, "updateUrlParams");

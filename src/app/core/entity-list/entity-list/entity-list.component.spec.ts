@@ -23,8 +23,10 @@ import { InMemoryDataSource } from "#src/app/core/common-components/entities-tab
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { Database } from "#src/app/core/database/database";
 import { ScreenWidthObserver } from "#src/app/utils/media/screen-size-observer.service";
-import { DataFilter } from "../../filter/filters/filters";
-import { FilterOverlayComponent } from "../../filter/filter-overlay/filter-overlay.component";
+import {
+  FilterOverlayComponent,
+  FilterOverlayData,
+} from "../../filter/filter-overlay/filter-overlay.component";
 
 describe("EntityListComponent", () => {
   let component: EntityListComponent<Entity>;
@@ -446,7 +448,7 @@ describe("EntityListComponent", () => {
     expect(dataSource.searchText()).toBe("");
   });
 
-  it("shows a button with the number of active filters only while the list is filtered (small screens)", () => {
+  it("shows a button with the number of active filters reported by the filter overlay (small screens)", () => {
     TestBed.overrideProvider(ScreenWidthObserver, {
       useValue: { isDesktop: () => false, platform: () => of(false) },
     });
@@ -462,8 +464,10 @@ describe("EntityListComponent", () => {
 
     // the user selects filters in the filter overlay, which then owns the filters
     component.openFilterOverlay();
+    const overlayData = openSpy.mock.calls[0][1]
+      .data as FilterOverlayData<Entity>;
     openSpy.mockClear();
-    component.filterObj.set({ category: "a" } as DataFilter<Entity>);
+    overlayData.activeFilterCountChange(1);
     fixture.detectChanges();
     expect(activeFiltersButton().textContent.trim()).toBe("1");
     activeFiltersButton().click();
@@ -472,14 +476,11 @@ describe("EntityListComponent", () => {
       expect.anything(),
     );
 
-    // several active filters are combined by the filter component
-    component.filterObj.set({
-      $and: [{ category: "a" }, { inactive: false }],
-    } as DataFilter<Entity>);
+    overlayData.activeFilterCountChange(2);
     fixture.detectChanges();
     expect(activeFiltersButton().textContent.trim()).toBe("2");
 
-    component.filterObj.set({});
+    overlayData.activeFilterCountChange(0);
     fixture.detectChanges();
     expect(activeFiltersButton()).toBeNull();
   });
