@@ -46,16 +46,20 @@ export class CouchdbFileService extends FileService {
     );
     this.reportProgress($localize`Uploading "${file.name}"`, obs);
     const path = `${entity.getId()}/${property}`;
-    this.cache[path] = obs.pipe(
+    const cached: Observable<string> = obs.pipe(
       last(),
       map(() => URL.createObjectURL(file)),
       // the uploader handles the failure; later `loadFile` subscribers must not receive it
       catchError(() => {
-        delete this.cache[path];
+        // a newer upload of the same file may have replaced this entry already
+        if (this.cache[path] === cached) {
+          delete this.cache[path];
+        }
         return EMPTY;
       }),
       shareReplay(),
     );
+    this.cache[path] = cached;
     return obs;
   }
 
