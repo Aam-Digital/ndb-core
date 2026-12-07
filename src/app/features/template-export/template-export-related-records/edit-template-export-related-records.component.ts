@@ -33,10 +33,9 @@ import {
   isHierarchyField,
   canBeUsedInPlaceholder,
   getRelatedRecordsPlaceholder,
-  MAX_LEVELS,
-  clampLevels,
   TemplateExportRelatedRecords,
 } from "./template-export-related-records";
+import { clampLevels, MAX_LEVELS } from "../template-export-levels";
 
 /**
  * A relationship that can be selected to include related records in a template:

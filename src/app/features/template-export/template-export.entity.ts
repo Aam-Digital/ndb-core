@@ -6,10 +6,8 @@ import { TranslatableText } from "../../core/config/multi-lingual-config";
 import { FileFieldConfig } from "../file/file.datatype";
 import { EntityBlockConfig } from "../../core/basic-datatypes/entity/entity-block/entity-block-config";
 import { TemplateExportFileDatatype } from "./template-export-file-datatype/template-export-file.datatype";
-import {
-  MAX_LEVELS,
-  TemplateExportRelatedRecords,
-} from "./template-export-related-records/template-export-related-records";
+import { TemplateExportRelatedRecords } from "./template-export-related-records/template-export-related-records";
+import { MAX_LEVELS } from "./template-export-levels";
 
 /**
  * Represents a TemplateExport that can be used to generate files (PDF, or the template's own editable format) via API,

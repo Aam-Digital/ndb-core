@@ -1,6 +1,7 @@
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { asArray } from "#src/app/utils/asArray";
+import { clampLevels, MAX_LEVELS } from "../template-export-levels";
 
 /**
  * Configuration of one list of related records that is added to the data of a
@@ -60,11 +61,6 @@ export function getRelatedRecordsPlaceholder(
 }
 
 /**
- * Maximum number of levels of related records (in a hierarchy) or linked records loaded for a template.
- */
-export const MAX_LEVELS = 5;
-
-/**
  * Allowed format of the record type and field of a config,
  * so that they work as parts of a placeholder in a template.
  */
@@ -112,15 +108,4 @@ export function getRelatedRecordsLevels(
   }
 
   return clampLevels(config.levels);
-}
-
-/**
- * A number of levels within the supported range (1 to {@link MAX_LEVELS}).
- */
-export function clampLevels(value: unknown): number {
-  const levels = Math.floor(Number(value));
-  if (!Number.isFinite(levels)) {
-    return 1;
-  }
-  return Math.min(Math.max(levels, 1), MAX_LEVELS);
 }

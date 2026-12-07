@@ -20,7 +20,7 @@ import {
   LoadedEntitiesCache,
 } from "../../../core/entity/entity-relation-resolver/entity-relation-resolver.service";
 import { TemplateExportRelatedRecordsService } from "../template-export-related-records/template-export-related-records.service";
-import { clampLevels } from "../template-export-related-records/template-export-related-records";
+import { clampLevels } from "../template-export-levels";
 
 /**
  * Format of API response body upon uploading a new template file.
