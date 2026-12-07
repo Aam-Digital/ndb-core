@@ -12,7 +12,6 @@ import {
 import { MatDialog } from "@angular/material/dialog";
 import {
   BehaviorSubject,
-  config,
   EMPTY,
   firstValueFrom,
   of,
@@ -131,7 +130,7 @@ describe("CouchdbFileService", () => {
   });
 
   afterEach(() => {
-    config.onUnhandledError = null;
+    vi.restoreAllMocks();
     Entity.schema.delete("testProp");
     if (registeredEntityForTest) {
       entityRegistry.delete("Entity");
@@ -575,20 +574,21 @@ describe("CouchdbFileService", () => {
     expect(value).toEqual("");
   });
 
-  it("should not pass a failed upload on to later loadFile subscribers", async () => {
+  it("should end without a value or error for loadFile subscribers of a failed upload", async () => {
     const db: any = TestBed.inject(DatabaseResolverService).getDatabase();
     db.ensureSynced.mockRejectedValue(new Error("sync failed"));
     const entity = new Entity("failedUpload");
-    const unhandled: unknown[] = [];
-    config.onUnhandledError = (e) => unhandled.push(e);
+    const subscriber = { next: vi.fn(), error: vi.fn(), complete: vi.fn() };
 
     service
       .uploadFile({ name: "a.png" } as File, entity, "testProp")
       .subscribe({ error: () => {} });
-    service.loadFile(entity, "testProp").subscribe(() => {});
+    service.loadFile(entity, "testProp").subscribe(subscriber);
     await new Promise((resolve) => setTimeout(resolve));
 
-    expect(unhandled).toEqual([]);
+    expect(subscriber.next).not.toHaveBeenCalled();
+    expect(subscriber.error).not.toHaveBeenCalled();
+    expect(subscriber.complete).toHaveBeenCalled();
   });
 
   it.each([
@@ -638,7 +638,7 @@ describe("CouchdbFileService", () => {
     db.ensureSynced.mockResolvedValue(undefined);
     mockHttp.get.mockReturnValue(of({ _id: "x", _rev: "1" }));
     mockHttp.put.mockReturnValue(of({ type: HttpEventType.Response }));
-    URL.createObjectURL = vi.fn().mockReturnValue("blob:new");
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:new");
     const entity = new Entity("twoUploads");
 
     service
