@@ -49,17 +49,21 @@ export class CouchdbFileService extends FileService {
     const cached: Observable<string> = obs.pipe(
       last(),
       map(() => URL.createObjectURL(file)),
-      // the uploader handles the failure; later `loadFile` subscribers must not receive it
-      catchError(() => {
+      // the uploader handles the failure; `loadFile` subscribers during the upload must not receive it
+      catchError(() => EMPTY),
+      shareReplay(),
+    );
+    this.cache[path] = cached;
+    // drop a failed upload right away (`obs` is already running, this starts no request):
+    // a later `loadFile` would run the upload again and then load nothing, instead of the stored file
+    obs.subscribe({
+      error: () => {
         // a newer upload of the same file may have replaced this entry already
         if (this.cache[path] === cached) {
           delete this.cache[path];
         }
-        return EMPTY;
-      }),
-      shareReplay(),
-    );
-    this.cache[path] = cached;
+      },
+    });
     return obs;
   }
 
