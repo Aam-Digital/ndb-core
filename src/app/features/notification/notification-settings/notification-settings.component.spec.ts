@@ -58,7 +58,7 @@ type NotificationServiceMock = Pick<
   | "unregisterDevice"
   | "testNotification"
 > & {
-  isNotificationServerEnabled: WritableSignal<boolean>;
+  isNotificationServerEnabled: WritableSignal<boolean | undefined>;
   isEmailNotificationEnabled: WritableSignal<boolean>;
   isPushNotificationSupported: WritableSignal<boolean>;
   hasNotificationPermissionGranted: WritableSignal<boolean>;
@@ -390,6 +390,21 @@ describe("NotificationSettingComponent", () => {
 
       expect(component.notificationConfig().notificationRules).toEqual(
         expected.map((rule) => expect.objectContaining(rule)),
+      );
+    });
+
+    it("should wait for the backend feature check before creating the config", async () => {
+      vi.spyOn(entityMapper, "save");
+      mockNotificationService.isNotificationServerEnabled.set(undefined);
+      await initializeComponent();
+      expect(component.notificationConfig()).toBeNull();
+
+      mockNotificationService.isNotificationServerEnabled.set(true);
+      await initializeComponent();
+
+      expect(component.notificationConfig()).toBeInstanceOf(NotificationConfig);
+      expect(entityMapper.save).toHaveBeenCalledWith(
+        component.notificationConfig(),
       );
     });
   });
