@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="574" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:574</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="606" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:606</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="575" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:575</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="607" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:607</a></div>
                                 </td>
                             </tr>
 
@@ -580,6 +580,23 @@ export class EditEntityComponent&lt;
       { equal: isEqual },
     );
 
+  /** the text the user is currently searching the options for */
+  readonly searchText &#x3D; signal(&quot;&quot;);
+
+  /**
+   * The records named exactly like the text the user is searching for.
+   * These are offered in any case, so that users find an existing record instead of creating a duplicate.
+   */
+  private readonly namedLikeSearchText: Signal&lt;E[]&gt; &#x3D; computed(() &#x3D;&gt; {
+    const text &#x3D; this.searchText().toLowerCase();
+    if (!text) {
+      return [];
+    }
+    return this.offerableEntities().filter(
+      (e) &#x3D;&gt; this.accessor(e).toLowerCase() &#x3D;&#x3D;&#x3D; text,
+    );
+  });
+
   /**
    * Whether a record is offered as an option (besides the selected ones, which always are):
    * only active ones matching the &#x60;selectionCondition&#x60;, unless the user includes the others.
@@ -618,14 +635,17 @@ export class EditEntityComponent&lt;
   /** the number of records (matching the text typed) that switching on the given toggle adds to the options */
   private countAddedByToggle(toggle: keyof OfferedRecordsToggles): number {
     const isOffered &#x3D; this.isOffered();
-    const selected &#x3D; this.values();
+    const shownAnyway &#x3D; new Set([
+      ...this.values(),
+      ...this.namedLikeSearchText().map((e) &#x3D;&gt; e.getId()),
+    ]);
     const include: OfferedRecordsToggles &#x3D; {
       includeInactive: this.includeInactive(),
       includeIneligible: this.includeIneligible(),
     };
     return this.offerableEntities().filter(
       (e) &#x3D;&gt;
-        !selected.includes(e.getId()) &amp;&amp;
+        !shownAnyway.has(e.getId()) &amp;&amp;
         isOffered(e, { ...include, [toggle]: true }) &amp;&amp;
         !isOffered(e, { ...include, [toggle]: false }) &amp;&amp;
         this.autocompleteFilter()(e),
@@ -729,6 +749,19 @@ export class EditEntityComponent&lt;
   });
 
   /**
+   * The options of the dropdown: the available records and those named exactly like the searched text.
+   * The latter come first, so that the limit of displayed options never cuts them off.
+   * Unchanged as long as they are available anyway, so typing does not rebuild the options.
+   */
+  readonly options: Signal&lt;E[]&gt; &#x3D; computed(() &#x3D;&gt; {
+    const available &#x3D; this.availableEntitiesResource.value();
+    const missing &#x3D; this.namedLikeSearchText().filter(
+      (e) &#x3D;&gt; !available.includes(e),
+    );
+    return missing.length &gt; 0 ? [...missing, ...available] : available;
+  });
+
+  /**
    * The ids of the options (and selected records) that do not match the &#x60;selectionCondition&#x60;,
    * to mark them in the options and chips.
    * Records that could not be loaded are not checked.
@@ -736,8 +769,7 @@ export class EditEntityComponent&lt;
   readonly ineligibleIds: Signal&lt;Set&lt;string&gt;&gt; &#x3D; computed(() &#x3D;&gt; {
     const isEligible &#x3D; this.isEligible();
     return new Set(
-      this.availableEntitiesResource
-        .value()
+      this.options()
         .filter(
           (e) &#x3D;&gt; !(e as { isHidden?: boolean }).isHidden &amp;&amp; !isEligible(e),
         )

@@ -527,6 +527,8 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
   );
   autocompleteFilterFunction: (option: O) &#x3D;&gt; boolean;
   autocompleteFilterChange &#x3D; output&lt;(o: O) &#x3D;&gt; boolean&gt;();
+  /** the text by which the options are filtered (empty when all options are shown) */
+  searchTextChange &#x3D; output&lt;string&gt;();
 
   /** whether the &quot;add new&quot; option is logically allowed in the current context (e.g. not creating a duplicate) */
   showAddOption &#x3D; signal(false);
@@ -678,8 +680,11 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
         this._options &#x3D; options.map((o) &#x3D;&gt; this.toSelectableOption(o));
         this.setInitialInputValue();
         if (this.autocomplete()?.panelOpen) {
-          // if new options have been added, update the visible autocomplete options
-          this.showAutocomplete(this.autocompleteForm.value);
+          // filter the new options by the current search text, without writing it to the input again,
+          // as the options can change while the user is typing
+          this.autocompleteForm.setValue(this.autocompleteForm.value, {
+            emitModelToViewChange: false,
+          });
         }
       });
     });
@@ -837,6 +842,7 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
       inputText &#x3D;&#x3D;&#x3D; this.displayText
         ? &quot;&quot;
         : inputText;
+    this.searchTextChange.emit(filterText);
 
     let filteredOptions &#x3D; this._options.filter(
       (o) &#x3D;&gt; !this.hideOption()(o.initial) &amp;&amp; !o.isHidden,
