@@ -469,7 +469,7 @@ Only enable this for users who can upload the file again.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="60" class="link-to-prism">src/app/features/file/display-img/display-img.component.ts:60</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="62" class="link-to-prism">src/app/features/file/display-img/display-img.component.ts:62</a></div>
                         </td>
                     </tr>
 
@@ -516,6 +516,8 @@ Only enable this for users who can upload the file again.</p>
         this.fileService
           .loadFile(entity, imgProperty)
           .pipe(map((res) &#x3D;&gt; Object.values(res)[0] as string)),
+        // a failed upload ends without a value: handled like a missing file
+        { defaultValue: &quot;&quot; },
       );
     },
   })</code>
@@ -586,6 +588,8 @@ export class DisplayImgComponent {
         this.fileService
           .loadFile(entity, imgProperty)
           .pipe(map((res) &#x3D;&gt; Object.values(res)[0] as string)),
+        // a failed upload ends without a value: handled like a missing file
+        { defaultValue: &quot;&quot; },
       );
     },
   });

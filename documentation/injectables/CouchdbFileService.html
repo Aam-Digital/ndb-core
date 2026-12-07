@@ -335,7 +335,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:148</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:162</a></code>
 </div>
                         </td>
                     </tr>
@@ -420,7 +420,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:152</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:166</a></code>
 </div>
                         </td>
                     </tr>
@@ -525,7 +525,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:128</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:142</a></code>
 </div>
                         </td>
                     </tr>
@@ -598,7 +598,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:101</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:115</a></code>
 </div>
                         </td>
                     </tr>
@@ -1272,7 +1272,7 @@ import {
   shareReplay,
   tap,
 } from &quot;rxjs/operators&quot;;
-import { from, Observable, of, throwError } from &quot;rxjs&quot;;
+import { EMPTY, from, Observable, of, throwError } from &quot;rxjs&quot;;
 import { Entity } from &quot;#src/app/core/entity/model/entity&quot;;
 import { FileService } from &quot;./file.service&quot;;
 import { Logging } from &quot;#src/app/core/logging/logging.service&quot;;
@@ -1309,11 +1309,25 @@ export class CouchdbFileService extends FileService {
       this.runFileUpload(file, entity, property),
     );
     this.reportProgress($localize&#x60;Uploading &quot;${file.name}&quot;&#x60;, obs);
-    this.cache[&#x60;${entity.getId()}/${property}&#x60;] &#x3D; obs.pipe(
+    const path &#x3D; &#x60;${entity.getId()}/${property}&#x60;;
+    const cached: Observable&lt;string&gt; &#x3D; obs.pipe(
       last(),
       map(() &#x3D;&gt; URL.createObjectURL(file)),
+      // the uploader handles the failure; &#x60;loadFile&#x60; subscribers during the upload must not receive it
+      catchError(() &#x3D;&gt; EMPTY),
       shareReplay(),
     );
+    this.cache[path] &#x3D; cached;
+    // drop a failed upload right away (&#x60;obs&#x60; is already running, this starts no request):
+    // a later &#x60;loadFile&#x60; would run the upload again and then load nothing, instead of the stored file
+    obs.subscribe({
+      error: () &#x3D;&gt; {
+        // a newer upload of the same file may have replaced this entry already
+        if (this.cache[path] &#x3D;&#x3D;&#x3D; cached) {
+          delete this.cache[path];
+        }
+      },
+    });
     return obs;
   }
 
