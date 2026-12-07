@@ -311,6 +311,38 @@ describe("PublicFormComponent", () => {
     }
   });
 
+  it("saves only once if submit is triggered again while a save is still running, but allows a retry after it failed", async () => {
+    vi.useFakeTimers();
+    try {
+      initComponent();
+      await vi.advanceTimersByTimeAsync(0);
+      let failSave: (err: Error) => void;
+      const saveSpy = vi
+        .spyOn(TestBed.inject(EntityFormService), "saveChanges")
+        .mockImplementationOnce(
+          () => new Promise((_, reject) => (failSave = reject)),
+        )
+        .mockResolvedValue(undefined);
+
+      // a second tap on "Submit" on a slow connection: the first request may
+      // already have created the record, a second create of it is refused (401)
+      const firstSubmit = component.submit();
+      await component.submit();
+
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(component.isSubmitting()).toBe(true);
+
+      failSave(new Error("connection lost"));
+      await expect(firstSubmit).rejects.toThrow("connection lost");
+      expect(component.isSubmitting()).toBe(false);
+
+      await component.submit();
+      expect(saveSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("should reset the form when clicking reset", async () => {
     vi.useFakeTimers();
     try {

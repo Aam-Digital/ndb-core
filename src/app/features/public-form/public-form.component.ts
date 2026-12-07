@@ -114,6 +114,14 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   validationError = signal(false);
   invalidFieldNames = signal<string[]>([]);
 
+  /**
+   * A save is running. On a slow connection it can take long, and a second
+   * submit then sends the same new record again: the first one may already have
+   * created it, and the "public" role may only create, so the server refuses
+   * the second one as an update (401).
+   */
+  readonly isSubmitting = signal(false);
+
   ngOnInit() {
     this.databaseResolver.initDatabasesForAnonymous();
 
@@ -124,6 +132,18 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   }
 
   async submit() {
+    if (this.isSubmitting()) {
+      return;
+    }
+    this.isSubmitting.set(true);
+    try {
+      await this.saveEntries();
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  private async saveEntries() {
     this.clearValidationState();
     const formMetadataBy = `PublicForm:${this.formConfig().getId(true)}`;
     this.publicFormLinkingService.applyLinkedFromForm(this.entityFormEntries());
