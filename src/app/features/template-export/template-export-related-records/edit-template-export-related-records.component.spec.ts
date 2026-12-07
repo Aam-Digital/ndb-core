@@ -150,6 +150,42 @@ describe("EditTemplateExportRelatedRecordsComponent", () => {
     expect(control.value).toEqual([PROJECT_ACTIONS]);
   });
 
+  it("does not mark the form as changed when displaying the saved selection", () => {
+    setup([Project.ENTITY_TYPE], [PROJECT_ACTIONS]);
+
+    expect(control.value).toEqual([PROJECT_ACTIONS]);
+    expect(control.dirty).toBe(false);
+  });
+
+  it("keeps the settings of an entry when the selection is cleared and selected again", () => {
+    const saved = { ...SUB_ACTIONS, levels: 3, includeArchived: true };
+    setup([Action.ENTITY_TYPE], [saved]);
+
+    component.selectOption(0, undefined);
+    expect(control.value).toEqual([{ ...saved, entityType: "", property: "" }]);
+    expect(control.valid).toBe(false);
+
+    component.selectOption(
+      0,
+      SUB_ACTIONS.entityType + "::" + SUB_ACTIONS.property,
+    );
+    expect(control.value).toEqual([saved]);
+  });
+
+  it("keeps offering a saved selection that does not link to the applicable record types anymore", () => {
+    setup([Project.ENTITY_TYPE], [SUB_ACTIONS]);
+
+    const selectableOptions = component.rows()[0].selectableOptions;
+    // last, so that the dropdown does not highlight it as the option to select
+    expect(selectableOptions.at(-1)).toEqual(
+      expect.objectContaining({
+        label: "EditRelatedAction.parentAction (not available)",
+        isInvalid: true,
+      }),
+    );
+    expect(selectableOptions.slice(0, -1)).toEqual(component.options());
+  });
+
   it("shows the saved levels in the input, also when an entered value is limited to the same value again", () => {
     setup([Action.ENTITY_TYPE], [{ ...SUB_ACTIONS, levels: 5 }]);
     const levelsInput: HTMLInputElement =

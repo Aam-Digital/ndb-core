@@ -58,8 +58,6 @@ export interface EditConditionConfig {
     <div class="flex-row align-center gap-regular">
       <span class="flex-grow">{{ summary() }}</span>
       <app-admin-display-condition-button
-        target="field"
-        [showLabel]="true"
         [disabled]="!enabled() || !entityType()"
         [entityType]="entityType()"
         [condition]="hasCondition() ? valueSignal() : undefined"
