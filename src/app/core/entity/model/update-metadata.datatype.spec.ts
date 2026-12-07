@@ -64,12 +64,35 @@ describe("Schema data type: update-metadata", () => {
     });
 
     it.each([
-      ["the name of the user", { toString: () => "Alice" }, "Alice"],
-      ["the id of a user that does not exist anymore", undefined, "User:alice"],
-    ])("exports %s", async (_description, user, expected) => {
+      [
+        "the name of the user",
+        "User:alice",
+        { toString: () => "Alice" },
+        "Alice",
+      ],
+      [
+        "the id of a user that does not exist anymore",
+        "User:alice",
+        undefined,
+        "User:alice",
+      ],
+      [
+        "the name of a user stored by login name only",
+        "alice",
+        { toString: () => "Alice" },
+        "Alice",
+      ],
+      [
+        "the login name of a user that does not exist anymore",
+        "alice",
+        undefined,
+        "alice",
+      ],
+    ])("exports %s", async (_description, storedId, user, expected) => {
       entityMapper.load.mockResolvedValue(user);
 
-      expect(await exportUser(new UpdateMetadata("User:alice"))).toBe(expected);
+      expect(await exportUser(new UpdateMetadata(storedId))).toBe(expected);
+      expect(entityMapper.load).toHaveBeenCalledWith("User", storedId);
     });
 
     it("exports nothing for a record without a user", async () => {

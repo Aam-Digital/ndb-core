@@ -99,7 +99,7 @@ describe("AdminEntityListComponent", () => {
     expect(ids).not.toContain("participants.status");
   });
 
-  it("offers the created and last updated fields as columns, besides the configured ones", () => {
+  it("offers the visible internal fields as columns, besides the configured ones", () => {
     fixture.componentRef.setInput("config", {
       entityType: "AdminEntityListTestEvent",
       columns: ["date", { id: "custom", label: "Custom" }],
@@ -110,7 +110,14 @@ describe("AdminEntityListComponent", () => {
       .columnAdditionalFields()
       .map((f) => (typeof f === "string" ? f : f.id));
 
-    expect(ids).toEqual(["date", "custom", "created", "updated"]);
+    expect(ids).toEqual([
+      "date",
+      "custom",
+      "created",
+      "updated",
+      "inactive",
+      "anonymized",
+    ]);
   });
 
   it("always offers the created and last updated date as filter candidates, also if the fields are no column", () => {

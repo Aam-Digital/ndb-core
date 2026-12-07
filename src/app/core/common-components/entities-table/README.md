@@ -12,8 +12,8 @@ sections on details pages and several feature components.
 
 - `entities-table.component.ts`: the table: columns, filter input, row click,
   row options
-- `entities-table-sort.store.ts`: sort state, default sort and its URL params
-  (`_sortBy`, `_sortOrder`)
+- `entities-table-sort.store.ts`: sort state, default sort (direction from the
+  datatype's `defaultSortDirection`) and its URL params (`_sortBy`, `_sortOrder`)
 - `entities-table-selection.ts`: bulk selection: checkbox, "select all",
   Shift-click ranges
 - `data-source/entities-table-data-source.ts`: abstract base of all data
@@ -21,7 +21,8 @@ sections on details pages and several feature components.
 - `data-source/in-memory-data-source.ts`: loads all records and filters, sorts
   and pages them in memory; free-text search
 - `data-source/paginated-data-source.ts`: loads one page at a time from the
-  database (online-only sessions)
+  database (online-only sessions), sorted in the database by the datatype's
+  `getSortDbPath`
 - `data-source/data-source-registry.ts`: `DataSourceRegistry`: the data
   sources a config can name
 - `data-source/data-source-resolver.ts`: `resolveDataSource()`: picks the data
@@ -56,6 +57,14 @@ The records a data source holds:
   so far, `getAllData()` loads all of them;
 - `renderedRows`: the rows currently rendered: filtered, sorted and reduced to
   the current page.
+
+Sorting depends on the data source: `InMemoryDataSource` sorts with the
+`sortValueFns` of the table (the `sortValue` of each datatype), while
+`PaginatedDataSource` lets the database sort by the property that the datatype's
+`getSortDbPath` names, because `sortValue` is not available there.
+A list that is not sorted explicitly starts with its first sortable column, in
+the direction of the datatype's `defaultSortDirection` (descending for dates).
+See [basic-datatypes](../../basic-datatypes/README.md#customizing-how-values-are-sorted-in-tables).
 
 The host sets `loadRecordConfig` to let the data source load and live-update
 the records itself, or sets `allRecords` directly for records it loads on its

@@ -288,13 +288,21 @@ export class Entity {
   })
   updated: UpdateMetadata;
 
-  @DatabaseField({ anonymize: "retain", internalField: "hidden" })
+  @DatabaseField({
+    anonymize: "retain",
+    internalField: "visible",
+    label: $localize`Archived`,
+  })
   inactive: boolean;
 
   /**
    * Whether this entity has been anonymized and therefore cannot be re-activated.
    */
-  @DatabaseField({ anonymize: "retain", internalField: "hidden" })
+  @DatabaseField({
+    anonymize: "retain",
+    internalField: "visible",
+    label: $localize`Anonymized`,
+  })
   anonymized: boolean;
 
   /** whether this entity object is newly created and not yet saved to database */

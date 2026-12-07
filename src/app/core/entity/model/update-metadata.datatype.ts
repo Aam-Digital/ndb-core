@@ -52,7 +52,10 @@ export class UpdateMetadataDatatype extends SchemaEmbedDatatype {
     );
   }
 
-  /** The name of the user, or their id if the user does not exist anymore. */
+  /**
+   * The name of the user, or their id if the user does not exist anymore.
+   * An id without type prefix is the login name of a `User`.
+   */
   private async getUserName(
     userId: string | undefined,
     context: ExportContext | undefined,
@@ -62,7 +65,7 @@ export class UpdateMetadataDatatype extends SchemaEmbedDatatype {
     }
     const name = await loadReadableEntityName(
       this.injector.get(EntityMapperService),
-      undefined,
+      "User",
       userId,
       context?.entityNameCache,
     );
