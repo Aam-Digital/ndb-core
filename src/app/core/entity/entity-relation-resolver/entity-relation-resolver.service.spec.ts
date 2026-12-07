@@ -228,9 +228,9 @@ describe("EntityRelationResolverService", () => {
         levels,
       });
 
-      let resolved: any = result;
+      let resolved = result as { name?: string; ref?: unknown };
       for (let level = 1; level <= expectedLevels; level++) {
-        resolved = resolved.ref;
+        resolved = resolved.ref as typeof resolved;
         expect(resolved.name).toBe(`Level${level}`);
       }
       expect(resolved.ref).toBe(chain[expectedLevels + 1].getId());
