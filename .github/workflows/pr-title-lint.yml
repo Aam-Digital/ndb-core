@@ -3,9 +3,9 @@ name: PR Title Lint
 # on master that semantic-release reads to determine the next release version (see Aam-Digital/.github).
 
 on:
-  # pull_request_target so that it also runs for PRs from forks. Safe here: the workflow never checks out PR code
-  # and only reads the PR title from the event payload.
-  pull_request_target: # zizmor: ignore[dangerous-triggers] never checks out PR code, only reads the PR title from the event payload
+  # pull_request is enough: the check only reads the PR title, so it needs no secrets and no write access
+  # (GitHub blocks pull_request_target on public repositories by default).
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
