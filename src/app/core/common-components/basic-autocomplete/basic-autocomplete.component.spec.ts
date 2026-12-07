@@ -273,26 +273,6 @@ describe("BasicAutocompleteComponent", () => {
     expect(component.autocomplete()!.panelOpen).toBe(false);
   });
 
-  it("should emit the search text only when the user types or the dropdown closes, not when it resets its own input", () => {
-    fixture.componentRef.setInput("options", ["one", "two"]);
-    fixture.detectChanges();
-    const emitted: string[] = [];
-    component.searchTextChange.subscribe((text) => emitted.push(text));
-
-    component.showAutocomplete();
-    component.autocomplete()!.openPanel();
-    expect(emitted).toEqual([]);
-
-    const searchInput = component.inputElement()!._elementRef
-      .nativeElement as HTMLInputElement;
-    searchInput.value = "on";
-    searchInput.dispatchEvent(new Event("input"));
-    expect(emitted).toEqual(["on"]);
-
-    component.autocomplete()!.closePanel();
-    expect(emitted).toEqual(["on", ""]);
-  });
-
   it("should keep the typed search text when the options change while the dropdown is open", () => {
     vi.useFakeTimers();
     try {

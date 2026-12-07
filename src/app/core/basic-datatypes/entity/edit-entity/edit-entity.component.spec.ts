@@ -428,12 +428,14 @@ describe("EditEntityComponent", () => {
       selectionCondition: DataFilter<any>,
       recordValues: Record<string, unknown> = {},
       entityType: string | string[] = TestEntity.ENTITY_TYPE,
+      fieldConfig: Partial<FormFieldConfig> = {},
     ) {
       changeRecord(recordValues);
       fixture.componentRef.setInput("formFieldConfig", {
         id: "testProperty",
         additional: entityType,
         validators: { selectionCondition },
+        ...fieldConfig,
       });
       fixture.detectChanges();
     }
@@ -771,10 +773,24 @@ describe("EditEntityComponent", () => {
       expect(component.currentlyMatchingIneligible()).toBe(1);
     });
 
-    /** the user types into the search input of the dropdown */
-    function typeSearchText(text: string) {
-      const input = component.autocompleteComponent.inputElement()!._elementRef
+    function searchInput() {
+      return component.autocompleteComponent.inputElement()!._elementRef
         .nativeElement as HTMLInputElement;
+    }
+
+    /** the user clicks into the field, which opens the dropdown to search the options */
+    async function openDropdown() {
+      searchInput().focus();
+      component.autocompleteComponent.onContainerClick(new MouseEvent("click"));
+      component.autocompleteComponent.autocomplete()!.openPanel();
+      fixture.detectChanges();
+      // the dropdown writes the reset search text into the input asynchronously
+      await fixture.whenStable();
+    }
+
+    /** the user types into the search input of the open dropdown */
+    function typeSearchText(text: string) {
+      const input = searchInput();
       input.value = text;
       input.dispatchEvent(new Event("input"));
       fixture.detectChanges();
@@ -791,6 +807,7 @@ describe("EditEntityComponent", () => {
         test1Entities[2].inactive = true;
         editRecordWithCondition({ other: { $in: ["BERLIN"] } });
         await expectOfferedNames(["Abc"]);
+        await openDropdown();
 
         typeSearchText(searchText);
 
@@ -802,8 +819,39 @@ describe("EditEntityComponent", () => {
       },
     );
 
+    it("still offers the record named like the searched text after closing and reopening a multi-select dropdown", async () => {
+      editRecordWithCondition(
+        { other: { $in: ["BERLIN"] } },
+        {},
+        TestEntity.ENTITY_TYPE,
+        { isArray: true },
+      );
+      await expectOfferedNames(["Abc", "Abd"]);
+      await openDropdown();
+      typeSearchText("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+
+      searchInput().dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          keyCode: 27,
+          bubbles: true,
+        }),
+      );
+      fixture.detectChanges();
+      expect(component.autocompleteComponent.autocomplete()!.panelOpen).toBe(
+        false,
+      );
+      await openDropdown();
+
+      expect(searchInput().value).toBe("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+      expect(component.autocompleteComponent.showAddOption()).toBe(false);
+    });
+
     it("stops offering the record named like the searched text when the text is cleared", async () => {
       editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+      await openDropdown();
       typeSearchText("Bcd");
       await expectOfferedNames(["Abc", "Abd", "Bcd"]);
 
