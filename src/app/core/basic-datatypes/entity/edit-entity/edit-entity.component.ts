@@ -468,14 +468,15 @@ export class EditEntityComponent<
 
   /**
    * The options of the dropdown: the available records and those named exactly like the searched text.
-   * Unchanged as long as the latter are available anyway, so typing does not rebuild the options.
+   * The latter come first, so that the limit of displayed options never cuts them off.
+   * Unchanged as long as they are available anyway, so typing does not rebuild the options.
    */
   readonly options: Signal<E[]> = computed(() => {
     const available = this.availableEntitiesResource.value();
     const missing = this.namedLikeSearchText().filter(
       (e) => !available.includes(e),
     );
-    return missing.length > 0 ? [...available, ...missing] : available;
+    return missing.length > 0 ? [...missing, ...available] : available;
   });
 
   /**
