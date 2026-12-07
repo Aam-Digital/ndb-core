@@ -70,6 +70,11 @@ export class NotificationService {
     },
   });
 
+  /**
+   * Whether the backend features are still being checked: until then, {@link isNotificationServerEnabled} is false.
+   */
+  readonly isCheckingAvailability = this.featureFlagsResource.isLoading;
+
   readonly isNotificationServerEnabled = computed(
     () => this.featureFlagsResource.value()?.["notification"]?.enabled ?? false,
   );

@@ -48,6 +48,7 @@ import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 
 type NotificationServiceMock = Pick<
   NotificationService,
+  | "isCheckingAvailability"
   | "isNotificationServerEnabled"
   | "isEmailNotificationEnabled"
   | "isPushNotificationSupported"
@@ -58,6 +59,7 @@ type NotificationServiceMock = Pick<
   | "unregisterDevice"
   | "testNotification"
 > & {
+  isCheckingAvailability: WritableSignal<boolean>;
   isNotificationServerEnabled: WritableSignal<boolean>;
   isEmailNotificationEnabled: WritableSignal<boolean>;
   isPushNotificationSupported: WritableSignal<boolean>;
@@ -91,6 +93,7 @@ describe("NotificationSettingComponent", () => {
 
   beforeEach(async () => {
     mockNotificationService = {
+      isCheckingAvailability: signal(false),
       isNotificationServerEnabled: signal(true),
       isEmailNotificationEnabled: signal(true),
       isPushNotificationSupported: signal(true),
@@ -390,6 +393,23 @@ describe("NotificationSettingComponent", () => {
 
       expect(component.notificationConfig().notificationRules).toEqual(
         expected.map((rule) => expect.objectContaining(rule)),
+      );
+    });
+
+    it("should wait for the backend feature check before creating the config", async () => {
+      vi.spyOn(entityMapper, "save");
+      mockNotificationService.isCheckingAvailability.set(true);
+      mockNotificationService.isNotificationServerEnabled.set(false);
+      await initializeComponent();
+      expect(component.notificationConfig()).toBeNull();
+
+      mockNotificationService.isNotificationServerEnabled.set(true);
+      mockNotificationService.isCheckingAvailability.set(false);
+      await initializeComponent();
+
+      expect(component.notificationConfig()).toBeInstanceOf(NotificationConfig);
+      expect(entityMapper.save).toHaveBeenCalledWith(
+        component.notificationConfig(),
       );
     });
   });

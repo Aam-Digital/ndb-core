@@ -78,6 +78,9 @@ export class NotificationSettingsComponent {
   readonly accountEmail = toSignal(this.sessionInfo.pipe(map((s) => s?.email)));
 
   private readonly notificationConfigResource = resource({
+    // until the backend features are known, the server counts as disabled and no initial config would be created
+    params: () =>
+      this.notificationService.isCheckingAvailability() ? undefined : true,
     loader: () => untracked(() => this.loadNotificationConfig()),
   });
   notificationConfig = linkedSignal(
