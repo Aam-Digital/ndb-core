@@ -26,6 +26,9 @@ Your generator service is a standard Angular Service that can become as complex 
   to easily generate realistic property values like names or dates.
   _import `import {faker} from '../demo-data/faker';` (Faker is not an Angular service just a simple JavaScript module)
   _ use `child.name = faker.name.firstName() + ' ' + faker.name.lastName()` for example to generate realistic random names
+  \* the faker is seeded, so the demo data is the same on every start (and the e2e screenshots stay stable):
+  take all random values from it (not `Math.random()`) and create entities with an id from it
+  (`createEntityOfType("Type")` does that, otherwise `new Note(faker.string.uuid())`)
 
 - You can use Angular's dependency injection to inject any other services that you may rely on to generate meaningful demo data.
   This way you can also inject other DemoDataGenerators if you need to generate entities related to other types of entities.

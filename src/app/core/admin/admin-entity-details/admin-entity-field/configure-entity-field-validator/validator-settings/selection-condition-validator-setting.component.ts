@@ -17,8 +17,6 @@ import { ValidatorSettingComponent } from "./validator-setting";
   template: `
     @if (linkedEntityType(); as linkedType) {
       <app-admin-display-condition-button
-        target="field"
-        [showLabel]="true"
         [entityType]="linkedType"
         [currentRecordType]="entityType()"
         createLabel="Create Selection Filter"
