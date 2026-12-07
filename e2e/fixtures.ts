@@ -218,13 +218,26 @@ export async function argosScreenshot(
       await expandScrollContainers(page);
     }
     await resetScroll(page, keepDialogScroll ?? false);
+    const viewport = page.viewportSize();
+    const fitViewport =
+      fullPage && !restOptions.element && !restOptions.viewports && !!viewport;
     try {
       await argosScreenshotBase(page, name, {
         argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
         ...restOptions,
         fullPage,
+        // runs after Argos applied its CSS (which lets scroll containers grow) and right before the capture
+        beforeScreenshot: async (helpers) => {
+          await restOptions.beforeScreenshot?.(helpers);
+          if (fitViewport && (await fitViewportToPage(page))) {
+            await alignContentWithSideNavigation(page);
+          }
+        },
       });
     } finally {
+      if (fitViewport && viewport) {
+        await page.setViewportSize(viewport);
+      }
       // restore the layout for the next steps of the test
       await page.evaluate((attribute) => {
         for (const element of document.querySelectorAll<HTMLElement>(
@@ -235,6 +248,46 @@ export async function argosScreenshot(
       }, FULL_HEIGHT_ATTRIBUTE);
     }
   }
+}
+
+/**
+ * Make the viewport as tall as the page, so that the full page screenshot fits into it.
+ *
+ * For a page taller than the viewport, Chromium enlarges the viewport only while it captures the
+ * full page screenshot. The app reacts to that resize (e.g. the side navigation container measures
+ * the navigation again and shifts the content), and depending on the timing the screenshot shows
+ * the page in the middle of that change. Resizing beforehand lets the page settle first.
+ *
+ * Measures the page height as Playwright does for full page screenshots.
+ * Repeats the measurement as long as the page grows with the viewport (a few times at most).
+ *
+ * @returns whether the viewport was changed
+ */
+async function fitViewportToPage(page: Page): Promise<boolean> {
+  let resized = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const viewport = page.viewportSize();
+    const pageHeight = await page.evaluate(() =>
+      Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body.offsetHeight,
+        document.documentElement.offsetHeight,
+        document.body.clientHeight,
+        document.documentElement.clientHeight,
+      ),
+    );
+    if (!viewport || pageHeight <= viewport.height) {
+      break;
+    }
+    await page.setViewportSize({ width: viewport.width, height: pageHeight });
+    await page.waitForFunction(
+      (height) => globalThis.innerHeight === height,
+      pageHeight,
+    );
+    resized = true;
+  }
+  return resized;
 }
 
 /**
