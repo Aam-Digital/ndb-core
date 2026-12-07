@@ -7,7 +7,6 @@
     [formControl]="control()"
     [valueMapper]="entityToId"
     [optionToString]="accessor"
-    (autocompleteFilterChange)="recalculateMatchingInactive($event)"
     (searchTextChange)="searchText.set($event)"
     [multi]="multi"
     [existingValues]="existingValues()"
