@@ -472,9 +472,7 @@ describe("EditEntityComponent", () => {
     async function expectOfferedNames(expected: string[]) {
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(
-          sortedNames(component.availableEntitiesResource.value()),
-        ).toEqual(expected);
+        expect(sortedNames(component.options())).toEqual(expected);
       });
     }
 
@@ -867,6 +865,17 @@ describe("EditEntityComponent", () => {
       typeSearchText("");
 
       await expectOfferedNames(["Abc", "Abd"]);
+    });
+
+    it("keeps the options unchanged while the searched text names a record that is offered anyway", async () => {
+      editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+      await expectOfferedNames(["Abc", "Abd"]);
+      const options = component.options();
+      await openDropdown();
+
+      typeSearchText("Abc");
+
+      expect(component.options()).toBe(options);
     });
 
     it("does not count selected records, which are shown anyway", async () => {

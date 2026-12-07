@@ -302,42 +302,22 @@ export class EditEntityComponent<
   readonly searchText = signal("");
 
   /**
-   * The ids of the records named exactly like the text the user is searching for
-   * that would otherwise not be offered (inactive or not matching the `selectionCondition`).
-   * These are offered as well, so that users find an existing record instead of creating a duplicate.
-   * Other records are left out, so that typing the name of an offered record does not change the options.
+   * The records named exactly like the text the user is searching for.
+   * These are offered in any case, so that users find an existing record instead of creating a duplicate.
    */
-  private readonly identicalToSearchText: Signal<Set<string>> = computed(
-    () => {
-      const text = this.searchText().toLowerCase();
-      if (!text) {
-        return new Set<string>();
-      }
-      const isEligible = this.isEligible();
-      const includeInactive = this.includeInactive();
-      const includeIneligible = this.includeIneligible();
-      const selected = this.values();
-      return new Set(
-        this.offerableEntities()
-          .filter(
-            (e) =>
-              this.accessor(e).toLowerCase() === text &&
-              !selected.includes(e.getId()) &&
-              !(
-                (includeInactive || !e.inactive) &&
-                (includeIneligible || isEligible(e))
-              ),
-          )
-          .map((e) => e.getId()),
-      );
-    },
-    { equal: isEqual },
-  );
+  private readonly namedLikeSearchText: Signal<E[]> = computed(() => {
+    const text = this.searchText().toLowerCase();
+    if (!text) {
+      return [];
+    }
+    return this.offerableEntities().filter(
+      (e) => this.accessor(e).toLowerCase() === text,
+    );
+  });
 
   /**
    * Whether a record is offered as an option (besides the selected ones, which always are):
-   * only active ones matching the `selectionCondition`, unless the user includes the others
-   * or the record is named exactly like the text the user searches for.
+   * only active ones matching the `selectionCondition`, unless the user includes the others.
    * None while the records that the `selectionCondition` refers to are loading, as it is not known yet which match.
    */
   private readonly isOffered: Signal<
@@ -345,12 +325,10 @@ export class EditEntityComponent<
   > = computed(() => {
     const isEligible = this.isEligible();
     const isPending = this.placeholderLinkedRecords.isLoading();
-    const identical = this.identicalToSearchText();
     return (e, { includeInactive, includeIneligible }) =>
       !isPending &&
-      (identical.has(e.getId()) ||
-        ((includeInactive || !e.inactive) &&
-          (includeIneligible || isEligible(e))));
+      (includeInactive || !e.inactive) &&
+      (includeIneligible || isEligible(e));
   });
 
   private readonly isEligible: Signal<(e: E) => boolean> = computed(() =>
@@ -375,14 +353,17 @@ export class EditEntityComponent<
   /** the number of records (matching the text typed) that switching on the given toggle adds to the options */
   private countAddedByToggle(toggle: keyof OfferedRecordsToggles): number {
     const isOffered = this.isOffered();
-    const selected = this.values();
+    const shownAnyway = new Set([
+      ...this.values(),
+      ...this.namedLikeSearchText().map((e) => e.getId()),
+    ]);
     const include: OfferedRecordsToggles = {
       includeInactive: this.includeInactive(),
       includeIneligible: this.includeIneligible(),
     };
     return this.offerableEntities().filter(
       (e) =>
-        !selected.includes(e.getId()) &&
+        !shownAnyway.has(e.getId()) &&
         isOffered(e, { ...include, [toggle]: true }) &&
         !isOffered(e, { ...include, [toggle]: false }) &&
         this.autocompleteFilter()(e),
@@ -486,6 +467,18 @@ export class EditEntityComponent<
   });
 
   /**
+   * The options of the dropdown: the available records and those named exactly like the searched text.
+   * Unchanged as long as the latter are available anyway, so typing does not rebuild the options.
+   */
+  readonly options: Signal<E[]> = computed(() => {
+    const available = this.availableEntitiesResource.value();
+    const missing = this.namedLikeSearchText().filter(
+      (e) => !available.includes(e),
+    );
+    return missing.length > 0 ? [...available, ...missing] : available;
+  });
+
+  /**
    * The ids of the options (and selected records) that do not match the `selectionCondition`,
    * to mark them in the options and chips.
    * Records that could not be loaded are not checked.
@@ -493,8 +486,7 @@ export class EditEntityComponent<
   readonly ineligibleIds: Signal<Set<string>> = computed(() => {
     const isEligible = this.isEligible();
     return new Set(
-      this.availableEntitiesResource
-        .value()
+      this.options()
         .filter(
           (e) => !(e as { isHidden?: boolean }).isHidden && !isEligible(e),
         )

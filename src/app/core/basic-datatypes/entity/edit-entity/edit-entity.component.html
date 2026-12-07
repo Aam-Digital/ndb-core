@@ -11,7 +11,7 @@
     (searchTextChange)="searchText.set($event)"
     [multi]="multi"
     [existingValues]="existingValues()"
-    [options]="availableEntitiesResource.value()"
+    [options]="options()"
     [placeholder]="loading() ? loadingPlaceholder : placeholder"
     [createOptions]="createNewEntityOptions()"
   >
