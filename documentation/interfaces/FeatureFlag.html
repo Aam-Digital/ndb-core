@@ -308,9 +308,13 @@ export class NotificationService {
     },
   });
 
-  readonly isNotificationServerEnabled &#x3D; computed(
-    () &#x3D;&gt; this.featureFlagsResource.value()?.[&quot;notification&quot;]?.enabled ?? false,
-  );
+  /**
+   * Whether the backend has notifications enabled; undefined while this is still being checked.
+   */
+  readonly isNotificationServerEnabled &#x3D; computed(() &#x3D;&gt; {
+    const flags &#x3D; this.featureFlagsResource.value();
+    return flags ? (flags[&quot;notification&quot;]?.enabled ?? false) : undefined;
+  });
 
   readonly isEmailNotificationEnabled &#x3D; computed(
     () &#x3D;&gt;
