@@ -33,7 +33,7 @@ export interface ResolveRelationsOptions {
 
   /**
    * How many levels of linked records to resolve: 1 (default) for only the records linked directly
-   * from the given record(s), 2 to also resolve the links of those, and so on.
+   * from the given record(s), 2 to also resolve the links of those, and so on (0 resolves none).
    */
   levels?: number;
 }
@@ -41,6 +41,7 @@ export interface ResolveRelationsOptions {
 /**
  * Where a value is resolved: the options, and the ids of the records above the value, whose links are being resolved.
  * `idsOnly` applies to the fields of the value itself only, not to nested values.
+ * With `levels` 0 (a linked record at the last level, or in a circle), the value is only copied and its links stay plain ids.
  */
 interface ResolveContext extends ResolveRelationsOptions {
   path?: string[];
@@ -142,7 +143,10 @@ export class EntityRelationResolverService {
         resolved[fieldId] = Array.isArray(raw)
           ? raw.map((id) => toStub(id))
           : toStub(raw);
-      } else if (fieldSchema.dataType === EntityDatatype.dataType) {
+      } else if (
+        fieldSchema.dataType === EntityDatatype.dataType &&
+        levels > 0
+      ) {
         resolved[fieldId] = Array.isArray(raw)
           ? await Promise.all(
               raw.map((id) =>
@@ -186,8 +190,8 @@ export class EntityRelationResolverService {
   /**
    * Resolve a single entity-reference id to the actual entity
    * (or an {@link UnresolvedEntityStub} if it cannot be resolved).
-   * The relations of the returned entity are only resolved while more than one level is left,
-   * and never for an entity already on the `path` (a circle), which would repeat it within itself.
+   * The relations of the returned entity are resolved with the levels left,
+   * but never for an entity already on the `path` (a circle), which would repeat it within itself.
    */
   private async resolveReference(
     id: unknown,
@@ -207,16 +211,14 @@ export class EntityRelationResolverService {
 
     try {
       const match = await this.getEntity(entityType, id, loadedEntitiesByType);
-      if (match && levels > 1 && !path.includes(match.getId())) {
-        return await this.resolveValue(match, loadedEntitiesByType, {
-          levels: levels - 1,
-          path,
-        });
+      if (!match) {
+        return toStub(id);
       }
-      // a shallow, one-level copy: protects the entity instance still held
-      // elsewhere in the app from being mutated through the resolved data,
-      // without resolving (and thereby recursing into) its own relations.
-      return match ? this.copySchemaFieldsShallow(match) : toStub(id);
+      // a copy, so that the entity instance still held elsewhere in the app is not mutated through the resolved data
+      return await this.resolveValue(match, loadedEntitiesByType, {
+        levels: path.includes(match.getId()) ? 0 : levels - 1,
+        path,
+      });
     } catch (err) {
       Logging.warn(
         "EntityRelationResolverService: failed to load entities to resolve a relation field",
@@ -275,23 +277,6 @@ export class EntityRelationResolverService {
     return loadedEntitiesByType
       .get(entityType)
       .then((res) => res.get(Entity.createPrefixedId(entityType, id)));
-  }
-
-  /**
-   * Copy every schema field's current value onto a new plain object, one level deep.
-   * Relation fields are copied as their raw (unresolved) id(s) - used for a resolved
-   * related entity at the last level, which must not have its own relations resolved further.
-   */
-  private copySchemaFieldsShallow(value: Entity): Record<string, any> {
-    const schema = this.getSchema(value);
-    const copy: Record<string, any> = {};
-    for (const [fieldId] of schema) {
-      const raw = value[fieldId];
-      if (raw !== undefined) {
-        copy[fieldId] = raw;
-      }
-    }
-    return copy;
   }
 
   private getSchema(value: object): EntitySchema | undefined {
