@@ -37,6 +37,12 @@ import {
   toFormFieldConfig,
 } from "../entity-form/FormConfig";
 import { EntityFormService } from "../entity-form/entity-form.service";
+import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import {
+  EMBEDDED_FIELD_ID_SEPARATOR,
+  getEmbeddedFieldLabel,
+  resolveEmbeddedField,
+} from "../../entity/schema/embedded-schema-field.util";
 import { Logging } from "../../logging/logging.service";
 import { ListPaginatorComponent } from "./list-paginator/list-paginator.component";
 import {
@@ -77,6 +83,7 @@ export class EntitiesTableComponent<T extends Entity>
   private readonly formDialog = inject(FormDialogService);
   private readonly router = inject(Router);
   private readonly entityFormService = inject(EntityFormService);
+  private readonly schemaService = inject(EntitySchemaService);
   protected readonly sortStore = inject(
     EntitiesTableSortStore,
   ) as EntitiesTableSortStore<T>;
@@ -132,10 +139,14 @@ export class EntitiesTableComponent<T extends Entity>
   readonly _customColumns = computed<FormFieldConfig[]>(() => {
     const entityType = this.entityType();
     const columns: FormFieldConfig[] = [];
-    for (const column of this.customColumns()) {
+    for (const column of [
+      ...this.customColumns(),
+      ...this.embeddedColumnIdsToDisplay(),
+    ]) {
       try {
         const resolved = entityType
-          ? this.entityFormService.extendFormFieldConfig(column, entityType)
+          ? (this.toEmbeddedFieldColumn(column, entityType) ??
+            this.entityFormService.extendFormFieldConfig(column, entityType))
           : toFormFieldConfig(column);
         // toFormFieldConfig (used when no entityType is set) never throws, so a
         // malformed column (e.g. null) has to be caught here explicitly instead
@@ -153,6 +164,51 @@ export class EntitiesTableComponent<T extends Entity>
     }
     return columns;
   });
+  /** Displayed properties inside embedded fields (e.g. "created.at") that have no column config of their own. */
+  private readonly embeddedColumnIdsToDisplay = computed<string[]>(() => {
+    const configuredIds = new Set(
+      this.customColumns().map((column) => toFormFieldConfig(column)?.id),
+    );
+    return (this.columnsToDisplay() ?? []).filter(
+      (id) =>
+        typeof id === "string" &&
+        id.includes(EMBEDDED_FIELD_ID_SEPARATOR) &&
+        !configuredIds.has(id),
+    );
+  });
+
+  /**
+   * A column of a property inside an embedded field (e.g. "created.at"),
+   * showing that property of the record's embedded entries.
+   * Undefined for other columns and for columns that bring their own view component.
+   */
+  private toEmbeddedFieldColumn(
+    column: ColumnConfig,
+    entityType: EntityConstructor<T>,
+  ): FormFieldConfig | undefined {
+    const config = toFormFieldConfig(column);
+    const ref =
+      typeof config?.id === "string" && !config.viewComponent
+        ? resolveEmbeddedField(this.schemaService, entityType, config.id)
+        : undefined;
+    if (!ref) {
+      return undefined;
+    }
+    const innerField = this.schemaService.addSchemaToFormField(
+      { id: ref.innerProp },
+      ref.innerSchema,
+    );
+    return {
+      label: getEmbeddedFieldLabel(ref),
+      dataType: innerField.dataType,
+      ...config,
+      viewComponent: "DisplayRelatedEmbeddedField",
+      // the entries of an embedded table have no single value to sort by
+      noSorting: config.noSorting || ref.isArray,
+      additional: { outerProp: ref.outerProp, innerField },
+    };
+  }
+
   /** All known columns (entity schema fields plus configured custom columns), used to validate ids and build columnDefs. */
   readonly _allColumns = computed<FormFieldConfig[]>(() => {
     const mappedCustomColumns = this._customColumns();

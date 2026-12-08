@@ -237,22 +237,7 @@ override sortValue(value: SpecialObject): number | string | undefined {
 
 `EntitiesTableComponent` builds a map of these `sortValue` functions per column
 and passes them to `tableSort`, so the ordering you define here is applied in lists that sort in memory.
-
-Lists that page on the server (`PaginatedDataSource`) sort in the database, where `sortValue` is not available.
-There the datatype names the property of the stored document to sort by: `getSortDbPath(fieldId)`
-returns the field itself by default. Override it for a datatype that stores an object,
-because the database compares whole objects key by key:
-
-```
-override getSortDbPath(fieldId: string): string {
-  // e.g. sort the created / updated metadata by the date inside the stored object
-  return `${fieldId}.at`;
-}
-```
-
-A list that is not sorted explicitly starts sorted by its first sortable column.
-The direction comes from the datatype's `defaultSortDirection`: `"asc"` by default,
-`"desc"` for dates and for the created / updated metadata.
+Lists that page on the server (`PaginatedDataSource`) sort in the database by the stored value instead.
 
 ## Registering the new Datatype
 

@@ -164,13 +164,6 @@ export const coreComponents: ComponentTuple[] = [
       ),
   ],
   [
-    "DisplayUpdateMetadata",
-    () =>
-      import("./entity/display-update-metadata/display-update-metadata.component").then(
-        (c) => c.DisplayUpdateMetadataComponent,
-      ),
-  ],
-  [
     "DisplayEntityType",
     () =>
       import("./entity/display-entity-type/display-entity-type.component").then(

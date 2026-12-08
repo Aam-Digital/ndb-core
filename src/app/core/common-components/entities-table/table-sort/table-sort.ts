@@ -1,3 +1,4 @@
+import { get } from "lodash-es";
 import { getReadableValue } from "../value-accessor/value-accessor";
 import { Entity } from "../../../entity/model/entity";
 
@@ -59,7 +60,8 @@ function getComparableValue<OBJECT, PROPERTY extends keyof OBJECT>(
   key: PROPERTY,
   sortValueFns?: SortValueFns<OBJECT>,
 ): number | string | Symbol {
-  let value = obj[key];
+  // a key can be the path of a property inside an embedded field, e.g. "created.at"
+  let value = get(obj, key);
 
   const customSortValue = sortValueFns?.[String(key)]?.(value, obj);
   if (customSortValue !== undefined) {

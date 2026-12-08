@@ -11,8 +11,13 @@ export class UpdateMetadata {
   /** when the update was saved to db */
   @DatabaseField({ label: $localize`Date` }) at: Date;
 
-  /** username who saved the update */
-  @DatabaseField({ label: $localize`User` }) by: string;
+  /** id of the `User` who saved the update (can also be a login name without the type prefix) */
+  @DatabaseField({
+    dataType: "entity",
+    additional: "User",
+    label: $localize`User`,
+  })
+  by: string;
 
   constructor(by: string = undefined, at: Date = new Date()) {
     this.by = by;

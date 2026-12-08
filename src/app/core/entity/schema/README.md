@@ -62,12 +62,14 @@ Each record automatically holds basic data of timestamp and user who created and
 (see the `Entity` base class in `../model/entity.ts`).
 The metadata is set on every save through the `EntityMapperService`, with the clock of the saving device.
 
-The fields are internal (`internalField`): they are left out of forms, field pickers and imports,
-like every internal field. Unlike hidden ones such as `_rev` (`internalField: "hidden"`), they are
-`internalField: "visible"`, so the admin list editor offers them as list columns (sortable by date)
-and their dates as list filters (`created.at`, `updated.at`).
-Exports offer their date and user as optional columns, which are only preselected when the list shows the column
+The fields are internal (`internalField`): they are left out of forms, field pickers and imports.
+Unlike hidden ones such as `_rev`, they are `internalField: "visible"`, like `_id`, `inactive` and `anonymized`:
+the admin list editor offers them as list columns. For an embedded field like `created`,
+it offers the properties inside it instead (`created.at`, `created.by`), as list columns as well as list filters.
+Exports offer them as optional columns, which are only preselected when the list shows the column
 (see `buildExportColumnResolvers`).
+The user (`by`) is a link to a `User`, but internal fields never link records to each other
+(see `EntityRelationsService`): deleting or merging a user does not change the records they saved.
 A config entry for a core internal field never changes its `internalField` value or label
 (see `EntityConfigService.addConfigAttributes`).
 

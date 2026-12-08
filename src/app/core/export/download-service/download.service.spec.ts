@@ -478,22 +478,21 @@ describe("DownloadService", () => {
     expect(rows[1]).toContain('""nested"":{');
   });
 
-  it("should export when and by whom a record was updated only if these columns are selected", async () => {
+  it("should export when a record was last updated only if that column is selected", async () => {
     const testEntity = new TestEntity();
     testEntity.updated = new UpdateMetadata(
-      "user-1",
+      "User:1",
       new Date(2026, 10, 26, 10, 30),
     );
 
     const selectedCsv = await service.createCsv(
       [testEntity],
-      [{ query: "updated_at" }, { query: "updated_by" }],
+      [{ query: "updated_at" }],
     );
     const defaultCsv = await service.createCsv([testEntity]);
 
     expect(selectedCsv).toContain("2026-11-26");
-    expect(selectedCsv).toContain("user-1");
-    expect(defaultCsv).not.toContain("user-1");
+    expect(defaultCsv).not.toContain("2026-11-26");
   });
 
   it("should export all properties using object keys as headers, if no schema is available", async () => {

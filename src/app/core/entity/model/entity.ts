@@ -265,7 +265,7 @@ export class Entity {
    */
   @DatabaseField({
     anonymize: "retain",
-    internalField: "hidden",
+    internalField: "visible",
     label: $localize`ID (internal unique ID)`,
   })
   private _id: string;

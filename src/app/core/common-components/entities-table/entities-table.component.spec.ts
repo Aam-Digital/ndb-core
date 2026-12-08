@@ -16,6 +16,7 @@ import { CoreTestingModule } from "../../../utils/core-testing.module";
 import { FormDialogService } from "../../form-dialog/form-dialog.service";
 import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
 import { ActivatedRoute, Router } from "@angular/router";
+import { UpdateMetadata } from "../../entity/model/update-metadata";
 import { TestEntity } from "../../../utils/test-utils/TestEntity";
 import { EntitySpecialLoaderService } from "#src/app/core/entity/entity-special-loader/entity-special-loader.service";
 import { InMemoryDataSource } from "#src/app/core/common-components/entities-table/data-source/in-memory-data-source";
@@ -169,6 +170,32 @@ describe("EntitiesTableComponent", () => {
       ._orderData(component.recordsDataSource().data)
       .map((note) => note.getId(true));
     expect(sortedIds).toEqual(["note-2", "note-1", "note-3", "note-0"]);
+  });
+
+  it("should show a property inside an embedded field as column, sorted by its value", () => {
+    const older = TestEntity.create("older");
+    older.updated = new UpdateMetadata(
+      "User:1",
+      moment().subtract(1, "day").toDate(),
+    );
+    const newer = TestEntity.create("newer");
+    newer.updated = new UpdateMetadata("User:1", new Date());
+
+    fixture.componentRef.setInput("entityType", TestEntity);
+    fixture.componentRef.setInput("columnsToDisplay", ["updated.at", "name"]);
+    component.recordsDataSource().allRecords.set([older, newer]);
+    fixture.detectChanges();
+
+    expect(component._columnsToDisplay()).toContain("updated.at");
+    expect(component.recordsDataSource().effectiveSort()).toEqual({
+      active: "updated.at",
+      direction: "desc",
+    });
+    const sortedNames = component
+      .recordsDataSource()
+      ._orderData(component.recordsDataSource().data)
+      .map((record) => record["name"]);
+    expect(sortedNames).toEqual(["newer", "older"]);
   });
 
   it("should sort virtual age columns using their configured source field", () => {

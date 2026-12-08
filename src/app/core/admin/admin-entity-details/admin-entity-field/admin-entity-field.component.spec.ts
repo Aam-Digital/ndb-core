@@ -676,45 +676,6 @@ describe("AdminEntityFieldComponent", () => {
     });
   });
 
-  it("should only allow the label of a hidden internal field, as visible ones are shown among the fields", async () => {
-    class TestEntityWithInternalField extends Entity {
-      static override readonly ENTITY_TYPE = "TestEntityWithInternalField";
-      static override readonly label = "Test Entity";
-      static override readonly schema = new Map<string, EntitySchemaField>([
-        ["field1", { id: "field1", label: "Existing Label" }],
-        [
-          "created",
-          {
-            id: "created",
-            label: "Created",
-            internalField: "visible",
-          },
-        ],
-        ["_rev", { id: "_rev", label: "Revision", internalField: "hidden" }],
-      ]);
-    }
-
-    await recreateComponentWithData(
-      { label: "Existing Label", id: undefined } as EntitySchemaField,
-      TestEntityWithInternalField,
-    );
-    await fixture.whenStable();
-
-    const labelControl = component.schemaFieldsForm.get("label");
-
-    labelControl.setValue("Revision");
-    await fixture.whenStable();
-    expect(labelControl.errors).toBeNull();
-
-    for (const takenLabel of ["Existing Label", "Created"]) {
-      labelControl.setValue(takenLabel);
-      await fixture.whenStable();
-      expect(labelControl.errors).toEqual({
-        uniqueProperty: { errorMessage: expect.any(String) },
-      });
-    }
-  });
-
   it("should allow keeping the same label when editing existing field", async () => {
     class TestEntityWithFields extends Entity {
       static override readonly ENTITY_TYPE = "TestEntityWithFields";

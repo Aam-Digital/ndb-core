@@ -179,6 +179,16 @@ describe("EntityRelationsService", () => {
     ]);
   });
 
+  it("does not count links inside internal fields, like the user who created or last updated a record", () => {
+    const entityRegistry = TestBed.inject(EntityRegistry);
+    vi.spyOn(entityRegistry, "values").mockImplementation(() =>
+      [TestEntity][Symbol.iterator](),
+    );
+
+    expect(service.getEntityTypesReferencingType("User")).toEqual([]);
+    expect(service.getReferencingFieldPaths(TestEntity, "User")).toEqual([]);
+  });
+
   it("lists the fields of a data type in each registered type that the link fields of a type link to", () => {
     const fieldIds = service
       .getFieldsOfLinkedTypes(EntityWithTestRelations, "number")

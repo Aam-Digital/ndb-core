@@ -14,11 +14,10 @@ export interface ExportColumnResolver {
  * Iterates the schema, looks up each field's datatype, and collects
  * the columns the datatype contributes via `getExportColumns`.
  *
- * Internal fields are excluded, except the record's internal id `_id`, which users
- * need to relate exported records to each other, and fields with `internalField: "visible"`
- * (e.g. when and by whom a record was created and last updated). These can be selected for
- * an export but are left out of an export that selects no columns,
- * see `DownloadService.prepareExportData`.
+ * Internal fields are excluded, except those with `internalField: "visible"` (e.g. the record's
+ * internal id, which users need to relate exported records to each other, or when and by whom
+ * a record was created). These can be selected for an export but are left out of an export
+ * that selects no columns, see `DownloadService.prepareExportData`.
  *
  * @param useFieldIdAsFallbackLabel When true, fields without an explicit label
  *   use the field id as label (useful for embedded schemas like attendance items).
@@ -31,12 +30,7 @@ export function buildExportColumnResolvers(
   const resolvers: ExportColumnResolver[] = [];
 
   for (const [fieldId, field] of schema.entries()) {
-    if (
-      field.internalField &&
-      field.internalField !== "visible" &&
-      fieldId !== "_id"
-    )
-      continue;
+    if (field.internalField === "hidden") continue;
 
     const schemaField: EntitySchemaField = {
       ...field,

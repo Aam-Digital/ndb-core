@@ -69,37 +69,30 @@ describe("AdminEntityListComponent", () => {
     expect(component.filterExcludedFields()).toContain("participants");
   });
 
-  it("still offers the dot-path properties of the embedded field as filter candidates, once it is a displayed column", () => {
-    const ids = component
-      .filterAdditionalFields()
-      .map((f) => (typeof f === "string" ? f : f.id));
-
-    expect(ids).toEqual(
-      expect.arrayContaining([
-        "participants", // still present in filterAdditionalFields itself (from config().columns)
-        "participants.participant",
-        "participants.status",
-        "participants.remarks",
-      ]),
-    );
-  });
-
-  it("keeps offering a configured nested filter after its embedded field is removed from the columns", () => {
+  it("offers the nested properties of all embedded fields as filter candidates, also if the fields are no column", () => {
     fixture.componentRef.setInput("config", {
       entityType: "AdminEntityListTestEvent",
       columns: ["date", "category"],
-      filters: [{ id: "participants.participant" }],
+      filters: [],
     } as EntityListConfig);
 
     const ids = component
       .filterAdditionalFields()
       .map((f) => (typeof f === "string" ? f : f.id));
 
-    expect(ids).toContain("participants.participant");
-    expect(ids).not.toContain("participants.status");
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "participants.participant",
+        "participants.status",
+        "created.at",
+        "created.by",
+        "updated.at",
+        "updated.by",
+      ]),
+    );
   });
 
-  it("offers the visible internal fields as columns, besides the configured ones", () => {
+  it("offers the visible internal fields and the nested properties of embedded fields as columns, besides the configured ones", () => {
     fixture.componentRef.setInput("config", {
       entityType: "AdminEntityListTestEvent",
       columns: ["date", { id: "custom", label: "Custom" }],
@@ -110,30 +103,21 @@ describe("AdminEntityListComponent", () => {
       .columnAdditionalFields()
       .map((f) => (typeof f === "string" ? f : f.id));
 
-    expect(ids).toEqual([
-      "date",
-      "custom",
-      "created",
-      "updated",
-      "inactive",
-      "anonymized",
-    ]);
-  });
-
-  it("always offers the created and last updated date as filter candidates, also if the fields are no column", () => {
-    fixture.componentRef.setInput("config", {
-      entityType: "AdminEntityListTestEvent",
-      columns: ["date", "category"],
-      filters: [],
-    } as EntityListConfig);
-
-    const ids = component
-      .filterAdditionalFields()
-      .map((f) => (typeof f === "string" ? f : f.id));
-
-    expect(ids).toEqual(expect.arrayContaining(["created.at", "updated.at"]));
-    expect(ids).not.toContain("created.by");
-    expect(ids).not.toContain("updated.by");
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "date",
+        "custom",
+        "_id",
+        "inactive",
+        "anonymized",
+        "created.at",
+        "updated.by",
+        "participants.status",
+      ]),
+    );
+    // an embedded internal field is offered through its nested properties only
+    expect(ids).not.toContain("created");
+    expect(ids).not.toContain("_rev");
   });
 });
 

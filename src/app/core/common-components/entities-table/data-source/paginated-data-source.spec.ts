@@ -341,17 +341,12 @@ describe("PaginatedDataSource", () => {
       ["b", "2026-03-12T00:00", "2026-03"],
       ["c", "2026-03-12T23:30", "2026-04"],
       ["d", "2026-03-13T00:00", "2026-05"],
-    ].map(([id, time, month], i) => ({
+    ].map(([id, time, month]) => ({
       _id: `PaginatedDateTest:${id}`,
       time: timestamp(time),
       month,
       log: [{ time: timestamp(time) }],
       meta: { time: timestamp(time) },
-      // the database compares objects key by key, so their order matters
-      updated:
-        i % 2 === 0
-          ? { by: "User:1", at: timestamp(time) }
-          : { at: timestamp(time), by: "User:1" },
     }));
 
     let database: MemoryPouchDatabase;
@@ -434,19 +429,16 @@ describe("PaginatedDataSource", () => {
     it.each<["asc" | "desc", string[]]>([
       ["asc", ["a", "b", "c", "d"]],
       ["desc", ["d", "c", "b", "a"]],
-    ])(
-      "sorts %s by the date inside the created / updated metadata",
-      async (dir, expected) => {
-        const sort = TestBed.runInInjectionContext(() => new MatSort());
-        sort.active = "updated";
-        sort.direction = dir;
-        dataSource.sort = sort;
+    ])("sorts %s by a date inside an embedded field", async (dir, expected) => {
+      const sort = TestBed.runInInjectionContext(() => new MatSort());
+      sort.active = "meta.time";
+      sort.direction = dir;
+      dataSource.sort = sort;
 
-        const sorted = await dataSource.getAllData();
+      const sorted = await dataSource.getAllData();
 
-        expect(sorted.map((e) => e.getId())).toEqual(dateTestIds(expected));
-      },
-    );
+      expect(sorted.map((e) => e.getId())).toEqual(dateTestIds(expected));
+    });
 
     it.each([
       [{ time: { $gt: "2026-03-11", $lt: "2026-03-13" } }, ["b", "c"]],

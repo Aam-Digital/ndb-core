@@ -117,13 +117,15 @@ export class EntityRelationsService {
     entityType: EntityConstructor,
     referencedType: string,
   ): string[] {
-    return [...entityType.schema].flatMap(([fieldId, field]) =>
-      isEntityLinkTo(field, referencedType)
-        ? [fieldId]
-        : this.innerFieldsLinkingTo(field, referencedType).map(
-            (innerId) => `${fieldId}.${innerId}`,
-          ),
-    );
+    return [...entityType.schema]
+      .filter(([, field]) => !field.internalField)
+      .flatMap(([fieldId, field]) =>
+        isEntityLinkTo(field, referencedType)
+          ? [fieldId]
+          : this.innerFieldsLinkingTo(field, referencedType).map(
+              (innerId) => `${fieldId}.${innerId}`,
+            ),
+      );
   }
 
   /**
@@ -186,11 +188,15 @@ export class EntityRelationsService {
   /**
    * Check whether a schema field references (any of) the given entity types,
    * including nested references inside embedded schemas (e.g. attendance fields).
+   * Internal fields (e.g. the user who created a record) do not link records to each other.
    */
   fieldReferencesType(
     field: EntitySchemaField | undefined,
     types: string[],
   ): boolean {
+    if (field?.internalField) {
+      return false;
+    }
     return types.some(
       (type) =>
         asArray(field?.additional).includes(type) ||

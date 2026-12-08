@@ -63,18 +63,11 @@ describe("inferDefaultSort", () => {
     expect(sort).toEqual({ active: "name", direction: "asc" });
   });
 
-  it.each([
-    ["date", new DateDatatype()],
-    [
-      "another datatype that sorts descending",
-      Object.assign(new DefaultDatatype(), { defaultSortDirection: "desc" }),
-    ],
-  ])(
-    "uses descending default sort for %s columns",
-    (_description, datatype) => {
-      const columns = [toFormFieldConfig({ id: "created" })];
-      const sort = inferDefaultSort(["created"], columns, () => datatype);
-      expect(sort).toEqual({ active: "created", direction: "desc" });
-    },
-  );
+  it("uses descending default sort for date columns", () => {
+    const columns = [toFormFieldConfig({ id: "created", dataType: "date" })];
+    const sort = inferDefaultSort(["created"], columns, (dataType) =>
+      dataType === "date" ? new DateDatatype() : undefined,
+    );
+    expect(sort).toEqual({ active: "created", direction: "desc" });
+  });
 });
