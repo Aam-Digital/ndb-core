@@ -4,11 +4,12 @@ A field can take its value from the records it is linked to, configured as its `
 `inherited-field`:
 
 - **Inherited from the parent:** a record takes the value of a field of the record(s) it links to
-  (e.g. a child takes the "Center" of its school). Only new records get the value automatically.
-  An existing record shows a hint when its value differs from its parents and can be updated with a button.
-- **Automation rules** (with `sourceReferenceEntity`): a change of one record updates other records,
-  e.g. a school collects the "Center" of all its children (`"aggregation": "add"`)
-  or all children of a school take a new value of the school.
+  (e.g. a child takes the "Center" of its school). A new record gets the value as its default.
+  When the value of the parent changes, the records linking to it are offered the update in the dialog below.
+  An existing record that links to another parent is not recalculated: it shows a hint when its value differs
+  from its parents and can be updated with a button.
+- **Automation rules** (with `sourceReferenceEntity`): a change of one record updates the records it links to,
+  e.g. a school collects the "Center" of all its children (`"aggregation": "add"`).
 
 ## When related records are updated
 
@@ -31,3 +32,15 @@ Not covered yet:
 - Records that a merge moves to the kept record keep their own inherited values (only the "not in sync" hint shows),
   they do not take the values of the kept record.
 - An import that fails partway does not update the related records of the records it saved.
+
+## Why the update is not part of `EntityMapperService`
+
+Calling the value automation after each save looks like it could live in `EntityMapperService.save`, so that no code
+saving records needs to remember it. It stays an explicit call (`applyRulesToChanges`) because:
+
+- it needs the state of the record before the change, which `save` does not have (every save would need an extra read);
+- it shows a dialog, which a core data service should not depend on, and bulk edit, merge and import need one dialog
+  for many records, not one per record;
+- records are also saved by sync, demo data and the automation itself, which must not start it.
+
+A hook in the mapper becomes an option once the update can be applied without a dialog.
