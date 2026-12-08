@@ -40,10 +40,15 @@ describe("GenericDemoDataEngine", () => {
   let entityConfigs: { _id: string }[] = [];
   let spec: DemoDataSpec;
 
+  /** Reading the records is what runs generation, once. */
+  function runGeneration(): Entity[] {
+    return engine.entities;
+  }
+
   /** Run generation and return the records of one type. */
   async function generate(type: string): Promise<Entity[]> {
     await engine.init();
-    engine.entities;
+    runGeneration();
     return TestBed.inject(DemoEntityStore).get(type);
   }
 
@@ -108,7 +113,7 @@ describe("GenericDemoDataEngine", () => {
 
     const store = TestBed.inject(DemoEntityStore);
     await engine.init();
-    engine.entities;
+    runGeneration();
 
     expect(store.get("Participant")).toHaveLength(3);
     // a type the spec says nothing about still gets records
@@ -121,7 +126,7 @@ describe("GenericDemoDataEngine", () => {
     });
 
     await engine.init(["Participant"]);
-    engine.entities;
+    runGeneration();
 
     expect(TestBed.inject(DemoEntityStore).get("Participant")).toEqual([]);
   });
@@ -515,7 +520,7 @@ describe("GenericDemoDataEngine", () => {
       // activity its generator says - not to a random one
       spec = { Organisation: { count: 2 } };
       await engine.init(["Participant"]);
-      engine.entities;
+      runGeneration();
 
       const store = TestBed.inject(DemoEntityStore);
       const root = TestEntityOfType("Participant");
@@ -535,7 +540,7 @@ describe("GenericDemoDataEngine", () => {
         Participant: { fields: { partner: {} } },
       };
       await engine.init(["Participant"]);
-      engine.entities;
+      runGeneration();
 
       const store = TestBed.inject(DemoEntityStore);
       const participant = TestEntityOfType("Participant");

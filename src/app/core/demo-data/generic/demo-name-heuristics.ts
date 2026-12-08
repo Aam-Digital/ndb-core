@@ -2,9 +2,17 @@ import { DemoValueContext } from "./demo-value-generator";
 
 const FIRST_NAME = /^(first_?name|given_?name|vorname)$/;
 const LAST_NAME = /^(last_?name|sur_?name|family_?name|nachname)$/;
-/** fields only a record about a person has, so that a plain "name" is a person's name */
-const PERSON_FIELD =
-  /^(first_?name|given_?name|vorname|last_?name|sur_?name|family_?name|nachname|gender|sex)$|birth/;
+/** fields only a record about a person has, besides the name parts above */
+const PERSON_TRAIT = /^(gender|sex)$|birth/;
+
+/** whether a field says the record is about a person, so a plain "name" is theirs */
+function isPersonField(fieldId: string): boolean {
+  return (
+    FIRST_NAME.test(fieldId) ||
+    LAST_NAME.test(fieldId) ||
+    PERSON_TRAIT.test(fieldId)
+  );
+}
 
 /**
  * Field names that carry more meaning than their datatype does, so that a
@@ -37,7 +45,7 @@ const HEURISTICS: {
       if (siblings.some((field) => FIRST_NAME.test(field))) {
         return context.faker.person.lastName();
       }
-      if (!siblings.some((field) => PERSON_FIELD.test(field))) {
+      if (!siblings.some(isPersonField)) {
         // a project or a school is not called "John Smith"
         return context.faker.company.name();
       }

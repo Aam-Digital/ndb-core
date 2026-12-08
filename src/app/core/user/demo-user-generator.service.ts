@@ -1,5 +1,5 @@
 import { DemoDataGenerator } from "../demo-data/demo-data-generator";
-import { inject, Injectable } from "@angular/core";
+import { Injectable } from "@angular/core";
 import { faker } from "../demo-data/faker";
 import { Entity } from "../entity/model/entity";
 import { createEntityOfType } from "../demo-data/create-entity-of-type";

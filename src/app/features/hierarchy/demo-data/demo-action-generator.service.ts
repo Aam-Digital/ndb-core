@@ -1,4 +1,4 @@
-import { inject, Injectable } from "@angular/core";
+import { Injectable } from "@angular/core";
 import { DemoDataGenerator } from "#src/app/core/demo-data/demo-data-generator";
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type";
 import { Entity } from "#src/app/core/entity/model/entity";

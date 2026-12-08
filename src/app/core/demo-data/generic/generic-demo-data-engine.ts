@@ -6,7 +6,6 @@ import { EntitySchema } from "../../entity/schema/entity-schema";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { Config } from "../../config/config";
 import { ConfigService } from "../../config/config.service";
-import { EntityConfigService } from "../../entity/entity-config.service";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { resolveLocaleConfig } from "../../language/active-locale";
 import { Logging } from "../../logging/logging.service";
@@ -26,6 +25,8 @@ import {
   DemoFieldSpec,
 } from "./demo-data-spec";
 
+// EntityConfigService.PREFIX_ENTITY_CONFIG is deprecated and due to become private
+const ENTITY_CONFIG_PREFIX = "entity:";
 const MAX_EMBED_DEPTH = 3;
 const MAX_ARRAY_VALUES = 3;
 
@@ -174,10 +175,8 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
    */
   private entityTypesToGenerate(): string[] {
     const declaredInConfig = this.configService
-      .getAllConfigs<{ _id: string }>(EntityConfigService.PREFIX_ENTITY_CONFIG)
-      .map(({ _id }) =>
-        _id.substring(EntityConfigService.PREFIX_ENTITY_CONFIG.length),
-      );
+      .getAllConfigs<{ _id: string }>(ENTITY_CONFIG_PREFIX)
+      .map(({ _id }) => _id.substring(ENTITY_CONFIG_PREFIX.length));
 
     return Array.from(new Set([...declaredInConfig, ...Object.keys(this.spec)]))
       .filter((type) => !this.typesOfOtherGenerators.has(type))
