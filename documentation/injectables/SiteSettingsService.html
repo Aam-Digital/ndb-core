@@ -341,7 +341,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="99" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:99</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="134" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:134</a></div>
                             </td>
                         </tr>
 
@@ -374,8 +374,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="292"
-                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:292</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="327"
+                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:327</a></div>
                         </td>
                     </tr>
 
@@ -449,8 +449,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="169"
-                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:169</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="204"
+                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:204</a></div>
                         </td>
                     </tr>
 
@@ -488,8 +488,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="189"
-                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:189</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="224"
+                                    class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:224</a></div>
                         </td>
                     </tr>
 
@@ -716,7 +716,7 @@ through the <code>entityUpdated</code> property</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="47" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:47</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="77" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:77</a></div>
                         </td>
                     </tr>
 
@@ -748,7 +748,7 @@ through the <code>entityUpdated</code> property</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:37</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="67" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:67</a></div>
                         </td>
                     </tr>
 
@@ -779,7 +779,7 @@ through the <code>entityUpdated</code> property</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:46</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="76" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:76</a></div>
                         </td>
                     </tr>
 
@@ -807,13 +807,15 @@ through the <code>entityUpdated</code> property</p>
                 <tr>
                     <td class="col-md-4">
                         <i>Default value : </i><code>toSignal(
-    this.siteSettings.pipe(map((settings) &#x3D;&gt; settings?.defaultLanguage)),
+    this.siteSettings.pipe(
+      map((settings) &#x3D;&gt; normalizeLocale(settings?.defaultLanguage)),
+    ),
   )</code>
                     </td>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="59" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:59</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="89" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:89</a></div>
                         </td>
                     </tr>
 
@@ -849,8 +851,11 @@ through the <code>entityUpdated</code> property</p>
                         <i>Default value : </i><code>toSignal(
     this.siteSettings.pipe(
       map((settings) &#x3D;&gt; {
-        const selected &#x3D; settings?.availableLocales ?? [];
-        const defaultLanguage &#x3D; settings?.defaultLanguage;
+        // stored values are normalised, so a malformed setting cannot break the consumers
+        const selected &#x3D; (settings?.availableLocales ?? [])
+          .map(normalizeLocale)
+          .filter((locale) &#x3D;&gt; !!locale);
+        const defaultLanguage &#x3D; normalizeLocale(settings?.defaultLanguage);
         if (!defaultLanguage?.id) {
           return selected.length ? selected : availableLocales.values;
         }
@@ -865,7 +870,7 @@ through the <code>entityUpdated</code> property</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="73" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:73</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="105" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:105</a></div>
                         </td>
                     </tr>
 
@@ -912,7 +917,7 @@ are all languages enabled. Never returns an empty list.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="38" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:38</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="68" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:68</a></div>
                         </td>
                     </tr>
 
@@ -943,7 +948,7 @@ are all languages enabled. Never returns an empty list.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="45" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:45</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="75" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:75</a></div>
                         </td>
                     </tr>
 
@@ -974,7 +979,7 @@ are all languages enabled. Never returns an empty list.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="43" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:43</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="73" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:73</a></div>
                         </td>
                     </tr>
 
@@ -1008,7 +1013,7 @@ are all languages enabled. Never returns an empty list.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="95" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:95</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="130" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:130</a></div>
                         </td>
                     </tr>
 
@@ -1139,7 +1144,7 @@ process&#39;s lifetime.</p>
                 </tr>
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="84" class="link-to-prism">src/app/core/site-settings/site-settings.service.ts:84</a></div>
                                 </td>
                             </tr>
                     <tr>
@@ -1184,6 +1189,36 @@ import { hasRemoteSession } from &quot;../session/session-type&quot;;
 import { LOCAL_STORAGE_TOKEN } from &quot;../../utils/di-tokens&quot;;
 import { CONNECTIVITY_ERROR_STATUS } from &quot;../../utils/backend-response&quot;;
 
+/**
+ * Bring a stored locale setting into the shape every consumer expects:
+ * a &#x60;ConfigurableEnumValue&#x60; with a string &#x60;id&#x60;.
+ * Accepts a plain locale id and unwraps a locale object stored where its id belongs
+ * (&#x60;{ id: { id: &quot;de&quot;, … } }&#x60;, which the enum datatype loads as an &quot;invalid option&quot;).
+ * Anything else is dropped (&#x60;undefined&#x60;).
+ */
+export function normalizeLocale(value: unknown): ConfigurableEnumValue {
+  let current &#x3D; value;
+  for (let depth &#x3D; 0; depth &lt; 5; depth++) {
+    if (typeof current &#x3D;&#x3D;&#x3D; &quot;string&quot;) {
+      return (
+        availableLocales.values.find(({ id }) &#x3D;&gt; id &#x3D;&#x3D;&#x3D; current) ?? {
+          id: current,
+          label: current,
+        }
+      );
+    }
+    if (current &#x3D;&#x3D;&#x3D; null || typeof current !&#x3D;&#x3D; &quot;object&quot;) {
+      return undefined;
+    }
+    const id &#x3D; (current as { id?: unknown }).id;
+    if (typeof id &#x3D;&#x3D;&#x3D; &quot;string&quot;) {
+      return current as ConfigurableEnumValue;
+    }
+    current &#x3D; id;
+  }
+  return undefined;
+}
+
 /** Statuses with which pre-login access to the site settings is unavailable by design. */
 const PRE_LOGIN_UNAVAILABLE_STATUSES &#x3D; new Set([401, 403, 404]);
 
@@ -1222,7 +1257,9 @@ export class SiteSettingsService extends LatestEntityLoader&lt;SiteSettings&gt; 
 
   /** The site&#x27;s default language (system-wide), if one is set. */
   readonly defaultLocale &#x3D; toSignal(
-    this.siteSettings.pipe(map((settings) &#x3D;&gt; settings?.defaultLanguage)),
+    this.siteSettings.pipe(
+      map((settings) &#x3D;&gt; normalizeLocale(settings?.defaultLanguage)),
+    ),
   );
 
   /**
@@ -1238,8 +1275,11 @@ export class SiteSettingsService extends LatestEntityLoader&lt;SiteSettings&gt; 
   readonly enabledLocales &#x3D; toSignal(
     this.siteSettings.pipe(
       map((settings) &#x3D;&gt; {
-        const selected &#x3D; settings?.availableLocales ?? [];
-        const defaultLanguage &#x3D; settings?.defaultLanguage;
+        // stored values are normalised, so a malformed setting cannot break the consumers
+        const selected &#x3D; (settings?.availableLocales ?? [])
+          .map(normalizeLocale)
+          .filter((locale) &#x3D;&gt; !!locale);
+        const defaultLanguage &#x3D; normalizeLocale(settings?.defaultLanguage);
         if (!defaultLanguage?.id) {
           return selected.length ? selected : availableLocales.values;
         }

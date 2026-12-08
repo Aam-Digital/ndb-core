@@ -1298,6 +1298,9 @@
                             <a href="#normalizeLevels" title="src/app/utils/flat-tree/flat-tree.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>normalizeLevels</b>&nbsp;&nbsp;&nbsp;(src/.../flat-tree.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#normalizeLocale" title="src/app/core/site-settings/site-settings.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>normalizeLocale</b>&nbsp;&nbsp;&nbsp;(src/.../site-settings.service.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#normalizeQueryKey" title="src/app/core/export/data-transformation-service/export-column-config.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>normalizeQueryKey</b>&nbsp;&nbsp;&nbsp;(src/.../export-column-config.ts)</span></a>
                         </li>
                         <li>
@@ -7583,7 +7586,9 @@ that name - see the class.</p>
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Reduce a locale id to its language subtag, e.g. <code>en-US</code> -&gt; <code>en</code>.</p>
+                        <div class="io-description"><p>Reduce a locale id to its language subtag, e.g. <code>en-US</code> -&gt; <code>en</code>.
+Returns <code>undefined</code> for a value that is not a string (e.g. a malformed locale setting),
+so it cannot break the caller.</p>
 </div>
 
                             <div class="io-description">
@@ -7614,7 +7619,7 @@ that name - see the class.</p>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                            <b>Returns : </b>    <code>string | undefined</code>
 
                         </div>
                             <div class="io-description">
@@ -36966,6 +36971,72 @@ Ensures both numbers and strings are treated consistently.</p>
                             <div class="io-description">
                                 <p>The normalized value as a string.</p>
 
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/site-settings/site-settings.service.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="normalizeLocale"></a>
+                    <span class="name">
+                        <span ><b>normalizeLocale</b></span>
+                        <a href="#normalizeLocale"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>normalizeLocale(value)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Bring a stored locale setting into the shape every consumer expects:
+a <code>ConfigurableEnumValue</code> with a string <code>id</code>.
+Accepts a plain locale id and unwraps a locale object stored where its id belongs
+(<code>{ id: { id: &quot;de&quot;, … } }</code>, which the enum datatype loads as an &quot;invalid option&quot;).
+Anything else is dropped (<code>undefined</code>).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>value</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/ConfigurableEnumValue.html" target="_self" >ConfigurableEnumValue</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
                             </div>
                 </td>
             </tr>
