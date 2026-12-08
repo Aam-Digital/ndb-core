@@ -19,6 +19,14 @@ class CustomFaker extends Faker {
     }
   }
 
+  /**
+   * A date between the two, or `from` itself when the range runs backwards -
+   * which faker rejects, and demo dates are generated field by field.
+   */
+  dateBetweenOrStart(from: Date, to: Date): Date {
+    return to > from ? this.date.between({ from, to }) : from;
+  }
+
   geoAddress(): GeoResult {
     const coordinates = faker.location.nearbyGPSCoordinate({
       origin: [52.4790412, 13.4319106],

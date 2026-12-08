@@ -31,7 +31,8 @@ export abstract class DemoDataGenerator<T extends Entity> {
 
   /**
    * Entity types the generic engine leaves to this generator.
-   * A generator that cannot run owns nothing, so the engine fills those types generically.
+   * A generator that cannot run owns nothing, so the engine fills those types generically -
+   * an override that computes its types has to keep that canGenerate check.
    */
   get ownedEntityTypes(): string[] {
     if (!this.canGenerate) {
@@ -41,7 +42,7 @@ export abstract class DemoDataGenerator<T extends Entity> {
   }
 
   /** whether the use case has every type this generator builds upon */
-  private get canGenerate(): boolean {
+  protected get canGenerate(): boolean {
     return this.requiredEntityTypes.every((e) => this.entityRegistry.has(e));
   }
 

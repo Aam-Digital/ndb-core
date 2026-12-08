@@ -2,6 +2,9 @@ import { DemoValueContext } from "./demo-value-generator";
 
 const FIRST_NAME = /^(first_?name|given_?name|vorname)$/;
 const LAST_NAME = /^(last_?name|sur_?name|family_?name|nachname)$/;
+/** fields only a record about a person has, so that a plain "name" is a person's name */
+const PERSON_FIELD =
+  /^(first_?name|given_?name|vorname|last_?name|sur_?name|family_?name|nachname|gender|sex)$|birth/;
 
 /**
  * Field names that carry more meaning than their datatype does, so that a
@@ -27,13 +30,20 @@ const HEURISTICS: {
     // a plain "name" is the whole name, unless a first name sits next to it -
     // then it holds the rest of it (e.g. "vorname" + "name")
     matches: (id, label) => id === "name" || label === "name",
-    generate: (context) =>
-      context.siblingFields.some((field) =>
-        FIRST_NAME.test(field.toLowerCase()),
-      )
-        ? context.faker.person.lastName()
-        : // composed rather than person.fullName(), which adds titles and suffixes
-          `${context.faker.person.firstName()} ${context.faker.person.lastName()}`,
+    generate: (context) => {
+      const siblings = context.siblingFields.map((field) =>
+        field.toLowerCase(),
+      );
+      if (siblings.some((field) => FIRST_NAME.test(field))) {
+        return context.faker.person.lastName();
+      }
+      if (!siblings.some((field) => PERSON_FIELD.test(field))) {
+        // a project or a school is not called "John Smith"
+        return context.faker.company.name();
+      }
+      // composed rather than person.fullName(), which adds titles and suffixes
+      return `${context.faker.person.firstName()} ${context.faker.person.lastName()}`;
+    },
   },
   {
     matches: (id, label) =>
@@ -58,4 +68,34 @@ export function generateByFieldName(
   return HEURISTICS.find((heuristic) =>
     heuristic.matches(id, labelText, context),
   )?.generate(context);
+}
+
+/** What the name of a field holding the end of a period looks like, and its start. */
+const START_COUNTERPARTS: [RegExp, string][] = [
+  [/end$/i, "start"],
+  [/^end/i, "start"],
+  [/to$/i, "from"],
+  [/^to/i, "from"],
+];
+
+/**
+ * The field an end date belongs to, guessed from its name (`dateEnd` -> `dateStart`).
+ * Each field is generated on its own, so a use case that does not spell the pair out
+ * in its spec would otherwise get records ending before they start.
+ */
+export function startFieldOf(
+  fieldId: string,
+  siblingFields: readonly string[],
+): string | undefined {
+  for (const [pattern, replacement] of START_COUNTERPARTS) {
+    if (!pattern.test(fieldId)) {
+      continue;
+    }
+    const counterpart = fieldId.replace(pattern, replacement).toLowerCase();
+    const match = siblingFields.find((id) => id.toLowerCase() === counterpart);
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
 }

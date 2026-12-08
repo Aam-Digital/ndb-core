@@ -21,6 +21,12 @@ export interface DemoFieldSpec {
   /** chance (0-1) to leave the field empty; ignored for required fields */
   nullProbability?: number;
 
+  /**
+   * Id of a field this one belongs with: generated only for records that have a
+   * value there, e.g. a dropout reason `onlyIf` the record has a dropout date.
+   */
+  onlyIf?: string;
+
   /** any other key is passed to the datatype's generator, e.g. `min` / `max` */
   [option: string]: unknown;
 }
@@ -36,6 +42,12 @@ export interface DemoEntitySpec {
    * record; the fields it does not mention are generated as usual.
    */
   samples?: Record<string, unknown>[];
+
+  /**
+   * Id of a field whose value archives the record, e.g. `dropoutDate`: a record
+   * that has one is marked `inactive`, so that lists and filters have both.
+   */
+  inactiveWhen?: string;
 
   fields?: Record<string, DemoFieldSpec>;
 }

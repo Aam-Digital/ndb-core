@@ -93,6 +93,7 @@ describe("DemoDataService", () => {
               steps.push("init:" + types.join(","));
               return Promise.resolve();
             },
+            fillRemainingFields: () => undefined,
             linkReferences: () => {
               steps.push("link");
               recordsWhenLinking = TestBed.inject(DemoEntityStore)

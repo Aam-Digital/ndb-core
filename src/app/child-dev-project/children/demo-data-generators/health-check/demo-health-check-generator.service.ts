@@ -1,5 +1,4 @@
 import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { admissionDateOf } from "#src/app/core/demo-data/participant-dates";
 import { DemoDataGenerator } from "../../../../core/demo-data/demo-data-generator";
 import { inject, Injectable } from "@angular/core";
@@ -15,7 +14,6 @@ import { createEntityOfType } from "../../../../core/demo-data/create-entity-of-
 @Injectable()
 export class DemoHealthCheckGeneratorService extends DemoDataGenerator<Entity> {
   private readonly demoEntities = inject(DemoEntityStore);
-  private readonly engine = inject(GenericDemoDataEngine);
 
   override requiredEntityTypes = ["HealthCheck", "Child"];
   protected override createdEntityTypes = ["HealthCheck"];
@@ -60,8 +58,6 @@ export class DemoHealthCheckGeneratorService extends DemoDataGenerator<Entity> {
         this.getAgeAtDate(child, date),
       );
 
-      // whatever else this use case configured on the type
-      this.engine.fillRemainingFields(record, record.getType());
       data.push(record);
 
       if (date.getMonth() === 0) {

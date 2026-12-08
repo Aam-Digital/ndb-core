@@ -157,8 +157,8 @@ describe("GenericDemoDataEngine", () => {
         (value: any) => expect(value).not.toMatch(/ /),
       ],
       [
-        "a plain first and last name for a lone name field",
-        { name: { dataType: "string" } },
+        "a plain first and last name for the name of a person",
+        { name: { dataType: "string" }, gender: { dataType: "string" } },
         {},
         "name",
         (value: any) => expect(value).toMatch(/^[^ ]+ [^ ]+$/),
@@ -283,6 +283,61 @@ describe("GenericDemoDataEngine", () => {
     expect(records.every((record) => record["broken"] === undefined)).toBe(
       true,
     );
+  });
+
+  it("keeps the fields of one event together", async () => {
+    entityConfigs = declareTypes({
+      Thing: {
+        closedOn: { dataType: "date-only" },
+        reason: { dataType: "string" },
+      },
+    });
+    spec = {
+      Thing: {
+        count: 30,
+        fields: {
+          closedOn: { nullProbability: 0.5 },
+          reason: { onlyIf: "closedOn" },
+        },
+      },
+    };
+
+    const records = await generate("Thing");
+
+    // a reason without the date it explains is noise, in either direction
+    expect(
+      records.every(
+        (record) =>
+          (record["closedOn"] === undefined) ===
+          (record["reason"] === undefined),
+      ),
+    ).toBe(true);
+    expect(records.some((record) => record["reason"] !== undefined)).toBe(true);
+  });
+
+  it("archives the records the recipe calls closed", async () => {
+    entityConfigs = declareTypes({
+      Thing: { closedOn: { dataType: "date-only" } },
+    });
+    spec = {
+      Thing: {
+        count: 30,
+        inactiveWhen: "closedOn",
+        fields: { closedOn: { nullProbability: 0.5 } },
+      },
+    };
+
+    const records = await generate("Thing");
+
+    expect(
+      records.every(
+        (record) =>
+          record["inactive"] ===
+          (record["closedOn"] !== undefined || undefined),
+      ),
+    ).toBe(true);
+    expect(records.some((record) => record["inactive"])).toBe(true);
+    expect(records.some((record) => !record["inactive"])).toBe(true);
   });
 
   it("applies one sample per record without overwriting what is set already", async () => {

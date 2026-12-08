@@ -3,6 +3,7 @@
   "data": {
     "Child": {
       "count": 60,
+      "inactiveWhen": "dropoutDate",
       "fields": {
         "projectNumber": {
           "faker": "string.numeric",
@@ -32,14 +33,14 @@
           ]
         },
         "dropoutDate": {
-          "nullProbability": 0.85,
+          "nullProbability": 0.8,
           "after": "admissionDate"
         },
         "dropoutType": {
-          "nullProbability": 0.85
+          "onlyIf": "dropoutDate"
         },
         "dropoutRemarks": {
-          "nullProbability": 0.85
+          "onlyIf": "dropoutDate"
         },
         "motherTongue": {
           "valuePool": [
@@ -93,12 +94,6 @@
       "count": 250
     },
     "RecurringActivity": {
-      "count": 0
-    },
-    "Event": {
-      "count": 0
-    },
-    "ClassSession": {
       "count": 0
     }
   }

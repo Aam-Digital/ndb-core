@@ -6,16 +6,18 @@ import { EntitySchema } from "../../entity/schema/entity-schema";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { Config } from "../../config/config";
 import { ConfigService } from "../../config/config.service";
+import { EntityConfigService } from "../../entity/entity-config.service";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { resolveLocaleConfig } from "../../language/active-locale";
 import { Logging } from "../../logging/logging.service";
 import { asArray } from "../../../utils/asArray";
+import { get } from "lodash-es";
 import { faker } from "../faker";
 import { createEntityOfType } from "../create-entity-of-type";
 import { DemoValueService } from "./demo-value.service";
 import { DemoEntityStore } from "./demo-entity-store";
 import { DemoValueContext } from "./demo-value-generator";
-import { generateByFieldName } from "./demo-name-heuristics";
+import { generateByFieldName, startFieldOf } from "./demo-name-heuristics";
 import {
   DEFAULT_RECORD_COUNT,
   DEMO_DATA_CONFIG_ID,
@@ -24,7 +26,6 @@ import {
   DemoFieldSpec,
 } from "./demo-data-spec";
 
-const ENTITY_CONFIG_PREFIX = "entity:";
 const MAX_EMBED_DEPTH = 3;
 const MAX_ARRAY_VALUES = 3;
 
@@ -36,47 +37,27 @@ const TEXT_DATATYPES = ["string", "long-text"];
  * Matched case-insensitively at either end of the name, so `endDate`, `dateEnd`,
  * `valid_end`, `validTo` and `toDate` all find their counterpart.
  */
-const START_COUNTERPARTS: [RegExp, string][] = [
-  [/end$/i, "start"],
-  [/^end/i, "start"],
-  [/to$/i, "from"],
-  [/^to/i, "from"],
-];
-
-/**
- * The field an end date belongs to, guessed from its name (`dateEnd` -> `dateStart`).
- * Each field is generated on its own, so a use case that does not spell the pair out
- * in its spec would otherwise get records ending before they start.
- */
-function startFieldOf(
-  fieldId: string,
-  siblingFields: readonly string[],
-): string | undefined {
-  for (const [pattern, replacement] of START_COUNTERPARTS) {
-    if (!pattern.test(fieldId)) {
-      continue;
-    }
-    const counterpart = fieldId.replace(pattern, replacement).toLowerCase();
-    const match = siblingFields.find((id) => id.toLowerCase() === counterpart);
-    if (match) {
-      return match;
-    }
-  }
-  return undefined;
-}
-
 /** keys that would walk out of the faker object and into the prototype chain */
 const UNSAFE_PATH_KEYS = ["__proto__", "constructor", "prototype"];
 
-/** one step along a faker path, without assuming what the parent is */
-function propertyOf(parent: unknown, key: string): unknown {
-  if (
-    parent === null ||
-    (typeof parent !== "object" && typeof parent !== "function")
-  ) {
-    return undefined;
-  }
-  return (parent as Record<string, unknown>)[key];
+/** recipe keys that say when to fill a field rather than what to put in it */
+const FILL_MODIFIERS = ["nullProbability", "after", "onlyIf"];
+
+/** whether a recipe entry decides the value itself, e.g. a pool, a faker path or bounds */
+function suppliesValue(spec: DemoFieldSpec | undefined): boolean {
+  return Object.keys(spec ?? {}).some((key) => !FILL_MODIFIERS.includes(key));
+}
+
+/** the entity types a reference field points at */
+export function targetTypesOf(field: EntitySchemaField): string[] {
+  return asArray(field.additional).filter(
+    (type): type is string => typeof type === "string",
+  );
+}
+
+/** whether the engine may write this field, or the framework and the app own it */
+function isWritableField(fieldId: string, field: EntitySchemaField): boolean {
+  return !!field && !field.isInternalField && !isReservedField(fieldId);
 }
 
 let reservedFields: Set<string> | undefined;
@@ -97,8 +78,6 @@ function isReservedField(fieldId: string): boolean {
 
 /** Everything the fill of one field depends on besides the field itself. */
 interface FieldFill {
-  /** id of the field being filled */
-  fieldId: string;
   spec?: DemoFieldSpec;
   /** how far inside embedded objects this field sits, to stop endless recursion */
   depth: number;
@@ -195,8 +174,10 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
    */
   private entityTypesToGenerate(): string[] {
     const declaredInConfig = this.configService
-      .getAllConfigs<{ _id: string }>(ENTITY_CONFIG_PREFIX)
-      .map(({ _id }) => _id.substring(ENTITY_CONFIG_PREFIX.length));
+      .getAllConfigs<{ _id: string }>(EntityConfigService.PREFIX_ENTITY_CONFIG)
+      .map(({ _id }) =>
+        _id.substring(EntityConfigService.PREFIX_ENTITY_CONFIG.length),
+      );
 
     return Array.from(new Set([...declaredInConfig, ...Object.keys(this.spec)]))
       .filter((type) => !this.typesOfOtherGenerators.has(type))
@@ -241,6 +222,20 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     for (const fieldId of siblings) {
       this.fillOneField(context, fieldId);
     }
+
+    this.archiveIfAsked(entity, typeSpec);
+  }
+
+  /**
+   * Mark a record the recipe considers closed as `inactive`, the flag lists filter on.
+   * The only framework field the engine writes, and only because the recipe named it:
+   * a demo where nobody ever left has an empty archive and an empty filter.
+   */
+  private archiveIfAsked(entity: Entity, typeSpec: DemoEntitySpec): void {
+    const field = typeSpec.inactiveWhen;
+    if (field && entity[field] !== undefined) {
+      entity.inactive = true;
+    }
   }
 
   /**
@@ -251,7 +246,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const { entity, schema, typeSpec, siblings, filling } = context;
 
     const field = schema.get(fieldId);
-    if (!field || field.isInternalField || isReservedField(fieldId)) {
+    if (!isWritableField(fieldId, field)) {
       return;
     }
     if (field.dataType === "entity") {
@@ -264,7 +259,6 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     filling.add(fieldId);
 
     const fill: FieldFill = {
-      fieldId,
       spec: typeSpec.fields?.[fieldId],
       depth: 0,
       siblings,
@@ -274,11 +268,29 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       this.fillOneField(context, afterField);
     }
 
-    const value = this.notBefore(
-      this.fillSafely({ ...field, id: fieldId }, fill),
-      entity,
-      afterField,
-    );
+    const companion = fill.spec?.onlyIf;
+    if (companion) {
+      // the fields of one event belong together: a dropout reason without a date is noise
+      this.fillOneField(context, companion);
+      if (entity[companion] === undefined) {
+        return;
+      }
+    }
+
+    let generated: unknown;
+    try {
+      generated = this.fillField({ ...field, id: fieldId }, fill);
+    } catch (error) {
+      // a recipe entry faker rejects (`yearsPast: 0`, an impossible range) costs its
+      // own field, not every record of every type
+      Logging.warn("Could not generate a demo value", {
+        field: fieldId,
+        error,
+      });
+      return;
+    }
+
+    const value = this.notBefore(generated, entity, afterField);
     if (value !== undefined) {
       entity[fieldId] = value;
     }
@@ -301,16 +313,10 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const sample = faker.helpers.arrayElement(typeSpec.samples);
     for (const [fieldId, raw] of Object.entries(sample ?? {})) {
       const field = schema.get(fieldId);
-      if (
-        !field ||
-        field.isInternalField ||
-        isReservedField(fieldId) ||
-        entity[fieldId] !== undefined
-      ) {
+      if (!isWritableField(fieldId, field) || entity[fieldId] !== undefined) {
         continue;
       }
       entity[fieldId] = this.toStoredValue({ ...field, id: fieldId }, raw, {
-        fieldId,
         depth: 0,
         siblings,
       });
@@ -325,7 +331,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     }
 
     const required = field.validators?.required === true;
-    if (!required && this.leaveEmpty(fill.spec)) {
+    if (this.leaveEmpty(field, fill.spec)) {
       return undefined;
     }
 
@@ -338,22 +344,6 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       return faker.lorem.word();
     }
     return value;
-  }
-
-  /**
-   * A recipe entry faker rejects (`yearsPast: 0`, an impossible range) costs its own
-   * field, not every record of every type.
-   */
-  private fillSafely(field: EntitySchemaField, fill: FieldFill): unknown {
-    try {
-      return this.fillField(field, fill);
-    } catch (error) {
-      Logging.warn("Could not generate a demo value", {
-        field: field.id,
-        error,
-      });
-      return undefined;
-    }
   }
 
   /**
@@ -374,13 +364,17 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       return value;
     }
 
-    const today = faker.defaultRefDate();
-    return lowerBound >= today
-      ? lowerBound
-      : faker.date.between({ from: lowerBound, to: today });
+    return faker.dateBetweenOrStart(lowerBound, faker.defaultRefDate());
   }
 
-  private leaveEmpty(fieldSpec: DemoFieldSpec | undefined): boolean {
+  /** a required field is always filled, whatever the recipe says about leaving it empty */
+  private leaveEmpty(
+    field: EntitySchemaField,
+    fieldSpec: DemoFieldSpec | undefined,
+  ): boolean {
+    if (field.validators?.required === true) {
+      return false;
+    }
     const probability = fieldSpec?.nullProbability ?? 0;
     return probability > 0 && faker.number.float() < probability;
   }
@@ -397,7 +391,8 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     // A default value is only applied to a record in a form, never to a generated one,
     // so leaving these empty would leave required fields empty. A fixed default is
     // what the app would set, anything else (now, current user, inherited) is invented.
-    // A recipe entry for the field wins, or tuning a field that has a default would do nothing.
+    // A recipe entry that supplies a value wins, or tuning a field that has a default
+    // would do nothing; one that only says how often to fill it leaves the default alone.
     const fixedDefault =
       field.defaultValue?.mode === "static"
         ? field.defaultValue.config?.value
@@ -405,7 +400,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     if (
       fixedDefault !== undefined &&
       field.dataType !== "configurable-enum" &&
-      !fill.spec
+      !suppliesValue(fill.spec)
     ) {
       return fixedDefault;
     }
@@ -444,7 +439,14 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     raw: unknown,
     fill: FieldFill,
   ): unknown {
-    if (field.dataType !== "configurable-enum" || typeof raw !== "string") {
+    if (field.dataType !== "configurable-enum") {
+      return raw;
+    }
+    if (Array.isArray(raw)) {
+      // a multi-select holds one id per option, and each is looked up on its own
+      return raw.map((option) => this.toStoredValue(field, option, fill));
+    }
+    if (typeof raw !== "string") {
       return raw;
     }
 
@@ -475,8 +477,8 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       return undefined;
     }
 
-    const module = keys.reduce<unknown>(propertyOf, faker);
-    const method = propertyOf(module, methodName);
+    const module = keys.length ? get(faker, keys) : faker;
+    const method = get(module, [methodName]);
     if (typeof method !== "function") {
       // a spec can come from a partner or an LLM: their typo is not our bug
       Logging.debug("Unknown faker path in the demo data spec", { path });
@@ -487,17 +489,14 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   }
 
   private contextFor(fill: FieldFill): DemoValueContext {
-    const { valuePool, nullProbability, ...options } = fill.spec ?? {};
-
     return {
       faker,
-      options,
+      options: fill.spec ?? {},
       siblingFields: fill.siblings,
       generateValue: (innerField) =>
         fill.depth >= MAX_EMBED_DEPTH
           ? undefined
           : this.fillField(innerField, {
-              fieldId: innerField.id,
               depth: fill.depth + 1,
               siblings: [],
             }),
@@ -515,9 +514,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
         this.entityRegistry.get(entityType).schema,
       ).filter(
         ([id, field]) =>
-          field.dataType === "entity" &&
-          !field.isInternalField &&
-          !isReservedField(id),
+          field.dataType === "entity" && isWritableField(id, field),
       );
 
       const fieldSpecs = this.spec[entityType]?.fields ?? {};
@@ -546,7 +543,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     fieldSpec: DemoFieldSpec | undefined,
     rank: Map<Entity, number>,
   ): void {
-    if (field.validators?.required !== true && this.leaveEmpty(fieldSpec)) {
+    if (this.leaveEmpty(field, fieldSpec)) {
       return;
     }
 
@@ -574,8 +571,6 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   }
 
   private linkCandidates(field: EntitySchemaField): Entity[] {
-    return asArray(field.additional)
-      .filter((type): type is string => typeof type === "string")
-      .flatMap((type) => this.store.get(type));
+    return targetTypesOf(field).flatMap((type) => this.store.get(type));
   }
 }

@@ -44,13 +44,15 @@ A JSON document imported with the base config, keyed by entity type. Everything 
   "data": {
     "Child": {
       "count": 120,
+      "inactiveWhen": "dropoutDate",
       "fields": {
         "projectNumber": { "faker": "string.numeric", "fakerArgs": [5] },
         "dateOfBirth": { "min": 6, "max": 20 },
         "gender": { "ids": ["M", "F"] },
         "admissionDate": { "yearsPast": 10 },
         "motherTongue": { "valuePool": ["Hindi", "Bengali", "Urdu"] },
-        "dropoutDate": { "nullProbability": 0.85, "after": "admissionDate" }
+        "dropoutDate": { "nullProbability": 0.8, "after": "admissionDate" },
+        "dropoutType": { "onlyIf": "dropoutDate" }
       },
       "samples": [{ "interests": "Cricket and music", "remarks": "Very motivated." }]
     }
@@ -58,10 +60,17 @@ A JSON document imported with the base config, keyed by entity type. Everything 
 }
 ```
 
-Per type: `count` (how many records, `0` for none) and `samples`. A type a generator of its own
+Per type: `count` (how many records, `0` for none), `samples` and `inactiveWhen`. A type a generator of its own
 takes care of ignores `count`: that generator decides how many records it writes. Per field: `valuePool`,
-`faker` + `fakerArgs`, `nullProbability`, `after`, plus any option the field's datatype
+`faker` + `fakerArgs`, `nullProbability`, `after`, `onlyIf`, plus any option the field's datatype
 understands (`min`/`max`, `ids`, `yearsPast`).
+
+**A type a generator adds to without owning needs `count: 0`.** An activity type of the attendance
+config is the case to know about: the activity generator writes activities with participants and
+events, and the engine would add its own records of that type on top - realistic in their fields,
+but part of no activity. `RecurringActivity` in the use cases here is set to `0` for that reason.
+A type that doubles as an ordinary record type (`School` in [All Features]) keeps its own `count`,
+because the use case wants those records in their own right.
 
 - **`samples`** are hand-written records that set several fields together, one drawn per record —
   how the note stories work. Use them for text that should read like the real thing, in the
@@ -70,6 +79,12 @@ understands (`min`/`max`, `ids`, `yearsPast`).
   meaning neither the datatype nor the name reveals. An unknown path leaves the field empty.
 - **`after`** keeps a date on or after another field's date. Each field is generated on its own,
   so without it a record can drop out before it was admitted.
+- **`onlyIf`** ties a field to another one: it is generated only for the records that have a
+  value there. Without it the fields of one event are independent dice rolls, and a record ends
+  up with a dropout reason but no dropout date.
+- **`inactiveWhen`** (per type) marks a record `inactive` once the named field has a value, so
+  that archived records and the filter for them are not empty. This is the only framework field
+  the engine writes, and only because the recipe asked for it.
 
 Multi-lingual values work anywhere in the recipe: `getConfig` resolves them to the active language
 before the engine reads them.

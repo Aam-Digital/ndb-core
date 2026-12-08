@@ -97,11 +97,11 @@ export class DateOnlyDemoValueGenerator extends DateDemoValueGenerator {
 }
 
 @Injectable()
-export class MonthDemoValueGenerator implements DemoValueGenerator {
-  readonly dataType: string = "month";
+export class MonthDemoValueGenerator extends DateDemoValueGenerator {
+  override readonly dataType: string = "month";
 
-  generate(_field: EntitySchemaField, context: DemoValueContext) {
-    const date = context.faker.date.past({ years: 2 });
+  override generate(field: EntitySchemaField, context: DemoValueContext) {
+    const date = super.generate(field, context);
     return new Date(date.getFullYear(), date.getMonth(), 1);
   }
 }
@@ -226,10 +226,6 @@ export class SchemaEmbedDemoValueGenerator implements DemoValueGenerator {
  * so the engine already repeats this into the entries of the table.
  */
 @Injectable()
-export class SchemaEmbedArrayDemoValueGenerator implements DemoValueGenerator {
-  readonly dataType: string = "schema-embed-array";
-
-  generate(field: EntitySchemaField, context: DemoValueContext) {
-    return buildEmbedded(field, context);
-  }
+export class SchemaEmbedArrayDemoValueGenerator extends SchemaEmbedDemoValueGenerator {
+  override readonly dataType: string = "schema-embed-array";
 }

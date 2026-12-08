@@ -1,5 +1,4 @@
 import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { admissionDateOf } from "#src/app/core/demo-data/participant-dates";
 import { DemoDataGenerator } from "../../../../core/demo-data/demo-data-generator";
 import { inject, Injectable } from "@angular/core";
@@ -17,7 +16,6 @@ import { ConfigurableEnumValue } from "app/core/basic-datatypes/configurable-enu
 @Injectable()
 export class DemoAserGeneratorService extends DemoDataGenerator<Entity> {
   private readonly demoEntities = inject(DemoEntityStore);
-  private readonly engine = inject(GenericDemoDataEngine);
 
   override requiredEntityTypes = ["Aser", "Child"];
   protected override createdEntityTypes = ["Aser"];
@@ -70,8 +68,6 @@ export class DemoAserGeneratorService extends DemoDataGenerator<Entity> {
         );
       }
 
-      // whatever else this use case configured on the type
-      this.engine.fillRemainingFields(aserResult, aserResult.getType());
       data.push(aserResult);
 
       date = new Date(date.getFullYear() + 1, 2, 1);

@@ -8,7 +8,6 @@ import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { TestBed } from "@angular/core/testing";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { AttendanceService } from "../attendance.service";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { TestEventEntity } from "#src/app/utils/test-utils/TestEventEntity";
 
@@ -44,17 +43,17 @@ describe("DemoActivityEventsGenerator", () => {
     TestBed.configureTestingModule({
       providers: [
         DemoActivityEventsGeneratorService,
-        EntityRegistry,
+        // the generator builds on the activities, which are built from the participants
+        {
+          provide: EntityRegistry,
+          useValue: { has: (type) => type === "Child" },
+        },
         { provide: DemoEventsConfig, useValue: { forNLastYears: 2 } },
         {
           provide: DemoActivityGeneratorService,
           useValue: mockActivityGenerator,
         },
         { provide: AttendanceService, useValue: mockAttendanceService },
-        {
-          provide: GenericDemoDataEngine,
-          useValue: { fillRemainingFields: () => undefined },
-        },
       ],
     });
     service = TestBed.inject(DemoActivityEventsGeneratorService);

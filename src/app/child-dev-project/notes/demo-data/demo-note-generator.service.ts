@@ -1,6 +1,6 @@
 import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
 import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.service";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
+import { targetTypesOf } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { DemoDataGenerator } from "../../../core/demo-data/demo-data-generator";
 import { Injectable, inject } from "@angular/core";
 import { Note } from "../model/note";
@@ -29,9 +29,9 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
   private readonly demoEntities = inject(DemoEntityStore);
   private demoUsers = inject(DemoUserGeneratorService);
   private readonly enums = inject(ConfigurableEnumService);
-  private readonly engine = inject(GenericDemoDataEngine);
 
-  override requiredEntityTypes = ["Note"];
+  override requiredEntityTypes = ["Note", "Child"];
+  protected override createdEntityTypes = ["Note"];
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:
@@ -61,9 +61,6 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
 
     this.dropLinksTheUseCaseDoesNotAllow(notes);
     this.applyConfiguredCategories(notes);
-    for (const note of notes) {
-      this.engine.fillRemainingFields(note, note.getType());
-    }
     return notes;
   }
 
@@ -79,12 +76,7 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
     }
 
     for (const [fieldId, field] of this.entityRegistry.get("Note").schema) {
-      const allowed =
-        field.dataType === "entity"
-          ? asArray(field.additional).filter(
-              (type): type is string => typeof type === "string",
-            )
-          : [];
+      const allowed = field.dataType === "entity" ? targetTypesOf(field) : [];
       if (allowed.length === 0) {
         continue;
       }
@@ -220,11 +212,10 @@ export function generateNote(params: {
 
   let date = params.date;
   if (!date) {
-    const from = admissionDateOf(params.child);
-    const to = faker.getEarlierDateOrToday(params.child["dropoutDate"]);
-    // a use case whose recipe does not pair the two can drop a participant out before
-    // admitting them, and faker rejects a range that runs backwards
-    date = to > from ? faker.date.between({ from, to }) : from;
+    date = faker.dateBetweenOrStart(
+      admissionDateOf(params.child),
+      faker.getEarlierDateOrToday(params.child["dropoutDate"]),
+    );
   }
   note.date = date;
 

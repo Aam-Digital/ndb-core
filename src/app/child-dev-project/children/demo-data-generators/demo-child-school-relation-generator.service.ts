@@ -1,5 +1,4 @@
 import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { admissionDateOf } from "#src/app/core/demo-data/participant-dates";
 import { DemoDataGenerator } from "../../../core/demo-data/demo-data-generator";
 import { inject, Injectable } from "@angular/core";
@@ -18,7 +17,6 @@ export class DemoChildSchoolRelationGenerator extends DemoDataGenerator<ChildSch
   protected override createdEntityTypes = ["ChildSchoolRelation"];
 
   private readonly demoEntities = inject(DemoEntityStore);
-  private readonly engine = inject(GenericDemoDataEngine);
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:
@@ -105,11 +103,6 @@ export class DemoChildSchoolRelationGenerator extends DemoDataGenerator<ChildSch
       schoolRelation["result"] = faker.number.int(100);
     }
 
-    // everything else this use case configured on the type
-    this.engine.fillRemainingFields(
-      schoolRelation,
-      ChildSchoolRelation.ENTITY_TYPE,
-    );
     return schoolRelation;
   }
 

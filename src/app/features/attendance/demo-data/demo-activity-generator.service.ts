@@ -8,7 +8,6 @@ import { InteractionType } from "#src/app/child-dev-project/notes/model/interact
 import { Entity } from "#src/app/core/entity/model/entity";
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type";
 import { AttendanceService } from "../attendance.service";
-import { GenericDemoDataEngine } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
 import { EventTypeSettings } from "../model/attendance-feature-config";
 import { AttendanceItem } from "../model/attendance-item";
 import { AttendanceDatatype } from "../model/attendance.datatype";
@@ -22,7 +21,6 @@ export class DemoActivityGeneratorService extends DemoDataGenerator<Entity> {
   private readonly demoEntities = inject(DemoEntityStore);
   private demoUser = inject(DemoUserGeneratorService);
   private attendanceService = inject(AttendanceService);
-  private readonly engine = inject(GenericDemoDataEngine);
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:
@@ -115,10 +113,6 @@ export class DemoActivityGeneratorService extends DemoDataGenerator<Entity> {
     if (toStringAttrs.length > 0 && activity[toStringAttrs[0]] === undefined) {
       activity[toStringAttrs[0]] = activity["title"] ?? activity.toString();
     }
-
-    // the type is a record type of the use case as well, so fill what it configures
-
-    this.engine.fillRemainingFields(activity, activity.getType());
 
     return activity;
   }

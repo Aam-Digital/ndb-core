@@ -29,6 +29,7 @@ import { ConfigService } from "../config/config.service";
 import { firstValueFrom } from "rxjs";
 import { GenericDemoDataEngine } from "./generic/generic-demo-data-engine";
 import { DemoEntityStore } from "./generic/demo-entity-store";
+import { Entity } from "../entity/model/entity";
 
 /**
  * General config object to pass all initially register DemoDataGenerators
@@ -65,13 +66,35 @@ export class DemoDataService {
   /** All registered demo data generator services */
   readonly dataGenerators: DemoDataGenerator<any>[] = [];
 
-  private collectRecordsOfOtherGenerators() {
+  /**
+   * Run every generator in turn, give its records the fields the use case configures
+   * on their type, and put them in the store - where the generators after it, and the
+   * linking pass, can find them.
+   */
+  private generateAndCollectRecords() {
     for (const generator of this.dataGenerators) {
+      const records = generator.entities;
       if (generator === this.engine) {
         continue;
       }
-      for (const entity of generator.entities) {
-        this.demoEntities.add(entity.getType(), [entity]);
+
+      // grouped, because every add() copies the type's records: one call per record
+      // would be quadratic over the thousands of events a generator can produce
+      const byType = new Map<string, Entity[]>();
+      for (const record of records) {
+        // a generator writes only the fields its own logic is about
+        this.engine.fillRemainingFields(record, record.getType());
+
+        const ofType = byType.get(record.getType());
+        if (ofType) {
+          ofType.push(record);
+        } else {
+          byType.set(record.getType(), [record]);
+        }
+      }
+
+      for (const [entityType, typeRecords] of byType) {
+        this.demoEntities.add(entityType, typeRecords);
       }
     }
   }
@@ -110,11 +133,7 @@ export class DemoDataService {
     // completely generate all data (i.e. call every generator) before starting to save the data
     // to allow generators to delete unwanted entities of other generators before they are saved
     // (e.g. the DropoutChildGenerator should be able to delete Attendance records of the Child after its dropout date)
-    this.dataGenerators.forEach((generator) => generator.entities);
-
-    // records of the other generators are link targets too (e.g. a staff member
-    // a record is assigned to), so collect them before references are filled
-    this.collectRecordsOfOtherGenerators();
+    this.generateAndCollectRecords();
 
     // link the generated records once every type has them
     this.engine.linkReferences();
