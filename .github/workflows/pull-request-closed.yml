@@ -1,8 +1,10 @@
 name: Pull Request - Clean Up
 
 on:
-  # pull_request_target so that the secrets (SSH, Docker Hub) are available. Safe here: no PR code is checked out.
-  pull_request_target: # zizmor: ignore[dangerous-triggers] never checks out PR code
+  # pull_request, like pull-request-updated.yml, which creates the deployment: GitHub blocks pull_request_target on
+  # public repositories by default. The secrets (SSH, Docker Hub) exist only for PRs from this repository, the only
+  # ones that have a deployment.
+  pull_request:
     types: [closed]
 
 permissions: {} # each job grants what it needs
@@ -21,10 +23,10 @@ jobs:
     with:
       build-workflows: pull-request-updated.yml
 
-  # Runs after cleanup-image (so that no PR build can redeploy afterwards), also if that failed or was skipped.
+  # Runs after cleanup-image (so that no PR build can redeploy afterwards), also if that failed.
   remove-deployment:
     needs: cleanup-image
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     permissions:
       actions: write # delete GitHub Actions caches

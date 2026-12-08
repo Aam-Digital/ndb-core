@@ -10,12 +10,15 @@ import {
   entityRegistry,
   EntityRegistry,
 } from "app/core/entity/database-entity.decorator";
+import { EntityAbility } from "../../../permissions/ability/entity-ability";
 
 describe("SetupWizardButtonComponent", () => {
   let component: SetupWizardButtonComponent;
   let fixture: ComponentFixture<SetupWizardButtonComponent>;
+  let mayUpdateConfig: boolean;
 
   beforeEach(async () => {
+    mayUpdateConfig = true;
     await TestBed.configureTestingModule({
       imports: [SetupWizardButtonComponent],
       providers: [
@@ -23,6 +26,14 @@ describe("SetupWizardButtonComponent", () => {
         {
           provide: EntityRegistry,
           useValue: { entityRegistry },
+        },
+        {
+          provide: EntityAbility,
+          useValue: {
+            initialized: true,
+            can: () => mayUpdateConfig,
+            on: () => () => undefined,
+          },
         },
       ],
     }).compileComponents();
@@ -80,6 +91,26 @@ describe("SetupWizardButtonComponent", () => {
       component.ngOnInit();
       await vi.advanceTimersByTimeAsync(0);
       expect(routerSpy).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should not offer or auto-open the wizard to users who may not update the Config", async () => {
+    vi.useFakeTimers();
+    try {
+      mayUpdateConfig = false;
+      const routerSpy = vi.spyOn(TestBed.inject(Router), "navigate");
+      vi.spyOn(TestBed.inject(EntityMapperService), "load").mockResolvedValue(
+        new Config("", { steps: [], openOnStart: true }),
+      );
+
+      component.ngOnInit();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+
+      expect(routerSpy).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).not.toContain("Setup Wizard");
     } finally {
       vi.useRealTimers();
     }
