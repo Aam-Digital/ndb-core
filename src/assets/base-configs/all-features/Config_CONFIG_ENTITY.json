@@ -2559,6 +2559,10 @@
                     {
                       "id": "timeframe",
                       "visibleFrom": "md"
+                    },
+                    {
+                      "id": "involvedSchools",
+                      "visibleFrom": "md"
                     }
                   ]
                 }
