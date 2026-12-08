@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="365" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:365</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="371" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:371</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="364" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:364</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="370" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:370</a></div>
                                 </td>
                             </tr>
 
@@ -447,6 +447,12 @@ export class HierarchyDataSource&lt;
   );
 
   override readonly usesPagination &#x3D; computed(() &#x3D;&gt; !this.activeField());
+
+  /** The parent field is shown as the tree, so it is no column, but the export keeps it. */
+  override readonly extraExportFieldIds &#x3D; computed(() &#x3D;&gt; {
+    const field &#x3D; this.activeField();
+    return field ? [field] : [];
+  });
 
   /** the row options by record id: a live update replaces the record object, the row keeps its options */
   private readonly rowOptionsById: Signal&lt;ReadonlyMap&lt;string, RowOptions&gt;&gt; &#x3D;

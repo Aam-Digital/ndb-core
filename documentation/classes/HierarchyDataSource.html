@@ -231,6 +231,12 @@ is the hierarchy field and the section shows all records below the page&#39;s re
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
+                                    <span class="modifier"></span>
+                                    <span class="modifier">Readonly</span>
+                                <a href="#extraExportFieldIds" >extraExportFieldIds</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
                                     <span class="modifier">Readonly</span>
                                 <a href="#hasSubRecords" >hasSubRecords</a>
                             </li>
@@ -431,7 +437,7 @@ is the hierarchy field and the section shows all records below the page&#39;s re
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="223" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:223</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="229" class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:229</a></div>
                             </td>
                         </tr>
 
@@ -602,6 +608,55 @@ is the hierarchy field and the section shows all records below the page&#39;s re
                         </td>
                     </tr>
 
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="extraExportFieldIds"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                            <span class="modifier">Readonly</span>
+                        <span ><b>extraExportFieldIds</b></span>
+                        <a href="#extraExportFieldIds"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>unknown</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>computed(() &#x3D;&gt; {
+    const field &#x3D; this.activeField();
+    return field ? [field] : [];
+  })</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Inherited from         <code><a href="../classes/EntitiesTableDataSource.html" target="_self" >EntitiesTableDataSource</a></code>
+</div>
+                            </td>
+                        </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:170</a></code>
+</div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>The parent field is shown as the tree, so it is no column, but the export keeps it.</p>
+</div>
+                </td>
+            </tr>
 
         </tbody>
     </table>
@@ -816,7 +871,7 @@ is the hierarchy field and the section shows all records below the page&#39;s re
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:201</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:207</a></code>
 </div>
                         </td>
                     </tr>
@@ -1283,7 +1338,7 @@ sorting and pagination are applied on top of this by the table, see <a href="ren
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:192</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:198</a></code>
 </div>
                         </td>
                     </tr>
@@ -1496,8 +1551,8 @@ Only data sources that support it apply it (see <a href="toolbarControls">toolba
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="276"
-                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:276</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="282"
+                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:282</a></div>
                         </td>
                     </tr>
 
@@ -1566,8 +1621,8 @@ Called by the table&#39;s pipeline instead of sorting a flat list.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="268"
-                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:268</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="274"
+                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:274</a></div>
                         </td>
                     </tr>
 
@@ -1603,8 +1658,8 @@ Called by the table&#39;s pipeline instead of sorting a flat list.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="262"
-                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:262</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="268"
+                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:268</a></div>
                         </td>
                     </tr>
 
@@ -1649,7 +1704,7 @@ Called by the table&#39;s pipeline instead of sorting a flat list.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classess/InMemoryDataSource.html#source" target="_self" >InMemoryDataSource:286</a></code>
+                                <div class="io-line">        <code><a href="../classess/InMemoryDataSource.html#source" target="_self" >InMemoryDataSource:292</a></code>
 </div>
                         </td>
                     </tr>
@@ -1729,7 +1784,7 @@ all records of the branch below it match instead.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:304</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:310</a></code>
 </div>
                         </td>
                     </tr>
@@ -1778,7 +1833,7 @@ all records of the branch below it match instead.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:299</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:305</a></code>
 </div>
                         </td>
                     </tr>
@@ -1853,7 +1908,7 @@ all records of the branch below it match instead.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:193</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:199</a></code>
 </div>
                         </td>
                     </tr>
@@ -1920,8 +1975,8 @@ all records of the branch below it match instead.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="243"
-                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:243</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="249"
+                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:249</a></div>
                         </td>
                     </tr>
 
@@ -1989,8 +2044,8 @@ all records of the branch below it match instead.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="252"
-                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:252</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="258"
+                                    class="link-to-prism">src/app/features/hierarchy/hierarchy-data-source.ts:258</a></div>
                         </td>
                     </tr>
 
@@ -2192,7 +2247,7 @@ The <a href="filteredRecords">filteredRecords</a> are updated with them whenever
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:295</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:301</a></code>
 </div>
                         </td>
                     </tr>
@@ -2237,7 +2292,7 @@ The <a href="filteredRecords">filteredRecords</a> are updated with them whenever
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:205</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:211</a></code>
 </div>
                         </td>
                     </tr>
@@ -2443,6 +2498,12 @@ export class HierarchyDataSource&lt;
   );
 
   override readonly usesPagination &#x3D; computed(() &#x3D;&gt; !this.activeField());
+
+  /** The parent field is shown as the tree, so it is no column, but the export keeps it. */
+  override readonly extraExportFieldIds &#x3D; computed(() &#x3D;&gt; {
+    const field &#x3D; this.activeField();
+    return field ? [field] : [];
+  });
 
   /** the row options by record id: a live update replaces the record object, the row keeps its options */
   private readonly rowOptionsById: Signal&lt;ReadonlyMap&lt;string, RowOptions&gt;&gt; &#x3D;

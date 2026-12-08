@@ -245,6 +245,11 @@ It also applies the free-text <a href="searchText">searchText</a> and offers the
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
+                                    <span class="modifier">Readonly</span>
+                                <a href="#extraExportFieldIds" >extraExportFieldIds</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
                                 <a href="#filteredRecords" >filteredRecords</a>
                             </li>
                             <li>
@@ -707,6 +712,52 @@ for data sources that arrange the rows themselves (the <code>sort</code> of the 
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="extraExportFieldIds"></a>
+                    <span class="name">
+                            <span class="modifier">Readonly</span>
+                        <span ><b>extraExportFieldIds</b></span>
+                        <a href="#extraExportFieldIds"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Signal&lt;string[]&gt;</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>signal([])</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Inherited from         <code><a href="../classes/EntitiesTableDataSource.html" target="_self" >EntitiesTableDataSource</a></code>
+</div>
+                            </td>
+                        </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:146</a></code>
+</div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>ids of fields a list preselects in its export although they are not a visible column
+(e.g. the field a hierarchy is shown by), default: none.</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="filteredRecords"></a>
                     <span class="name">
                         <span ><b>filteredRecords</b></span>
@@ -819,7 +870,7 @@ sorting and pagination are applied on top of this by the table, see <a href="ren
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:192</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:198</a></code>
 </div>
                         </td>
                     </tr>
@@ -1401,7 +1452,7 @@ signals read here are tracked, so a change of them filters the records again.</p
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:295</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:301</a></code>
 </div>
                         </td>
                     </tr>
@@ -1444,7 +1495,7 @@ signals read here are tracked, so a change of them filters the records again.</p
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:146</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:152</a></code>
 </div>
                         </td>
                     </tr>
@@ -1522,7 +1573,7 @@ Called by the table for every rendered row: read signals here, so that the rows 
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:205</a></code>
+                                <div class="io-line">        <code><a href="../classes/EntitiesTableDataSource.html#source" target="_self" >EntitiesTableDataSource:211</a></code>
 </div>
                         </td>
                     </tr>
