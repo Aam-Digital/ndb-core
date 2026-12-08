@@ -36,15 +36,12 @@ function groupByCause(
   classification?: ErrorClassification,
 ): Sentry.ErrorEvent {
   const values = event.exception?.values;
-  if (!values?.length) {
-    if (event.message) {
-      event.fingerprint = [fingerprintKey(event.message)];
-    }
-    return event;
+  const original = hint?.originalException;
+  if (!values?.length || (event.message && !(original instanceof Error))) {
+    return groupByMessage(event);
   }
 
   const thrown = values[values.length - 1];
-  const original = hint?.originalException;
   const errors = errorsOfExceptions(values, original);
   const chainClassifications = errors
     ? errors.map((error) => classifyReportedError(error))
@@ -69,6 +66,34 @@ function groupByCause(
     // without a stack Sentry groups by the raw message: one issue per id or url
     event.fingerprint = [thrown.type || "Error", fingerprintKey(thrown.value)];
     reportNormalized(event, thrown);
+  }
+  return event;
+}
+
+/**
+ * Group a message (e.g. `Logging.warn()` without an error, or a thrown string) by
+ * its normalized text, also where Sentry attached a stack to it: grouped by the
+ * stack, every message would end up in the issue of `Logging`'s call site.
+ * The synthetic exception Sentry builds for the attached stack would title the
+ * issue by a function name; its stack is kept as the event's stack trace
+ * instead, so that the message stays the title (an unhandled one is left as is,
+ * to keep its `handled` flag).
+ */
+function groupByMessage(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+  if (!event.message) {
+    return event;
+  }
+  event.fingerprint = [fingerprintKey(event.message)];
+  const values = event.exception?.values;
+  if (
+    values?.length === 1 &&
+    values[0].mechanism?.synthetic &&
+    !isUnhandled(event)
+  ) {
+    // Sentry's `stacktrace` interface, which the SDK's event type leaves out
+    (event as { stacktrace?: Sentry.Exception["stacktrace"] }).stacktrace =
+      values[0].stacktrace;
+    delete event.exception;
   }
   return event;
 }
