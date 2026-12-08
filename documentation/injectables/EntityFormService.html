@@ -258,8 +258,8 @@ new changes correctly to the entity.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="356"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:356</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="353"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:353</a></div>
                         </td>
                     </tr>
 
@@ -370,8 +370,8 @@ Used where the record holding the changes is saved by someone else
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="376"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:376</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="373"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:373</a></div>
                         </td>
                     </tr>
 
@@ -451,8 +451,8 @@ or its only errors are warnings (marked with <code>warning: true</code>, e.g. a 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="94"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:94</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="95"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:95</a></div>
                         </td>
                     </tr>
 
@@ -632,8 +632,8 @@ so that fields and validators have no record to compare with (see <code>EntityFo
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="64"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:64</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="65"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:65</a></div>
                         </td>
                     </tr>
 
@@ -713,8 +713,8 @@ so that fields and validators have no record to compare with (see <code>EntityFo
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="459"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:459</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="456"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:456</a></div>
                         </td>
                     </tr>
 
@@ -803,8 +803,8 @@ so that fields and validators have no record to compare with (see <code>EntityFo
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="305"
-                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:305</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="306"
+                                    class="link-to-prism">src/app/core/common-components/entity-form/entity-form.service.ts:306</a></div>
                         </td>
                     </tr>
 
@@ -916,6 +916,7 @@ import { DynamicValidatorsService } from &quot;./dynamic-form-validators/dynamic
 import { PermissionConditionValidatorsService } from &quot;./dynamic-form-validators/permission-condition-validators&quot;;
 import { EntityAbility } from &quot;../../permissions/ability/entity-ability&quot;;
 import { InvalidFormFieldError } from &quot;./invalid-form-field.error&quot;;
+import { EntitySaveError } from &quot;./entity-save-error&quot;;
 import { UnsavedChangesService } from &quot;../../entity-details/form/unsaved-changes.service&quot;;
 import { filter } from &quot;rxjs/operators&quot;;
 import { firstValueFrom } from &quot;rxjs&quot;;
@@ -1210,13 +1211,9 @@ export class EntityFormService {
     try {
       await this.entityMapper.save(updatedEntity);
     } catch (err) {
-      // the original error is kept as &#x60;cause&#x60;: remote monitoring links it into
-      // the reported exception chain, so a save failure can be told apart by
-      // what actually rejected it instead of only by this message
-      throw new Error(
-        $localize&#x60;Could not save ${entity.getType()}\: ${err?.message || String(err)}&#x60;,
-        { cause: err },
-      );
+      // the original error is kept as &#x60;cause&#x60;: remote monitoring groups a save
+      // failure by what actually rejected it
+      throw new EntitySaveError(entity.getType(), err);
     }
 
     this.unsavedChanges.setUnsavedChanges(entityForm, false);

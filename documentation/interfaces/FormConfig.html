@@ -225,7 +225,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="125" class="link-to-prism">src/app/core/entity-details/form/form.component.ts:125</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="126" class="link-to-prism">src/app/core/entity-details/form/form.component.ts:126</a></div>
                                 </td>
                             </tr>
 
@@ -236,7 +236,8 @@
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { errorMessageForUser } from &quot;#src/app/core/common-components/entity-form/entity-save-error&quot;;
+import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -335,7 +336,7 @@ export class FormComponent&lt;E extends Entity&gt; {
       }
     } catch (err) {
       if (!(err instanceof InvalidFormFieldError)) {
-        this.alertService.addDanger(err.message);
+        this.alertService.addDanger(errorMessageForUser(err));
       }
     }
   }

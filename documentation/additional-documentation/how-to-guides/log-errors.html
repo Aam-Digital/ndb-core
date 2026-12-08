@@ -330,7 +330,9 @@ reload is reported (with <code>reloadedOnce: true</code> in its details; <code>f
 browser blocks the session storage that guards the reload), and the user sees a
 message with a reload button instead of the loading screen.</li>
 <li>Errors without a stack and message events are grouped by their message, with
-ids, URLs and numbers masked (<code>fingerprintKey</code>).</li>
+ids, URLs and numbers masked (<code>fingerprintKey</code>). A message event keeps the
+stack Sentry attaches to it as its stack trace, so that it is titled by its
+message rather than by <code>Logging</code>&#39;s call site.</li>
 </ul>
 <p>It also adds the error&#39;s <code>status</code>, <code>reason</code>, <code>entityId</code> and <code>details</code> as extra
 data, and drops an unhandled error raised only by a script inlined into the page

@@ -383,7 +383,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="67" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:67</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="68" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:68</a></div>
                             </td>
                         </tr>
 
@@ -414,7 +414,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:52</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:53</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -440,7 +440,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:53</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:54</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -465,7 +465,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:55</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -499,8 +499,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="115"
-                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:115</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="116"
+                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:116</a></div>
                         </td>
                     </tr>
 
@@ -536,8 +536,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="121"
-                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:121</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="122"
+                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:122</a></div>
                         </td>
                     </tr>
 
@@ -603,8 +603,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="126"
-                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:126</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="127"
+                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:127</a></div>
                         </td>
                     </tr>
 
@@ -672,8 +672,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="99"
-                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:99</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="100"
+                                    class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:100</a></div>
                         </td>
                     </tr>
 
@@ -731,7 +731,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:56</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="57" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:57</a></div>
                         </td>
                     </tr>
 
@@ -763,7 +763,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:50</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/core/form-dialog/dialog-buttons/dialog-buttons.component.ts:51</a></div>
                         </td>
                     </tr>
 
@@ -776,7 +776,8 @@
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { errorMessageForUser } from &quot;#src/app/core/common-components/entity-form/entity-save-error&quot;;
+import {
   Component,
   inject,
   ChangeDetectionStrategy,
@@ -885,7 +886,7 @@ export class DialogButtonsComponent&lt;E extends Entity&gt; {
       })
       .catch((err) &#x3D;&gt; {
         if (!(err instanceof InvalidFormFieldError)) {
-          this.alertService.addDanger(err.message);
+          this.alertService.addDanger(errorMessageForUser(err));
         }
       });
   }

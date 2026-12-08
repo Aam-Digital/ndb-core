@@ -1925,6 +1925,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="classes/EntityRegistry.html" data-type="entity-link" >EntityRegistry</a>
                             </li>
                             <li class="link">
+                                <a href="classes/EntitySaveError.html" data-type="entity-link" >EntitySaveError</a>
+                            </li>
+                            <li class="link">
                                 <a href="classes/EventWithAttendance.html" data-type="entity-link" >EventWithAttendance</a>
                             </li>
                             <li class="link">

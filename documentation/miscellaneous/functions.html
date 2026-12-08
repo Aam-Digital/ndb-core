@@ -497,6 +497,9 @@
                             <a href="#equals" title="src/app/utils/utils.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>equals</b>&nbsp;&nbsp;&nbsp;(src/.../utils.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#errorMessageForUser" title="src/app/core/common-components/entity-form/entity-save-error.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>errorMessageForUser</b>&nbsp;&nbsp;&nbsp;(src/.../entity-save-error.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#errorMessageOf" title="src/app/features/api-client/api-client.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>errorMessageOf</b>&nbsp;&nbsp;&nbsp;(src/.../api-client.service.ts)</span></a>
                         </li>
                         <li>
@@ -861,6 +864,9 @@
                         </li>
                         <li>
                             <a href="#groupByCause" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupByCause</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#groupByMessage" title="src/app/core/logging/sentry-grouping.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupByMessage</b>&nbsp;&nbsp;&nbsp;(src/.../sentry-grouping.ts)</span></a>
                         </li>
                         <li>
                             <a href="#groupByReferencedId" title="src/app/core/entity/entity-mapper/entity-relations.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>groupByReferencedId</b>&nbsp;&nbsp;&nbsp;(src/.../entity-relations.service.ts)</span></a>
@@ -11209,6 +11215,71 @@ The browser-specific wording is replaced by a stable title and kept as a tag.</p
 
                                             <td>
                                                     Yes
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>    <code>Sentry.ErrorEvent</code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="groupByMessage"></a>
+                    <span class="name">
+                        <span ><b>groupByMessage</b></span>
+                        <a href="#groupByMessage"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>groupByMessage(event)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Group a message (e.g. <code>Logging.warn()</code> without an error, or a thrown string) by
+its normalized text, also where Sentry attached a stack to it: grouped by the
+stack, every message would end up in the issue of <code>Logging</code>&#39;s call site.
+The synthetic exception Sentry builds for the attached stack would title the
+issue by a function name; its stack is kept as the event&#39;s stack trace
+instead, so that the message stays the title (an unhandled one is left as is,
+to keep its <code>handled</code> flag).</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>event</td>
+
+                                            <td>
+                                                    No
                                             </td>
 
 
@@ -21957,6 +22028,68 @@ against a value coming from an entity picker (which always includes the prefix).
                                             <td>
                                                             <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
                                             </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/common-components/entity-form/entity-save-error.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="errorMessageForUser"></a>
+                    <span class="name">
+                        <span ><b>errorMessageForUser</b></span>
+                        <a href="#errorMessageForUser"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>errorMessageForUser(err)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The message of a failed save to show the user.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>err</td>
 
                                             <td>
                                                     No
