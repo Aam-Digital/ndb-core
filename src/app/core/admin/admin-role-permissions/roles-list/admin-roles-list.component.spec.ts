@@ -25,24 +25,27 @@ describe("AdminRolesListComponent", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     mockRolePermissions.savePermissionsConfig.mockResolvedValue(undefined);
-    mockRolePermissions.loadRoles.mockResolvedValue([
-      {
-        name: "_default",
-        isVirtual: true,
-        isProtected: true,
-        description: "Base permissions",
-        rules: [
-          { subject: "Child", action: "read" },
-          { subject: "School", action: "read" },
-        ],
-      },
-      {
-        name: "volunteer",
-        isVirtual: false,
-        isProtected: false,
-        description: "Part-time volunteers",
-      },
-    ]);
+    mockRolePermissions.loadRoles.mockResolvedValue({
+      authServerUnavailable: false,
+      roles: [
+        {
+          name: "_default",
+          isVirtual: true,
+          isProtected: true,
+          description: "Base permissions",
+          rules: [
+            { subject: "Child", action: "read" },
+            { subject: "School", action: "read" },
+          ],
+        },
+        {
+          name: "volunteer",
+          isVirtual: false,
+          isProtected: false,
+          description: "Part-time volunteers",
+        },
+      ],
+    });
 
     await TestBed.configureTestingModule({
       imports: [AdminRolesListComponent],
@@ -74,6 +77,24 @@ describe("AdminRolesListComponent", () => {
     expect(rows[0].querySelector(".protected-role-icon")).not.toBeNull();
     expect(rows[1].querySelector(".protected-role-icon")).toBeNull();
   });
+
+  it.each([true, false])(
+    "warns that roles may be missing only if the user account server could not be reached (unavailable: %s)",
+    async (authServerUnavailable) => {
+      mockRolePermissions.loadRoles.mockResolvedValue({
+        roles: [],
+        authServerUnavailable,
+      });
+      fixture = TestBed.createComponent(AdminRolesListComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent.includes("may be missing")).toBe(
+        authServerUnavailable,
+      );
+    },
+  );
 
   it("opens json editor with current config and saves the edited permissions", async () => {
     mockRolePermissions.loadPermissionsConfig.mockResolvedValue(
