@@ -1,4 +1,5 @@
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
+import { EntityConstructor } from "#src/app/core/entity/model/entity";
 
 /**
  * Special default value config inherit a field from a related entity (source)
@@ -93,25 +94,41 @@ export function isCollectingFromLinkedRecords(
 }
 
 /**
+ * How a new record gets the value of the records it links to (its parents).
+ */
+export interface RuleForNewRecord {
+  rule: DefaultValueConfigInheritedField;
+
+  /** if set, only linked records of this type are parents (the reference field may also link other types) */
+  parentType?: EntityConstructor;
+}
+
+/**
  * The rule by which a new record of the given type gets the value of the record it links to (its parent):
  * either inheriting from the parent,
  * or copying the parent's value once for rules updating from related records of the same type.
  */
 export function getRuleForNewRecord(
   field: EntitySchemaField | undefined,
-  entityType: string,
-): DefaultValueConfigInheritedField | undefined {
+  entityType: EntityConstructor,
+): RuleForNewRecord | undefined {
   const rule = getInheritedFieldRule(field);
   if (isInheritingFromParent(field)) {
-    return rule;
+    return { rule };
   }
 
-  if (rule?.copyToNewRecords && rule.sourceReferenceEntity === entityType) {
+  if (
+    rule?.copyToNewRecords &&
+    rule.sourceReferenceEntity === entityType.ENTITY_TYPE
+  ) {
     // the parent is of the same type, so its value of this same field is copied;
     // the rule's source field and value mapping define the update from the sub-records instead
     return {
-      sourceReferenceField: rule.sourceReferenceField,
-      sourceValueField: field.id,
+      rule: {
+        sourceReferenceField: rule.sourceReferenceField,
+        sourceValueField: field.id,
+      },
+      parentType: entityType,
     };
   }
   return undefined;

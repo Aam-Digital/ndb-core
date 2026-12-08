@@ -2,7 +2,7 @@ import { inject, Injectable, Signal, signal } from "@angular/core";
 import { AbstractControl } from "@angular/forms";
 import { EntitySchemaField } from "../../core/entity/schema/entity-schema-field";
 import { EntityForm } from "../../core/common-components/entity-form/entity-form";
-import { Entity } from "../../core/entity/model/entity";
+import { Entity, EntityConstructor } from "../../core/entity/model/entity";
 import {
   AdminDefaultValueContext,
   DefaultValueStrategy,
@@ -157,19 +157,25 @@ export class InheritedValueService extends DefaultValueStrategy {
     fieldConfig: EntitySchemaField,
   ): Promise<unknown> {
     // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    const config = getRuleForNewRecord(fieldConfig, record.getType());
-    if (!config) {
+    const forNewRecord = getRuleForNewRecord(
+      fieldConfig,
+      record.getConstructor(),
+    );
+    if (!forNewRecord) {
       return undefined;
     }
 
-    const parentIds = toParentIds(record[config.sourceReferenceField]);
+    const parentIds = toParentIds(
+      record[forNewRecord.rule.sourceReferenceField],
+    );
     if (parentIds.length === 0) {
       return undefined;
     }
     const inherited = await this.loadInheritedValue(
       parentIds,
-      config,
+      forNewRecord.rule,
       fieldConfig.id,
+      forNewRecord.parentType,
     );
     return this.toEntityFormat(inherited.value, fieldConfig);
   }
@@ -187,12 +193,20 @@ export class InheritedValueService extends DefaultValueStrategy {
     form: EntityForm<any>,
   ) {
     // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    const config = getRuleForNewRecord(fieldConfig, form.entity.getType());
-    if (!config) {
+    const forNewRecord = getRuleForNewRecord(
+      fieldConfig,
+      form.entity.getConstructor(),
+    );
+    if (!forNewRecord) {
       return;
     }
 
-    const { loaded$ } = this.getInheritedValue(form, fieldConfig.id, config);
+    const { loaded$ } = this.getInheritedValue(
+      form,
+      fieldConfig.id,
+      forNewRecord.rule,
+      forNewRecord.parentType,
+    );
     // inherit the value initially and whenever the linked parents change
     form.watcher.set(
       "inheritIntoNewRecord_" + fieldConfig.id,
@@ -276,11 +290,18 @@ export class InheritedValueService extends DefaultValueStrategy {
       return;
     }
 
-    if (isCollectingFromLinkedRecords(field)) {
-      return this.getCollectedValuesUiHint(form, field, defaultConfig);
+    // a value copied into new records is shown like an inherited one, but only until the record is saved
+    const showsParentValue =
+      isInheritingFromParent(field) ||
+      (form.entity.isNew &&
+        !!getRuleForNewRecord(field, form.entity.getConstructor()));
+    if (!showsParentValue) {
+      return isCollectingFromLinkedRecords(field)
+        ? this.getCollectedValuesUiHint(form, field, defaultConfig)
+        : undefined;
     }
 
-    // only watched for inheritance configs (not automation rules)
+    // only watched for inheritance configs and values copied into new records (not other automation rules)
     // in forms initialized with default values (not e.g. when merging records)
     const watchedValue = this.valuesFromParents.get(form)?.get(field.id);
     if (!watchedValue) {
@@ -403,6 +424,7 @@ export class InheritedValueService extends DefaultValueStrategy {
     form: EntityForm<T>,
     fieldId: string,
     config: DefaultValueConfigInheritedField,
+    parentType?: EntityConstructor,
   ): WatchedInheritedValue {
     const existing = this.valuesFromParents.get(form)?.get(fieldId);
     if (existing) {
@@ -424,7 +446,7 @@ export class InheritedValueService extends DefaultValueStrategy {
         // without linked parents, the field is reset right away
         parentIds.length === 0
           ? of({ parentIds })
-          : this.loadInheritedValue(parentIds, config, fieldId),
+          : this.loadInheritedValue(parentIds, config, fieldId, parentType),
       ),
       tap((inherited) => state.set(inherited)),
       shareReplay({ bufferSize: 1, refCount: true }),
@@ -449,6 +471,7 @@ export class InheritedValueService extends DefaultValueStrategy {
     parentIds: string[],
     config: DefaultValueConfigInheritedField,
     fieldId: string,
+    parentType?: EntityConstructor,
   ): Promise<InheritedValueState> {
     try {
       return {
@@ -456,6 +479,7 @@ export class InheritedValueService extends DefaultValueStrategy {
         ...(await this.automatedFieldUpdateConfigService.loadCommonValue(
           parentIds,
           config,
+          { parentType },
         )),
       };
     } catch (error) {

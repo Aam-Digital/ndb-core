@@ -1250,12 +1250,22 @@ describe("InheritedValueService", () => {
   describe("copying the value of the parent into new records", () => {
     async function initNewRecordForm(
       ruleConfig: Partial<DefaultValueConfigInheritedField>,
+      linkedParentId = "Entity:parent",
     ) {
       TestBed.inject(EntityRegistry).set("Entity", Entity);
-      const parent = new Entity("Entity:parent");
-      parent["field"] = ["a", "b"];
-      parent["category"] = ["not-copied"];
-      mockEntityMapperService.load.mockResolvedValue(parent);
+      const records = new Map<string, Entity>();
+      for (const id of ["Entity:parent", "Other:parent"]) {
+        const record = new Entity(id);
+        record["field"] = ["a", "b"];
+        record["category"] = ["not-copied"];
+        records.set(id, record);
+      }
+      mockEntityMapperService.load.mockImplementation(async (_, id) => {
+        if (!records.has(id)) {
+          throw new Error("not readable");
+        }
+        return records.get(id);
+      });
 
       const form = getDefaultInheritedForm({
         parent: { dataType: "entity", additional: "Entity" },
@@ -1273,7 +1283,7 @@ describe("InheritedValueService", () => {
           },
         },
       });
-      form.entity["parent"] = parent.getId();
+      form.entity["parent"] = linkedParentId;
 
       await initFormWithDefaultValues(defaultValueService, form);
       return form;
@@ -1282,6 +1292,7 @@ describe("InheritedValueService", () => {
     it.each<{
       rule: string;
       config: Partial<DefaultValueConfigInheritedField>;
+      parentId?: string;
       expected: string[] | null;
     }>([
       {
@@ -1295,12 +1306,49 @@ describe("InheritedValueService", () => {
         config: { copyToNewRecords: true, sourceReferenceEntity: "Other" },
         expected: null,
       },
+      {
+        rule: "copies to new records, linked to a record of another type,",
+        config: { copyToNewRecords: true },
+        parentId: "Other:parent",
+        expected: null,
+      },
     ])(
       "new record with rule that $rule starts with $expected",
-      async ({ config, expected }) => {
-        const form = await initNewRecordForm(config);
+      async ({ config, parentId, expected }) => {
+        const form = await initNewRecordForm(config, parentId);
 
-        expect(form.formGroup.get("field").value).toEqual(expected);
+        expect(form.formGroup.get("field").value ?? null).toEqual(expected);
+      },
+    );
+
+    it("shows that the parent's value is unavailable", async () => {
+      const form = await initNewRecordForm(
+        { copyToNewRecords: true },
+        "Entity:unreadable",
+      );
+
+      expect(
+        defaultValueService.getDefaultValueUiHint(form, "field")?.noCommonValue,
+      ).toBe("unavailable");
+    });
+
+    it.each(["add", "replace"] as const)(
+      "shows the parent's value as hint only while the record is new (aggregation %s)",
+      async (aggregation) => {
+        const form = await initNewRecordForm({
+          copyToNewRecords: true,
+          aggregation,
+        });
+        expect(
+          defaultValueService.getDefaultValueUiHint(form, "field")?.isInSync,
+        ).toBe(true);
+
+        form.entity._rev = "1-saved";
+
+        expect(
+          defaultValueService.getDefaultValueUiHint(form, "field")
+            ?.syncFromParentField,
+        ).toBeUndefined();
       },
     );
   });
