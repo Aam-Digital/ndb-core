@@ -34,7 +34,7 @@ import { resolveLocaleText } from "../../language/active-locale";
 
 /** The label of an option for an internal field, marked so that admins know where it comes from. */
 function systemFieldLabel(label: string): string {
-  return `${label} [${$localize`system field`}]`;
+  return $localize`${label}:label: [system field]`;
 }
 
 @Component({

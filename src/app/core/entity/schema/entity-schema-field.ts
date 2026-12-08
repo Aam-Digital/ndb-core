@@ -162,7 +162,7 @@ export interface EntitySchemaField {
    * - `"visible"`: the field is read-only, but offered where records are listed and exported:
    *   as list column (or its nested properties, for an embedded field) and as export column.
    */
-  internalField?: "hidden" | "visible" | undefined;
+  internalField?: "hidden" | "visible";
 
   /**
    * (Optional) A Mango/MongoDB style query condition, evaluated against the current
