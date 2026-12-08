@@ -311,7 +311,7 @@ describe("PublicFormComponent", () => {
     }
   });
 
-  it("saves only once if submit is triggered again while a save is still running, but allows a retry after it failed", async () => {
+  it("should ignore a second submit while saving, but allow a retry after a failure", async () => {
     vi.useFakeTimers();
     try {
       initComponent();
