@@ -209,7 +209,9 @@ default language plus the "Enabled languages" (`availableLocales`); the stored
 selection comes first, the default language is appended if missing, so an empty
 selection enables only the default language. Only a system without any system
 language and selection (not set up yet, or settings not loaded) has all languages
-enabled. What puts the locale into `localStorage`:
+enabled. Both stored values are normalised when read (`normalizeLocale`): a plain id or
+a locale object nested where its id belongs is unwrapped, anything without a string id
+is dropped, so a malformed setting cannot break the consumers. What puts the locale into `localStorage`:
 
 - **At startup** — whatever the language switcher last stored. If nothing is
   stored, `SiteSettings.defaultLanguage` (the system-wide default) is applied.
