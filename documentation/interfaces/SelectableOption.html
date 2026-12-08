@@ -738,7 +738,6 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
     { initialValue: [] as SelectableOption&lt;O, V&gt;[] },
   );
   autocompleteFilterFunction: (option: O) &#x3D;&gt; boolean;
-  autocompleteFilterChange &#x3D; output&lt;(o: O) &#x3D;&gt; boolean&gt;();
   /** the text by which the options are filtered (empty when all options are shown) */
   searchTextChange &#x3D; output&lt;string&gt;();
 
@@ -1064,7 +1063,6 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
         this.optionAsString(option)
           .toLowerCase()
           .includes(filterText.toLowerCase());
-      this.autocompleteFilterChange.emit(this.autocompleteFilterFunction);
 
       filteredOptions &#x3D; filteredOptions.filter((o) &#x3D;&gt;
         this.autocompleteFilterFunction(o.initial),

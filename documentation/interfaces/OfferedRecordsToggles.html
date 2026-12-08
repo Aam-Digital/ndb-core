@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="606" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:606</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="599" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:599</a></div>
                                 </td>
                             </tr>
 
@@ -269,7 +269,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="607" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:607</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="600" class="link-to-prism">src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component.ts:600</a></div>
                                 </td>
                             </tr>
 
@@ -635,6 +635,7 @@ export class EditEntityComponent&lt;
   /** the number of records (matching the text typed) that switching on the given toggle adds to the options */
   private countAddedByToggle(toggle: keyof OfferedRecordsToggles): number {
     const isOffered &#x3D; this.isOffered();
+    const text &#x3D; this.searchText().toLowerCase();
     const shownAnyway &#x3D; new Set([
       ...this.values(),
       ...this.namedLikeSearchText().map((e) &#x3D;&gt; e.getId()),
@@ -648,7 +649,7 @@ export class EditEntityComponent&lt;
         !shownAnyway.has(e.getId()) &amp;&amp;
         isOffered(e, { ...include, [toggle]: true }) &amp;&amp;
         !isOffered(e, { ...include, [toggle]: false }) &amp;&amp;
-        this.autocompleteFilter()(e),
+        this.accessor(e).toLowerCase().includes(text),
     ).length;
   }
 
@@ -809,8 +810,6 @@ export class EditEntityComponent&lt;
     this.includeIneligible.set(!this.includeIneligible());
   }
 
-  private autocompleteFilter &#x3D; signal&lt;(o: E) &#x3D;&gt; boolean&gt;(() &#x3D;&gt; true);
-
   /** the records loaded for the dropdown (including the selected ones and the ones its &#x60;selectionCondition&#x60; refers to), by id */
   private readonly loadedRecords: Signal&lt;Map&lt;string, Entity&gt;&gt; &#x3D; computed(
     () &#x3D;&gt;
@@ -836,12 +835,6 @@ export class EditEntityComponent&lt;
         }),
       );
     });
-  }
-
-  recalculateMatchingInactive(newAutocompleteFilter?: (o: Entity) &#x3D;&gt; boolean) {
-    if (newAutocompleteFilter) {
-      this.autocompleteFilter.set(newAutocompleteFilter);
-    }
   }
 
   async createNewEntity(input: string, type?: string): Promise&lt;E&gt; {
