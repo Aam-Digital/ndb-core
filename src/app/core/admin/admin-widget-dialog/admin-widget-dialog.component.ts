@@ -104,14 +104,12 @@ export class AdminWidgetDialogComponent {
    * All roles to choose from. Roles that are already configured stay listed,
    * even if the list of roles could not be loaded or no longer contains them,
    * so that the admin can see and remove them.
+   * Each role is listed once, even if the config contains it twice.
    */
   readonly roleOptions = computed(() => {
     // value() throws while the resource is in an error state
     const options = this.loadedRoles.hasValue() ? this.loadedRoles.value() : [];
-    const unknownConfigured = this.permittedUserRoles().filter(
-      (role) => !options.includes(role),
-    );
-    return [...options, ...unknownConfigured];
+    return [...new Set([...options, ...this.permittedUserRoles()])];
   });
   readonly rolesLoadFailed = computed(
     () => this.loadedRoles.status() === "resolved" && !this.loadedRoles.value(),

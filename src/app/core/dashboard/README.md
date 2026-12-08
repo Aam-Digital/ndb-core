@@ -45,7 +45,7 @@ Every widget can additionally be restricted to specific user roles with `permitt
 
 - The widget is shown to users who have **at least one** of the listed roles.
 - This is optional. Without it, the widget is visible to all users who have permission to read the entity types it relates to (see above).
-- Admins set it in the generic widget settings dialog ("Visible for specific user roles"), so widget-specific settings components do not need to handle it.
+- Admins set it in the generic widget settings dialog ("Visible for specific user roles"), so widget-specific settings components do not need to handle it. The dialog only opens for widgets with a registered settings component (see below); for others, edit `permittedUserRoles` in the JSON config.
 - The role check only hides the widget. What data a user can access is controlled by the [permissions](../permissions/README.md).
 
 ## Registering a Settings Component

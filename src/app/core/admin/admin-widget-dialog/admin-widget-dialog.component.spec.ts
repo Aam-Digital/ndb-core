@@ -131,8 +131,8 @@ describe("AdminWidgetDialogComponent", () => {
       expect("permittedUserRoles" in saved).toBe(expectedRoles !== undefined);
     });
 
-    it("offers only real roles, and keeps a configured role that no longer exists", async () => {
-      await openDialog(["deleted_role"]);
+    it("offers only real roles once each, and keeps a configured role that no longer exists", async () => {
+      await openDialog(["deleted_role", "deleted_role", "coordinator"]);
 
       expect(component.roleOptions()).toEqual([
         "admin_app",
