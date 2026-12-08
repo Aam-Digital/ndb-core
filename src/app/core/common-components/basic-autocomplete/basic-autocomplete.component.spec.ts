@@ -273,6 +273,39 @@ describe("BasicAutocompleteComponent", () => {
     expect(component.autocomplete()!.panelOpen).toBe(false);
   });
 
+  it("should keep the typed search text when the options change while the dropdown is open", () => {
+    vi.useFakeTimers();
+    try {
+      fixture.componentRef.setInput("options", ["apple", "banana"]);
+      fixture.detectChanges();
+      component.showAutocomplete();
+      component.autocomplete()!.openPanel();
+      vi.runAllTimers();
+      const emitted: string[] = [];
+      component.searchTextChange.subscribe((text) => emitted.push(text));
+      const searchInput = component.inputElement()!._elementRef
+        .nativeElement as HTMLInputElement;
+      searchInput.value = "ap";
+      searchInput.dispatchEvent(new Event("input"));
+      searchInput.setSelectionRange(2, 2);
+
+      fixture.componentRef.setInput("options", ["apple", "apricot", "banana"]);
+      fixture.detectChanges();
+      vi.runAllTimers();
+
+      expect(searchInput.value).toBe("ap");
+      // the cursor stays where it was, so the next key typed is added to the text
+      expect(searchInput.selectionStart).toBe(2);
+      expect(component.autocompleteOptions().map((o) => o.asString)).toEqual([
+        "apple",
+        "apricot",
+      ]);
+      expect(emitted).not.toContain("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("should keep the typed filter and update the checkboxes while selecting multiple options", async () => {
     const autocomplete = await loader.getHarness(MatAutocompleteHarness);
     fixture.componentRef.setInput("options", ["apple", "apricot", "banana"]);

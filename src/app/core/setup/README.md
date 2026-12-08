@@ -26,7 +26,9 @@ exists.
 5. If the logged-in account isn't linked to any profile yet, a second step offers to create one and
    link the account to it (see below) before showing "Start Exploring".
 6. From then on, the Assistant instead shows context-aware guidance and, until it's marked finished,
-   the multi-step [Setup Wizard](../admin/setup-wizard/) for further onboarding.
+   the multi-step [Setup Wizard](../admin/setup-wizard/) for further onboarding. The wizard is only
+   offered (and opened on start) to users who may update the `Config`, because finishing it saves the
+   wizard's config document.
 
 ## Linking the initial admin's account to a profile
 

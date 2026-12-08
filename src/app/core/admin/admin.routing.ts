@@ -35,6 +35,11 @@ export const adminRoutes: Routes = [
   {
     path: "setup-wizard",
     component: SetupWizardComponent,
+    data: {
+      entityType: "Config",
+      requiredPermissionOperation: "update",
+    },
+    canActivate: [EntityPermissionGuard],
   },
   {
     path: "menu",

@@ -78,3 +78,11 @@ tr.above > td:first-child {
 .hint-text {
   margin-bottom: sizes.$regular;
 }
+
+.hidden-rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: sizes.$small;
+  margin-top: sizes.$regular;
+}

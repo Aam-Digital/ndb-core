@@ -35,8 +35,15 @@ export type RawConfig<T> = 0 extends 1 & T
 
 type RawText<V> = V extends string ? TranslatableText : RawConfig<V>;
 
-/** Reduce a locale id to its language subtag, e.g. `en-US` -> `en`. */
-export function baseLanguage(locale: string): string {
+/**
+ * Reduce a locale id to its language subtag, e.g. `en-US` -> `en`.
+ * Returns `undefined` for a value that is not a string (e.g. a malformed locale setting),
+ * so it cannot break the caller.
+ */
+export function baseLanguage(locale: string): string | undefined {
+  if (typeof locale !== "string") {
+    return undefined;
+  }
   return locale.split("-")[0].toLowerCase();
 }
 
@@ -78,6 +85,9 @@ export function pickForLocale(
   map: Record<string, string>,
   locale: string,
 ): string | undefined {
+  if (typeof locale !== "string") {
+    return undefined;
+  }
   if (isNonEmptyString(map[locale])) {
     return map[locale];
   }
