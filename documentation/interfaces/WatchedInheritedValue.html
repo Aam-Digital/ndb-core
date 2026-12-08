@@ -789,9 +789,25 @@ export class InheritedValueService extends DefaultValueStrategy {
 
 /**
  * The ids of the parent records linked in the given value of the reference field (empty if none are linked).
+ * Values that are not an id string (e.g. an object in imported data) are skipped,
+ * so that the other linked parents are still loaded.
  */
 function toParentIds(referenceFieldValue: unknown): string[] {
-  return asArray(referenceFieldValue ?? []).filter((id): id is string &#x3D;&gt; !!id);
+  const values &#x3D; asArray(referenceFieldValue ?? []);
+  const ids &#x3D; values.filter(
+    (id): id is string &#x3D;&gt; typeof id &#x3D;&#x3D;&#x3D; &quot;string&quot; &amp;&amp; id.length &gt; 0,
+  );
+  const invalidValues &#x3D; values.filter(
+    (value) &#x3D;&gt; !!value &amp;&amp; typeof value !&#x3D;&#x3D; &quot;string&quot;,
+  );
+  if (invalidValues.length &gt; 0) {
+    // caused by the data or config of the instance, not a bug to report
+    Logging.debug(
+      &quot;InheritedValueService: skipped linked values that are not an entity id&quot;,
+      invalidValues.map((value) &#x3D;&gt; typeof value),
+    );
+  }
+  return ids;
 }
 
 /**

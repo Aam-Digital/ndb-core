@@ -27212,7 +27212,9 @@ excluding automation rules (with sourceReferenceEntity), which are handled by th
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>The ids of the parent records linked in the given value of the reference field (empty if none are linked).</p>
+                        <div class="io-description"><p>The ids of the parent records linked in the given value of the reference field (empty if none are linked).
+Values that are not an id string (e.g. an object in imported data) are skipped,
+so that the other linked parents are still loaded.</p>
 </div>
 
                             <div class="io-description">
