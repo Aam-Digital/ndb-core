@@ -1,3 +1,4 @@
+import { errorMessageForUser } from "#src/app/core/common-components/entity-form/entity-save-error";
 import {
   Component,
   inject,
@@ -107,7 +108,7 @@ export class DialogButtonsComponent<E extends Entity> {
       })
       .catch((err) => {
         if (!(err instanceof InvalidFormFieldError)) {
-          this.alertService.addDanger(err.message);
+          this.alertService.addDanger(errorMessageForUser(err));
         }
       });
   }

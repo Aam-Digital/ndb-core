@@ -1,3 +1,4 @@
+import { errorMessageForUser } from "#src/app/core/common-components/entity-form/entity-save-error";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -221,7 +222,7 @@ export class UserProfileSetupComponent implements OnInit {
       // InvalidFormFieldError is already surfaced as inline field highlighting - an alert on
       // top would be redundant (same convention as FormComponent.saveClicked).
       if (!(err instanceof InvalidFormFieldError)) {
-        this.alertService.addDanger(err.message);
+        this.alertService.addDanger(errorMessageForUser(err));
       }
     } finally {
       this.saving.set(false);

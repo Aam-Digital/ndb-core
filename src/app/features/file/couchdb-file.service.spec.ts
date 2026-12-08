@@ -130,6 +130,7 @@ describe("CouchdbFileService", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     Entity.schema.delete("testProp");
     if (registeredEntityForTest) {
       entityRegistry.delete("Entity");
@@ -571,5 +572,91 @@ describe("CouchdbFileService", () => {
     );
 
     expect(value).toEqual("");
+  });
+
+  it("should end without a value or error for loadFile subscribers of a failed upload", async () => {
+    const db: any = TestBed.inject(DatabaseResolverService).getDatabase();
+    db.ensureSynced.mockRejectedValue(new Error("sync failed"));
+    const entity = new Entity("failedUpload");
+    const subscriber = { next: vi.fn(), error: vi.fn(), complete: vi.fn() };
+
+    service
+      .uploadFile({ name: "a.png" } as File, entity, "testProp")
+      .subscribe({ error: () => {} });
+    service.loadFile(entity, "testProp").subscribe(subscriber);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(subscriber.next).not.toHaveBeenCalled();
+    expect(subscriber.error).not.toHaveBeenCalled();
+    expect(subscriber.complete).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the sync before it", "sync"],
+    ["the upload request", "put"],
+  ])(
+    "should load the stored file once an upload failed in %s, without uploading again",
+    async (_, failingStep) => {
+      const db: any = TestBed.inject(DatabaseResolverService).getDatabase();
+      if (failingStep === "sync") {
+        db.ensureSynced.mockRejectedValue(new Error("sync failed"));
+      }
+      mockHttp.put.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500 })),
+      );
+      mockHttp.get.mockImplementation((url: string) =>
+        url.endsWith("/testProp")
+          ? of(new Blob(["stored"]))
+          : of({ _id: "x", _rev: "1" }),
+      );
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:stored");
+      const entity = new Entity("failedUpload");
+
+      // nothing loads the file while the upload runs
+      service
+        .uploadFile({ name: "new.png" } as File, entity, "testProp")
+        .subscribe({ error: () => {} });
+      await new Promise((resolve) => setTimeout(resolve));
+      const uploadRequests = mockHttp.put.mock.calls.length;
+
+      const loaded = await firstValueFrom(
+        service.loadFile(entity, "testProp"),
+        { defaultValue: undefined },
+      );
+
+      expect(loaded).toBe("blob:stored");
+      expect(mockHttp.put).toHaveBeenCalledTimes(uploadRequests);
+    },
+  );
+
+  it("should keep the cache entry of a newer upload when an older one fails", async () => {
+    const db: any = TestBed.inject(DatabaseResolverService).getDatabase();
+    let failFirstSync: (err: Error) => void;
+    db.ensureSynced.mockReturnValueOnce(
+      new Promise<void>((_, reject) => (failFirstSync = reject)),
+    );
+    db.ensureSynced.mockResolvedValue(undefined);
+    mockHttp.get.mockReturnValue(of({ _id: "x", _rev: "1" }));
+    mockHttp.put.mockReturnValue(of({ type: HttpEventType.Response }));
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:new");
+    const entity = new Entity("twoUploads");
+
+    service
+      .uploadFile({ name: "a.png" } as File, entity, "testProp")
+      .subscribe({ error: () => {} });
+    // subscribes to the cache entry of the first upload
+    service.loadFile(entity, "testProp").subscribe(() => {});
+    service
+      .uploadFile({ name: "b.png" } as File, entity, "testProp")
+      .subscribe({ error: () => {} });
+    failFirstSync(new Error("sync failed"));
+    await new Promise((resolve) => setTimeout(resolve));
+    service.loadFile(entity, "testProp").subscribe(() => {});
+
+    expect(
+      mockHttp.get.mock.calls.some(([url]) =>
+        url.endsWith("twoUploads/testProp"),
+      ),
+    ).toBe(false);
   });
 });

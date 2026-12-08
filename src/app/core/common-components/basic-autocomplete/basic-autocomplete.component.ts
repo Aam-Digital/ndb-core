@@ -231,7 +231,8 @@ export class BasicAutocompleteComponent<O, V = O>
     { initialValue: [] as SelectableOption<O, V>[] },
   );
   autocompleteFilterFunction: (option: O) => boolean;
-  autocompleteFilterChange = output<(o: O) => boolean>();
+  /** the text by which the options are filtered (empty when all options are shown) */
+  searchTextChange = output<string>();
 
   /** whether the "add new" option is logically allowed in the current context (e.g. not creating a duplicate) */
   showAddOption = signal(false);
@@ -383,8 +384,11 @@ export class BasicAutocompleteComponent<O, V = O>
         this._options = options.map((o) => this.toSelectableOption(o));
         this.setInitialInputValue();
         if (this.autocomplete()?.panelOpen) {
-          // if new options have been added, update the visible autocomplete options
-          this.showAutocomplete(this.autocompleteForm.value);
+          // filter the new options by the current search text, without writing it to the input again,
+          // as the options can change while the user is typing
+          this.autocompleteForm.setValue(this.autocompleteForm.value, {
+            emitModelToViewChange: false,
+          });
         }
       });
     });
@@ -542,6 +546,7 @@ export class BasicAutocompleteComponent<O, V = O>
       inputText === this.displayText
         ? ""
         : inputText;
+    this.searchTextChange.emit(filterText);
 
     let filteredOptions = this._options.filter(
       (o) => !this.hideOption()(o.initial) && !o.isHidden,
@@ -551,7 +556,6 @@ export class BasicAutocompleteComponent<O, V = O>
         this.optionAsString(option)
           .toLowerCase()
           .includes(filterText.toLowerCase());
-      this.autocompleteFilterChange.emit(this.autocompleteFilterFunction);
 
       filteredOptions = filteredOptions.filter((o) =>
         this.autocompleteFilterFunction(o.initial),

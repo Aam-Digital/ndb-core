@@ -497,6 +497,38 @@ describe("InheritedValueService", () => {
     }
   });
 
+  it("should skip a linked value that is not an id and inherit from the other linked parents", async () => {
+    vi.useFakeTimers();
+    try {
+      let parent = new Entity("Entity:0");
+      parent["foo"] = "bar";
+      mockEntityMapperService.load.mockResolvedValue(parent);
+      let form = getDefaultInheritedForm({
+        field: {
+          defaultValue: {
+            mode: "inherited-field",
+            config: {
+              sourceValueField: "foo",
+              sourceReferenceField: "reference-1",
+            },
+          },
+        },
+      });
+      await initFormWithDefaultValues(defaultValueService, form);
+      await vi.advanceTimersByTimeAsync(0);
+
+      form.formGroup
+        .get("reference-1")
+        .setValue([{ _id: "Entity:1" }, "Entity:0"]);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockEntityMapperService.load).toHaveBeenCalledTimes(1);
+      expect(form.formGroup.get("field").value).toBe("bar");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("should not throw if parent entity load fails while initializing inherited values", async () => {
     vi.useFakeTimers();
     try {
