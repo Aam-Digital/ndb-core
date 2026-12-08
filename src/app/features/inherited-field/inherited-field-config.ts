@@ -1,5 +1,6 @@
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
+import { asArray } from "#src/app/utils/asArray";
 
 /**
  * Special default value config inherit a field from a related entity (source)
@@ -94,13 +95,17 @@ export function isCollectingFromLinkedRecords(
 }
 
 /**
- * How a new record gets the value of the records it links to (its parents).
+ * Whether the reference field of records of the given type links only to records of that same type
+ * (e.g. the parent action of an action).
  */
-export interface RuleForNewRecord {
-  rule: DefaultValueConfigInheritedField;
-
-  /** if set, only linked records of this type are parents (the reference field may also link other types) */
-  parentType?: EntityConstructor;
+export function linksOnlySameType(
+  entityType: EntityConstructor,
+  referenceFieldId: string | undefined,
+): boolean {
+  const linkedTypes = asArray(
+    entityType.schema.get(referenceFieldId)?.additional,
+  );
+  return linkedTypes.length === 1 && linkedTypes[0] === entityType.ENTITY_TYPE;
 }
 
 /**
@@ -111,24 +116,22 @@ export interface RuleForNewRecord {
 export function getRuleForNewRecord(
   field: EntitySchemaField | undefined,
   entityType: EntityConstructor,
-): RuleForNewRecord | undefined {
+): DefaultValueConfigInheritedField | undefined {
   const rule = getInheritedFieldRule(field);
   if (isInheritingFromParent(field)) {
-    return { rule };
+    return rule;
   }
 
   if (
     rule?.copyToNewRecords &&
-    rule.sourceReferenceEntity === entityType.ENTITY_TYPE
+    rule.sourceReferenceEntity === entityType.ENTITY_TYPE &&
+    linksOnlySameType(entityType, rule.sourceReferenceField)
   ) {
     // the parent is of the same type, so its value of this same field is copied;
     // the rule's source field and value mapping define the update from the sub-records instead
     return {
-      rule: {
-        sourceReferenceField: rule.sourceReferenceField,
-        sourceValueField: field.id,
-      },
-      parentType: entityType,
+      sourceReferenceField: rule.sourceReferenceField,
+      sourceValueField: field.id,
     };
   }
   return undefined;

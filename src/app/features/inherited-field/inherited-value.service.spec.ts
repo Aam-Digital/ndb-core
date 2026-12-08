@@ -1251,24 +1251,21 @@ describe("InheritedValueService", () => {
     async function initNewRecordForm(
       ruleConfig: Partial<DefaultValueConfigInheritedField>,
       linkedParentId = "Entity:parent",
+      parentFieldLinks: string | string[] = "Entity",
     ) {
       TestBed.inject(EntityRegistry).set("Entity", Entity);
-      const records = new Map<string, Entity>();
-      for (const id of ["Entity:parent", "Other:parent"]) {
-        const record = new Entity(id);
-        record["field"] = ["a", "b"];
-        record["category"] = ["not-copied"];
-        records.set(id, record);
-      }
+      const parent = new Entity("Entity:parent");
+      parent["field"] = ["a", "b"];
+      parent["category"] = ["not-copied"];
       mockEntityMapperService.load.mockImplementation(async (_, id) => {
-        if (!records.has(id)) {
+        if (id !== parent.getId()) {
           throw new Error("not readable");
         }
-        return records.get(id);
+        return parent;
       });
 
       const form = getDefaultInheritedForm({
-        parent: { dataType: "entity", additional: "Entity" },
+        parent: { dataType: "entity", additional: parentFieldLinks },
         field: {
           isArray: true,
           defaultValue: {
@@ -1292,7 +1289,7 @@ describe("InheritedValueService", () => {
     it.each<{
       rule: string;
       config: Partial<DefaultValueConfigInheritedField>;
-      parentId?: string;
+      parentFieldLinks?: string[];
       expected: string[] | null;
     }>([
       {
@@ -1307,15 +1304,19 @@ describe("InheritedValueService", () => {
         expected: null,
       },
       {
-        rule: "copies to new records, linked to a record of another type,",
+        rule: "copies to new records, with a parent field that also links another type,",
         config: { copyToNewRecords: true },
-        parentId: "Other:parent",
+        parentFieldLinks: ["Entity", "Other"],
         expected: null,
       },
     ])(
       "new record with rule that $rule starts with $expected",
-      async ({ config, parentId, expected }) => {
-        const form = await initNewRecordForm(config, parentId);
+      async ({ config, parentFieldLinks, expected }) => {
+        const form = await initNewRecordForm(
+          config,
+          undefined,
+          parentFieldLinks,
+        );
 
         expect(form.formGroup.get("field").value ?? null).toEqual(expected);
       },

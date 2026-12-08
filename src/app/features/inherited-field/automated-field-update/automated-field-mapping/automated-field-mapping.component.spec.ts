@@ -56,6 +56,13 @@ describe("AutomatedFieldMappingComponent", () => {
       expected: undefined,
     },
     {
+      rule: "from records of the same type, whose reference field links other types",
+      sourceReferenceEntity: TestEntity.ENTITY_TYPE,
+      sourceReferenceField: "refMixed",
+      enabled: true,
+      expected: undefined,
+    },
+    {
       rule: "from records of another type",
       sourceReferenceEntity: "Other",
       enabled: true,
@@ -67,13 +74,19 @@ describe("AutomatedFieldMappingComponent", () => {
       enabled: true,
       expected: undefined,
     },
-  ])(
+  ] as {
+    rule: string;
+    sourceReferenceEntity: string | undefined;
+    sourceReferenceField?: string;
+    enabled: boolean | undefined;
+    expected: boolean | undefined;
+  }[])(
     "saves copyToNewRecords of a rule $rule as $expected",
-    ({ sourceReferenceEntity, enabled, expected }) => {
+    ({ sourceReferenceEntity, sourceReferenceField, enabled, expected }) => {
       const saved = saveRule(
         {
           sourceReferenceEntity,
-          sourceReferenceField: "ref",
+          sourceReferenceField: sourceReferenceField ?? "ref",
           sourceValueField: "other",
           copyToNewRecords: true,
         },
