@@ -410,8 +410,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="96"
-                                    class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:96</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="99"
+                                    class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:99</a></div>
                         </td>
                     </tr>
 
@@ -447,8 +447,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="81"
-                                    class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:81</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="84"
+                                    class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:84</a></div>
                         </td>
                     </tr>
 
@@ -525,7 +525,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="62" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:62</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="65" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:65</a></div>
                         </td>
                     </tr>
 
@@ -556,7 +556,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="61" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:61</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="64" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:64</a></div>
                         </td>
                     </tr>
 
@@ -588,7 +588,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:53</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:56</a></div>
                         </td>
                     </tr>
 
@@ -620,7 +620,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:55</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:58</a></div>
                         </td>
                     </tr>
 
@@ -655,7 +655,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:56</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="59" class="link-to-prism">src/app/core/admin/setup-wizard/setup-wizard.component.ts:59</a></div>
                         </td>
                     </tr>
 
@@ -692,6 +692,8 @@ import { ViewTitleComponent } from &quot;../../common-components/view-title/view
 import { LOCAL_STORAGE_TOKEN } from &quot;../../../utils/di-tokens&quot;;
 import { resolveLocaleConfig } from &quot;../../language/active-locale&quot;;
 import { SetupWizardService } from &quot;./setup-wizard.service&quot;;
+import { AlertService } from &quot;../../alerts/alert.service&quot;;
+import { Logging } from &quot;../../logging/logging.service&quot;;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -716,6 +718,7 @@ import { SetupWizardService } from &quot;./setup-wizard.service&quot;;
 export class SetupWizardComponent implements OnInit {
   private readonly localStorage &#x3D; inject(LOCAL_STORAGE_TOKEN);
   private readonly setupWizardService &#x3D; inject(SetupWizardService);
+  private readonly alertService &#x3D; inject(AlertService);
   private dialogRef &#x3D; inject&lt;MatDialogRef&lt;any&gt;&gt;(MatDialogRef, {
     optional: true,
   });
@@ -764,7 +767,16 @@ export class SetupWizardComponent implements OnInit {
   }
 
   async finishWizard() {
-    await this.setupWizardService.markAsFinished();
+    try {
+      await this.setupWizardService.markAsFinished();
+    } catch (err) {
+      // logged at debug only if the user is simply not permitted to save the config
+      Logging.warn(&quot;Failed to mark the setup wizard as finished&quot;, err);
+      this.alertService.addWarning(
+        $localize&#x60;The setup wizard could not be marked as finished. You may not have permission to change the system configuration.&#x60;,
+      );
+      return;
+    }
     this.dialogRef?.close();
   }
 }
