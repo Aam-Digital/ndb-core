@@ -8,6 +8,7 @@ import { databaseError } from "../database/pouchdb/database-exception";
 import { RegistryLookupError } from "#src/app/core/config/registry/dynamic-registry";
 import { HttpErrorResponse } from "@angular/common/http";
 import { toTypedHttpError } from "#src/app/utils/typed-http-error.interceptor";
+import { EntitySaveError } from "#src/app/core/common-components/entity-form/entity-save-error";
 import {
   brokenIndexedDb,
   processError,
@@ -393,6 +394,63 @@ describe("processSentryEvent", () => {
       expect(event.fingerprint).toEqual([
         "config refers to <n> unknown fields",
       ]);
+    });
+
+    it("should group a warning with an attached stack by its message, titled by the message", () => {
+      // like AAM-DIGITAL-7CG, 7CM, 7DJ: `Logging.warn(message, context)` from different call paths
+      const warningFrom = (frames: { function: string }[]) => {
+        const message = "Ignoring an invalid locale.";
+        // what Sentry builds for `captureMessage` with `attachStacktrace`
+        return processSentryEvent(
+          {
+            message,
+            exception: {
+              values: [
+                {
+                  value: message,
+                  stacktrace: { frames },
+                  mechanism: { type: "generic", synthetic: true },
+                },
+              ],
+            },
+          } as Sentry.ErrorEvent,
+          { originalException: message, syntheticException: new Error() },
+        );
+      };
+
+      const onStartup = warningFrom([{ function: "applyDefaultLanguage" }]);
+      resetReportedEvents(); // the next page load
+      const onSwitch = warningFrom([{ function: "switchLocale" }]);
+
+      for (const event of [onStartup, onSwitch]) {
+        expect(event.fingerprint).toEqual(["ignoring an invalid locale"]);
+        // without the synthetic exception, Sentry titles the event by its message
+        expect(event.exception).toBeUndefined();
+        expect(event.message).toBe("Ignoring an invalid locale.");
+      }
+      expect(
+        (onSwitch as { stacktrace?: Sentry.Exception["stacktrace"] })
+          .stacktrace,
+      ).toEqual({ frames: [{ function: "switchLocale" }] });
+    });
+
+    it("should group a failed save of any entity type by its root cause", () => {
+      const cause = () => new TypeError("x is undefined");
+      const [child, note] = ["Child", "Note"].map((entityType) =>
+        processError(new EntitySaveError(entityType, cause()), withStack),
+      );
+
+      expect(child.fingerprint).toEqual([
+        "EntitySaveError",
+        "could not save the record",
+        "TypeError",
+        "x is undefined",
+      ]);
+      expect(note.fingerprint).toEqual(child.fingerprint);
+      expect(title(note)).toBe(
+        "EntitySaveError: Could not save the record (caused by TypeError: x is undefined)",
+      );
+      expect(note.extra.entityType).toBe("Note");
     });
   });
 });

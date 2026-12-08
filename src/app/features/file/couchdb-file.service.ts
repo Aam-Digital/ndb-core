@@ -8,7 +8,7 @@ import {
   shareReplay,
   tap,
 } from "rxjs/operators";
-import { from, Observable, of, throwError } from "rxjs";
+import { EMPTY, from, Observable, of, throwError } from "rxjs";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FileService } from "./file.service";
 import { Logging } from "#src/app/core/logging/logging.service";
@@ -45,11 +45,25 @@ export class CouchdbFileService extends FileService {
       this.runFileUpload(file, entity, property),
     );
     this.reportProgress($localize`Uploading "${file.name}"`, obs);
-    this.cache[`${entity.getId()}/${property}`] = obs.pipe(
+    const path = `${entity.getId()}/${property}`;
+    const cached: Observable<string> = obs.pipe(
       last(),
       map(() => URL.createObjectURL(file)),
+      // the uploader handles the failure; `loadFile` subscribers during the upload must not receive it
+      catchError(() => EMPTY),
       shareReplay(),
     );
+    this.cache[path] = cached;
+    // drop a failed upload right away (`obs` is already running, this starts no request):
+    // a later `loadFile` would run the upload again and then load nothing, instead of the stored file
+    obs.subscribe({
+      error: () => {
+        // a newer upload of the same file may have replaced this entry already
+        if (this.cache[path] === cached) {
+          delete this.cache[path];
+        }
+      },
+    });
     return obs;
   }
 

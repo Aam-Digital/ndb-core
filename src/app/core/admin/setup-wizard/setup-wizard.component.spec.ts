@@ -16,6 +16,9 @@ import {
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { MarkdownModule } from "ngx-markdown";
 import { RouterTestingModule } from "@angular/router/testing";
+import { MatDialogRef } from "@angular/material/dialog";
+import { AlertService } from "../../alerts/alert.service";
+import { EntityPermissionError } from "../../entity/entity-mapper/entity-permission-error";
 
 describe("SetupWizardComponent", () => {
   let component: SetupWizardComponent;
@@ -36,6 +39,7 @@ describe("SetupWizardComponent", () => {
     ],
   };
 
+  let dialogRef: { close: ReturnType<typeof vi.fn> };
   let setupWizardService: {
     state: any;
     config: any;
@@ -48,6 +52,7 @@ describe("SetupWizardComponent", () => {
       config: signal(new Config(CONFIG_SETUP_WIZARD_ID, { ...testConfig })),
       markAsFinished: vi.fn(),
     };
+    dialogRef = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [
@@ -63,6 +68,7 @@ describe("SetupWizardComponent", () => {
         },
         { provide: SetupWizardService, useValue: setupWizardService },
         { provide: EntityRegistry, useValue: { entityRegistry } },
+        { provide: MatDialogRef, useValue: dialogRef },
       ],
     }).compileComponents();
 
@@ -79,6 +85,19 @@ describe("SetupWizardComponent", () => {
     await component.finishWizard();
 
     expect(setupWizardService.markAsFinished).toHaveBeenCalled();
+    expect(dialogRef.close).toHaveBeenCalled();
+  });
+
+  it("should tell the user instead of throwing if the wizard cannot be saved as finished", async () => {
+    setupWizardService.markAsFinished.mockRejectedValue(
+      new EntityPermissionError("update", CONFIG_SETUP_WIZARD_ID, "Config"),
+    );
+    const alertSpy = vi.spyOn(TestBed.inject(AlertService), "addWarning");
+
+    await expect(component.finishWizard()).resolves.toBeUndefined();
+
+    expect(alertSpy).toHaveBeenCalled();
+    expect(dialogRef.close).not.toHaveBeenCalled();
   });
 
   it("should show a loading indicator while the config is not available yet", () => {

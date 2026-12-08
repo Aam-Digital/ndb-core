@@ -229,7 +229,9 @@ wrong key, see `sentry-grouping.ts` for the rules:
   browser blocks the session storage that guards the reload), and the user sees a
   message with a reload button instead of the loading screen.
 - Errors without a stack and message events are grouped by their message, with
-  ids, URLs and numbers masked (`fingerprintKey`).
+  ids, URLs and numbers masked (`fingerprintKey`). A message event keeps the
+  stack Sentry attaches to it as its stack trace, so that it is titled by its
+  message rather than by `Logging`'s call site.
 
 It also adds the error's `status`, `reason`, `entityId` and `details` as extra
 data, and drops an unhandled error raised only by a script inlined into the page

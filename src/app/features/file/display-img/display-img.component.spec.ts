@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { DisplayImgComponent } from "./display-img.component";
-import { of } from "rxjs";
+import { EMPTY, of } from "rxjs";
 import { FileService } from "../file.service";
 import { TestEntity } from "../../../utils/test-utils/TestEntity";
 
@@ -88,5 +88,18 @@ describe("DisplayImgComponent", () => {
     expect(
       fixture.nativeElement.querySelector(".missing-file-hint"),
     ).not.toBeNull();
+  });
+
+  it("should treat a file that ends without a value like a missing file", async () => {
+    mockFileService.loadFile.mockReturnValue(EMPTY);
+    const entity = new TestEntity();
+    entity["photo"] = "failed-upload.png";
+    fixture.componentRef.setInput("entity", entity);
+    fixture.componentRef.setInput("imgProperty", "photo");
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.imgSrc.status()).toBe("resolved");
+    expect(component.imgSrc.value()).toBe("");
   });
 });
