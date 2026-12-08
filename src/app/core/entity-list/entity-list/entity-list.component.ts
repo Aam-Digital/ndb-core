@@ -428,6 +428,7 @@ export class EntityListComponent<T extends Entity> implements OnInit {
         schema,
         visibleColIds: cols,
         availableColumns,
+        extraFieldIds: this.recordsDataSource().extraExportFieldIds(),
       });
 
     this.dialog.open(ExportDialogComponent, {

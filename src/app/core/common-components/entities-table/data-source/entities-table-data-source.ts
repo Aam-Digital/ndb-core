@@ -140,6 +140,12 @@ export abstract class EntitiesTableDataSource<
   readonly toolbarControls: Signal<DynamicComponentConfig[]> = signal([]);
 
   /**
+   * ids of fields a list preselects in its export although they are not a visible column
+   * (e.g. the field a hierarchy is shown by), default: none.
+   */
+  readonly extraExportFieldIds: Signal<string[]> = signal([]);
+
+  /**
    * Optional extras for the row of a record (default: none).
    * Called by the table for every rendered row: read signals here, so that the rows update when they change.
    */
