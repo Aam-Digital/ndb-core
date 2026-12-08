@@ -11,8 +11,6 @@ export interface BuildExportColumnsOptions {
   schema: Map<string, any> | undefined;
   visibleColIds: string[];
   availableColumns: Array<string | ExportColumnConfig | FormFieldConfig>;
-  /** fields that are preselected like a visible column, although none is shown for them */
-  extraFieldIds?: string[];
 }
 
 export interface BuildExportColumnsResult {
@@ -33,7 +31,7 @@ export class ExportColumnsService {
   buildExportColumns(
     opts: BuildExportColumnsOptions,
   ): BuildExportColumnsResult {
-    const { schema, visibleColIds, availableColumns, extraFieldIds } = opts;
+    const { schema, visibleColIds, availableColumns } = opts;
 
     const allAvailableColumns: ExportColumnConfig[] = [];
     // export column config objects keyed by their column id (for label overrides)
@@ -136,12 +134,6 @@ export class ExportColumnsService {
       );
       const col = primary && columnById.get(primary.columnId);
       if (visibleLabel && col) col.label = visibleLabel;
-    }
-
-    for (const fieldId of extraFieldIds ?? []) {
-      for (const c of columnsByField.get(fieldId) ?? []) {
-        if (c.preselect) preselectedKeys.add(c.columnId);
-      }
     }
 
     const preselectedExportConfig = allAvailableColumns.filter((c) =>

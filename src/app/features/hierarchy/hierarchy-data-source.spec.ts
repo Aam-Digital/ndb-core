@@ -368,6 +368,17 @@ describe("HierarchyDataSource", () => {
     );
   });
 
+  it("names the active hierarchy field to be exported, none in a flat list", async () => {
+    await createDataSource();
+    expect(dataSource.extraExportFieldIds()).toEqual(["parent"]);
+
+    dataSource.selectField("dependsOn");
+    expect(dataSource.extraExportFieldIds()).toEqual(["dependsOn"]);
+
+    dataSource.selectField(undefined);
+    expect(dataSource.extraExportFieldIds()).toEqual([]);
+  });
+
   it("shows another field fully expanded", async () => {
     await createDataSource();
     dataSource.collapseAll();

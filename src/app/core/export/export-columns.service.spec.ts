@@ -136,19 +136,6 @@ describe("ExportColumnsService", () => {
     expect(ageColumn.label).toBe("Age");
   });
 
-  it("should preselect extra fields that are not a visible column", () => {
-    const { preselectedExportConfig } = service.buildExportColumns({
-      schema: ExportColumnsTestEntity.schema,
-      visibleColIds: [],
-      availableColumns: [],
-      extraFieldIds: ["schoolId"],
-    });
-
-    expect(queryKeys(preselectedExportConfig)).toEqual(
-      expect.arrayContaining(["schoolId", "schoolId_readable"]),
-    );
-  });
-
   it("should preselect both the readable name and the raw id for a visible entity field", () => {
     const { preselectedExportConfig } = service.buildExportColumns({
       schema: ExportColumnsTestEntity.schema,
