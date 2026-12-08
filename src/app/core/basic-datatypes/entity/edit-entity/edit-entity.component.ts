@@ -353,6 +353,7 @@ export class EditEntityComponent<
   /** the number of records (matching the text typed) that switching on the given toggle adds to the options */
   private countAddedByToggle(toggle: keyof OfferedRecordsToggles): number {
     const isOffered = this.isOffered();
+    const text = this.searchText().toLowerCase();
     const shownAnyway = new Set([
       ...this.values(),
       ...this.namedLikeSearchText().map((e) => e.getId()),
@@ -366,7 +367,7 @@ export class EditEntityComponent<
         !shownAnyway.has(e.getId()) &&
         isOffered(e, { ...include, [toggle]: true }) &&
         !isOffered(e, { ...include, [toggle]: false }) &&
-        this.autocompleteFilter()(e),
+        this.accessor(e).toLowerCase().includes(text),
     ).length;
   }
 
@@ -527,8 +528,6 @@ export class EditEntityComponent<
     this.includeIneligible.set(!this.includeIneligible());
   }
 
-  private autocompleteFilter = signal<(o: E) => boolean>(() => true);
-
   /** the records loaded for the dropdown (including the selected ones and the ones its `selectionCondition` refers to), by id */
   private readonly loadedRecords: Signal<Map<string, Entity>> = computed(
     () =>
@@ -554,12 +553,6 @@ export class EditEntityComponent<
         }),
       );
     });
-  }
-
-  recalculateMatchingInactive(newAutocompleteFilter?: (o: Entity) => boolean) {
-    if (newAutocompleteFilter) {
-      this.autocompleteFilter.set(newAutocompleteFilter);
-    }
   }
 
   async createNewEntity(input: string, type?: string): Promise<E> {

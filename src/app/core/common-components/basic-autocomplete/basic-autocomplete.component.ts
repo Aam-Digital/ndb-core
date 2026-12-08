@@ -231,7 +231,6 @@ export class BasicAutocompleteComponent<O, V = O>
     { initialValue: [] as SelectableOption<O, V>[] },
   );
   autocompleteFilterFunction: (option: O) => boolean;
-  autocompleteFilterChange = output<(o: O) => boolean>();
   /** the text by which the options are filtered (empty when all options are shown) */
   searchTextChange = output<string>();
 
@@ -557,7 +556,6 @@ export class BasicAutocompleteComponent<O, V = O>
         this.optionAsString(option)
           .toLowerCase()
           .includes(filterText.toLowerCase());
-      this.autocompleteFilterChange.emit(this.autocompleteFilterFunction);
 
       filteredOptions = filteredOptions.filter((o) =>
         this.autocompleteFilterFunction(o.initial),

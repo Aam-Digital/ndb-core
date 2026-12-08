@@ -273,7 +273,7 @@ describe("EditEntityComponent", () => {
     expect(component.availableEntitiesResource.value().length).toEqual(3);
   });
 
-  it("should update matchingInactive count when autocomplete filter changes", async () => {
+  it("counts only the inactive records containing the searched text", async () => {
     const testEntities = [
       TestEntity.create("AB"),
       TestEntity.create("AC"),
@@ -289,11 +289,11 @@ describe("EditEntityComponent", () => {
     );
     expect(component.currentlyMatchingInactive()).toBe(3);
 
-    component.recalculateMatchingInactive((o) => o["name"].startsWith("A"));
-    await vi.waitFor(() =>
-      expect(component.currentlyMatchingInactive()).toBe(2),
-    );
+    component.searchText.set("a");
     expect(component.currentlyMatchingInactive()).toBe(2);
+
+    component.searchText.set("");
+    expect(component.currentlyMatchingInactive()).toBe(3);
   });
 
   it("should show selected entities of type that is not configured", async () => {
