@@ -89,7 +89,6 @@ export interface AffectedEntitiesContext {
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options?: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
     },
@@ -510,7 +509,6 @@ export class AffectedEntitiesCalculation {
       otherIds,
       rule,
       {
-        parentType: sourceEntity.getConstructor(),
         loadedParents: [sourceEntity],
         // the changes are used instead of the saved values
         changeSet: this.changeSet,

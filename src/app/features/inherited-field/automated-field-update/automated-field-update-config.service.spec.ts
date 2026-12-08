@@ -119,6 +119,8 @@ class Mentee extends Entity {
 class Assignment extends Entity {
   @DatabaseField()
   title: string;
+  @DatabaseField()
+  name: string;
   @DatabaseField({
     dataType: "entity",
     isArray: true,
@@ -129,8 +131,12 @@ class Assignment extends Entity {
 
 @DatabaseEntity("AssignmentNote")
 class AssignmentNote extends Entity {
-  @DatabaseField({ dataType: "entity", additional: ["Mentee", "Assignment"] })
-  about: string;
+  @DatabaseField({
+    dataType: "entity",
+    additional: ["Mentee", "Assignment"],
+    isArray: true,
+  })
+  about: string[];
   @DatabaseField({
     defaultValue: {
       mode: "inherited-field",
@@ -817,6 +823,24 @@ describe("AutomatedFieldUpdateConfigService", () => {
       );
     },
   );
+
+  it("inherits the value shared by linked parents of different types", async () => {
+    const mentee = existing(new Mentee());
+    mentee.name = "shared";
+    const assignment = existing(new Assignment());
+    assignment.name = "shared";
+    const note = existing(new AssignmentNote());
+    note.about = [mentee.getId(), assignment.getId()];
+    note.aboutName = "old";
+    entityMapper.addAll([mentee, assignment, note]);
+
+    const originalMentee = mentee.copy();
+    originalMentee.name = "old";
+    await service.applyRulesToDependentEntities(mentee, originalMentee);
+
+    const updatedNote = await entityMapper.load(AssignmentNote, note.getId());
+    expect(updatedNote.aboutName).toBe("shared");
+  });
 
   it("should apply inheritance value mapping correctly", async () => {
     const school = new School();

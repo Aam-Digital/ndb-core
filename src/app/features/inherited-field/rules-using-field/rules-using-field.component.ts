@@ -5,6 +5,7 @@ import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { EntityFieldLabelComponent } from "#src/app/core/entity/entity-field-label/entity-field-label.component";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
+import { EntityTypeLabelPipe } from "#src/app/core/common-components/entity-type-label/entity-type-label.pipe";
 import { getRulesWithSource } from "../inherited-field-rules";
 
 /**
@@ -18,6 +19,7 @@ import { getRulesWithSource } from "../inherited-field-rules";
     MatTooltip,
     EntityFieldLabelComponent,
     FaDynamicIconComponent,
+    EntityTypeLabelPipe,
   ],
   templateUrl: "./rules-using-field.component.html",
   styleUrl: "./rules-using-field.component.scss",

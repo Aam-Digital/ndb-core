@@ -10,14 +10,14 @@
             matTooltip="Open the configuration of this record type, where the rule is configured at its target field"
             i18n-matTooltip
           >
-            {{ r.entityType.label }} ›
+            {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
             <app-entity-field-label
               [field]="r.fieldId"
               [entityType]="r.entityType"
             ></app-entity-field-label>
             <app-fa-dynamic-icon
               icon="arrow-up-right-from-square"
-              class="standard-icon-with-text link-icon"
+              class="standard-icon-with-text link-icon mirror-in-rtl"
             ></app-fa-dynamic-icon>
           </a>
           <div class="field-hint">

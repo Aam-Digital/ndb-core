@@ -308,9 +308,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * If any of them cannot be loaded (e.g. the user has no permission to read it), no common value can be determined.
    * @param parentIds The ids of the linked parent records to load
    * @param rule The inheritance rule
-   * @param options.parentType The entity type of the parent records
-   *   (ids of other types are not loaded, ids without type prefix are loaded as this type);
-   *   if not given, each record is loaded as the type of its id prefix
    * @param options.loadedParents Further linked parents that are already loaded (not in parentIds)
    * @param options.changeSet Changes that are not saved yet, used instead of the saved records
    */
@@ -318,12 +315,11 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
     } = {},
   ): Promise<CommonValueOfParents> {
-    const loaded = await this.loadEntitiesByIds(options.parentType, parentIds);
+    const loaded = await this.loadEntitiesByIds(undefined, parentIds);
     // without all linked parents available, no shared value can be determined
     if (loaded.length !== parentIds.length) {
       return { noCommonValue: "unavailable" };
