@@ -114,6 +114,9 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   validationError = signal(false);
   invalidFieldNames = signal<string[]>([]);
 
+  /** A save is running; blocks a second submit of the same new record. */
+  readonly isSubmitting = signal(false);
+
   ngOnInit() {
     this.databaseResolver.initDatabasesForAnonymous();
 
@@ -124,6 +127,18 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   }
 
   async submit() {
+    if (this.isSubmitting()) {
+      return;
+    }
+    this.isSubmitting.set(true);
+    try {
+      await this.saveEntries();
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  private async saveEntries() {
     this.clearValidationState();
     const formMetadataBy = `PublicForm:${this.formConfig().getId(true)}`;
     this.publicFormLinkingService.applyLinkedFromForm(this.entityFormEntries());
@@ -167,6 +182,9 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   }
 
   async reset() {
+    if (this.isSubmitting()) {
+      return;
+    }
     this.clearValidationState();
     await this.initForms();
   }
