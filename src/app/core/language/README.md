@@ -317,7 +317,7 @@ separately. So:
   (e.g. `standard-icon-with-text`) instead.
 
 - `npm run check-i18n-duplicates` extracts the texts and lists texts that exist
-  more than once with different IDs.
+  more than once with different IDs. CI runs it in the code-quality job.
 
 Changing the text of an existing message gives it a new ID and drops its
 translations, unless the new text already exists with translations. So when
