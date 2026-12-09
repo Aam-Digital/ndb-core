@@ -489,10 +489,10 @@ export class BasicAutocompleteComponent&lt;O, V &#x3D; O&gt;
     option: CreateOptionConfig&lt;O&gt;,
     input: string,
   ): string {
-    return $localize&#x60;:ARIA label for adding an option in a dropdown:Add new ${this.createOptionLabel(
+    return $localize&#x60;:ARIA label for adding an option in a dropdown. The placeholder is the new option text or an entity type name and may have any grammatical gender:Add new: ${this.createOptionLabel(
       option,
       input,
-    )}&#x60;;
+    )}:OPTION:&#x60;;
   }
 
   /**

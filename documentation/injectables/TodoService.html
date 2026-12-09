@@ -518,7 +518,7 @@ export class TodoService {
 
     await this.entityMapper.save(nextTodo);
     this.alertService.addInfo(
-      $localize&#x60;:snackbar message informing about next recurring task:A new recurring ${Todo.label} has been created based on the repetition interval.&#x60;,
+      $localize&#x60;:snackbar message informing about next recurring task. The placeholder is the entity type name of tasks and may have any grammatical gender:The next repetition (${Todo.label}:ENTITY_TYPE:) has been created based on the repetition interval.&#x60;,
     );
 
     return nextTodo;
