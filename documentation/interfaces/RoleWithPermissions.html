@@ -499,10 +499,10 @@ undefined if the role has no entry in the permissions config yet
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Injectable, Signal, computed, inject } from &quot;@angular/core&quot;;
 import { toSignal } from &quot;@angular/core/rxjs-interop&quot;;
-import { firstValueFrom, of } from &quot;rxjs&quot;;
-import { catchError } from &quot;rxjs/operators&quot;;
+import { firstValueFrom } from &quot;rxjs&quot;;
 
 import { Config } from &quot;../../config/config&quot;;
+import { Logging } from &quot;../../logging/logging.service&quot;;
 import { PermissionsConfigService } from &quot;../../permissions/permissions-config.service&quot;;
 import { SessionSubject } from &quot;../../session/auth/session-info&quot;;
 import {
@@ -564,6 +564,21 @@ export interface RoleWithPermissions {
 }
 
 /**
+ * The result of {@link RolePermissionsService.loadRoles}.
+ */
+export interface LoadedRoles {
+  roles: RoleWithPermissions[];
+
+  /**
+   * Whether the roles could not be loaded from the authentication server
+   * (e.g. the account lacks the permission, or the server is unreachable).
+   * The roles then only contain the keys of the permissions config,
+   * so roles without own permission rules are missing.
+   */
+  authServerUnavailable: boolean;
+}
+
+/**
  * Load and update the roles and their permission rules
  * stored in the Config:Permissions document and the authentication server.
  */
@@ -611,13 +626,20 @@ export class RolePermissionsService {
    * All roles, merged from permissions config keys and realm roles:
    * always starting with the virtual &quot;_default&quot; and &quot;_public&quot; roles,
    * followed by all other config keys and remaining realm roles.
+   * If the authentication server fails, the config roles are still returned.
    */
-  async loadRoles(): Promise&lt;RoleWithPermissions[]&gt; {
+  async loadRoles(): Promise&lt;LoadedRoles&gt; {
     const rules: DatabaseRules &#x3D;
       (await this.loadPermissionsConfig()).data ?? {};
-    const keycloakRoles: Role[] &#x3D; await firstValueFrom(
-      this.userAdminService.getAllRoles().pipe(catchError(() &#x3D;&gt; of([]))),
-    );
+    let keycloakRoles: Role[] &#x3D; [];
+    let authServerUnavailable &#x3D; false;
+    try {
+      keycloakRoles &#x3D; await firstValueFrom(this.userAdminService.getAllRoles());
+    } catch (err) {
+      // the caller tells the user, e.g. the account lacks the &quot;view-realm&quot; role
+      Logging.debug(&quot;Could not load roles from the authentication server&quot;, err);
+      authServerUnavailable &#x3D; true;
+    }
 
     const roles: RoleWithPermissions[] &#x3D; RESERVED_ROLES.map((reservedRole) &#x3D;&gt; ({
       name: reservedRole.key,
@@ -651,7 +673,7 @@ export class RolePermissionsService {
       });
     }
 
-    return roles;
+    return { roles, authServerUnavailable };
   }
 
   /**

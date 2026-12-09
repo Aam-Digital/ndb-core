@@ -3219,6 +3219,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="interfaces/LoadedFirebase.html" data-type="entity-link" >LoadedFirebase</a>
                             </li>
                             <li class="link">
+                                <a href="interfaces/LoadedRoles.html" data-type="entity-link" >LoadedRoles</a>
+                            </li>
+                            <li class="link">
                                 <a href="interfaces/LoadRecordConfig.html" data-type="entity-link" >LoadRecordConfig&lt;T extends Entity&gt;</a>
                             </li>
                             <li class="link">

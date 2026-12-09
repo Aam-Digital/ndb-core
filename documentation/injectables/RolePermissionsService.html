@@ -278,8 +278,8 @@ stored in the Config:Permissions document and the authentication server.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="164"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:164</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="186"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:186</a></div>
                         </td>
                     </tr>
 
@@ -382,8 +382,8 @@ The realm role is created first; if that fails the config is left untouched
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="176"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:176</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="198"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:198</a></div>
                         </td>
                     </tr>
 
@@ -461,8 +461,8 @@ The realm role is deleted first; if that fails the config is left untouched.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="104"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:104</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="119"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:119</a></div>
                         </td>
                     </tr>
 
@@ -506,8 +506,8 @@ save a document that silently drops every already configured role.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="116"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:116</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="132"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:132</a></div>
                         </td>
                     </tr>
 
@@ -516,11 +516,12 @@ save a document that silently drops every already configured role.</p>
                 <td class="col-md-4">
                         <div class="io-description"><p>All roles, merged from permissions config keys and realm roles:
 always starting with the virtual &quot;_default&quot; and &quot;_public&quot; roles,
-followed by all other config keys and remaining realm roles.</p>
+followed by all other config keys and remaining realm roles.
+If the authentication server fails, the config roles are still returned.</p>
 </div>
 
                         <div class="io-description">
-                            <b>Returns : </b>    <code>Promise&lt;RoleWithPermissions[]&gt;</code>
+                            <b>Returns : </b>    <code>Promise&lt;LoadedRoles&gt;</code>
 
                         </div>
                 </td>
@@ -549,8 +550,8 @@ followed by all other config keys and remaining realm roles.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="212"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:212</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="234"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:234</a></div>
                         </td>
                     </tr>
 
@@ -621,8 +622,8 @@ keeping a backup of the previous state with an &quot;undo&quot; option.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="200"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:200</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="222"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:222</a></div>
                         </td>
                     </tr>
 
@@ -705,8 +706,8 @@ keeping a backup of the previous state with an &quot;undo&quot; option.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="190"
-                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:190</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="212"
+                                    class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:212</a></div>
                         </td>
                     </tr>
 
@@ -813,7 +814,7 @@ keeping a backup of the previous state with an &quot;undo&quot; option.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:86</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="101" class="link-to-prism">src/app/core/admin/admin-role-permissions/role-permissions.service.ts:101</a></div>
                         </td>
                     </tr>
 
@@ -838,10 +839,10 @@ True when the capability cannot be determined from the token
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Injectable, Signal, computed, inject } from &quot;@angular/core&quot;;
 import { toSignal } from &quot;@angular/core/rxjs-interop&quot;;
-import { firstValueFrom, of } from &quot;rxjs&quot;;
-import { catchError } from &quot;rxjs/operators&quot;;
+import { firstValueFrom } from &quot;rxjs&quot;;
 
 import { Config } from &quot;../../config/config&quot;;
+import { Logging } from &quot;../../logging/logging.service&quot;;
 import { PermissionsConfigService } from &quot;../../permissions/permissions-config.service&quot;;
 import { SessionSubject } from &quot;../../session/auth/session-info&quot;;
 import {
@@ -903,6 +904,21 @@ export interface RoleWithPermissions {
 }
 
 /**
+ * The result of {@link RolePermissionsService.loadRoles}.
+ */
+export interface LoadedRoles {
+  roles: RoleWithPermissions[];
+
+  /**
+   * Whether the roles could not be loaded from the authentication server
+   * (e.g. the account lacks the permission, or the server is unreachable).
+   * The roles then only contain the keys of the permissions config,
+   * so roles without own permission rules are missing.
+   */
+  authServerUnavailable: boolean;
+}
+
+/**
  * Load and update the roles and their permission rules
  * stored in the Config:Permissions document and the authentication server.
  */
@@ -950,13 +966,20 @@ export class RolePermissionsService {
    * All roles, merged from permissions config keys and realm roles:
    * always starting with the virtual &quot;_default&quot; and &quot;_public&quot; roles,
    * followed by all other config keys and remaining realm roles.
+   * If the authentication server fails, the config roles are still returned.
    */
-  async loadRoles(): Promise&lt;RoleWithPermissions[]&gt; {
+  async loadRoles(): Promise&lt;LoadedRoles&gt; {
     const rules: DatabaseRules &#x3D;
       (await this.loadPermissionsConfig()).data ?? {};
-    const keycloakRoles: Role[] &#x3D; await firstValueFrom(
-      this.userAdminService.getAllRoles().pipe(catchError(() &#x3D;&gt; of([]))),
-    );
+    let keycloakRoles: Role[] &#x3D; [];
+    let authServerUnavailable &#x3D; false;
+    try {
+      keycloakRoles &#x3D; await firstValueFrom(this.userAdminService.getAllRoles());
+    } catch (err) {
+      // the caller tells the user, e.g. the account lacks the &quot;view-realm&quot; role
+      Logging.debug(&quot;Could not load roles from the authentication server&quot;, err);
+      authServerUnavailable &#x3D; true;
+    }
 
     const roles: RoleWithPermissions[] &#x3D; RESERVED_ROLES.map((reservedRole) &#x3D;&gt; ({
       name: reservedRole.key,
@@ -990,7 +1013,7 @@ export class RolePermissionsService {
       });
     }
 
-    return roles;
+    return { roles, authServerUnavailable };
   }
 
   /**

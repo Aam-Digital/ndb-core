@@ -1343,13 +1343,13 @@ export class AdminRoleDetailsComponent implements OnInit {
     this.isNew.set(true);
     this.editing.set(true);
     this.model.set(emptyModel());
-    const roles &#x3D; await this.rolePermissionsService.loadRoles();
+    const { roles } &#x3D; await this.rolePermissionsService.loadRoles();
     this.setInheritedRules(roles);
     this.existingRoleNames &#x3D; new Set(roles.map((r) &#x3D;&gt; r.name));
   }
 
   async loadRole() {
-    const roles &#x3D; await this.rolePermissionsService.loadRoles();
+    const { roles } &#x3D; await this.rolePermissionsService.loadRoles();
     const role &#x3D; roles.find((r) &#x3D;&gt; r.name &#x3D;&#x3D;&#x3D; this.roleName());
     this.role.set(role);
     this.setInheritedRules(roles);
