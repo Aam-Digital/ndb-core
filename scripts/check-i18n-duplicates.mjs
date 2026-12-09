@@ -7,12 +7,11 @@
  *
  * Run it with
  *   npm run check-i18n-duplicates
- * or on an existing extraction (XLIFF 1.2 or 2.0)
- *   node scripts/check-i18n-duplicates.mjs <path-to-messages.xlf>
+ * which extracts the texts into dist/i18n-check/ first.
  */
 
 import { readFileSync } from "node:fs";
-import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Duplicates that existed when this check was introduced.
@@ -40,15 +39,10 @@ const KNOWN_DUPLICATES = [
   "Update related records",
 ];
 
-// only read .xlf files inside the project folder
-const file = resolve(process.argv[2] ?? "");
-if (!file.startsWith(process.cwd() + sep) || extname(file) !== ".xlf") {
-  console.error(
-    "Usage: node scripts/check-i18n-duplicates.mjs <messages.xlf inside the project folder>",
-  );
-  process.exit(2);
-}
-const xlf = readFileSync(file, "utf8");
+const xlf = readFileSync(
+  fileURLToPath(new URL("../dist/i18n-check/messages.xlf", import.meta.url)),
+  "utf8",
+);
 
 /** Text of a <source> element with placeholders as `{$NAME}` and whitespace collapsed. */
 function normalizedText(source) {
