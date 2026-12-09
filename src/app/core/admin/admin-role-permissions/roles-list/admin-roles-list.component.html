@@ -51,6 +51,10 @@
   or several roles assigned in their user account.
 </p>
 
+@if (authServerUnavailable()) {
+  <app-roles-incomplete-hint />
+}
+
 <div class="table-container">
   <app-horizontal-scroll>
     <table mat-table [dataSource]="dataSource" class="full-width table">

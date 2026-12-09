@@ -88,6 +88,8 @@ All hooks have defaults, so existing data sources do not need to set them.
   it offer a toolbar control to enter it
 - `getFilterPredicate()` (default: the filter service; `InMemoryDataSource`
   only): whether a record passes the filter, e.g. to reinterpret it
+- `extraExportFieldIds` (default `[]`): signal; fields the export preselects
+  besides the visible columns
 
 The `RowOptions` of a row can have:
 
