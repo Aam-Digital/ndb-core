@@ -46,11 +46,13 @@ jobs:
         with:
           path: repo
           sparse-checkout: |
-            build/validate-translations.mjs
+            scripts/validate-translations.ts
+            package.json
             .nvmrc
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
+      # Node runs the TypeScript script directly (type stripping), so no `npm ci` is needed
       - uses: actions/setup-node@v7
         with:
           node-version-file: repo/.nvmrc
@@ -132,7 +134,7 @@ jobs:
       - name: Validate translations
         env:
           TAG: ${{ steps.version.outputs.tag }}
-        run: node repo/build/validate-translations.mjs "$RUNNER_TEMP/messages.en.json" "locale/$TAG"/messages.*.json
+        run: node repo/scripts/validate-translations.ts "$RUNNER_TEMP/messages.en.json" "locale/$TAG"/messages.*.json
 
       - name: Deploy versioned translations to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

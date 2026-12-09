@@ -27,7 +27,8 @@ jobs:
       - run: npm run lint:styles
       - run: npx tsc -p .
       - run: npx tsc -p e2e
-      - run: node --test "build/*.test.mjs"
+      # specs of the CLI and scripts (vitest.config.ts), not part of `ng test`
+      - run: npm run test:cli
 
   test-unit:
     runs-on: ubuntu-latest

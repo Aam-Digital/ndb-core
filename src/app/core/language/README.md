@@ -29,7 +29,7 @@ The CI tools are automatically publishing these texts for translation then.
 2. **Translation**: Translators work in POEditor's web UI.
 3. **Publication**: When a release is published, a GitHub Action exports translations from POEditor
    as JSON and publishes them to GitHub Pages at `locale/{version}/messages.{lang}.json`.
-   Before publishing, `build/validate-translations.mjs` checks every translation against the English
+   Before publishing, `scripts/validate-translations.ts` checks every translation against the English
    source text: ICU expressions must be valid (e.g. plural cases `one`/`other`, not translated keywords)
    and placeholders like `{$INTERPOLATION}` must be the same as in the source. Invalid translations
    are left out, so the app shows the English text for them, and are listed as warnings and in the

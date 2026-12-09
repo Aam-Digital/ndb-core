@@ -11,9 +11,11 @@
  * and reported as GitHub Actions warnings and in the job summary.
  * A single bad translation must not block publishing all others, so defects do not fail the run.
  *
- * Usage: node build/validate-translations.mjs <source.json> <messages.xx.json>...
+ * Usage: node scripts/validate-translations.ts <source.json> <messages.xx.json>...
  * All files are flat `{ "<message id>": "<text>" }` maps.
- * Tests: node --test "build/*.test.mjs"
+ * Node runs this file directly (type stripping), so it may only import Node built-ins and use erasable TypeScript
+ * syntax (no enums, namespaces or parameter properties).
+ * Tests: scripts/validate-translations.spec.ts (`npm run test:cli`)
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -32,18 +34,35 @@ const ICU_TYPES = new Set(["plural", "select"]);
 
 class InvalidMessageError extends Error {}
 
+export interface IcuExpression {
+  variable: string;
+  type: string;
+  cases: string[];
+}
+
+export interface ParsedMessage {
+  placeholders: Set<string>;
+  icus: IcuExpression[];
+}
+
+export interface RemovedTranslation {
+  id: string;
+  reason: string;
+}
+
+/** A flat `{ "<message id>": "<text>" }` map as exported from POEditor (values are not checked yet). */
+export type TranslationMap = Record<string, unknown>;
+
 /**
  * Parses an Angular runtime translation message into its placeholders and ICU expressions.
- * @param {string} text
- * @returns {{ placeholders: Set<string>, icus: { variable: string, type: string, cases: string[] }[] }}
  * @throws {InvalidMessageError} if the ICU syntax is invalid
  */
-export function parseMessage(text) {
-  const placeholders = new Set();
-  const icus = [];
+export function parseMessage(text: string): ParsedMessage {
+  const placeholders = new Set<string>();
+  const icus: IcuExpression[] = [];
   let pos = 0;
 
-  const match = (regex) => {
+  const match = (regex: RegExp): RegExpExecArray | null => {
     regex.lastIndex = pos;
     const result = regex.exec(text);
     if (result) {
@@ -52,7 +71,7 @@ export function parseMessage(text) {
     return result;
   };
 
-  const parseText = (insideIcuCase) => {
+  const parseText = (insideIcuCase: boolean): void => {
     while (pos < text.length) {
       if (text[pos] === "}") {
         if (insideIcuCase) {
@@ -76,7 +95,7 @@ export function parseMessage(text) {
     }
   };
 
-  const parseIcu = () => {
+  const parseIcu = (): void => {
     const header = match(/\{\s*(\w+)\s*,\s*(\w+)\s*,/y);
     if (!header) {
       throw new InvalidMessageError(
@@ -90,7 +109,7 @@ export function parseMessage(text) {
       );
     }
 
-    const cases = [];
+    const cases: string[] = [];
     while (true) {
       match(/\s*/y);
       if (pos >= text.length) {
@@ -129,27 +148,31 @@ export function parseMessage(text) {
 }
 
 /**
- * @param {unknown} translation
- * @param {string | undefined} source the source message, `undefined` if it is unknown
- * @returns {string | undefined} why the translation is invalid, `undefined` if it is valid
+ * @param source the source message, `undefined` if it is unknown
+ * @returns why the translation is invalid, `undefined` if it is valid
  */
-export function validateTranslation(translation, source) {
+export function validateTranslation(
+  translation: unknown,
+  source: string | undefined,
+): string | undefined {
   if (typeof translation !== "string") {
     return "not a text";
   }
 
-  let sourceMessage;
-  try {
-    sourceMessage = source === undefined ? undefined : parseMessage(source);
-  } catch {
-    // an unusual source text (e.g. a literal brace): only the placeholders can be compared
-    return comparePlaceholders(
-      placeholdersOf(translation),
-      placeholdersOf(source),
-    );
+  let sourceMessage: ParsedMessage | undefined;
+  if (source !== undefined) {
+    try {
+      sourceMessage = parseMessage(source);
+    } catch {
+      // an unusual source text (e.g. a literal brace): only the placeholders can be compared
+      return comparePlaceholders(
+        placeholdersOf(translation),
+        placeholdersOf(source),
+      );
+    }
   }
 
-  let message;
+  let message: ParsedMessage;
   try {
     message = parseMessage(translation);
   } catch (error) {
@@ -168,12 +191,16 @@ export function validateTranslation(translation, source) {
   );
 }
 
-function placeholdersOf(text) {
+function placeholdersOf(text: string): Set<string> {
   return new Set([...text.matchAll(/\{\$([^{}]*)\}/g)].map((m) => m[1]));
 }
 
-function comparePlaceholders(actual, expected) {
-  const format = (names) => names.map((name) => `{$${name}}`).join(", ");
+function comparePlaceholders(
+  actual: Set<string>,
+  expected: Set<string>,
+): string | undefined {
+  const format = (names: string[]): string =>
+    names.map((name) => `{$${name}}`).join(", ");
   const missing = [...expected].filter((name) => !actual.has(name));
   const unknown = [...actual].filter((name) => !expected.has(name));
   if (missing.length > 0) {
@@ -185,8 +212,11 @@ function comparePlaceholders(actual, expected) {
   return undefined;
 }
 
-function compareIcus(actual, expected) {
-  const signature = (icus) =>
+function compareIcus(
+  actual: IcuExpression[],
+  expected: IcuExpression[],
+): string | undefined {
+  const signature = (icus: IcuExpression[]): string =>
     icus
       .map((icu) => `${icu.variable}, ${icu.type}`)
       .sort()
@@ -209,20 +239,18 @@ function compareIcus(actual, expected) {
   return undefined;
 }
 
-/**
- * @param {Record<string, unknown>} translations
- * @param {Record<string, string>} sources
- * @returns {{ valid: Record<string, unknown>, removed: { id: string, reason: string }[] }}
- */
-export function validateTranslations(translations, sources) {
-  const valid = {};
-  const removed = [];
+export function validateTranslations(
+  translations: TranslationMap,
+  sources: TranslationMap,
+): { valid: TranslationMap; removed: RemovedTranslation[] } {
+  const valid: TranslationMap = {};
+  const removed: RemovedTranslation[] = [];
   for (const [id, translation] of Object.entries(translations)) {
-    const source =
-      Object.hasOwn(sources, id) && typeof sources[id] === "string"
-        ? sources[id]
-        : undefined;
-    const reason = validateTranslation(translation, source);
+    const source = Object.hasOwn(sources, id) ? sources[id] : undefined;
+    const reason = validateTranslation(
+      translation,
+      typeof source === "string" ? source : undefined,
+    );
     if (reason === undefined) {
       valid[id] = translation;
     } else {
@@ -233,37 +261,41 @@ export function validateTranslations(translations, sources) {
 }
 
 /** Escapes data for a GitHub Actions workflow command (`::warning::…`). */
-function escapeWorkflowCommand(text) {
+function escapeWorkflowCommand(text: string): string {
   return text
     .replaceAll("%", "%25")
     .replaceAll("\r", "%0D")
     .replaceAll("\n", "%0A");
 }
 
-function escapeTableCell(text, maxLength = 200) {
+function escapeTableCell(text: string, maxLength = 200): string {
   const shortened =
     text.length > maxLength ? text.slice(0, maxLength) + "…" : text;
   return shortened.replaceAll("|", "\\|").replaceAll(/\r?\n/g, " ");
 }
 
-function main([sourceFile, ...translationFiles]) {
+function readTranslationMap(file: string): TranslationMap {
+  return JSON.parse(readFileSync(file, "utf8")) as TranslationMap;
+}
+
+function main([sourceFile, ...translationFiles]: string[]): void {
   if (!sourceFile || translationFiles.length === 0) {
     console.error(
-      "Usage: node build/validate-translations.mjs <source.json> <messages.xx.json>...",
+      "Usage: node scripts/validate-translations.ts <source.json> <messages.xx.json>...",
     );
     process.exit(2);
   }
 
-  const sources = JSON.parse(readFileSync(sourceFile, "utf8"));
+  const sources = readTranslationMap(sourceFile);
   if (Object.keys(sources).length === 0) {
     console.log(
       "::warning title=No source messages::Placeholders are not compared, only the ICU syntax is checked",
     );
   }
-  const summaryRows = [];
+  const summaryRows: string[] = [];
   for (const file of translationFiles) {
     const language = /^messages\.(.+)\.json$/.exec(basename(file))?.[1] ?? file;
-    const translations = JSON.parse(readFileSync(file, "utf8"));
+    const translations = readTranslationMap(file);
     const { valid, removed } = validateTranslations(translations, sources);
     writeFileSync(file, JSON.stringify(valid, null, 2) + "\n");
 

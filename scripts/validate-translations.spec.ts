@@ -1,16 +1,14 @@
-// Run with: node --test "build/*.test.mjs"
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   validateTranslation,
   validateTranslations,
-} from "./validate-translations.mjs";
+} from "./validate-translations";
 
 const PLURAL_SOURCE =
   "{VAR_PLURAL, plural, =1 {1 entry} other {{$INTERPOLATION} entries}}";
 
 describe("validateTranslation", () => {
-  const valid = [
+  it.each<[string, string | undefined, unknown]>([
     ["a plain text", "Hello", "Hallo"],
     [
       "placeholders in a different order",
@@ -33,14 +31,11 @@ describe("validateTranslation", () => {
       "use { for {$X}",
       "{ für {$X}",
     ],
-  ];
-  for (const [name, source, translation] of valid) {
-    it(`accepts ${name}`, () => {
-      assert.equal(validateTranslation(translation, source), undefined);
-    });
-  }
+  ])("accepts %s", (_name, source, translation) => {
+    expect(validateTranslation(translation, source)).toBeUndefined();
+  });
 
-  const invalid = [
+  it.each<[string, string, unknown, RegExp]>([
     [
       "translated plural categories",
       PLURAL_SOURCE,
@@ -103,12 +98,9 @@ describe("validateTranslation", () => {
       /missing placeholder \{\$X\}/,
     ],
     ["a value that is not a text", "Hello", { nested: "Hallo" }, /not a text/],
-  ];
-  for (const [name, source, translation, reason] of invalid) {
-    it(`rejects ${name}`, () => {
-      assert.match(validateTranslation(translation, source) ?? "", reason);
-    });
-  }
+  ])("rejects %s", (_name, source, translation, reason) => {
+    expect(validateTranslation(translation, source)).toMatch(reason);
+  });
 });
 
 describe("validateTranslations", () => {
@@ -126,10 +118,7 @@ describe("validateTranslations", () => {
 
     const { valid, removed } = validateTranslations(translations, sources);
 
-    assert.deepEqual(Object.keys(valid), ["ok", "plain"]);
-    assert.deepEqual(
-      removed.map(({ id }) => id),
-      ["bad"],
-    );
+    expect(Object.keys(valid)).toEqual(["ok", "plain"]);
+    expect(removed.map(({ id }) => id)).toEqual(["bad"]);
   });
 });

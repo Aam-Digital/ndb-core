@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["cli/**/*.spec.ts"],
+    include: ["cli/**/*.spec.ts", "scripts/**/*.spec.ts"],
     passWithNoTests: false,
     globals: true,
     environment: "node",
