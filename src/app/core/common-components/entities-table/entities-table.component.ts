@@ -39,7 +39,6 @@ import {
 import { EntityFormService } from "../entity-form/entity-form.service";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import {
-  EMBEDDED_FIELD_ID_SEPARATOR,
   getEmbeddedFieldLabel,
   resolveEmbeddedField,
 } from "../../entity/schema/embedded-schema-field.util";
@@ -166,14 +165,18 @@ export class EntitiesTableComponent<T extends Entity>
   });
   /** Displayed properties inside embedded fields (e.g. "created.at") that have no column config of their own. */
   private readonly embeddedColumnIdsToDisplay = computed<string[]>(() => {
+    const entityType = this.entityType();
+    if (!entityType) {
+      return [];
+    }
     const configuredIds = new Set(
       this.customColumns().map((column) => toFormFieldConfig(column)?.id),
     );
     return (this.columnsToDisplay() ?? []).filter(
       (id) =>
         typeof id === "string" &&
-        id.includes(EMBEDDED_FIELD_ID_SEPARATOR) &&
-        !configuredIds.has(id),
+        !configuredIds.has(id) &&
+        !!resolveEmbeddedField(this.schemaService, entityType, id),
     );
   });
 

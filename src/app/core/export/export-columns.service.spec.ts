@@ -30,6 +30,12 @@ class ExportColumnsTestEntity extends Entity {
     additional: "ExportColumnsTestEntity",
   })
   schoolId: string;
+  @DatabaseField({
+    label: "Contacts",
+    dataType: "schema-embed-array",
+    additional: { role: { dataType: "string", label: "Role" } },
+  })
+  contacts: { role: string }[];
 }
 
 describe("ExportColumnsService", () => {
@@ -131,15 +137,22 @@ describe("ExportColumnsService", () => {
     expect(queryKeys(allAvailableColumns)).not.toContain("_rev");
   });
 
-  it("preselects only the export column of a visible property inside an embedded field", () => {
-    const { preselectedExportConfig } = service.buildExportColumns({
-      schema: ExportColumnsTestEntity.schema,
-      visibleColIds: ["updated.at"],
-      availableColumns: [],
-    });
+  it.each([
+    ["updated.at", "updated_at"],
+    // the columns of the entries of an embedded table are otherwise not preselected
+    ["contacts.role", "contacts_role"],
+  ])(
+    "preselects only the export column of a visible property inside an embedded field (%s)",
+    (visibleColumn, expected) => {
+      const { preselectedExportConfig } = service.buildExportColumns({
+        schema: ExportColumnsTestEntity.schema,
+        visibleColIds: [visibleColumn],
+        availableColumns: [],
+      });
 
-    expect(queryKeys(preselectedExportConfig)).toEqual(["updated_at"]);
-  });
+      expect(queryKeys(preselectedExportConfig)).toEqual([expected]);
+    },
+  );
 
   it("should preselect both the age and date columns for a virtual DisplayAge column", () => {
     const { preselectedExportConfig } = service.buildExportColumns({

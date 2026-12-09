@@ -68,8 +68,12 @@ the admin list editor offers them as list columns. For an embedded field like `c
 it offers the properties inside it instead (`created.at`, `created.by`), as list columns as well as list filters.
 Exports offer them as optional columns, which are only preselected when the list shows the column
 (see `buildExportColumnResolvers`).
-The user (`by`) is a link to a `User`, but internal fields never link records to each other
-(see `EntityRelationsService`): deleting or merging a user does not change the records they saved.
+The user (`by`) holds the id of the record the logged-in account belongs to (usually a `User`, but any type with user accounts),
+`PublicForm:<id>` for a public form submission, or an old login name without type prefix.
+It is declared as a link to `User` (the type of an id without prefix). Lists and exports show any record by the type in its id,
+and the list filter also offers the other ids found in the records.
+Internal fields never link records to each other (see `EntityRelationsService`):
+deleting or merging a user does not change the records they saved.
 A config entry for a core internal field never changes its `internalField` value or label
 (see `EntityConfigService.addConfigAttributes`).
 

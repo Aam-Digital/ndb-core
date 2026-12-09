@@ -11,7 +11,10 @@ export class UpdateMetadata {
   /** when the update was saved to db */
   @DatabaseField({ label: $localize`Date` }) at: Date;
 
-  /** id of the `User` who saved the update (can also be a login name without the type prefix) */
+  /**
+   * id of the record of the account that saved the update (usually a `User`),
+   * `PublicForm:<id>` for a public form submission, or a login name without type prefix (of a `User`)
+   */
   @DatabaseField({
     dataType: "entity",
     additional: "User",

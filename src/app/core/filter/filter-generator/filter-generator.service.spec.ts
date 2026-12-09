@@ -305,6 +305,43 @@ describe("FilterGeneratorService", () => {
     ]);
   });
 
+  it("also offers the linked records of other types and the linked ids without a record found in the data", async () => {
+    @DatabaseEntity("FilterGeneratorOtherLinksTest")
+    class OtherLinksEntity extends Entity {}
+    OtherLinksEntity.schema.set("ref", {
+      dataType: "entity",
+      additional: TestEntity.ENTITY_TYPE,
+    });
+
+    const offered = TestEntity.create("Offered");
+    const ofOtherType = Note.create(new Date(), "Of another type");
+    await TestBed.inject(EntityMapperService).saveAll([offered, ofOtherType]);
+    const records = [
+      offered.getId(),
+      ofOtherType.getId(),
+      "PublicForm:1",
+      "old-login",
+    ].map((ref) => Object.assign(new OtherLinksEntity(), { ref }));
+
+    const [entityFilter] = await service.generate(
+      [{ id: "ref" }],
+      OtherLinksEntity,
+      records,
+    );
+
+    const options = (entityFilter as EntityFilter<Entity>).options;
+    expect(options.map((o) => [o.key, o.label])).toEqual(
+      expect.arrayContaining([
+        [offered.getId(), "Offered"],
+        [ofOtherType.getId(), "Of another type"],
+        ["PublicForm:1", "PublicForm:1"],
+        ["old-login", "old-login"],
+      ]),
+    );
+    const publicFormOption = options.find((o) => o.key === "PublicForm:1");
+    expect(filter(records, publicFormOption)).toEqual([records[2]]);
+  });
+
   it("should create filters with all possible options on default", async () => {
     const fieldSchema = TestEntity.schema.get("rating");
 

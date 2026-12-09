@@ -172,7 +172,7 @@ describe("EntitiesTableComponent", () => {
     expect(sortedIds).toEqual(["note-2", "note-1", "note-3", "note-0"]);
   });
 
-  it("should show a property inside an embedded field as column, sorted by its value", () => {
+  it("should show a property inside an embedded field as column, sorted by its value, but drop an unknown property", () => {
     const older = TestEntity.create("older");
     older.updated = new UpdateMetadata(
       "User:1",
@@ -182,11 +182,16 @@ describe("EntitiesTableComponent", () => {
     newer.updated = new UpdateMetadata("User:1", new Date());
 
     fixture.componentRef.setInput("entityType", TestEntity);
-    fixture.componentRef.setInput("columnsToDisplay", ["updated.at", "name"]);
+    fixture.componentRef.setInput("columnsToDisplay", [
+      "updated.at",
+      "name",
+      "updated.unknown",
+    ]);
     component.recordsDataSource().allRecords.set([older, newer]);
     fixture.detectChanges();
 
     expect(component._columnsToDisplay()).toContain("updated.at");
+    expect(component._columnsToDisplay()).not.toContain("updated.unknown");
     expect(component.recordsDataSource().effectiveSort()).toEqual({
       active: "updated.at",
       direction: "desc",

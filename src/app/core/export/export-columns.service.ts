@@ -123,7 +123,8 @@ export class ExportColumnsService {
       }
 
       for (const c of fieldColumns) {
-        if (c.preselect) preselectedKeys.add(c.columnId);
+        // the column of a visible property inside an embedded field is preselected even if the datatype marks it otherwise
+        if (c.preselect || keySuffix) preselectedKeys.add(c.columnId);
       }
 
       const base = fieldColumns.find((c) => c.keySuffix === "");
