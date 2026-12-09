@@ -34,6 +34,7 @@ import {
   ConfigurableEnumFilter,
 } from "../filters/configurableEnumFilter";
 import { EntityFilter } from "../filters/entityFilter";
+import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import { DynamicPlaceholderValueService } from "app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service";
 import { todoDueStatusFilter } from "../../../features/todos/add-default-todo-views";
 import { EmailDatatype } from "../../basic-datatypes/string/email.datatype";
@@ -166,7 +167,8 @@ export class FilterGeneratorService {
         filter = new StringFilter(filterConfig.id, label);
       } else if (
         // type: entity reference (a field can allow referencing several entity types at once,
-        // in which case `additional` is an array rather than a single type name)
+        // in which case `additional` is an array rather than a single type name, or any type, naming none)
+        type === EntityDatatype.dataType ||
         this.entities.has(filterConfig.type) ||
         asArray(schema.additional).some((t) => this.entities.has(t))
       ) {

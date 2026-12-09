@@ -179,14 +179,30 @@ describe("EntityRelationsService", () => {
     ]);
   });
 
-  it("does not count links inside internal fields, like the user who created or last updated a record", () => {
+  it("does not count links in internal fields", () => {
+    @DatabaseEntity("EntityWithInternalLink")
+    class EntityWithInternalLink extends Entity {
+      @DatabaseField({
+        dataType: "entity",
+        additional: TestEntity.ENTITY_TYPE,
+        internalField: "hidden",
+      })
+      internalRef: string;
+    }
     const entityRegistry = TestBed.inject(EntityRegistry);
     vi.spyOn(entityRegistry, "values").mockImplementation(() =>
-      [TestEntity][Symbol.iterator](),
+      [EntityWithInternalLink][Symbol.iterator](),
     );
 
-    expect(service.getEntityTypesReferencingType("User")).toEqual([]);
-    expect(service.getReferencingFieldPaths(TestEntity, "User")).toEqual([]);
+    expect(
+      service.getEntityTypesReferencingType(TestEntity.ENTITY_TYPE),
+    ).toEqual([]);
+    expect(
+      service.getReferencingFieldPaths(
+        EntityWithInternalLink,
+        TestEntity.ENTITY_TYPE,
+      ),
+    ).toEqual([]);
   });
 
   it("lists the fields of a data type in each registered type that the link fields of a type link to", () => {

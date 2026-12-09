@@ -12,14 +12,10 @@ export class UpdateMetadata {
   @DatabaseField({ label: $localize`Date` }) at: Date;
 
   /**
-   * id of the record of the account that saved the update (usually a `User`),
-   * `PublicForm:<id>` for a public form submission, or a login name without type prefix (of a `User`)
+   * id of the record of the account that saved the update (of any type with user accounts),
+   * `PublicForm:<id>` for a public form submission, or an old login name without type prefix
    */
-  @DatabaseField({
-    dataType: "entity",
-    additional: "User",
-    label: $localize`User`,
-  })
+  @DatabaseField({ dataType: "entity", label: $localize`User` })
   by: string;
 
   constructor(by: string = undefined, at: Date = new Date()) {

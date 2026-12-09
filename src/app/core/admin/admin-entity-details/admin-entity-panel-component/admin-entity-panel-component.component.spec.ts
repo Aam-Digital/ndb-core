@@ -16,7 +16,6 @@ import { EventEmitter } from "@angular/core";
 import { Entity } from "app/core/entity/model/entity";
 import { DefaultDatatype } from "app/core/entity/default-datatype/default.datatype";
 import { SchemaEmbedArrayDatatype } from "app/core/basic-datatypes/schema-embed/schema-embed-array.datatype";
-import { UpdateMetadataDatatype } from "app/core/entity/model/update-metadata.datatype";
 import { AdminEntityService } from "app/core/admin/admin-entity.service";
 import { TestEntity } from "app/utils/test-utils/TestEntity";
 import { AdminRelatedEntityDetailsComponent } from "../admin-related-entity-details/admin-related-entity-details.component";
@@ -60,12 +59,6 @@ describe("AdminEntityPanelComponentComponent", () => {
         {
           provide: DefaultDatatype,
           useClass: SchemaEmbedArrayDatatype,
-          multi: true,
-        },
-        // the created / updated metadata of every record is an embedded field as well
-        {
-          provide: DefaultDatatype,
-          useClass: UpdateMetadataDatatype,
           multi: true,
         },
       ],
@@ -144,11 +137,11 @@ describe("AdminEntityPanelComponentComponent", () => {
       });
     }
 
-    it("does not count the user who created or updated a record as a link to that user", () => {
-      class UserPanelTest extends Entity {
-        static override readonly ENTITY_TYPE = "User";
-      }
-      fixture.componentRef.setInput("entityType", UserPanelTest);
+    it("does not count links inside internal fields", () => {
+      EmbedColumnsPanelTest.schema.set("contactPersons", {
+        ...EmbedColumnsPanelTest.schema.get("contactPersons"),
+        internalField: "visible",
+      });
 
       expect(component.embeddedFieldColumns()).toEqual([]);
     });
