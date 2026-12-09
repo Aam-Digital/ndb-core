@@ -112,7 +112,7 @@ export class EntityFieldSelectComponent extends BasicAutocompleteComponent<
     return [...schema.entries()]
       .filter(
         ([prop, fieldSchema]) =>
-          (!fieldSchema.isInternalField && !!fieldSchema.label) ||
+          (!fieldSchema.internalField && !!fieldSchema.label) ||
           (this.showInternalIdField() && prop === "_id"),
       )
       .map(([name, fieldSchema]) => ({

@@ -8,6 +8,11 @@ import {
   AdminWidgetDialogComponent,
   AdminWidgetDialogData,
 } from "./admin-widget-dialog.component";
+import {
+  RolePermissionsService,
+  LoadedRoles,
+  RoleWithPermissions,
+} from "../admin-role-permissions/role-permissions.service";
 
 @Component({ selector: "app-test-widget-settings", template: "" })
 class TestWidgetSettingsComponent {
@@ -17,9 +22,19 @@ class TestWidgetSettingsComponent {
 describe("AdminWidgetDialogComponent", () => {
   let component: AdminWidgetDialogComponent;
   let fixture: ComponentFixture<AdminWidgetDialogComponent>;
+  let data: AdminWidgetDialogData;
+  let loadRoles: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    const data: AdminWidgetDialogData = {
+    loadRoles = vi.fn().mockResolvedValue({
+      roles: [
+        { name: "_default", isVirtual: true },
+        { name: "admin_app", isVirtual: false },
+        { name: "coordinator", isVirtual: false },
+      ] as RoleWithPermissions[],
+      authServerUnavailable: false,
+    } satisfies LoadedRoles);
+    data = {
       widgetConfig: {
         component: "TestWidget",
         config: { some: "value", subtitle: { "en-US": "A", de: "B" } },
@@ -33,6 +48,7 @@ describe("AdminWidgetDialogComponent", () => {
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        { provide: RolePermissionsService, useValue: { loadRoles } },
       ],
     }).compileComponents();
 
@@ -82,5 +98,72 @@ describe("AdminWidgetDialogComponent", () => {
     component.widgetConfigForm.setErrors(null);
     fixture.detectChanges();
     expect(applyButton().disabled).toBe(false);
+  });
+
+  describe("visibility by user role", () => {
+    async function openDialog(permittedUserRoles?: string[]) {
+      data.widgetConfig.permittedUserRoles = permittedUserRoles;
+      fixture = TestBed.createComponent(AdminWidgetDialogComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+
+    it.each([
+      [
+        "selecting roles stores them on the widget, not in its config",
+        undefined,
+        ["coordinator"],
+        ["coordinator"],
+      ],
+      [
+        "removing all roles removes the restriction from the widget",
+        ["admin_app"],
+        [],
+        undefined,
+      ],
+    ])("%s", async (_name, initialRoles, selectedRoles, expectedRoles) => {
+      await openDialog(initialRoles);
+
+      component.permittedUserRoles.set(selectedRoles);
+      applyButton().click();
+
+      const saved = vi.mocked(TestBed.inject(MatDialogRef).close).mock
+        .calls[0][0];
+      expect(saved.permittedUserRoles).toEqual(expectedRoles);
+      expect(saved).toHaveProperty("config.some", "value");
+      expect("permittedUserRoles" in saved).toBe(expectedRoles !== undefined);
+    });
+
+    it("offers only real roles once each, and keeps a configured role that no longer exists", async () => {
+      await openDialog(["deleted_role", "deleted_role", "coordinator"]);
+
+      expect(component.roleOptions()).toEqual([
+        "admin_app",
+        "coordinator",
+        "deleted_role",
+      ]);
+    });
+
+    it("still lists the configured roles when the roles cannot be loaded", async () => {
+      loadRoles.mockRejectedValue(new Error("offline"));
+      await openDialog(["admin_app"]);
+
+      expect(component.rolesLoadFailed()).toBe(true);
+      expect(component.roleOptions()).toEqual(["admin_app"]);
+    });
+
+    it.each([true, false])(
+      "warns that roles may be missing only if the user account server could not be reached (unavailable: %s)",
+      async (authServerUnavailable) => {
+        loadRoles.mockResolvedValue({ roles: [], authServerUnavailable });
+        await openDialog();
+        fixture.detectChanges();
+
+        expect(
+          fixture.nativeElement.textContent.includes("may be missing"),
+        ).toBe(authServerUnavailable);
+      },
+    );
   });
 });

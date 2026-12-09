@@ -153,10 +153,16 @@ export interface EntitySchemaField {
   anonymize?: "retain" | "retain-anonymized";
 
   /**
-   * If true, this field is an internal system field (e.g., _id, _rev, created, updated)
-   * that should not be shown in the admin form builder or saved to config.
+   * Marks an internal system field (e.g., _id, _rev, created, updated)
+   * that should not be shown in the admin form builder or saved to config,
+   * and that never links records to each other.
+   *
+   * - `undefined` (most fields): a normal field.
+   * - `"hidden"`: the field is not offered anywhere.
+   * - `"visible"`: the field is read-only, but offered where records are listed and exported:
+   *   as list column (or its nested properties, for an embedded field) and as export column.
    */
-  isInternalField?: boolean;
+  internalField?: "hidden" | "visible";
 
   /**
    * (Optional) A Mango/MongoDB style query condition, evaluated against the current

@@ -236,8 +236,8 @@ override sortValue(value: SpecialObject): number | string | undefined {
 ```
 
 `EntitiesTableComponent` builds a map of these `sortValue` functions per column
-and passes them to `tableSort`, so any datatype-specific ordering you define here
-is automatically applied wherever the type is used in a sortable list.
+and passes them to `tableSort`, so the ordering you define here is applied in lists that sort in memory.
+Lists that page on the server (`PaginatedDataSource`) sort in the database by the stored value instead.
 
 ## Registering the new Datatype
 
