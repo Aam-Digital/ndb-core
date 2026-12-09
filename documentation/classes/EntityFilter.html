@@ -279,7 +279,7 @@
             <tbody>
                 <tr>
                     <td class="col-md-4">
-<code>constructor(name: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, label: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, filterEntities: <a href="../classes/Entity.html" target="_self">Entity[]</a>)</code>
+<code>constructor(name: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, label: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, filterEntities: <a href="../classes/Entity.html" target="_self">Entity[]</a>, unknownIds: string[])</code>
                     </td>
                 </tr>
                         <tr>
@@ -298,6 +298,7 @@
                                                 <td>Name</td>
                                                     <td>Type</td>
                                                 <td>Optional</td>
+                                                    <td>Description</td>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -312,6 +313,8 @@
                                                             No
                                                     </td>
                                                     
+                                                        <td>
+                                                        </td>
                                                 </tr>
                                                 <tr>
                                                         <td>label</td>
@@ -324,6 +327,8 @@
                                                             No
                                                     </td>
                                                     
+                                                        <td>
+                                                        </td>
                                                 </tr>
                                                 <tr>
                                                         <td>filterEntities</td>
@@ -336,6 +341,26 @@
                                                             No
                                                     </td>
                                                     
+                                                        <td>
+                                                                <p>the records to offer, by their name</p>
+
+                                                        </td>
+                                                </tr>
+                                                <tr>
+                                                        <td>unknownIds</td>
+                                                  
+                                                        <td>
+                                                                    <code>string[]</code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                        <td>
+                                                                <p>further linked ids to offer, by the id itself, as no record is loaded for them</p>
+
+                                                        </td>
                                                 </tr>
                                         </tbody>
                                     </table>
@@ -981,15 +1006,26 @@ import { FilterSelectionOption, SelectableFilter } from &quot;./filters&quot;;
 import { referenceIdCondition } from &quot;../../entity/default-datatype/default.datatype&quot;;
 
 export class EntityFilter&lt;T extends Entity&gt; extends SelectableFilter&lt;T&gt; {
-  constructor(name: string, label: string, filterEntities: Entity[]) {
-    filterEntities.sort((a, b) &#x3D;&gt; a.toString().localeCompare(b.toString()));
-    const options: FilterSelectionOption&lt;T&gt;[] &#x3D; filterEntities.map(
-      (filterEntity) &#x3D;&gt; ({
-        key: filterEntity.getId(),
-        label: filterEntity.toString(),
-        filter: referenceIdCondition(name, [filterEntity.getId()]),
-      }),
-    );
+  /**
+   * @param filterEntities the records to offer, by their name
+   * @param unknownIds further linked ids to offer, by the id itself, as no record is loaded for them
+   */
+  constructor(
+    name: string,
+    label: string,
+    filterEntities: Entity[],
+    unknownIds: string[] &#x3D; [],
+  ) {
+    const options: FilterSelectionOption&lt;T&gt;[] &#x3D; [
+      ...filterEntities.map((e) &#x3D;&gt; ({ id: e.getId(), label: e.toString() })),
+      ...unknownIds.map((id) &#x3D;&gt; ({ id, label: id })),
+    ]
+      .sort((a, b) &#x3D;&gt; a.label.localeCompare(b.label))
+      .map(({ id, label }) &#x3D;&gt; ({
+        key: id,
+        label,
+        filter: referenceIdCondition(name, [id]),
+      }));
     super(name, options, label);
   }
 }

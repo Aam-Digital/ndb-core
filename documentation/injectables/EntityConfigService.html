@@ -403,8 +403,8 @@ If no arguments are provided, they will be loaded from the config</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="223"
-                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:223</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="248"
+                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:248</a></div>
                         </td>
                     </tr>
 
@@ -541,8 +541,8 @@ If no arguments are provided, they will be loaded from the config</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="203"
-                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:203</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="228"
+                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:228</a></div>
                         </td>
                     </tr>
 
@@ -616,8 +616,8 @@ fields for a certain entity</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="230"
-                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:230</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="255"
+                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:255</a></div>
                         </td>
                     </tr>
 
@@ -754,8 +754,8 @@ fields for a certain entity</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="215"
-                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:215</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="240"
+                                    class="link-to-prism">src/app/core/entity/entity-config.service.ts:240</a></div>
                         </td>
                     </tr>
 
@@ -1125,7 +1125,11 @@ export class EntityConfigService {
       }
       delete value[&quot;_isCustomizedField&quot;]; // clean up previous flag that is not deprecated
       const normalized &#x3D; this.normalizeDatatypeDefaults(value);
-      addPropertySchema(entityType.prototype, key, normalized);
+      addPropertySchema(
+        entityType.prototype,
+        key,
+        this.keepCoreInternalAttributes(entityType, key, normalized),
+      );
     }
 
     // TODO: shall we just assign all properties that are present in the config object?
@@ -1144,6 +1148,27 @@ export class EntityConfigService {
       entityConfig?.enableUserAccounts ?? entityType?.enableUserAccounts;
 
     entityType._isCustomizedType &#x3D; true;
+  }
+
+  /**
+   * A config entry replaces the whole schema field.
+   * For a core internal field (e.g. &#x60;created&#x60;) that would drop its internal flag and label,
+   * so these always stay as defined in the core schema.
+   */
+  private keepCoreInternalAttributes(
+    entityType: EntityConstructor,
+    fieldId: string,
+    configField: EntitySchemaField,
+  ): EntitySchemaField {
+    const coreField &#x3D; entityType.schema.get(fieldId);
+    if (!coreField?.internalField) {
+      return configField;
+    }
+    return {
+      ...configField,
+      internalField: coreField.internalField,
+      label: coreField.label ?? configField.label,
+    };
   }
 
   /**

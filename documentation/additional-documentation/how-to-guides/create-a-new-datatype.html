@@ -323,8 +323,8 @@ for a given field value. Return <code>undefined</code> to fall back to the defau
   // rather than alphabetically by their label
   return value?._ordinal;
 }</code></pre></div><p><code>EntitiesTableComponent</code> builds a map of these <code>sortValue</code> functions per column
-and passes them to <code>tableSort</code>, so any datatype-specific ordering you define here
-is automatically applied wherever the type is used in a sortable list.</p>
+and passes them to <code>tableSort</code>, so the ordering you define here is applied in lists that sort in memory.
+Lists that page on the server (<code>PaginatedDataSource</code>) sort in the database by the stored value instead.</p>
 <h2>Registering the new Datatype</h2>
 <p>Provide your datatype service using Angular dependency injection:
 <code>{ provide: DefaultDatatype, useClass: MyCustomDatatype, multi: true },</code></p>

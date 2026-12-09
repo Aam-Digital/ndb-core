@@ -4565,7 +4565,7 @@ export class EntityFieldSelectComponent extends BasicAutocompleteComponent&lt;
     return [...schema.entries()]
       .filter(
         ([prop, fieldSchema]) &#x3D;&gt;
-          (!fieldSchema.isInternalField &amp;&amp; !!fieldSchema.label) ||
+          (!fieldSchema.internalField &amp;&amp; !!fieldSchema.label) ||
           (this.showInternalIdField() &amp;&amp; prop &#x3D;&#x3D;&#x3D; &quot;_id&quot;),
       )
       .map(([name, fieldSchema]) &#x3D;&gt; ({

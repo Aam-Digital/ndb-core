@@ -911,7 +911,7 @@
                         <i>Default value : </i><code>computed(() &#x3D;&gt; {
     if (!this.showPIIDetails()) return undefined;
     const fields &#x3D; Array.from(this.entityConstructor().schema.entries())
-      .filter(([, field]) &#x3D;&gt; !field.isInternalField)
+      .filter(([, field]) &#x3D;&gt; !field.internalField)
       .map(([key, field]) &#x3D;&gt; ({
         key,
         label: resolveLocaleText(field.label),
@@ -1481,7 +1481,7 @@ export class AdminEntityGeneralSettingsComponent {
   fieldAnonymizationDataSource &#x3D; computed(() &#x3D;&gt; {
     if (!this.showPIIDetails()) return undefined;
     const fields &#x3D; Array.from(this.entityConstructor().schema.entries())
-      .filter(([, field]) &#x3D;&gt; !field.isInternalField)
+      .filter(([, field]) &#x3D;&gt; !field.internalField)
       .map(([key, field]) &#x3D;&gt; ({
         key,
         label: resolveLocaleText(field.label),

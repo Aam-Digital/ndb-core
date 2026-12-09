@@ -260,8 +260,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="190"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:190</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="193"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:193</a></div>
                         </td>
                     </tr>
 
@@ -269,7 +269,8 @@
             <tr>
                 <td class="col-md-4">
                         <div class="io-description"><p>Check whether a schema field references (any of) the given entity types,
-including nested references inside embedded schemas (e.g. attendance fields).</p>
+including nested references inside embedded schemas (e.g. attendance fields).
+Internal fields (e.g. the user who created a record) do not link records to each other.</p>
 </div>
 
                             <div class="io-description">
@@ -578,8 +579,8 @@ of an embedded field (e.g. &quot;attendance.participant&quot;).</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="468"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:468</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="474"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:474</a></div>
                         </td>
                     </tr>
 
@@ -677,8 +678,8 @@ Without such schema info the function falls back to checking all object values.<
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="204"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:204</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="210"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:210</a></div>
                         </td>
                     </tr>
 
@@ -748,8 +749,8 @@ Without such schema info the function falls back to checking all object values.<
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="247"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:247</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="253"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:253</a></div>
                         </td>
                     </tr>
 
@@ -871,8 +872,8 @@ Empty if the user may not read the entity type.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="153"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:153</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="155"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:155</a></div>
                         </td>
                     </tr>
 
@@ -967,8 +968,8 @@ a list of entries or a single one (saved while the field had the other setting).
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="134"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:134</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="136"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-relations.service.ts:136</a></div>
                         </td>
                     </tr>
 
@@ -1168,13 +1169,15 @@ export class EntityRelationsService {
     entityType: EntityConstructor,
     referencedType: string,
   ): string[] {
-    return [...entityType.schema].flatMap(([fieldId, field]) &#x3D;&gt;
-      isEntityLinkTo(field, referencedType)
-        ? [fieldId]
-        : this.innerFieldsLinkingTo(field, referencedType).map(
-            (innerId) &#x3D;&gt; &#x60;${fieldId}.${innerId}&#x60;,
-          ),
-    );
+    return [...entityType.schema]
+      .filter(([, field]) &#x3D;&gt; !field.internalField)
+      .flatMap(([fieldId, field]) &#x3D;&gt;
+        isEntityLinkTo(field, referencedType)
+          ? [fieldId]
+          : this.innerFieldsLinkingTo(field, referencedType).map(
+              (innerId) &#x3D;&gt; &#x60;${fieldId}.${innerId}&#x60;,
+            ),
+      );
   }
 
   /**
@@ -1237,11 +1240,15 @@ export class EntityRelationsService {
   /**
    * Check whether a schema field references (any of) the given entity types,
    * including nested references inside embedded schemas (e.g. attendance fields).
+   * Internal fields (e.g. the user who created a record) do not link records to each other.
    */
   fieldReferencesType(
     field: EntitySchemaField | undefined,
     types: string[],
   ): boolean {
+    if (field?.internalField) {
+      return false;
+    }
     return types.some(
       (type) &#x3D;&gt;
         asArray(field?.additional).includes(type) ||

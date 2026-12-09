@@ -221,7 +221,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="15" class="link-to-prism">src/app/core/entity/model/update-metadata.ts:15</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="19" class="link-to-prism">src/app/core/entity/model/update-metadata.ts:19</a></div>
                             </td>
                         </tr>
 
@@ -299,7 +299,7 @@
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField()<br />
+                            @DatabaseField({label: undefined})<br />
                         </code>
                     </td>
                 </tr>
@@ -341,19 +341,20 @@
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField()<br />
+                            @DatabaseField({dataType: &#x27;entity&#x27;, label: undefined})<br />
                         </code>
                     </td>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="15" class="link-to-prism">src/app/core/entity/model/update-metadata.ts:15</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="19" class="link-to-prism">src/app/core/entity/model/update-metadata.ts:19</a></div>
                         </td>
                     </tr>
 
             <tr>
                 <td class="col-md-4">
-                    <div class="io-description"><p>username who saved the update</p>
+                    <div class="io-description"><p>id of the record of the account that saved the update (of any type with user accounts),
+<code>PublicForm:&lt;id&gt;</code> for a public form submission, or an old login name without type prefix</p>
 </div>
                 </td>
             </tr>
@@ -443,10 +444,14 @@ export class UpdateMetadata {
   declare static schema: EntitySchema;
 
   /** when the update was saved to db */
-  @DatabaseField() at: Date;
+  @DatabaseField({ label: $localize&#x60;Date&#x60; }) at: Date;
 
-  /** username who saved the update */
-  @DatabaseField() by: string;
+  /**
+   * id of the record of the account that saved the update (of any type with user accounts),
+   * &#x60;PublicForm:&lt;id&gt;&#x60; for a public form submission, or an old login name without type prefix
+   */
+  @DatabaseField({ dataType: &quot;entity&quot;, label: $localize&#x60;User&#x60; })
+  by: string;
 
   constructor(by: string &#x3D; undefined, at: Date &#x3D; new Date()) {
     this.by &#x3D; by;

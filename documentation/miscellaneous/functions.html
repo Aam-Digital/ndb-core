@@ -1649,6 +1649,9 @@
                             <a href="#supportsPagination" title="src/app/core/common-components/entities-table/data-source/data-source-resolver.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>supportsPagination</b>&nbsp;&nbsp;&nbsp;(src/.../data-source-resolver.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#systemFieldLabel" title="src/app/core/admin/admin-entity-list/admin-entity-list.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>systemFieldLabel</b>&nbsp;&nbsp;&nbsp;(src/.../admin-entity-list.component.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#tableSort" title="src/app/core/common-components/entities-table/table-sort/table-sort.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>tableSort</b>&nbsp;&nbsp;&nbsp;(src/.../table-sort.ts)</span></a>
                         </li>
                         <li>
@@ -1665,6 +1668,9 @@
                         </li>
                         <li>
                             <a href="#title" title="src/app/core/logging/logging-test-utils.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>title</b>&nbsp;&nbsp;&nbsp;(src/.../logging-test-utils.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#toEmbeddedFieldColumn" title="src/app/core/entity-details/related-entities/display-related-embedded-field/embedded-field-column.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toEmbeddedFieldColumn</b>&nbsp;&nbsp;&nbsp;(src/.../embedded-field-column.ts)</span></a>
                         </li>
                         <li>
                             <a href="#toExportValue" title="src/app/core/export/export-value.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toExportValue</b>&nbsp;&nbsp;&nbsp;(src/.../export-value.ts)</span></a>
@@ -8639,10 +8645,10 @@ values in the previous shape (see <a href="../miscellaneous/functions.html#refer
                         <div class="io-description"><p>Build export column resolvers for all fields in a schema.</p>
 <p>Iterates the schema, looks up each field&#39;s datatype, and collects
 the columns the datatype contributes via <code>getExportColumns</code>.</p>
-<p>Internal fields are excluded, except the record&#39;s internal id <code>_id</code>, which users
-need to relate exported records to each other. It can be selected for an
-export but is left out of an export that selects no columns,
-see <code>DownloadService.prepareExportData</code>.</p>
+<p>Internal fields are excluded, except those with <code>internalField: &quot;visible&quot;</code> (e.g. the record&#39;s
+internal id, which users need to relate exported records to each other, or when and by whom
+a record was created). These can be selected for an export but are left out of an export
+that selects no columns, see <code>DownloadService.prepareExportData</code>.</p>
 </div>
 
                             <div class="io-description">
@@ -34727,7 +34733,7 @@ but not an expired session, which is a <code>401</code> as well (see <a href="..
             <tr>
                 <td class="col-md-4">
                         <div class="io-description"><p>Load a referenced entity and return its human-readable name for exports.</p>
-<p>Only a reference that really cannot be resolved (deleted, no permission, unknown type)
+<p>Only a reference that really cannot be resolved (deleted, no permission, unknown type, or no type at all)
 results in <a href="../miscellaneous/variables.html#ENTITY_NOT_FOUND_PLACEHOLDER">ENTITY_NOT_FOUND_PLACEHOLDER</a>. Any other failure (connection problem,
 expired session, server error) is NOT disguised as &quot;not found&quot; - it is rethrown, so that the export
 fails visibly instead of silently containing wrong data for an entity that does exist.</p>
@@ -40025,6 +40031,72 @@ without injecting the service.</p>
         </tbody>
     </table>
 </section>
+    <h3>src/app/core/admin/admin-entity-list/admin-entity-list.component.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="systemFieldLabel"></a>
+                    <span class="name">
+                        <span ><b>systemFieldLabel</b></span>
+                        <a href="#systemFieldLabel"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>systemFieldLabel(label: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The label of an option for an internal field, marked so that admins know where it comes from.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>label</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
     <h3>src/app/core/entity/schema/entity-schema.service.test-utils.ts</h3>
     <section data-compodoc="block-methods">
     <h3></h3>    <table class="table table-sm table-bordered">
@@ -40264,6 +40336,123 @@ does not boot the whole AppModule - see #4192.</p>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/entity-details/related-entities/display-related-embedded-field/embedded-field-column.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toEmbeddedFieldColumn"></a>
+                    <span class="name">
+                        <span ><b>toEmbeddedFieldColumn</b></span>
+                        <a href="#toEmbeddedFieldColumn"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toEmbeddedFieldColumn(schemaService: <a href="../injectables/EntitySchemaService.html" target="_self">EntitySchemaService</a>, entityType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, column: <a href="../interfaces/FormFieldConfig.html" target="_self">FormFieldConfig</a>, linkProps?)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The column of a property inside an embedded field (e.g. &quot;created.at&quot;, or &quot;contactPersons.role&quot;),
+showing that property of the record&#39;s embedded entries through the <a href="../components/DisplayRelatedEmbeddedFieldComponent.html">DisplayRelatedEmbeddedFieldComponent</a>.
+Undefined for other columns and for columns that bring their own view component.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>schemaService</td>
+                                            <td>
+                                                            <code><a href="../injectables/EntitySchemaService.html" target="_self" >EntitySchemaService</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>column</td>
+                                            <td>
+                                                            <code><a href="../interfaces/FormFieldConfig.html" target="_self" >FormFieldConfig</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>linkProps</td>
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                                    Yes
+                                            </td>
+
+
+                                            <td>
+                                                    <p>only show the entries that link the record to the entity of a details view
+(see <a href="../interfaces/RelatedEmbeddedFieldConfig.html">RelatedEmbeddedFieldConfig</a>).
+The column is then labelled by the inner field alone (e.g. &quot;Role&quot; of the parent at each record),
+otherwise by both fields (e.g. &quot;Created -&gt; Date&quot;).</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/FormFieldConfig.html" target="_self" >FormFieldConfig | undefined</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
                             </div>
                 </td>
             </tr>

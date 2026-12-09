@@ -2556,7 +2556,7 @@ export class AdminEntityFormComponent {
     );
     const unusedFields &#x3D; Array.from(entityType.schema.entries())
       .filter(([key]) &#x3D;&gt; !usedFields.some((x) &#x3D;&gt; x.id &#x3D;&#x3D;&#x3D; key))
-      .filter(([key, value]) &#x3D;&gt; !value.isInternalField &amp;&amp; value.label) // no technical, internal fields and must have label
+      .filter(([key, value]) &#x3D;&gt; !value.internalField &amp;&amp; value.label) // no technical, internal fields and must have label
       // a label edited on this page can still be a translation map, which has no &#x60;localeCompare&#x60;
       .sort(([aId, a], [bId, b]) &#x3D;&gt;
         (resolveLocaleText(a.label) ?? &quot;&quot;).localeCompare(

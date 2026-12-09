@@ -1089,7 +1089,7 @@ export class DownloadService {
     const columnKeys &#x3D;
       selectedKeys ??
       Array.from(columnResolvers)
-        .filter(([, resolver]) &#x3D;&gt; !resolver.schemaField.isInternalField)
+        .filter(([, resolver]) &#x3D;&gt; !resolver.schemaField.internalField)
         .map(([columnId]) &#x3D;&gt; columnId);
 
     // Only resolve the selected columns: resolving a column can require loading

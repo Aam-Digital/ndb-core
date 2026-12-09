@@ -570,7 +570,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField({anonymize: &#x27;retain&#x27;, isInternalField: true})<br />
+                            @DatabaseField({anonymize: &#x27;retain&#x27;, internalField: &#x27;hidden&#x27;})<br />
                         </code>
                     </td>
                 </tr>
@@ -582,7 +582,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:274</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:275</a></code>
 </div>
                         </td>
                     </tr>
@@ -619,7 +619,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField({anonymize: &#x27;retain&#x27;, isInternalField: true})<br />
+                            @DatabaseField({anonymize: &#x27;retain&#x27;, internalField: &#x27;visible&#x27;, label: undefined})<br />
                         </code>
                     </td>
                 </tr>
@@ -631,7 +631,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:295</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:306</a></code>
 </div>
                         </td>
                     </tr>
@@ -713,7 +713,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField({anonymize: &#x27;retain&#x27;, isInternalField: true})<br />
+                            @DatabaseField({anonymize: &#x27;retain&#x27;, internalField: &#x27;visible&#x27;, label: undefined})<br />
                         </code>
                     </td>
                 </tr>
@@ -725,7 +725,7 @@ Set after construction, because <code>copy()</code> creates new instances only f
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:280</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:282</a></code>
 </div>
                         </td>
                     </tr>
@@ -981,7 +981,7 @@ and offer a function to anonymize records.</p>
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField({anonymize: &#x27;retain&#x27;, isInternalField: true})<br />
+                            @DatabaseField({anonymize: &#x27;retain&#x27;, internalField: &#x27;visible&#x27;, label: undefined})<br />
                         </code>
                     </td>
                 </tr>
@@ -993,7 +993,7 @@ and offer a function to anonymize records.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:289</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:296</a></code>
 </div>
                         </td>
                     </tr>
@@ -1237,7 +1237,7 @@ This can be overwritten in subclasses or through the config.</p>
                         <b>Decorators : </b>
                         <br />
                         <code>
-                            @DatabaseField({anonymize: &#x27;retain&#x27;, isInternalField: true})<br />
+                            @DatabaseField({anonymize: &#x27;retain&#x27;, internalField: &#x27;visible&#x27;, label: undefined})<br />
                         </code>
                     </td>
                 </tr>
@@ -1249,7 +1249,7 @@ This can be overwritten in subclasses or through the config.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:286</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:289</a></code>
 </div>
                         </td>
                     </tr>
@@ -1411,7 +1411,7 @@ without the properties of this stand-in. Inner fields without a value are left o
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:506</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:517</a></code>
 </div>
                         </td>
                     </tr>
@@ -1458,7 +1458,7 @@ without the properties of this stand-in. Inner fields without a value are left o
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:476</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:487</a></code>
 </div>
                         </td>
                     </tr>
@@ -1810,7 +1810,7 @@ to avoid shared mutable state between original and copy.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:401</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:412</a></code>
 </div>
                         </td>
                     </tr>
@@ -1858,7 +1858,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:408</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:419</a></code>
 </div>
                         </td>
                     </tr>
@@ -1933,7 +1933,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:328</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:339</a></code>
 </div>
                         </td>
                     </tr>
@@ -1980,7 +1980,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:347</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:358</a></code>
 </div>
                         </td>
                     </tr>
@@ -2062,7 +2062,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:335</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:346</a></code>
 </div>
                         </td>
                     </tr>
@@ -2109,7 +2109,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:358</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:369</a></code>
 </div>
                         </td>
                     </tr>
@@ -2161,7 +2161,7 @@ Override this method as needed.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:463</a></code>
+                                <div class="io-line">        <code><a href="../classes/Entity.html#source" target="_self" >Entity:474</a></code>
 </div>
                         </td>
                     </tr>

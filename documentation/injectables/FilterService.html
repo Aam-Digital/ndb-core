@@ -1207,7 +1207,7 @@ export function fieldOptions(
   fields: [string, EntitySchemaField][],
 ): FormFieldConfig[] {
   return fields
-    .filter(([, field]) &#x3D;&gt; !field.isInternalField &amp;&amp; !!field.label)
+    .filter(([, field]) &#x3D;&gt; !field.internalField &amp;&amp; !!field.label)
     .map(([id, field]) &#x3D;&gt; ({
       ...field,
       id,

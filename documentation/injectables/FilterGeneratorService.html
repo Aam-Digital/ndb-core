@@ -222,8 +222,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="71"
-                                    class="link-to-prism">src/app/core/filter/filter-generator/filter-generator.service.ts:71</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="72"
+                                    class="link-to-prism">src/app/core/filter/filter-generator/filter-generator.service.ts:72</a></div>
                         </td>
                     </tr>
 
@@ -377,6 +377,7 @@ import {
   ConfigurableEnumFilter,
 } from &quot;../filters/configurableEnumFilter&quot;;
 import { EntityFilter } from &quot;../filters/entityFilter&quot;;
+import { EntityDatatype } from &quot;../../basic-datatypes/entity/entity.datatype&quot;;
 import { DynamicPlaceholderValueService } from &quot;app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service&quot;;
 import { todoDueStatusFilter } from &quot;../../../features/todos/add-default-todo-views&quot;;
 import { EmailDatatype } from &quot;../../basic-datatypes/string/email.datatype&quot;;
@@ -509,7 +510,8 @@ export class FilterGeneratorService {
         filter &#x3D; new StringFilter(filterConfig.id, label);
       } else if (
         // type: entity reference (a field can allow referencing several entity types at once,
-        // in which case &#x60;additional&#x60; is an array rather than a single type name)
+        // in which case &#x60;additional&#x60; is an array rather than a single type name, or any type, naming none)
+        type &#x3D;&#x3D;&#x3D; EntityDatatype.dataType ||
         this.entities.has(filterConfig.type) ||
         asArray(schema.additional).some((t) &#x3D;&gt; this.entities.has(t))
       ) {
@@ -521,10 +523,18 @@ export class FilterGeneratorService {
             entityTypes.map((t) &#x3D;&gt; this.entityMapperService.loadType(t)),
           )
         ).flat();
+        const otherLinks &#x3D; await this.loadOtherLinks(
+          filterEntities,
+          entityTypes,
+          data,
+          filterConfig.id,
+          embedded,
+        );
         const entityFilter &#x3D; new EntityFilter(
           filterConfig.id,
           label,
-          filterEntities,
+          [...filterEntities, ...otherLinks.records],
+          otherLinks.unknownIds,
         );
         filter &#x3D; entityFilter;
         const isArrayField &#x3D; !embedded &amp;&amp; schema.isArray &#x3D;&#x3D;&#x3D; true;
@@ -680,6 +690,49 @@ export class FilterGeneratorService {
         : []
       : [rawValue];
     return items.map((item) &#x3D;&gt; item?.[embedded.innerProp]);
+  }
+
+  /**
+   * The links in the data that point to none of the offered records, so that a filter can offer them as well:
+   * records of other types than the field allows (e.g. any account type in &#x60;created.by&#x60;), loaded to show their name,
+   * and ids no record is loaded for (e.g. &#x60;PublicForm:…&#x60;, or a deleted record), shown as they are.
+   */
+  private async loadOtherLinks&lt;T extends Entity&gt;(
+    offeredRecords: Entity[],
+    offeredTypes: string[],
+    data: T[],
+    fieldId: string,
+    embedded?: EmbeddedFieldRef,
+  ): Promise&lt;{ records: Entity[]; unknownIds: string[] }&gt; {
+    const offeredIds &#x3D; new Set(offeredRecords.map((record) &#x3D;&gt; record.getId()));
+    const otherIds &#x3D; [
+      ...new Set(
+        (data ?? []).flatMap((e) &#x3D;&gt; this.getFieldValues(e, fieldId, embedded)),
+      ),
+    ].filter(
+      (id): id is string &#x3D;&gt;
+        typeof id &#x3D;&#x3D;&#x3D; &quot;string&quot; &amp;&amp; id !&#x3D;&#x3D; &quot;&quot; &amp;&amp; !offeredIds.has(id),
+    );
+    const records &#x3D; await Promise.all(
+      otherIds.map((id) &#x3D;&gt; this.loadRecordOfOtherType(id, offeredTypes)),
+    );
+    return {
+      records: records.filter((record) &#x3D;&gt; !!record),
+      unknownIds: otherIds.filter((_, i) &#x3D;&gt; !records[i]),
+    };
+  }
+
+  /** The record with the id, if it is of an existing type other than the already loaded ones. */
+  private async loadRecordOfOtherType(
+    id: string,
+    loadedTypes: string[],
+  ): Promise&lt;Entity | undefined&gt; {
+    const type &#x3D; Entity.extractTypeFromId(id);
+    if (!this.entities.has(type) || loadedTypes.includes(type)) {
+      return undefined;
+    }
+    // a record that cannot be loaded is still offered, by its id
+    return this.entityMapperService.load(type, id).catch(() &#x3D;&gt; undefined);
   }
 
   /**

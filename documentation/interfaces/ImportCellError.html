@@ -616,7 +616,7 @@ export class ImportService {
         if (!updated) return undefined;
         const changedFields &#x3D; getChangedFields(updated, previous)
           // e.g. not the time of the update
-          .filter((field) &#x3D;&gt; !previous.getSchema().get(field).isInternalField);
+          .filter((field) &#x3D;&gt; !previous.getSchema().get(field).internalField);
         return {
           id: previous.getId(),
           importDataChanges: this.importExistingService.buildImportUndo(

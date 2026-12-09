@@ -523,8 +523,8 @@ Example: When configuring details for a &quot;Child&quot; entity.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="195"
-                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:195</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="197"
+                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:197</a></div>
                         </td>
                     </tr>
 
@@ -590,8 +590,8 @@ Example: When configuring details for a &quot;Child&quot; entity.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="272"
-                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:272</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="274"
+                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:274</a></div>
                         </td>
                     </tr>
 
@@ -631,8 +631,8 @@ If the related entity&#39;s schema was modified, emits an event so the parent ca
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="177"
-                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:177</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="179"
+                                    class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:179</a></div>
                         </td>
                     </tr>
 
@@ -766,7 +766,7 @@ If the related entity&#39;s schema was modified, emits an event so the parent ca
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="155" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:155</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="157" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:157</a></div>
                         </td>
                     </tr>
 
@@ -805,7 +805,9 @@ If the related entity&#39;s schema was modified, emits an event so the parent ca
       return [];
     }
     const parentType &#x3D; this.entityType().ENTITY_TYPE;
+    // like the relations lookup, the links inside internal fields (e.g. &#x60;created.by&#x60;) do not count
     const linksParent &#x3D; (ref: EmbeddedFieldRef) &#x3D;&gt;
+      !ref.outerSchema.internalField &amp;&amp;
       ref.innerSchema.dataType &#x3D;&#x3D;&#x3D; EntityDatatype.dataType &amp;&amp;
       asArray(ref.innerSchema.additional).includes(parentType);
 
@@ -976,7 +978,7 @@ Example: When the user selects &quot;EducationalMaterial&quot; or &quot;Note&quo
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="168" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:168</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="170" class="link-to-prism">src/app/core/admin/admin-entity-details/admin-entity-panel-component/admin-entity-panel-component.component.ts:170</a></div>
                         </td>
                     </tr>
 
@@ -1128,7 +1130,9 @@ export class AdminEntityPanelComponentComponent {
       return [];
     }
     const parentType &#x3D; this.entityType().ENTITY_TYPE;
+    // like the relations lookup, the links inside internal fields (e.g. &#x60;created.by&#x60;) do not count
     const linksParent &#x3D; (ref: EmbeddedFieldRef) &#x3D;&gt;
+      !ref.outerSchema.internalField &amp;&amp;
       ref.innerSchema.dataType &#x3D;&#x3D;&#x3D; EntityDatatype.dataType &amp;&amp;
       asArray(ref.innerSchema.additional).includes(parentType);
 

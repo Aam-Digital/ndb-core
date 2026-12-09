@@ -147,12 +147,12 @@
         <h3>Description</h3>
     </p>
     <p class="comment">
-        <p>Display a property of the embedded entries (e.g. of a <code>schema-embed-array</code> field)
-that link the record of the row to the entity of the details view.</p>
-<p>For example, a School has a field &quot;contactPersons&quot; with entries <code>{ user, role }</code>:
+        <p>Display a property of the embedded entries of a record (e.g. &quot;created.at&quot;, or &quot;role&quot; of a <code>schema-embed-array</code> field)
+for column ids of the form &quot;outerField.innerField&quot;.</p>
+<p>With <code>linkProps</code>, only the entries that link the record of the row to the entity of the details view count.
+For example, a School has a field &quot;contactPersons&quot; with entries <code>{ user, role }</code>:
 in the related Schools of a User, the column &quot;contactPersons.role&quot; shows
 the role of that User at each School (and not the roles of other contact persons).</p>
-<p>The <a href="../components/RelatedEntitiesComponent.html">RelatedEntitiesComponent</a> uses this for column ids of the form &quot;outerField.innerField&quot;.</p>
 
     </p>
 
@@ -557,7 +557,7 @@ the role of that User at each School (and not the roles of other contact persons
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="59" class="link-to-prism">src/app/core/entity-details/related-entities/display-related-embedded-field/display-related-embedded-field.component.ts:59</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/core/entity-details/related-entities/display-related-embedded-field/display-related-embedded-field.component.ts:58</a></div>
                         </td>
                     </tr>
 
@@ -588,7 +588,7 @@ the role of that User at each School (and not the roles of other contact persons
     const config &#x3D; this.config();
     const parentId &#x3D; config?.relatedEntitiesParent?.getId();
     const entity &#x3D; this.entity();
-    if (!config?.innerField || !parentId || !entity) {
+    if (!config?.innerField || !entity) {
       return [];
     }
 
@@ -597,10 +597,13 @@ the role of that User at each School (and not the roles of other contact persons
     );
 
     return entries
-      .filter((entry) &#x3D;&gt;
-        config.linkProps.some((prop) &#x3D;&gt;
-          asArray(entry?.[prop] ?? []).includes(parentId),
-        ),
+      .filter(
+        (entry) &#x3D;&gt;
+          !config.linkProps ||
+          config.linkProps.some(
+            (prop) &#x3D;&gt;
+              !!parentId &amp;&amp; asArray(entry?.[prop] ?? []).includes(parentId),
+          ),
       )
       .map((entry) &#x3D;&gt; entry[config.innerField.id])
       .filter((value) &#x3D;&gt; !isEmptyValue(value));
@@ -609,13 +612,13 @@ the role of that User at each School (and not the roles of other contact persons
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="62" class="link-to-prism">src/app/core/entity-details/related-entities/display-related-embedded-field/display-related-embedded-field.component.ts:62</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="61" class="link-to-prism">src/app/core/entity-details/related-entities/display-related-embedded-field/display-related-embedded-field.component.ts:61</a></div>
                         </td>
                     </tr>
 
             <tr>
                 <td class="col-md-4">
-                    <div class="io-description"><p>the values of the inner field in all entries that reference the parent entity</p>
+                    <div class="io-description"><p>the values of the inner field in all entries (that reference the parent entity, if <code>linkProps</code> are set)</p>
 </div>
                 </td>
             </tr>
@@ -728,28 +731,27 @@ import { isEmptyValue } from &quot;#src/app/utils/is-empty-value&quot;;
 
 /**
  * Config of the {@link DisplayRelatedEmbeddedFieldComponent},
- * set by the {@link RelatedEntitiesComponent} for its columns.
+ * set by the {@link EntitiesTableComponent} and the {@link RelatedEntitiesComponent} for their columns.
  */
 export interface RelatedEmbeddedFieldConfig {
   /** the entity whose details view shows the related records (e.g. the User) */
   relatedEntitiesParent?: Entity;
   /** the embedded (outer) field holding the entries, e.g. &quot;contactPersons&quot; */
   outerProp: string;
-  /** the inner properties of the entries that reference the parent, e.g. [&quot;user&quot;] */
-  linkProps: string[];
+  /** the inner properties of the entries that reference the parent, e.g. [&quot;user&quot;]; without them, all entries count */
+  linkProps?: string[];
   /** the inner field to display, extended with its view component */
   innerField: FormFieldConfig;
 }
 
 /**
- * Display a property of the embedded entries (e.g. of a &#x60;schema-embed-array&#x60; field)
- * that link the record of the row to the entity of the details view.
+ * Display a property of the embedded entries of a record (e.g. &quot;created.at&quot;, or &quot;role&quot; of a &#x60;schema-embed-array&#x60; field)
+ * for column ids of the form &quot;outerField.innerField&quot;.
  *
+ * With &#x60;linkProps&#x60;, only the entries that link the record of the row to the entity of the details view count.
  * For example, a School has a field &quot;contactPersons&quot; with entries &#x60;{ user, role }&#x60;:
  * in the related Schools of a User, the column &quot;contactPersons.role&quot; shows
  * the role of that User at each School (and not the roles of other contact persons).
- *
- * The {@link RelatedEntitiesComponent} uses this for column ids of the form &quot;outerField.innerField&quot;.
  */
 @DynamicComponent(&quot;DisplayRelatedEmbeddedField&quot;)
 @Component({
@@ -777,12 +779,12 @@ export class DisplayRelatedEmbeddedFieldComponent extends ViewDirective&lt;
 &gt; {
   readonly innerField &#x3D; computed(() &#x3D;&gt; this.config()?.innerField);
 
-  /** the values of the inner field in all entries that reference the parent entity */
+  /** the values of the inner field in all entries (that reference the parent entity, if &#x60;linkProps&#x60; are set) */
   readonly values &#x3D; computed&lt;unknown[]&gt;(() &#x3D;&gt; {
     const config &#x3D; this.config();
     const parentId &#x3D; config?.relatedEntitiesParent?.getId();
     const entity &#x3D; this.entity();
-    if (!config?.innerField || !parentId || !entity) {
+    if (!config?.innerField || !entity) {
       return [];
     }
 
@@ -791,10 +793,13 @@ export class DisplayRelatedEmbeddedFieldComponent extends ViewDirective&lt;
     );
 
     return entries
-      .filter((entry) &#x3D;&gt;
-        config.linkProps.some((prop) &#x3D;&gt;
-          asArray(entry?.[prop] ?? []).includes(parentId),
-        ),
+      .filter(
+        (entry) &#x3D;&gt;
+          !config.linkProps ||
+          config.linkProps.some(
+            (prop) &#x3D;&gt;
+              !!parentId &amp;&amp; asArray(entry?.[prop] ?? []).includes(parentId),
+          ),
       )
       .map((entry) &#x3D;&gt; entry[config.innerField.id])
       .filter((value) &#x3D;&gt; !isEmptyValue(value));

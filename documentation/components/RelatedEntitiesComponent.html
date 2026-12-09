@@ -778,8 +778,8 @@ you can set <code>property = &quot;supervisors&quot;</code> to only list those p
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="288"
-                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:288</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="267"
+                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:267</a></div>
                         </td>
                     </tr>
 
@@ -817,8 +817,8 @@ you can set <code>property = &quot;supervisors&quot;</code> to only list those p
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="305"
-                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:305</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="284"
+                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:284</a></div>
                         </td>
                     </tr>
 
@@ -886,8 +886,8 @@ you can set <code>property = &quot;supervisors&quot;</code> to only list those p
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="301"
-                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:301</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="280"
+                                    class="link-to-prism">src/app/core/entity-details/related-entities/related-entities.component.ts:280</a></div>
                         </td>
                     </tr>
 
@@ -1292,7 +1292,7 @@ import { EntityRegistry } from &quot;../../entity/database-entity.decorator&quot
 import { LoaderMethod } from &quot;../../entity/entity-special-loader/entity-special-loader.service&quot;;
 import { Entity, EntityConstructor } from &quot;../../entity/model/entity&quot;;
 import { EntitySchemaService } from &quot;../../entity/schema/entity-schema.service&quot;;
-import { resolveEmbeddedField } from &quot;../../entity/schema/embedded-schema-field.util&quot;;
+import { toEmbeddedFieldColumn } from &quot;./display-related-embedded-field/embedded-field-column&quot;;
 import { FilterService } from &quot;../../filter/filter.service&quot;;
 import {
   combineFilterConditions,
@@ -1505,51 +1505,30 @@ export class RelatedEntitiesComponent&lt;E extends Entity&gt; {
 
   /**
    * A column id referencing a property inside an embedded field (e.g. &quot;contactPersons.role&quot;)
-   * shows that property of the embedded entries that link the record to the current entity,
-   * through the {@link DisplayRelatedEmbeddedFieldComponent}.
+   * shows that property of the embedded entries that link the record to the current entity.
    */
   private toRelatedEmbeddedFieldColumn(
     column: FormFieldConfig,
   ): FormFieldConfig {
     const entityCtr &#x3D; this.entityCtr();
-    if (!entityCtr || column.viewComponent) {
+    if (!entityCtr) {
       return column;
     }
-    const ref &#x3D; resolveEmbeddedField(
-      this.entitySchemaService,
-      entityCtr,
-      column.id,
-    );
-    if (!ref) {
-      return column;
-    }
-    const innerField &#x3D; this.entitySchemaService.addSchemaToFormField(
-      { id: ref.innerProp },
-      ref.innerSchema,
-    );
+    const outerProp &#x3D; column.id?.split(&quot;.&quot;)[0];
     // only the entries linking the entity through the property that selects the records
     const linkProps &#x3D; [this.relationProperty()]
       .flat()
       .map((property) &#x3D;&gt; property.split(&quot;.&quot;, 2))
-      .filter(
-        ([outerProp, innerProp]) &#x3D;&gt; outerProp &#x3D;&#x3D;&#x3D; ref.outerProp &amp;&amp; innerProp,
-      )
-      .map(([, innerProp]) &#x3D;&gt; innerProp);
-    return {
-      label: innerField.label,
-      labelShort: innerField.labelShort,
-      description: innerField.description,
-      ...column,
-      viewComponent: &quot;DisplayRelatedEmbeddedField&quot;,
-      // the value is not a property of the record, so the table cannot sort by it
-      noSorting: true,
-      additional: {
-        ...(typeof column.additional &#x3D;&#x3D;&#x3D; &quot;object&quot; ? column.additional : {}),
-        outerProp: ref.outerProp,
+      .filter(([outer, inner]) &#x3D;&gt; outer &#x3D;&#x3D;&#x3D; outerProp &amp;&amp; inner)
+      .map(([, inner]) &#x3D;&gt; inner);
+    return (
+      toEmbeddedFieldColumn(
+        this.entitySchemaService,
+        entityCtr,
+        column,
         linkProps,
-        innerField,
-      },
-    };
+      ) ?? column
+    );
   }
 
   createNewRecordFactory() {

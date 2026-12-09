@@ -622,7 +622,7 @@ and optionally configure a value transformation for that property.</p>
       const entityLabel &#x3D; entity.label ?? entity.ENTITY_TYPE;
 
       for (const [prop, schema] of entity.schema.entries()) {
-        if (!((!!schema.label &amp;&amp; !schema.isInternalField) || prop &#x3D;&#x3D;&#x3D; &quot;_id&quot;))
+        if (!((!!schema.label &amp;&amp; !schema.internalField) || prop &#x3D;&#x3D;&#x3D; &quot;_id&quot;))
           continue;
 
         const existing &#x3D; properties.get(prop);
@@ -1108,7 +1108,7 @@ export class EntityImportConfigComponent {
       const entityLabel &#x3D; entity.label ?? entity.ENTITY_TYPE;
 
       for (const [prop, schema] of entity.schema.entries()) {
-        if (!((!!schema.label &amp;&amp; !schema.isInternalField) || prop &#x3D;&#x3D;&#x3D; &quot;_id&quot;))
+        if (!((!!schema.label &amp;&amp; !schema.internalField) || prop &#x3D;&#x3D;&#x3D; &quot;_id&quot;))
           continue;
 
         const existing &#x3D; properties.get(prop);

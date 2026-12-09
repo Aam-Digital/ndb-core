@@ -271,14 +271,14 @@
                         </li>
                         <li>
                                     <span class="modifier">Optional</span>
-                                <a href="#isArray" class="reference-link ">
-                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">isArray</span>
+                                <a href="#internalField" class="reference-link ">
+                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">internalField</span>
                                 </a>
                         </li>
                         <li>
                                     <span class="modifier">Optional</span>
-                                <a href="#isInternalField" class="reference-link ">
-                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">isInternalField</span>
+                                <a href="#isArray" class="reference-link ">
+                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">isArray</span>
                                 </a>
                         </li>
                         <li>
@@ -629,7 +629,7 @@ The form will be disabled, until all default value configs are applied</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="169" class="link-to-prism">src/app/core/entity/schema/entity-schema-field.ts:169</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="175" class="link-to-prism">src/app/core/entity/schema/entity-schema-field.ts:175</a></div>
                                 </td>
                             </tr>
 
@@ -959,6 +959,64 @@ This does not have to be configured but is assigned automatically based on the o
                 <tbody>
                         <tr>
                             <td class="col-md-4">
+                                <a name="internalField"></a>
+                                <span class="name "><b>internalField</b>
+                                    <a href="#internalField">
+                                        <span class="icon ion-ios-link"></span>
+                                    </a>
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <code>internalField:     <code>&quot;hidden&quot; | &quot;visible&quot;</code>
+</code>
+                            </td>
+                        </tr>
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <i>Type : </i>    <code>&quot;hidden&quot; | &quot;visible&quot;</code>
+
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <i>Optional</i>
+                                </td>
+                            </tr>
+
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <div class="io-line">Defined in <a href="" data-line="165" class="link-to-prism">src/app/core/entity/schema/entity-schema-field.ts:165</a></div>
+                                </td>
+                            </tr>
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-description"><p>Marks an internal system field (e.g., _id, _rev, created, updated)
+that should not be shown in the admin form builder or saved to config,
+and that never links records to each other.</p>
+<ul>
+<li><code>undefined</code> (most fields): a normal field.</li>
+<li><code>&quot;hidden&quot;</code>: the field is not offered anywhere.</li>
+<li><code>&quot;visible&quot;</code>: the field is read-only, but offered where records are listed and exported:
+as list column (or its nested properties, for an embedded field) and as export column.</li>
+</ul>
+</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <table class="table table-sm table-bordered">
+                <tbody>
+                        <tr>
+                            <td class="col-md-4">
                                 <a name="isArray"></a>
                                 <span class="name "><b>isArray</b>
                                     <a href="#isArray">
@@ -1000,57 +1058,6 @@ This does not have to be configured but is assigned automatically based on the o
                     <tr>
                         <td class="col-md-4">
                             <div class="io-description"><p>If the dataType can hold multiple values, as an array of the given dataType.</p>
-</div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <table class="table table-sm table-bordered">
-                <tbody>
-                        <tr>
-                            <td class="col-md-4">
-                                <a name="isInternalField"></a>
-                                <span class="name "><b>isInternalField</b>
-                                    <a href="#isInternalField">
-                                        <span class="icon ion-ios-link"></span>
-                                    </a>
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="col-md-4">
-                                <code>isInternalField:         <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
-</code>
-                            </td>
-                        </tr>
-
-
-                            <tr>
-                                <td class="col-md-4">
-                                    <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
-
-                                </td>
-                            </tr>
-
-
-                            <tr>
-                                <td class="col-md-4">
-                                    <i>Optional</i>
-                                </td>
-                            </tr>
-
-
-
-                            <tr>
-                                <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="159" class="link-to-prism">src/app/core/entity/schema/entity-schema-field.ts:159</a></div>
-                                </td>
-                            </tr>
-
-                    <tr>
-                        <td class="col-md-4">
-                            <div class="io-description"><p>If true, this field is an internal system field (e.g., _id, _rev, created, updated)
-that should not be shown in the admin form builder or saved to config.</p>
 </div>
                         </td>
                     </tr>
@@ -1548,10 +1555,16 @@ export interface EntitySchemaField {
   anonymize?: &quot;retain&quot; | &quot;retain-anonymized&quot;;
 
   /**
-   * If true, this field is an internal system field (e.g., _id, _rev, created, updated)
-   * that should not be shown in the admin form builder or saved to config.
+   * Marks an internal system field (e.g., _id, _rev, created, updated)
+   * that should not be shown in the admin form builder or saved to config,
+   * and that never links records to each other.
+   *
+   * - &#x60;undefined&#x60; (most fields): a normal field.
+   * - &#x60;&quot;hidden&quot;&#x60;: the field is not offered anywhere.
+   * - &#x60;&quot;visible&quot;&#x60;: the field is read-only, but offered where records are listed and exported:
+   *   as list column (or its nested properties, for an embedded field) and as export column.
    */
-  isInternalField?: boolean;
+  internalField?: &quot;hidden&quot; | &quot;visible&quot;;
 
   /**
    * (Optional) A Mango/MongoDB style query condition, evaluated against the current
