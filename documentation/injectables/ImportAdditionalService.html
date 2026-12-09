@@ -236,7 +236,7 @@ like creating secondary relationship entities.</p>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:46</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:49</a></div>
                             </td>
                         </tr>
 
@@ -269,8 +269,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="373"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:373</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="376"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:376</a></div>
                         </td>
                     </tr>
 
@@ -363,8 +363,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="399"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:399</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="402"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:402</a></div>
                         </td>
                     </tr>
 
@@ -433,8 +433,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="203"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:203</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="206"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:206</a></div>
                         </td>
                     </tr>
 
@@ -516,8 +516,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="142"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:142</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="145"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:145</a></div>
                         </td>
                     </tr>
 
@@ -586,8 +586,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="153"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:153</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="156"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:156</a></div>
                         </td>
                     </tr>
 
@@ -659,8 +659,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="227"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:227</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="230"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:230</a></div>
                         </td>
                     </tr>
 
@@ -734,7 +734,10 @@ import { EntityRelationsService } from &quot;../../entity/entity-mapper/entity-r
 import { asArray } from &quot;../../../utils/asArray&quot;;
 import { EntityConfigReadyService } from &quot;../../entity/entity-config-ready.service&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
-import { entityToFieldReferenceLabel } from &quot;../../entity/schema/entity-field-reference-label&quot;;
+import {
+  entityToFieldReferenceLabel,
+  fieldReferenceLabel,
+} from &quot;../../entity/schema/entity-field-reference-label&quot;;
 import {
   StartingChange,
   stateBeforeCreation,
@@ -1094,21 +1097,21 @@ export class ImportAdditionalService {
 
     // normally just one type; join with &quot; / &quot; if several
     const targetTypeLabel &#x3D; targetTypes.map((t) &#x3D;&gt; t.toString()).join(&quot; / &quot;);
+    const sourceTypeLabel &#x3D; sourceType.toString();
 
-    let label: string;
-    if (!forTargetType) {
-      label &#x3D; $localize&#x60;Link imported ${sourceType.toString(true)} to a ${targetTypeLabel}&#x60;;
-    } else {
-      label &#x3D; $localize&#x60;Import related ${sourceType.toString(true)} for this ${targetTypeLabel}&#x60;;
-    }
+    // the texts agree with the fixed word &quot;record&quot;, as a type label can have any gender
+    const label &#x3D; forTargetType
+      ? $localize&#x60;:import action in the context menu of a record. SOURCE_TYPE and TARGET_TYPE are record type labels (any gender):Import related ${sourceTypeLabel}:SOURCE_TYPE: records for this ${targetTypeLabel}:TARGET_TYPE: record&#x60;
+      : $localize&#x60;:import action option below &quot;Link all imported records to&quot;. TARGET_TYPE is a record type label (any gender):${targetTypeLabel}:TARGET_TYPE: record&#x60;;
 
-    label +&#x3D; this.getAdditionalContextDetailsForActionLabel(
-      importAction,
-      targetTypes,
-      relationshipType,
+    return (
+      label +
+      this.getAdditionalContextDetailsForActionLabel(
+        importAction,
+        targetTypes,
+        relationshipType,
+      )
     );
-
-    return label;
   }
 
   createGroupedActionLabel(importAction: AdditionalImportAction): string {
@@ -1120,7 +1123,7 @@ export class ImportAdditionalService {
     // added where they tell two actions of the same relationship type apart
     const baseLabel &#x3D;
       targetTypes.length &gt; 1
-        ? $localize&#x60;${sourceLabel}:recordTypes: for ${targetTypes.map((t) &#x3D;&gt; t.toString()).join(&quot; / &quot;)}:targetTypes:&#x60;
+        ? $localize&#x60;:import action in the context menu of a record. recordTypes and targetTypes are record type labels (any gender):${sourceLabel}:recordTypes: for ${targetTypes.map((t) &#x3D;&gt; t.toString()).join(&quot; / &quot;)}:targetTypes:&#x60;
         : sourceLabel;
 
     return (
@@ -1147,6 +1150,10 @@ export class ImportAdditionalService {
     };
   }
 
+  /**
+   * The field or relationship record type through which the records are linked,
+   * as a self-contained part appended to the action label.
+   */
   private getAdditionalContextDetailsForActionLabel(
     importAction: AdditonalDirectLinkAction | AdditionalIndirectLinkAction,
     targetTypes: EntityConstructor[],
@@ -1167,7 +1174,7 @@ export class ImportAdditionalService {
         )
         .filter(Boolean) as string[];
       if (targetProps?.length) {
-        labelExtension &#x3D; &#x60; (as ${targetProps.join(&quot;, &quot;)})&#x60;;
+        labelExtension &#x3D; &#x60; (${targetProps.map((p) &#x3D;&gt; fieldReferenceLabel(p)).join(&quot;, &quot;)})&#x60;;
       }
     } else if (
       (importAction as AdditionalIndirectLinkAction).relationshipEntityType &amp;&amp;
@@ -1178,11 +1185,12 @@ export class ImportAdditionalService {
         (importAction as AdditionalIndirectLinkAction)
           .relationshipTargetProperty,
       )?.label;
-      labelExtension &#x3D; &#x60; (through ${
-        targetFieldLabel
-          ? entityToFieldReferenceLabel(relationshipLabel, targetFieldLabel)
-          : relationshipLabel
-      })&#x60;;
+      const relationship &#x3D; targetFieldLabel
+        ? entityToFieldReferenceLabel(relationshipLabel, targetFieldLabel)
+        : relationshipLabel;
+      labelExtension &#x3D;
+        &quot; &quot; +
+        $localize&#x60;:import action label part. RELATIONSHIP is a record type label (any gender), maybe followed by &#x27;&gt; field &quot;&lt;field label&gt;&quot;&#x27;:(through ${relationship}:RELATIONSHIP:)&#x60;;
     }
 
     return labelExtension;
