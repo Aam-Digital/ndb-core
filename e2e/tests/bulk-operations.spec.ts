@@ -366,7 +366,7 @@ test("Bulk actions on selected records", async ({ page }) => {
       .getByRole("button", { name: "Update related records", exact: true })
       .click();
     await expect(updateDialog).not.toBeVisible();
-    await expect(page.getByText("2 Children edited")).toBeVisible();
+    await expect(page.getByText("2 Child records edited")).toBeVisible();
     await openSchool();
     const schoolCenters = page.locator("#entity-field__enumMulti");
     await expect(schoolCenters).toContainText(CENTER_BARABAZAR.label);

@@ -138,7 +138,7 @@ test("Update related records over several levels: child, school and parent schoo
     page.getByRole("option", { name: CHILD_NAME }),
   ).not.toBeVisible();
   // and offers the other children on request
-  await page.getByText(/not matching the selection conditions/).click();
+  await page.getByText(/not\s+matching the selection conditions/).click();
   await expect(page.getByRole("option", { name: CHILD_NAME })).toBeVisible();
 });
 

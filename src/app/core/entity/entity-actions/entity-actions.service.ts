@@ -347,35 +347,10 @@ export class EntityActionsService {
     action: RecordActionResult,
   ): string {
     const label = entities[0].getConstructor().label;
-    if (entities.length > 1) {
-      const count = entities.length;
-      switch (action) {
-        case "deleted":
-          return $localize`:Snackbar after deleting several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records deleted`;
-        case "anonymized":
-          return $localize`:Snackbar after anonymizing several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records anonymized`;
-        case "archived":
-          return $localize`:Snackbar after archiving several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records archived`;
-        case "reactivated":
-          return $localize`:Snackbar after reactivating several archived records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records reactivated`;
-        case "edited":
-          return $localize`:Snackbar after editing several records at once. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records edited`;
-      }
-    }
-
-    const name = entities[0].toString();
-    switch (action) {
-      case "deleted":
-        return $localize`:Snackbar after deleting a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" deleted`;
-      case "anonymized":
-        return $localize`:Snackbar after anonymizing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" anonymized`;
-      case "archived":
-        return $localize`:Snackbar after archiving a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" archived`;
-      case "reactivated":
-        return $localize`:Snackbar after reactivating an archived record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" reactivated`;
-      case "edited":
-        return $localize`:Snackbar after editing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" edited`;
-    }
+    const messages = RECORD_ACTION_CONFIRMATIONS[action];
+    return entities.length > 1
+      ? messages.several(entities.length, label)
+      : messages.single(label, entities[0].toString());
   }
 }
 
@@ -384,3 +359,45 @@ export class EntityActionsService {
  */
 export type RecordActionResult =
   "deleted" | "anonymized" | "archived" | "reactivated" | "edited";
+
+/**
+ * The confirmation message of each record action, for a single and for several records.
+ */
+const RECORD_ACTION_CONFIRMATIONS: Record<
+  RecordActionResult,
+  {
+    single: (label: string, name: string) => string;
+    several: (count: number, label: string) => string;
+  }
+> = {
+  deleted: {
+    single: (label, name) =>
+      $localize`:Snackbar after deleting a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" deleted`,
+    several: (count, label) =>
+      $localize`:Snackbar after deleting several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records deleted`,
+  },
+  anonymized: {
+    single: (label, name) =>
+      $localize`:Snackbar after anonymizing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" anonymized`,
+    several: (count, label) =>
+      $localize`:Snackbar after anonymizing several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records anonymized`,
+  },
+  archived: {
+    single: (label, name) =>
+      $localize`:Snackbar after archiving a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" archived`,
+    several: (count, label) =>
+      $localize`:Snackbar after archiving several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records archived`,
+  },
+  reactivated: {
+    single: (label, name) =>
+      $localize`:Snackbar after reactivating an archived record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" reactivated`,
+    several: (count, label) =>
+      $localize`:Snackbar after reactivating several archived records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records reactivated`,
+  },
+  edited: {
+    single: (label, name) =>
+      $localize`:Snackbar after editing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" edited`,
+    several: (count, label) =>
+      $localize`:Snackbar after editing several records at once. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records edited`,
+  },
+};
