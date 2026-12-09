@@ -27,8 +27,8 @@ const xlf = readFileSync(
 
 /** Placeholder name: XLIFF 2.0 `<ph equiv="NAME" …/>`, XLIFF 1.2 `<x id="NAME" …/>`. */
 function placeholder(tag: string): string {
-  const name = (tag.match(/\sequiv="([^"]*)"/) ??
-    tag.match(/\sid="([^"]*)"/))?.[1];
+  const name = (/\sequiv="([^"]*)"/.exec(tag) ??
+    /\sid="([^"]*)"/.exec(tag))?.[1];
   return `{$${name}}`;
 }
 
@@ -52,10 +52,10 @@ const units = xlf.matchAll(
   /<(?:trans-unit|unit)\s+id="([^"]+)"[^>]*>([\s\S]*?)<\/(?:trans-unit|unit)>/g,
 );
 for (const [, id, body] of units) {
-  const source = body.match(/<source>([\s\S]*?)<\/source>/)?.[1] ?? "";
+  const source = /<source>([\s\S]*?)<\/source>/.exec(body)?.[1] ?? "";
   const meaning = (
-    body.match(
-      /<note[^>]*(?:from|category)="meaning"[^>]*>([\s\S]*?)<\/note>/,
+    /<note[^>]*(?:from|category)="meaning"[^>]*>([\s\S]*?)<\/note>/.exec(
+      body,
     )?.[1] ?? ""
   ).trim();
   const text = normalizedText(source);
