@@ -1,10 +1,7 @@
 @if (model().unsupportedRules.length > 0) {
   <app-hint-box i18n>
-    {model().unsupportedRules.length, plural,
-      one {1 advanced rule is}
-      other {{{ model().unsupportedRules.length }} advanced rules are}
-    }
-    not shown in this matrix and only editable via JSON.
+    Advanced rules not shown in this matrix (only editable via JSON):
+    {{ model().unsupportedRules.length }}
   </app-hint-box>
 }
 
