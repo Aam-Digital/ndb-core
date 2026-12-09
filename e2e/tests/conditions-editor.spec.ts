@@ -61,7 +61,9 @@ async function combineConditionsWithAny(page: Page) {
   await page
     .getByRole("button", { name: "Add Condition", exact: true })
     .click();
-  await page.getByRole("radio", { name: "Any", exact: true }).click();
+  await page
+    .getByRole("radio", { name: "Any condition matches", exact: true })
+    .click();
 
   await waitForAnimations(page);
   await argosScreenshot(page, "conditions-editor-any-combinator");

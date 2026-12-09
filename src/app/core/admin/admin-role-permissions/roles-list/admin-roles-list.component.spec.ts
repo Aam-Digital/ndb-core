@@ -68,7 +68,7 @@ describe("AdminRolesListComponent", () => {
 
     const text = fixture.nativeElement.textContent;
     expect(text).toContain("_default");
-    expect(text).toContain("2 rules");
+    expect(text).toContain("Rules: 2");
     expect(text).toContain("volunteer");
     expect(text).toContain("No permissions defined");
 
