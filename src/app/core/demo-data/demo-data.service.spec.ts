@@ -93,6 +93,10 @@ describe("DemoDataService", () => {
               steps.push("init:" + types.join(","));
               return Promise.resolve();
             },
+            get entities() {
+              steps.push("engine");
+              return [];
+            },
             fillRemainingFields: () => undefined,
             linkReferences: () => {
               steps.push("link");
@@ -125,7 +129,15 @@ describe("DemoDataService", () => {
 
     // the engine must know what it may not touch, and link only once every
     // generator has produced its records - otherwise references find nothing
-    expect(steps).toEqual(["init:Known", "generate", "link", "save"]);
+    // the engine is a step of its own, before the generators that build on it
+    expect(steps).toEqual([
+      "init:Known",
+      "engine",
+      "generate",
+      "link",
+      "save",
+      "save",
+    ]);
     expect(recordsWhenLinking).toEqual(["Entity:stub-record"]);
   });
 
@@ -136,7 +148,7 @@ describe("DemoDataService", () => {
     await service.publishDemoData();
 
     // the engine fills the type generically instead of skipping it
-    expect(steps).toEqual(["init:", "link", "save"]);
+    expect(steps).toEqual(["init:", "engine", "link", "save", "save"]);
   });
 
   it("should register generator but not config providers", async () => {

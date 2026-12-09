@@ -74,9 +74,6 @@ export class DemoDataService {
   private generateAndCollectRecords() {
     for (const generator of this.dataGenerators) {
       const records = generator.entities;
-      if (generator === this.engine) {
-        continue;
-      }
 
       // grouped, because every add() copies the type's records: one call per record
       // would be quadratic over the thousands of events a generator can produce
@@ -101,9 +98,9 @@ export class DemoDataService {
 
   /** Types that a generator of their own creates, so the engine leaves them alone. */
   private typesOfOtherGenerators(): string[] {
-    return this.dataGenerators
-      .filter((generator) => generator !== this.engine)
-      .flatMap((generator) => generator.ownedEntityTypes);
+    return this.dataGenerators.flatMap(
+      (generator) => generator.ownedEntityTypes,
+    );
   }
 
   private registerAllProvidedDemoDataGenerators() {
@@ -127,8 +124,10 @@ export class DemoDataService {
     // Let config subscribers (e.g. EntityConfigService, AttendanceService) process the config
     await new Promise((resolve) => setTimeout(resolve));
 
-    // the engine fills every type no other generator takes care of
+    // the engine fills every type no other generator takes care of, and goes first
+    // so that the generators below can build on the records it creates
     await this.engine.init(this.typesOfOtherGenerators());
+    const generatedByEngine = this.engine.entities;
 
     // completely generate all data (i.e. call every generator) before starting to save the data
     // to allow generators to delete unwanted entities of other generators before they are saved
@@ -139,6 +138,9 @@ export class DemoDataService {
     this.engine.linkReferences();
 
     // save the generated data
+    await this.entityMapper.saveAll(generatedByEngine, true);
+    await new Promise((resolve) => setTimeout(resolve));
+
     for (const generator of this.dataGenerators) {
       await this.entityMapper.saveAll(generator.entities, true);
       // Wait for other async tasks in the queue e.g. ConfigService setting up config after it has been saved

@@ -70,8 +70,6 @@ const demoValueGeneratorProviders = [
 ].map((useClass) => ({ provide: DEMO_VALUE_GENERATOR, useClass, multi: true }));
 
 const demoDataGeneratorProviders = [
-  // first, so the generators below can build on the records it creates
-  { provide: GenericDemoDataEngine, useClass: GenericDemoDataEngine },
   ...DemoUserGeneratorService.provider(),
   ...DemoChildSchoolRelationGenerator.provider(),
   ...DemoActivityGeneratorService.provider(),
@@ -109,6 +107,8 @@ const demoDataGeneratorProviders = [
     DemoDataService,
     DemoEntityStore,
     DemoValueService,
+    // the engine runs before the generators below, as its own step
+    GenericDemoDataEngine,
     demoValueGeneratorProviders,
     {
       provide: DemoDataServiceConfig,
