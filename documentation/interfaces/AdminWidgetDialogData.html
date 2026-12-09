@@ -228,7 +228,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="30" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:30</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:37</a></div>
                                 </td>
                             </tr>
 
@@ -267,7 +267,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="31" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:31</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="38" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:38</a></div>
                                 </td>
                             </tr>
 
@@ -306,7 +306,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="29" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:29</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:36</a></div>
                                 </td>
                             </tr>
 
@@ -319,8 +319,11 @@
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
   Component,
+  computed,
   inject,
   ChangeDetectionStrategy,
+  resource,
+  signal,
   Signal,
 } from &quot;@angular/core&quot;;
 import { toSignal } from &quot;@angular/core/rxjs-interop&quot;;
@@ -335,6 +338,7 @@ import { DynamicComponentConfig } from &quot;../../config/dynamic-components/dyn
 import { DynamicComponentDirective } from &quot;../../config/dynamic-components/dynamic-component.directive&quot;;
 import { FormControl, FormsModule } from &quot;@angular/forms&quot;;
 import { MatFormFieldModule } from &quot;@angular/material/form-field&quot;;
+import { MatSelectModule } from &quot;@angular/material/select&quot;;
 import {
   MatExpansionPanel,
   MatExpansionPanelHeader,
@@ -343,6 +347,9 @@ import {
 import { TranslatableText } from &quot;../../config/multi-lingual-config&quot;;
 import { TranslatableTextInputComponent } from &quot;../../config/translatable-text-input/translatable-text-input.component&quot;;
 import { resolveLocaleText } from &quot;../../language/active-locale&quot;;
+import { HintBoxComponent } from &quot;../../common-components/hint-box/hint-box.component&quot;;
+import { Logging } from &quot;../../logging/logging.service&quot;;
+import { RolePermissionsService } from &quot;../admin-role-permissions/role-permissions.service&quot;;
 
 export interface AdminWidgetDialogData {
   widgetConfig: DynamicComponentConfig;
@@ -362,7 +369,9 @@ export interface AdminWidgetDialogData {
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatSelectModule,
     FormsModule,
+    HintBoxComponent,
     DynamicComponentDirective,
     MatExpansionPanel,
     MatExpansionPanelHeader,
@@ -384,8 +393,46 @@ export class AdminWidgetDialogComponent {
     explanation?: TranslatableText;
   } &#x3D; {};
 
+  private readonly rolePermissions &#x3D; inject(RolePermissionsService);
+
   dialogRef &#x3D; inject(MatDialogRef&lt;AdminWidgetDialogComponent&gt;);
   data &#x3D; inject(MAT_DIALOG_DATA) as AdminWidgetDialogData;
+
+  /** user roles the widget is restricted to; empty &#x3D; not restricted by role */
+  readonly permittedUserRoles &#x3D; signal&lt;string[]&gt;(
+    this.data.widgetConfig.permittedUserRoles ?? [],
+  );
+
+  /** open the visibility section right away if the widget is already restricted */
+  readonly visibilityInitiallyExpanded &#x3D; this.permittedUserRoles().length &gt; 0;
+
+  private readonly loadedRoles &#x3D; resource({
+    loader: async (): Promise&lt;string[] | undefined&gt; &#x3D;&gt; {
+      try {
+        return (await this.rolePermissions.loadRoles())
+          .filter((role) &#x3D;&gt; !role.isVirtual)
+          .map((role) &#x3D;&gt; role.name);
+      } catch (err) {
+        Logging.error(&quot;Could not load user roles for dashboard widget&quot;, err);
+        return undefined;
+      }
+    },
+  });
+
+  /**
+   * All roles to choose from. Roles that are already configured stay listed,
+   * even if the list of roles could not be loaded or no longer contains them,
+   * so that the admin can see and remove them.
+   * Each role is listed once, even if the config contains it twice.
+   */
+  readonly roleOptions &#x3D; computed(() &#x3D;&gt; {
+    // value() throws while the resource is in an error state
+    const options &#x3D; this.loadedRoles.hasValue() ? this.loadedRoles.value() : [];
+    return [...new Set([...options, ...this.permittedUserRoles()])];
+  });
+  readonly rolesLoadFailed &#x3D; computed(
+    () &#x3D;&gt; this.loadedRoles.status() &#x3D;&#x3D;&#x3D; &quot;resolved&quot; &amp;&amp; !this.loadedRoles.value(),
+  );
 
   constructor() {
     this.commonConfig.subtitle &#x3D; this.data.widgetConfig.config?.subtitle;
@@ -426,10 +473,15 @@ export class AdminWidgetDialogComponent {
       }
     }
 
-    const updatedConfig &#x3D; {
+    const updatedConfig: DynamicComponentConfig &#x3D; {
       ...this.data.widgetConfig,
       config,
     };
+    if (this.permittedUserRoles().length &gt; 0) {
+      updatedConfig.permittedUserRoles &#x3D; this.permittedUserRoles();
+    } else {
+      delete updatedConfig.permittedUserRoles;
+    }
     this.dialogRef.close(updatedConfig);
   }
 

@@ -257,7 +257,7 @@ your component <code>MyViewComponent</code> will receive the values mapped to it
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component-config.interface.ts:40</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component-config.interface.ts:41</a></div>
                                 </td>
                             </tr>
 
@@ -412,14 +412,15 @@ The component id has to be registered in the component map.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="33" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component-config.interface.ts:33</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="34" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component-config.interface.ts:34</a></div>
                                 </td>
                             </tr>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-description"><p>Restricts the route to users with <strong>at least one</strong> of these roles (&quot;any of&quot;).
-If not set, all logged-in users can visit the route.</p>
+                            <div class="io-description"><p>Restricts the route (or, for a dashboard widget, the widget) to users with <strong>at least one</strong> of these roles (&quot;any of&quot;).
+If not set, all logged-in users can visit the route
+(a widget is then shown to everyone with read permission for the records it relates to).</p>
 </div>
                         </td>
                     </tr>
@@ -444,8 +445,9 @@ If not set, all logged-in users can visit the route.</p>
   config?: T;
 
   /**
-   * Restricts the route to users with **at least one** of these roles (&quot;any of&quot;).
-   * If not set, all logged-in users can visit the route.
+   * Restricts the route (or, for a dashboard widget, the widget) to users with **at least one** of these roles (&quot;any of&quot;).
+   * If not set, all logged-in users can visit the route
+   * (a widget is then shown to everyone with read permission for the records it relates to).
    */
   permittedUserRoles?: string[];
 
