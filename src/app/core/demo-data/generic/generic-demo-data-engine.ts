@@ -112,8 +112,58 @@ interface RecordFill {
   schema: EntitySchema;
   typeSpec: DemoEntitySpec;
   siblings: readonly string[];
-  /** fields already handled, so a pair referring to each other cannot recurse */
-  filling: Set<string>;
+}
+
+/** the fields this one has to be filled after, because its value is built from theirs */
+function dependenciesOf(
+  fieldId: string,
+  typeSpec: DemoEntitySpec,
+  siblings: readonly string[],
+): string[] {
+  const spec = typeSpec.fields?.[fieldId];
+  const after = spec?.after ?? startFieldOf(fieldId, siblings);
+  return [after, spec?.onlyIf].filter((id): id is string => !!id);
+}
+
+/**
+ * The fields of a type in the order they can be filled: one a field is built from
+ * comes before it, and the schema's own order decides the rest - so that the seeded
+ * faker keeps producing the same records. Fields in a cycle keep their place.
+ */
+function fillOrderOf(schema: EntitySchema, typeSpec: DemoEntitySpec): string[] {
+  const siblings = Array.from(schema.keys());
+  const order: string[] = [];
+  const placed = new Set<string>();
+  const visiting = new Set<string>();
+
+  const place = (fieldId: string) => {
+    if (placed.has(fieldId) || visiting.has(fieldId)) {
+      return;
+    }
+
+    const field = schema.get(fieldId);
+    const isFilledHere =
+      isWritableField(fieldId, field, !!typeSpec.fields?.[fieldId]) &&
+      field.dataType !== "entity";
+    if (!isFilledHere) {
+      // nothing to fill, so it neither takes a place nor pulls another field forward
+      placed.add(fieldId);
+      return;
+    }
+
+    visiting.add(fieldId);
+    for (const dependency of dependenciesOf(fieldId, typeSpec, siblings)) {
+      if (schema.has(dependency)) {
+        place(dependency);
+      }
+    }
+    visiting.delete(fieldId);
+    placed.add(fieldId);
+    order.push(fieldId);
+  };
+
+  siblings.forEach(place);
+  return order;
 }
 
 /**
@@ -135,10 +185,13 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   private typesOfOtherGenerators = new Set<string>();
   /** the types this engine created, whose references are all its to fill */
   private readonly generatedTypes = new Set<string>();
+  /** the fill order per type: the same for every record of it */
+  private readonly fillOrders = new Map<EntitySchema, string[]>();
 
   /** Load the scenario's spec before generation starts. */
   async init(typesOfOtherGenerators: string[] = []): Promise<void> {
     this.typesOfOtherGenerators = new Set(typesOfOtherGenerators);
+    this.fillOrders.clear();
     this.spec = await this.loadSpec();
   }
 
@@ -231,14 +284,8 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const siblings = Array.from(schema.keys());
     this.applySample(entity, schema, typeSpec, siblings);
 
-    const context: RecordFill = {
-      entity,
-      schema,
-      typeSpec,
-      siblings,
-      filling: new Set(),
-    };
-    for (const fieldId of siblings) {
+    const context: RecordFill = { entity, schema, typeSpec, siblings };
+    for (const fieldId of this.fillOrder(schema, typeSpec)) {
       this.fillOneField(context, fieldId);
     }
   }
@@ -248,7 +295,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
    * `end` before `start` would otherwise generate against an empty lower bound.
    */
   private fillOneField(context: RecordFill, fieldId: string): void {
-    const { entity, schema, typeSpec, siblings, filling } = context;
+    const { entity, schema, typeSpec, siblings } = context;
 
     const field = schema.get(fieldId);
     const fieldSpec = typeSpec.fields?.[fieldId];
@@ -259,29 +306,22 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       // references are filled in the second pass, once all types have records
       return;
     }
-    if (entity[fieldId] !== undefined || filling.has(fieldId)) {
+    if (entity[fieldId] !== undefined) {
       return;
     }
-    filling.add(fieldId);
+
+    const companion = fieldSpec?.onlyIf;
+    if (companion && entity[companion] === undefined) {
+      // the fields of one event belong together: a dropout reason without a date is noise
+      return;
+    }
 
     const fill: FieldFill = {
       spec: fieldSpec,
       depth: 0,
       siblings,
     };
-    const afterField = fill.spec?.after ?? startFieldOf(fieldId, siblings);
-    if (afterField) {
-      this.fillOneField(context, afterField);
-    }
-
-    const companion = fill.spec?.onlyIf;
-    if (companion) {
-      // the fields of one event belong together: a dropout reason without a date is noise
-      this.fillOneField(context, companion);
-      if (entity[companion] === undefined) {
-        return;
-      }
-    }
+    const afterField = fieldSpec?.after ?? startFieldOf(fieldId, siblings);
 
     let generated: unknown;
     try {
@@ -300,6 +340,15 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     if (value !== undefined) {
       entity[fieldId] = value;
     }
+  }
+
+  private fillOrder(schema: EntitySchema, typeSpec: DemoEntitySpec): string[] {
+    let order = this.fillOrders.get(schema);
+    if (!order) {
+      order = fillOrderOf(schema, typeSpec);
+      this.fillOrders.set(schema, order);
+    }
+    return order;
   }
 
   /**
