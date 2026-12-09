@@ -10,10 +10,12 @@
 
   @if (showInheritanceImportWarning()) {
     <app-hint-box type="warning" class="margin-bottom-regular">
-      <strong i18n>⚠️ Manual update required</strong>
+      <strong i18n>⚠️ Existing records keep their inherited values</strong>
       <div i18n>
-        Inherited values do not update automatically after import and must be
-        updated manually.
+        New records get the values they inherit from the records they link to.
+        Records that already exist keep their current values, also if this
+        import links them to another record. To update such a record, edit it
+        and click the crossed-out link icon next to the field.
       </div>
     </app-hint-box>
   }
@@ -22,7 +24,11 @@
   @if (importInProgress()) {
     <div class="margin-top-large">
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-      <div i18n>Importing data ...</div>
+      @if (checkingRelatedRecords()) {
+        <div i18n>Checking related records ...</div>
+      } @else {
+        <div i18n>Importing data ...</div>
+      }
     </div>
   }
 </mat-dialog-content>

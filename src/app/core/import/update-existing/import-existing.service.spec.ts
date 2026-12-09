@@ -214,6 +214,78 @@ describe("ImportExistingService", () => {
     );
   });
 
+  it.each<{
+    field: keyof ImportMatchTestEntity;
+    existing: unknown;
+    cell: string;
+    additional?: string;
+    /** as stored by a version that saved an empty value as `[null]` */
+    legacyUndoData?: unknown;
+  }>([
+    { field: "tags", existing: ["a"], cell: "b" },
+    { field: "tags", existing: undefined, cell: "b" },
+    { field: "tags", existing: [], cell: "b" },
+    { field: "tags", existing: undefined, cell: "b", legacyUndoData: [null] },
+    {
+      field: "registeredAt",
+      existing: new Date(2024, 0, 15),
+      cell: "2025-02-01",
+      additional: "YYYY-MM-DD",
+    },
+  ])(
+    "should restore the $field of an updated record as before the import ($existing), also when the history is loaded from the database",
+    async ({ field, existing, cell, additional, legacyUndoData }) => {
+      const record = Object.assign(new ImportMatchTestEntity(), {
+        lastName: "Smith",
+        [field]: existing,
+        _rev: "1-existing",
+      });
+      await entityMapper.save(record);
+      const importSettings: ImportSettings = {
+        entityType: ImportMatchTestEntity.ENTITY_TYPE,
+        columnMapping: [
+          { column: "lastName", propertyName: "lastName" },
+          { column: field, propertyName: field, additional },
+        ],
+        importExisting: { matchExistingByFields: ["lastName"] },
+      };
+      const [updated] = (
+        await service.transformRawDataToEntities(
+          [{ lastName: "Smith", [field]: cell }],
+          importSettings,
+        )
+      ).entities;
+      const stateBefore = TestBed.inject(
+        ImportExistingService,
+      ).getStateBeforeImport(updated);
+      expect(JSON.stringify(stateBefore[field])).toEqual(
+        JSON.stringify(existing),
+      );
+
+      const importMetadata = await service.executeImport(
+        [updated],
+        importSettings,
+      );
+      // as stored in the database
+      importMetadata.updatedEntities = JSON.parse(
+        JSON.stringify(importMetadata.updatedEntities),
+      );
+      if (legacyUndoData) {
+        importMetadata.updatedEntities[0].importDataChanges[
+          field
+        ].previousValue = legacyUndoData;
+      }
+      await service.undoImport(importMetadata);
+
+      const reverted = await entityMapper.load(
+        ImportMatchTestEntity,
+        record.getId(),
+      );
+      // the legacy `[null]` restores the field as empty
+      expect(reverted[field]).toEqual(legacyUndoData ? [] : existing);
+    },
+  );
+
   it("should ignore fields where both imported and existing values are empty when matching", async () => {
     // Setup: Create existing records with various combinations of empty and non-empty fields
     const existingRecords: Entity[] = [

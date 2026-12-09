@@ -3,12 +3,16 @@ import { generateUsers } from "#src/app/core/user/demo-user-generator.service.js
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type.js";
 import { UpdateMetadata } from "#src/app/core/entity/model/update-metadata.js";
 
+const CENTER_BARABAZAR = { id: "C3", label: "Barabazar" };
+
 test("Import records with different column mappings, creating and updating records", async ({
   page,
 }) => {
   // Schools that can be referenced during import
   const school1 = createEntityOfType("School", "school-1");
   school1["name"] = "Springfield Elementary";
+  // in the all-features config, children inherit the center of their school, which the school collects again
+  school1["enumDropdown"] = CENTER_BARABAZAR;
   const school2 = createEntityOfType("School", "school-2");
   school2["name"] = "Shelbyville Academy";
 
@@ -169,6 +173,14 @@ async function importChildrenWithValueMappings(page: Page) {
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "Creating" })).toHaveCount(3);
 
+  // the children of Springfield Elementary inherit its center, although no column is mapped to it
+  await expect(
+    page.getByRole("columnheader", { name: "Center" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: CENTER_BARABAZAR.label }),
+  ).toHaveCount(2);
+
   await argosScreenshot(page, "import-step4-review-data");
 
   // Execute the import
@@ -183,8 +195,22 @@ async function importChildrenWithValueMappings(page: Page) {
     .getByRole("button", { name: "Confirm & Run Import" })
     .click();
 
+  // the school collects the center that its new children inherited from it
+  const updateDialog = page.getByRole("dialog", {
+    name: /Update related records/,
+  });
+  await expect(
+    updateDialog.getByRole("row").filter({ hasText: "Springfield Elementary" }),
+  ).toContainText(CENTER_BARABAZAR.label);
+  await updateDialog
+    .getByRole("button", { name: "Update related records", exact: true })
+    .click();
+  await expect(updateDialog).not.toBeVisible();
+
   // Wait for import to complete and dialog to close
-  await expect(confirmDialog).not.toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("dialog", { name: "Importing Data" }),
+  ).not.toBeVisible({ timeout: 15_000 });
 
   // After import completes, the workflow resets (re-navigates to /import)
   // Navigate to Children list to verify imported records
@@ -192,6 +218,16 @@ async function importChildrenWithValueMappings(page: Page) {
   await expect(page.getByText("Alice Miller")).toBeVisible();
   await expect(page.getByText("Bob Smith")).toBeVisible();
   await expect(page.getByText("Charlie Lee")).toBeVisible();
+
+  await page.getByRole("cell", { name: "Alice Miller" }).click();
+  await expect(page.locator("#entity-field__center")).toContainText(
+    CENTER_BARABAZAR.label,
+  );
+  await page.getByRole("navigation").getByText("Schools").click();
+  await page.getByRole("cell", { name: "Springfield Elementary" }).click();
+  await expect(page.locator("#entity-field__enumMulti")).toContainText(
+    CENTER_BARABAZAR.label,
+  );
 }
 
 async function importMultiValueEntityReference(page: Page) {
