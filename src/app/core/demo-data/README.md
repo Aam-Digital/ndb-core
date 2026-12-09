@@ -44,7 +44,6 @@ A JSON document imported with the base config, keyed by entity type. Everything 
   "data": {
     "Child": {
       "count": 120,
-      "inactiveWhen": "dropoutDate",
       "fields": {
         "projectNumber": { "faker": "string.numeric", "fakerArgs": [5] },
         "dateOfBirth": { "min": 6, "max": 20 },
@@ -52,7 +51,8 @@ A JSON document imported with the base config, keyed by entity type. Everything 
         "admissionDate": { "yearsPast": 10 },
         "motherTongue": { "valuePool": ["Hindi", "Bengali", "Urdu"] },
         "dropoutDate": { "nullProbability": 0.8, "after": "admissionDate" },
-        "dropoutType": { "onlyIf": "dropoutDate" }
+        "dropoutType": { "onlyIf": "dropoutDate" },
+        "inactive": { "valuePool": [true], "onlyIf": "dropoutDate" }
       },
       "samples": [{ "interests": "Cricket and music", "remarks": "Very motivated." }]
     }
@@ -60,7 +60,7 @@ A JSON document imported with the base config, keyed by entity type. Everything 
 }
 ```
 
-Per type: `count` (how many records, `0` for none), `samples` and `inactiveWhen`. A type a generator of its own
+Per type: `count` (how many records, `0` for none) and `samples`. A type a generator of its own
 takes care of ignores `count`: that generator decides how many records it writes. Per field: `valuePool`,
 `faker` + `fakerArgs`, `nullProbability`, `after`, `onlyIf`, plus any option the field's datatype
 understands (`min`/`max`, `ids`, `yearsPast`).
@@ -82,9 +82,9 @@ because the use case wants those records in their own right.
 - **`onlyIf`** ties a field to another one: it is generated only for the records that have a
   value there. Without it the fields of one event are independent dice rolls, and a record ends
   up with a dropout reason but no dropout date.
-- **`inactiveWhen`** (per type) marks a record `inactive` once the named field has a value, so
-  that archived records and the filter for them are not empty. This is the only framework field
-  the engine writes, and only because the recipe asked for it.
+  The framework's own fields are left alone, except `inactive` and `anonymized`: a recipe that
+  names one of those sets it like any other field, which is how a use case gets archived records
+  and a filter that is not empty. What identifies a record, or records who touched it, stays ours.
 
 Multi-lingual values work anywhere in the recipe: `getConfig` resolves them to the active language
 before the engine reads them.

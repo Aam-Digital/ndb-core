@@ -3,7 +3,6 @@
   "data": {
     "Child": {
       "count": 60,
-      "inactiveWhen": "dropoutDate",
       "fields": {
         "projectNumber": {
           "faker": "string.numeric",
@@ -62,6 +61,12 @@
             "B-",
             "O-"
           ]
+        },
+        "inactive": {
+          "valuePool": [
+            true
+          ],
+          "onlyIf": "dropoutDate"
         }
       }
     },

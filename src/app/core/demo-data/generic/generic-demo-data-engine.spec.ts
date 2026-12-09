@@ -322,13 +322,19 @@ describe("GenericDemoDataEngine", () => {
 
   it("archives the records the recipe calls closed", async () => {
     entityConfigs = declareTypes({
-      Thing: { closedOn: { dataType: "date-only" } },
+      Thing: {
+        closedOn: { dataType: "date-only" },
+        // the framework's own flag, as every real type inherits it
+        inactive: { dataType: "boolean", isInternalField: true },
+      },
     });
     spec = {
       Thing: {
         count: 30,
-        inactiveWhen: "closedOn",
-        fields: { closedOn: { nullProbability: 0.5 } },
+        fields: {
+          closedOn: { nullProbability: 0.5 },
+          inactive: { valuePool: [true], onlyIf: "closedOn" },
+        },
       },
     };
 

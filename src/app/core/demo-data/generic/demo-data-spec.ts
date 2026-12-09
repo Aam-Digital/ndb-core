@@ -43,12 +43,6 @@ export interface DemoEntitySpec {
    */
   samples?: Record<string, unknown>[];
 
-  /**
-   * Id of a field whose value archives the record, e.g. `dropoutDate`: a record
-   * that has one is marked `inactive`, so that lists and filters have both.
-   */
-  inactiveWhen?: string;
-
   fields?: Record<string, DemoFieldSpec>;
 }
 

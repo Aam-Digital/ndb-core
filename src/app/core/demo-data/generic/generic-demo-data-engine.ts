@@ -56,9 +56,29 @@ export function targetTypesOf(field: EntitySchemaField): string[] {
   );
 }
 
-/** whether the engine may write this field, or the framework and the app own it */
-function isWritableField(fieldId: string, field: EntitySchemaField): boolean {
-  return !!field && !field.isInternalField && !isReservedField(fieldId);
+/**
+ * Framework fields a recipe may still set by naming them: what a record says about
+ * itself, as opposed to what identifies it or records who touched it.
+ */
+const RECIPE_MAY_SET = ["inactive", "anonymized"];
+
+/**
+ * Whether the engine may write this field. The framework owns the rest, and a config
+ * that re-declares one as an ordinary attribute must not make the engine invent a
+ * record identity - the recipe can ask for a status flag by name.
+ */
+function isWritableField(
+  fieldId: string,
+  field: EntitySchemaField,
+  askedForByName = false,
+): boolean {
+  if (!field) {
+    return false;
+  }
+  if (askedForByName && RECIPE_MAY_SET.includes(fieldId)) {
+    return true;
+  }
+  return !field.isInternalField && !isReservedField(fieldId);
 }
 
 let reservedFields: Set<string> | undefined;
@@ -221,20 +241,6 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     for (const fieldId of siblings) {
       this.fillOneField(context, fieldId);
     }
-
-    this.archiveIfAsked(entity, typeSpec);
-  }
-
-  /**
-   * Mark a record the recipe considers closed as `inactive`, the flag lists filter on.
-   * The only framework field the engine writes, and only because the recipe named it:
-   * a demo where nobody ever left has an empty archive and an empty filter.
-   */
-  private archiveIfAsked(entity: Entity, typeSpec: DemoEntitySpec): void {
-    const field = typeSpec.inactiveWhen;
-    if (field && entity[field] !== undefined) {
-      entity.inactive = true;
-    }
   }
 
   /**
@@ -245,7 +251,8 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const { entity, schema, typeSpec, siblings, filling } = context;
 
     const field = schema.get(fieldId);
-    if (!isWritableField(fieldId, field)) {
+    const fieldSpec = typeSpec.fields?.[fieldId];
+    if (!isWritableField(fieldId, field, !!fieldSpec)) {
       return;
     }
     if (field.dataType === "entity") {
@@ -258,7 +265,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     filling.add(fieldId);
 
     const fill: FieldFill = {
-      spec: typeSpec.fields?.[fieldId],
+      spec: fieldSpec,
       depth: 0,
       siblings,
     };
