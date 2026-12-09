@@ -8,6 +8,7 @@ import {
 } from "../import-metadata";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { Logging } from "../../logging/logging.service";
 import { isEqual } from "lodash-es";
 import { stateBeforeCreation } from "../../../features/inherited-field/automated-field-update/change-set";
@@ -122,7 +123,7 @@ export class ImportExistingService {
   }
 
   /**
-   * The values of the given fields before and after a change (in database format), to undo it later.
+   * The values of the given fields before and after a change (as stored in the database), to undo it later.
    * @param existingEntity the record before the change
    * @param importEntity the record after the change
    */
@@ -135,17 +136,45 @@ export class ImportExistingService {
     for (const key of mappedFields) {
       const schemaField = existingEntity.getSchema().get(key);
       undo[key] = {
-        previousValue: this.schemaService.valueToDatabaseFormat(
-          existingEntity[key],
-          schemaField,
-        ),
-        importedValue: this.schemaService.valueToDatabaseFormat(
-          importEntity[key],
-          schemaField,
-        ),
+        previousValue: this.toStoredFormat(existingEntity[key], schemaField),
+        importedValue: this.toStoredFormat(importEntity[key], schemaField),
       };
     }
     return undo;
+  }
+
+  /**
+   * A value as the undo data stores it in the database (as JSON, e.g. a date as a string),
+   * so that it equals the value of undo data loaded from the database.
+   * An empty value stays undefined, also for a field with multiple values
+   * (which `valueToDatabaseFormat` turns into `[undefined]`, stored as `[null]`).
+   */
+  private toStoredFormat(value: unknown, schemaField: EntitySchemaField) {
+    if (value === undefined) {
+      return undefined;
+    }
+    const databaseValue = this.schemaService.valueToDatabaseFormat(
+      value,
+      schemaField,
+    );
+    return databaseValue === undefined
+      ? undefined
+      : JSON.parse(JSON.stringify(databaseValue));
+  }
+
+  /**
+   * The value of the undo data in entity format.
+   * Undo data stored before empty values were kept undefined holds `[null]` for an empty field with multiple values,
+   * which is no valid value (e.g. "[invalid option] null" for a dropdown field).
+   */
+  private fromStoredFormat(value: unknown, schemaField: EntitySchemaField) {
+    if (value === undefined) {
+      return undefined;
+    }
+    if (schemaField.isArray && Array.isArray(value)) {
+      value = value.filter((v) => v !== null);
+    }
+    return this.schemaService.valueToEntityFormat(value, schemaField);
   }
 
   private applyImportedValues(
@@ -264,7 +293,7 @@ export class ImportExistingService {
     }
     const before = entity.copy();
     for (const [field, { previousValue }] of Object.entries(importUndo)) {
-      before[field] = this.schemaService.valueToEntityFormat(
+      before[field] = this.fromStoredFormat(
         previousValue,
         entity.getSchema().get(field),
       );
@@ -296,11 +325,11 @@ export class ImportExistingService {
       const fieldSchema = entity.getSchema().get(field);
       if (
         isEqual(
-          this.schemaService.valueToDatabaseFormat(entity[field], fieldSchema),
+          this.toStoredFormat(entity[field], fieldSchema),
           changes.importedValue,
         )
       ) {
-        entity[field] = this.schemaService.valueToEntityFormat(
+        entity[field] = this.fromStoredFormat(
           changes.previousValue,
           fieldSchema,
         );

@@ -10,7 +10,10 @@ import { expectEntitiesToMatch } from "../../utils/expect-entity-data.spec";
 import moment from "moment";
 import { mockEntityMapperProvider } from "../entity/entity-mapper/mock-entity-mapper-service";
 import { CoreTestingModule } from "../../utils/core-testing.module";
-import { EntityRegistry } from "../entity/database-entity.decorator";
+import {
+  DatabaseEntity,
+  EntityRegistry,
+} from "../entity/database-entity.decorator";
 import { DatabaseField } from "../entity/database-field.decorator";
 import { EntityDatatype } from "../basic-datatypes/entity/entity.datatype";
 import { TestEntity } from "../../utils/test-utils/TestEntity";
@@ -21,6 +24,50 @@ import { AlertService } from "../alerts/alert.service";
 import { ImportAdditionalService } from "./additional-actions/import-additional.service";
 import { AutomatedFieldUpdateConfigService } from "../../features/inherited-field/automated-field-update/automated-field-update-config.service";
 import { ImportExistingService } from "./update-existing/import-existing.service";
+import { ConfigurableEnum } from "../basic-datatypes/configurable-enum/configurable-enum";
+import { ConfigurableEnumService } from "../basic-datatypes/configurable-enum/configurable-enum.service";
+import { ConfigurableEnumValue } from "../basic-datatypes/configurable-enum/configurable-enum.types";
+
+const UNDO_TEST_ENUM = "import-undo-test";
+
+@DatabaseEntity("ImportUndoTestEntity")
+class ImportUndoTestEntity extends Entity {
+  @DatabaseField() name: string;
+  @DatabaseField({ dataType: "date" }) date: Date;
+  @DatabaseField({ dataType: "configurable-enum", additional: UNDO_TEST_ENUM })
+  category: ConfigurableEnumValue;
+  @DatabaseField({
+    dataType: "configurable-enum",
+    additional: UNDO_TEST_ENUM,
+    isArray: true,
+  })
+  categories: ConfigurableEnumValue[];
+  @DatabaseField({
+    dataType: EntityDatatype.dataType,
+    isArray: true,
+    additional: ["Note", "Todo"],
+  })
+  refs: string[];
+}
+
+/** The record in the format and with the types of values stored in the database (as JSON) */
+function toDatabaseFormat(entity: Entity): Record<string, unknown> {
+  return JSON.parse(
+    JSON.stringify(
+      TestBed.inject(EntitySchemaService).transformEntityToDatabaseFormat(
+        entity,
+      ),
+    ),
+  );
+}
+
+/** A new instance of the record, as it is loaded from the database */
+function asLoadedFromDatabase<T extends Entity>(entity: T): T {
+  return TestBed.inject(EntitySchemaService).loadDataIntoEntity(
+    new (entity.getConstructor())(),
+    toDatabaseFormat(entity),
+  );
+}
 
 describe("ImportService", () => {
   let service: ImportService;
@@ -338,43 +385,101 @@ describe("ImportService", () => {
       ]);
     });
 
-    it.each([
-      // field, value before the update, value after the update, value before the undo, expected value
-      ["name", "before", "updated", "updated", "before"],
-      ["name", "before", "updated", "changed since", "changed since"],
-      // e.g. a collected multi-select
-      [
-        "refMixed",
-        ["Note:1"],
-        ["Note:1", "Note:2"],
-        ["Note:1", "Note:2"],
-        ["Note:1"],
-      ],
-      ["refMixed", ["Note:1"], ["Note:1", "Note:2"], ["Note:3"], ["Note:3"]],
-    ])(
-      "reverts the %s of a related record from %j to %j on undo, unless it was changed since (%j → %j)",
-      async (field, previousValue, updatedValue, valueBeforeUndo, expected) => {
-        const related = TestEntity.create({ [field]: updatedValue });
-        await entityMapper.save(related);
-        const previous = related.copy();
-        previous[field] = previousValue;
-        vi.spyOn(
-          TestBed.inject(AutomatedFieldUpdateConfigService),
-          "applyRulesToChanges",
-        ).mockResolvedValue([previous]);
-        const importMeta = await service.executeImport(
-          [TestEntity.create({ name: "imported" })],
-          settings,
+    describe("as stored in the database", () => {
+      beforeEach(async () => {
+        // the mocked entity mapper keeps the records as they are, while the database stores them as JSON
+        const load = entityMapper.load.bind(entityMapper);
+        vi.spyOn(entityMapper, "load").mockImplementation(
+          async (type: string, id: string) =>
+            asLoadedFromDatabase(await load(type, id)),
         );
+        await entityMapper.save(
+          new ConfigurableEnum(UNDO_TEST_ENUM, [
+            { id: "A", label: "A" },
+            { id: "B", label: "B" },
+          ]),
+        );
+        await TestBed.inject(ConfigurableEnumService).preLoadEnums();
+      });
 
-        related[field] = valueBeforeUndo;
-        await entityMapper.save(related);
-        await service.undoImport(importMeta);
+      it.each([
+        // field, value before the update, value after the update, value before the undo, expected value (database format, undefined for empty)
+        ["name", "before", "updated", "updated", "before"],
+        ["name", undefined, "updated", "updated", undefined],
+        ["name", "before", "updated", "changed since", "changed since"],
+        [
+          "date",
+          "2024-01-01T00:00:00.000Z",
+          "2025-01-01T00:00:00.000Z",
+          "2025-01-01T00:00:00.000Z",
+          "2024-01-01T00:00:00.000Z",
+        ],
+        ["category", "A", "B", "B", "A"],
+        ["category", undefined, "B", "B", undefined],
+        ["category", "A", undefined, undefined, "A"],
+        // e.g. a collected multi-select
+        ["categories", ["A"], ["A", "B"], ["A", "B"], ["A"]],
+        ["categories", undefined, ["A"], ["A"], undefined],
+        ["categories", [], ["A"], ["A"], []],
+        ["categories", ["A"], undefined, undefined, ["A"]],
+        ["categories", ["A"], ["A", "B"], ["B"], ["B"]],
+        [
+          "refs",
+          ["Note:1"],
+          ["Note:1", "Note:2"],
+          ["Note:1", "Note:2"],
+          ["Note:1"],
+        ],
+        ["refs", undefined, ["Note:1"], ["Note:1"], undefined],
+        ["refs", ["Note:1"], ["Note:1", "Note:2"], ["Note:3"], ["Note:3"]],
+      ])(
+        "reverts the %s of a related record from %j to %j on undo, unless it was changed since (%j → %j)",
+        async (
+          field,
+          previousValue,
+          updatedValue,
+          valueBeforeUndo,
+          expected,
+        ) => {
+          const related = new ImportUndoTestEntity();
+          // an existing record (a new record has no previous values)
+          related._rev = "1-related";
+          related[field] = toEntityFormat(field, updatedValue);
+          await entityMapper.save(related);
+          const previous = related.copy();
+          previous[field] = toEntityFormat(field, previousValue);
+          vi.spyOn(
+            TestBed.inject(AutomatedFieldUpdateConfigService),
+            "applyRulesToChanges",
+          ).mockResolvedValue([asLoadedFromDatabase(previous)]);
+          const importMeta = await service.executeImport(
+            [TestEntity.create({ name: "imported" })],
+            settings,
+          );
 
-        const reverted = await entityMapper.load(TestEntity, related.getId());
-        expect(reverted[field]).toEqual(expected);
-      },
-    );
+          related[field] = toEntityFormat(field, valueBeforeUndo);
+          await entityMapper.save(related);
+          await service.undoImport(
+            await entityMapper.load(ImportMetadata, importMeta.getId()),
+          );
+
+          const reverted = await entityMapper.load(
+            ImportUndoTestEntity,
+            related.getId(),
+          );
+          expect(toDatabaseFormat(reverted)[field]).toEqual(expected);
+        },
+      );
+
+      function toEntityFormat(field: string, value: unknown): unknown {
+        return value === undefined
+          ? undefined
+          : TestBed.inject(EntitySchemaService).valueToEntityFormat(
+              value,
+              ImportUndoTestEntity.schema.get(field),
+            );
+      }
+    });
 
     it("completes the import if the undo data of the related records cannot be saved", async () => {
       const related = TestEntity.create({ name: "updated" });
