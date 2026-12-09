@@ -196,7 +196,12 @@
       },
       {
         "id": "Division",
-        "label": "Division",
+        "label": {
+          "en-US": "Division",
+          "de": "Division",
+          "fr": "Division",
+          "es": "División"
+        },
         "_ordinal": 4,
         "passed": true,
         "color": "#c8e6c9"
