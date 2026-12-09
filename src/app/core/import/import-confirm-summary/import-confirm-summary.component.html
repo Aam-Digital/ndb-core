@@ -6,7 +6,7 @@
 
 <mat-dialog-content>
   <!-- Summary -->
-  <div i18n>{{ data.entitiesToImport?.length }} records will be imported.</div>
+  <div i18n>Records to import: {{ data.entitiesToImport?.length }}</div>
 
   @if (showInheritanceImportWarning()) {
     <app-hint-box type="warning" class="margin-bottom-regular">
