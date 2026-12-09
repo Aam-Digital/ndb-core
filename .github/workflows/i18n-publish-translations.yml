@@ -40,6 +40,21 @@ jobs:
       LANGUAGES: "fr de es ar"
 
     steps:
+      # Only the validation script is needed from the repository. In a folder of its own, so that the workspace root
+      # stays free for the gh-pages checkout further below.
+      - uses: actions/checkout@v7
+        with:
+          path: repo
+          sparse-checkout: |
+            build/validate-translations.mjs
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: repo/.nvmrc
+
       - name: Determine version
         id: version
         # `inputs.version` is set for workflow_dispatch and workflow_call; when called, `github.event_name` is the
@@ -70,8 +85,10 @@ jobs:
           POEDITOR_API_TOKEN: ${{ secrets.POEDITOR_API_TOKEN }}
           POEDITOR_PROJECT_ID: ${{ secrets.POEDITOR_PROJECT_ID }}
         run: |
-          mkdir -p locale/${{ steps.version.outputs.tag }}
-          for lang in $LANGUAGES; do
+          # Export one language as a flat {id: translation} map into the given file
+          export_language() {
+            lang=$1
+            outfile=$2
             echo "Exporting translations for language $lang"
             response=$(curl -s -X POST https://api.poeditor.com/v2/projects/export \
               -d "api_token=$POEDITOR_API_TOKEN" \
@@ -88,7 +105,6 @@ jobs:
 
             url=$(echo "$response" | jq -r '.result.url')
             echo "Downloading translations for $lang from $url"
-            outfile="locale/${{ steps.version.outputs.tag }}/messages.$lang.json"
             if ! curl -sf -o "$outfile" "$url"; then
               echo "Error downloading translations for $lang from $url"
               exit 1
@@ -102,7 +118,21 @@ jobs:
               exit 1
             fi
             mv "$outfile.tmp" "$outfile"
+          }
+
+          mkdir -p locale/${{ steps.version.outputs.tag }}
+          for lang in $LANGUAGES; do
+            export_language "$lang" "locale/${{ steps.version.outputs.tag }}/messages.$lang.json"
           done
+          # The source texts (English) to validate the translations against. Not published.
+          export_language en "$RUNNER_TEMP/messages.en.json"
+
+      # Removes invalid translations (the app shows the English text for them) and reports them as warnings.
+      # A single bad translation must not block publishing all others, so this does not fail the job.
+      - name: Validate translations
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: node repo/build/validate-translations.mjs "$RUNNER_TEMP/messages.en.json" "locale/$TAG"/messages.*.json
 
       - name: Deploy versioned translations to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

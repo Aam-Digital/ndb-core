@@ -29,6 +29,11 @@ The CI tools are automatically publishing these texts for translation then.
 2. **Translation**: Translators work in POEditor's web UI.
 3. **Publication**: When a release is published, a GitHub Action exports translations from POEditor
    as JSON and publishes them to GitHub Pages at `locale/{version}/messages.{lang}.json`.
+   Before publishing, `build/validate-translations.mjs` checks every translation against the English
+   source text: ICU expressions must be valid (e.g. plural cases `one`/`other`, not translated keywords)
+   and placeholders like `{$INTERPOLATION}` must be the same as in the source. Invalid translations
+   are left out, so the app shows the English text for them, and are listed as warnings and in the
+   summary of the workflow run. Fix them in POEditor and re-run the workflow (see below).
 4. **Runtime loading**: The app fetches translations from the GitHub Pages CDN at startup using
    the app version and selected locale (see `src/bootstrap-i18n.ts`) and applies them via
    `@angular/localize`'s `loadTranslations()`. The Angular service worker caches the files for
