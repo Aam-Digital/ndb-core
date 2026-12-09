@@ -43,7 +43,7 @@
               records of the selected type
             "
             >{currentlyMatchingInactive(), plural,
-              one {Also show 1 inactive record}
+              =1 {Also show 1 inactive record}
               other {
                 Also show {{ currentlyMatchingInactive() }} inactive records
               }
@@ -61,7 +61,7 @@
               conditions configured for the field
             "
             >{currentlyMatchingIneligible(), plural,
-              one {Also show 1 record not matching the selection conditions}
+              =1 {Also show 1 record not matching the selection conditions}
               other {
                 Also show {{ currentlyMatchingIneligible() }} records not
                 matching the selection conditions
