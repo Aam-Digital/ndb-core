@@ -33,7 +33,6 @@ import { MatButtonModule } from "@angular/material/button";
 import { Angulartics2OnModule } from "angulartics2";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { MatMenuModule } from "@angular/material/menu";
-import { FaDynamicIconComponent } from "../../common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { MatBadgeModule } from "@angular/material/badge";
 import { MatTabsModule } from "@angular/material/tabs";
 import { FilterComponent } from "../../filter/filter/filter.component";
@@ -101,7 +100,6 @@ function indexOfGroupWithFewestColumns(groups: GroupConfig[]): number {
     Angulartics2OnModule,
     FontAwesomeModule,
     MatMenuModule,
-    FaDynamicIconComponent,
     MatBadgeModule,
     NgTemplateOutlet,
     MatTabsModule,

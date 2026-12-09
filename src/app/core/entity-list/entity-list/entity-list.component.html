@@ -57,7 +57,6 @@
           [entities]="recordsDataSource().allRecords()"
           [useUrlQueryParams]="true"
           [(filterObj)]="filterObj"
-          (activeFilterCountChange)="activeFilterCount.set($event)"
           [dataSource]="recordsDataSource()"
         ></app-filter>
       }
@@ -95,7 +94,7 @@
               matBadgeColor="accent"
               aria-hidden="true"
             >
-              <app-fa-dynamic-icon icon="filter"></app-fa-dynamic-icon>
+              <fa-icon icon="filter"></fa-icon>
             </span>
           </button>
         }

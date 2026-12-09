@@ -106,6 +106,7 @@ export class FilterComponent<T extends Entity = Entity> {
 
   /**
    * Notifies how many filters have a selection, e.g. to show it where the filters are hidden.
+   * The free-text search is not counted.
    */
   activeFilterCountChange = output<number>();
 
