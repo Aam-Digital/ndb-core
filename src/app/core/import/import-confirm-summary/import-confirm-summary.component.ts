@@ -194,8 +194,8 @@ export class ImportConfirmSummaryComponent {
   ) {
     const whatHappened =
       error.stage === "links"
-        ? $localize`All ${error.totalCount} records were imported, but linking them to the other records you selected failed.`
-        : $localize`Only ${error.importedCount} of ${error.totalCount} records could be imported before an error occurred.`;
+        ? $localize`All records were imported (${error.totalCount}), but linking them to the other records you selected failed.`
+        : $localize`Records imported before an error occurred: ${error.importedCount} of ${error.totalCount}.`;
 
     const why = conflictsOccurred
       ? $localize`Some records had been changed through synchronisation while the import was being prepared, so they could not be overwritten.`

@@ -24,7 +24,7 @@
 
         @if (step1.completed) {
           <div class="step-label-extra" i18n="Import Step - upload - sub-label">
-            {{ rawData?.length }} rows to import
+            Rows to import: {{ rawData?.length }}
           </div>
         }
       </ng-template>
@@ -131,7 +131,7 @@
             class="step-label-extra"
             i18n="Import Step - map columns - sub-label"
           >
-            {{ mappedColumnsCount() }} columns selected
+            Columns selected: {{ mappedColumnsCount() }}
           </div>
         }
       </ng-template>

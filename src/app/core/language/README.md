@@ -368,6 +368,10 @@ Pre-built pipes are
 
 ## Pluralization and selection (ICU)
 
+**Avoid ICU plurals in new texts.** Translators easily break their syntax, and many languages need more plural forms than English.
+Put the count after a label instead, which reads correctly in every language: `Rules: {{ count }}` or `Show disabled languages ({{ count }})`.
+Keep label and count in one i18n text, so translators can reorder them.
+
 ICU is another standard that Angular uses to localize strings. There
 are two ICU-standards of interest: Pluralization and Selection
 
