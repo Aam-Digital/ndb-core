@@ -139,24 +139,8 @@ export class EntityActionsService {
     entityParam: E | E[],
     navigate: boolean = false,
   ): Promise<boolean> {
-    let textForDeleteEntity = "";
     let entities = Array.isArray(entityParam) ? entityParam : [entityParam];
-    if (entities.length > 1) {
-      textForDeleteEntity =
-        $localize`:Demonstrative pronoun plural:these` +
-        " " +
-        entities.length +
-        " " +
-        entities[0].getConstructor().labelPlural;
-    } else {
-      textForDeleteEntity =
-        $localize`:Definite article singular:the` +
-        " " +
-        entities[0].getConstructor().label +
-        ' "' +
-        entities[0].toString() +
-        '"';
-    }
+    const textForDeleteEntity = this.describeRecordsInSentence(entities);
 
     if (
       !(await this.confirmationDialog.getConfirmation(
@@ -216,7 +200,7 @@ export class EntityActionsService {
         entities.length > 0
           ? entities
           : [result.originalEntitiesBeforeChange[0]],
-        $localize`:Record action confirmation message verb:deleted`,
+        "deleted",
       ),
       result.originalEntitiesBeforeChange,
       currentUrl,
@@ -234,24 +218,7 @@ export class EntityActionsService {
    */
   async anonymize<E extends Entity>(entityParam: E | E[]) {
     let entities = Array.isArray(entityParam) ? entityParam : [entityParam];
-    let textForAnonymizeEntity = "";
-
-    if (entities.length > 1) {
-      textForAnonymizeEntity =
-        $localize`:Demonstrative pronoun plural:these` +
-        " " +
-        entities.length +
-        " " +
-        entities[0].getConstructor().labelPlural;
-    } else {
-      textForAnonymizeEntity =
-        $localize`:Definite article singular:the` +
-        " " +
-        entities[0].getConstructor().label +
-        ' "' +
-        entities[0].toString() +
-        '"';
-    }
+    const textForAnonymizeEntity = this.describeRecordsInSentence(entities);
 
     if (
       !(await this.confirmationDialog.getConfirmation(
@@ -288,7 +255,7 @@ export class EntityActionsService {
         entities.length > 0
           ? entities
           : [result.originalEntitiesBeforeChange[0]],
-        $localize`:Record action confirmation message verb:anonymized`,
+        "anonymized",
       ),
       result.originalEntitiesBeforeChange,
     );
@@ -327,10 +294,7 @@ export class EntityActionsService {
     }
 
     this.showSnackbarConfirmationWithUndo(
-      this.generateMessageForConfirmationWithUndo(
-        newEntities,
-        $localize`:Record action confirmation message verb:archived`,
-      ),
+      this.generateMessageForConfirmationWithUndo(newEntities, "archived"),
       originalEntities,
     );
     return true;
@@ -350,27 +314,73 @@ export class EntityActionsService {
     });
 
     this.showSnackbarConfirmationWithUndo(
-      this.generateMessageForConfirmationWithUndo(
-        newEntities,
-        $localize`:Record action confirmation message verb:reactivated`,
-      ),
+      this.generateMessageForConfirmationWithUndo(newEntities, "reactivated"),
       originalEntities,
     );
     return true;
   }
 
+  /**
+   * Refer to the given records within a sentence of a dialog,
+   * e.g. 'the Child record "John"' or "these 3 Child records".
+   *
+   * The entity type label is only a placeholder next to the word "record",
+   * so that translations do not depend on the grammatical gender of the configured label.
+   */
+  private describeRecordsInSentence(entities: Entity[]): string {
+    const label = entities[0].getConstructor().label;
+    if (entities.length > 1) {
+      return $localize`:Several records referred to within a sentence of a dialog. ENTITY_TYPE is the record type name and may have any grammatical gender:these ${entities.length}:COUNT: ${label}:ENTITY_TYPE: records`;
+    }
+    return $localize`:A single record referred to within a sentence of a dialog. ENTITY_TYPE is the record type name and may have any grammatical gender:the ${label}:ENTITY_TYPE: record "${entities[0].toString()}:RECORD_NAME:"`;
+  }
+
+  /**
+   * The snackbar text confirming that a record action has been done,
+   * e.g. 'Child record "John" archived' or "3 Child records archived".
+   *
+   * Each action is a complete message, so that translations can make the
+   * participle agree with the word "record"; the entity type label is only a placeholder.
+   */
   public generateMessageForConfirmationWithUndo(
     entities: Entity[],
-    action: string,
+    action: RecordActionResult,
   ): string {
+    const label = entities[0].getConstructor().label;
     if (entities.length > 1) {
-      return $localize`:Record action confirmation message:${entities.length} ${
-        entities[0].getConstructor().labelPlural
-      } ${action}`;
-    } else {
-      return $localize`:Record action confirmation message:${
-        entities[0].getConstructor().label
-      } "${entities.toString()}" ${action}`;
+      const count = entities.length;
+      switch (action) {
+        case "deleted":
+          return $localize`:Snackbar after deleting several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records deleted`;
+        case "anonymized":
+          return $localize`:Snackbar after anonymizing several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records anonymized`;
+        case "archived":
+          return $localize`:Snackbar after archiving several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records archived`;
+        case "reactivated":
+          return $localize`:Snackbar after reactivating several archived records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records reactivated`;
+        case "edited":
+          return $localize`:Snackbar after editing several records at once. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records edited`;
+      }
+    }
+
+    const name = entities[0].toString();
+    switch (action) {
+      case "deleted":
+        return $localize`:Snackbar after deleting a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" deleted`;
+      case "anonymized":
+        return $localize`:Snackbar after anonymizing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" anonymized`;
+      case "archived":
+        return $localize`:Snackbar after archiving a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" archived`;
+      case "reactivated":
+        return $localize`:Snackbar after reactivating an archived record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" reactivated`;
+      case "edited":
+        return $localize`:Snackbar after editing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record "${name}:RECORD_NAME:" edited`;
     }
   }
 }
+
+/**
+ * A record action whose result is confirmed to the user (with an option to undo it).
+ */
+export type RecordActionResult =
+  "deleted" | "anonymized" | "archived" | "reactivated" | "edited";

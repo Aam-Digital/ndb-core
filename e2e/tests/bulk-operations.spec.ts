@@ -444,7 +444,7 @@ test("Bulk actions on selected records", async ({ page }) => {
     await chooseBulkAction(page, "Archive");
 
     // A snackbar confirms the bulk archive.
-    await expect(page.getByText(/2 Children archived/)).toBeVisible();
+    await expect(page.getByText(/2 Child records archived/)).toBeVisible();
     await argosScreenshot(page, "bulk-archive-confirmation");
 
     // Both records are hidden from the default (active-only) list.
