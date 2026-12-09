@@ -33,11 +33,6 @@ const MAX_ARRAY_VALUES = 3;
 /** Datatypes whose values read as text, so a field name can say more than its type. */
 const TEXT_DATATYPES = ["string", "long-text"];
 
-/**
- * What the name of a field holding the end of a period looks like, and its start.
- * Matched case-insensitively at either end of the name, so `endDate`, `dateEnd`,
- * `valid_end`, `validTo` and `toDate` all find their counterpart.
- */
 /** keys that would walk out of the faker object and into the prototype chain */
 const UNSAFE_PATH_KEYS = ["__proto__", "constructor", "prototype"];
 
