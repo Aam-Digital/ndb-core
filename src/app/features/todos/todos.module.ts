@@ -20,7 +20,7 @@ export class TodosModule {
   constructor() {
     this.widgetRegistry.register({
       component: "TodosDashboard",
-      label: $localize`:Name of the dashboard widget listing to-do tasks:Todos`,
+      label: $localize`:Name of the dashboard widget listing to-do tasks:Tasks`,
       settingsComponent: "TodosDashboardSettings",
       defaultConfig: {},
     });
