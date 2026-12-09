@@ -99,7 +99,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
-    "@argos-ci/cli": "^6.16.2",
+    "@argos-ci/cli": "^7.2.0",
     "@argos-ci/playwright": "^7.10.5",
     "@babel/core": "^8.1.5",
     "@compodoc/compodoc": "^2.0.0",
