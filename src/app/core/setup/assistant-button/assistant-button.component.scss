@@ -20,8 +20,8 @@
   }
 
   .demo-assistant-label {
-    // one translatable text, wrapped into one word per line to fit the narrow toolbar corner
-    width: min-content;
+    // one translatable text, the <br> in it keeps the intended line break
+    // (the toolbar's `white-space: nowrap` prevents automatic wrapping)
     text-align: end;
   }
 
