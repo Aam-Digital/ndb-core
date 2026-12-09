@@ -95,11 +95,17 @@ interface FieldFill {
 }
 
 /** the record currently being filled, passed down while fields resolve each other */
-interface RecordFill {
-  entity: Entity;
+/** everything the fill of one type needs, worked out once for all its records */
+interface TypeFill {
   schema: EntitySchema;
   typeSpec: DemoEntitySpec;
   siblings: readonly string[];
+  /** the fields in the order they can be filled, dependencies first */
+  order: readonly string[];
+}
+
+interface RecordFill extends TypeFill {
+  entity: Entity;
 }
 
 /** the fields this one has to be filled after, because its value is built from theirs */
@@ -174,13 +180,13 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   private reservedTypes = new Set<string>();
   /** the types this engine created records for, whose references are all its to fill */
   private readonly typesGeneratedHere = new Set<string>();
-  /** the fill order per type: the same for every record of it */
-  private readonly fillOrders = new Map<EntitySchema, string[]>();
+  /** what filling a record of a type needs: the same for every record of it */
+  private readonly preparedTypes = new Map<string, TypeFill>();
 
   /** Load the scenario's spec before generation starts. */
   async init(reservedTypes: string[] = []): Promise<void> {
     this.reservedTypes = new Set(reservedTypes);
-    this.fillOrders.clear();
+    this.preparedTypes.clear();
     this.spec = await this.loadSpec();
   }
 
@@ -206,14 +212,12 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const generated: Entity[] = [];
 
     for (const entityType of this.entityTypesToGenerate()) {
-      const typeSpec = this.spec[entityType] ?? {};
-      const schema = this.entityRegistry.get(entityType).schema;
-
+      const type = this.prepare(entityType);
       const entities = Array.from(
-        { length: typeSpec.count ?? DEFAULT_RECORD_COUNT },
+        { length: type.typeSpec.count ?? DEFAULT_RECORD_COUNT },
         () => {
           const entity = createEntityOfType(entityType);
-          this.fillFields(entity, schema, typeSpec);
+          this.fillFields(entity, type);
           return entity;
         },
       );
@@ -255,26 +259,17 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
    * everything else the use case configured on that type.
    */
   fillRemainingFields(entity: Entity, entityType: string): void {
-    if (!this.entityRegistry.has(entityType)) {
-      return;
+    const type = this.prepare(entityType);
+    if (type) {
+      this.fillFields(entity, type);
     }
-    this.fillFields(
-      entity,
-      this.entityRegistry.get(entityType).schema,
-      this.spec[entityType] ?? {},
-    );
   }
 
-  private fillFields(
-    entity: Entity,
-    schema: EntitySchema,
-    typeSpec: DemoEntitySpec,
-  ): void {
-    const siblings = Array.from(schema.keys());
-    this.applySample(entity, schema, typeSpec, siblings);
+  private fillFields(entity: Entity, type: TypeFill): void {
+    const context: RecordFill = { entity, ...type };
+    this.applySample(context);
 
-    const context: RecordFill = { entity, schema, typeSpec, siblings };
-    for (const fieldId of this.fillOrder(schema, typeSpec)) {
+    for (const fieldId of type.order) {
       this.fillOneField(context, fieldId);
     }
   }
@@ -331,25 +326,32 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     }
   }
 
-  private fillOrder(schema: EntitySchema, typeSpec: DemoEntitySpec): string[] {
-    let order = this.fillOrders.get(schema);
-    if (!order) {
-      order = fillOrderOf(schema, typeSpec);
-      this.fillOrders.set(schema, order);
+  /** `undefined` for a type the use case does not have */
+  private prepare(entityType: string): TypeFill | undefined {
+    let prepared = this.preparedTypes.get(entityType);
+    if (!prepared) {
+      if (!this.entityRegistry.has(entityType)) {
+        return undefined;
+      }
+      const schema = this.entityRegistry.get(entityType).schema;
+      const typeSpec = this.spec[entityType] ?? {};
+      prepared = {
+        schema,
+        typeSpec,
+        siblings: Array.from(schema.keys()),
+        order: fillOrderOf(schema, typeSpec),
+      };
+      this.preparedTypes.set(entityType, prepared);
     }
-    return order;
+    return prepared;
   }
 
   /**
    * Assign one of the hand-written samples of this type, which set several fields
    * together (a note sets its category, subject and text as one story).
    */
-  private applySample(
-    entity: Entity,
-    schema: EntitySchema,
-    typeSpec: DemoEntitySpec,
-    siblings: readonly string[],
-  ): void {
+  private applySample(context: RecordFill): void {
+    const { entity, schema, typeSpec, siblings } = context;
     if (!typeSpec.samples?.length) {
       return;
     }
