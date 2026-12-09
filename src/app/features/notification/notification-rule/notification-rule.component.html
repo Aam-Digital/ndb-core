@@ -83,9 +83,7 @@
           color="warn"
           icon="trash"
           (buttonClick)="removeNotificationRule.emit()"
-          i18n
-        >
-          Delete
+          >&ngsp;<ng-container i18n>Delete</ng-container>
         </app-icon-button>
 
         <!-- TODO: re-enable selection of "per-rule notification channels or remove completely (currently hidden to simplify UX)

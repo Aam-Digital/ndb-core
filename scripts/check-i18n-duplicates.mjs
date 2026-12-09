@@ -13,32 +13,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/**
- * Duplicates that existed when this check was introduced.
- * Merge them (and remove them here) once the translations have been aligned in POEditor.
- * Do not add new entries: reuse the existing text or give the text a meaning (`i18n="meaning|description"`).
- */
-const KNOWN_DUPLICATES = [
-  "+{$INTERPOLATION} more",
-  "Add Condition",
-  "Add New",
-  "All",
-  "Any",
-  "Change Log",
-  "Clear",
-  "Configure Permissions",
-  "Continue",
-  "Deadline",
-  "Delete",
-  "Download",
-  "Last month",
-  "Last updated",
-  "Participant",
-  "Record",
-  "Setup Wizard",
-  "Update related records",
-];
-
 const xlf = readFileSync(
   fileURLToPath(new URL("../dist/i18n-check/messages.xlf", import.meta.url)),
   "utf8",
@@ -82,12 +56,11 @@ const duplicates = [...messagesByText.entries()]
     text: JSON.parse(key)[0],
     meaning: JSON.parse(key)[1],
     ids,
-  }))
-  .filter(({ text, meaning }) => meaning || !KNOWN_DUPLICATES.includes(text));
+  }));
 
 if (duplicates.length === 0) {
   console.log(
-    `No new duplicate texts among ${messagesByText.size} translatable texts.`,
+    `No duplicate texts among ${messagesByText.size} translatable texts.`,
   );
   process.exit(0);
 }

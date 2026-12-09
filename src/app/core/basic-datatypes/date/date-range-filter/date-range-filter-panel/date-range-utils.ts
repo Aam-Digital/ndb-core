@@ -55,7 +55,7 @@ export const periodRangeOptions: DateRangeFilterConfigOption[] = [
   {
     startOffsets: [{ amount: -1, unit: "months" }],
     endOffsets: [{ amount: -1, unit: "months" }],
-    label: $localize`:Filter label: Last month`,
+    label: $localize`:Filter label:Last month`,
   },
   {
     startOffsets: [{ amount: 0, unit: "quarter" }],

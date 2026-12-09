@@ -34,10 +34,9 @@
           <button
             mat-raised-button
             [disabled]="!step1.completed"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
@@ -85,10 +84,9 @@
           <button
             mat-raised-button
             [disabled]="!step2.completed || cannotCreateSelectedType()"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
@@ -146,10 +144,9 @@
           <button
             mat-raised-button
             [disabled]="!step3.completed"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
