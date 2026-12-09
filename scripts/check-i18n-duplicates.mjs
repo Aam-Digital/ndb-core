@@ -12,6 +12,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { extname, resolve, sep } from "node:path";
 
 /**
  * Duplicates that existed when this check was introduced.
@@ -39,9 +40,12 @@ const KNOWN_DUPLICATES = [
   "Update related records",
 ];
 
-const file = process.argv[2];
-if (!file) {
-  console.error("Usage: node scripts/check-i18n-duplicates.mjs <messages.xlf>");
+// only read .xlf files inside the project folder
+const file = resolve(process.argv[2] ?? "");
+if (!file.startsWith(process.cwd() + sep) || extname(file) !== ".xlf") {
+  console.error(
+    "Usage: node scripts/check-i18n-duplicates.mjs <messages.xlf inside the project folder>",
+  );
   process.exit(2);
 }
 const xlf = readFileSync(file, "utf8");
