@@ -38,10 +38,8 @@ import {
 } from "../entity-form/FormConfig";
 import { EntityFormService } from "../entity-form/entity-form.service";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
-import {
-  getEmbeddedFieldLabel,
-  resolveEmbeddedField,
-} from "../../entity/schema/embedded-schema-field.util";
+import { resolveEmbeddedField } from "../../entity/schema/embedded-schema-field.util";
+import { toEmbeddedFieldColumn } from "../../entity-details/related-entities/display-related-embedded-field/embedded-field-column";
 import { Logging } from "../../logging/logging.service";
 import { ListPaginatorComponent } from "./list-paginator/list-paginator.component";
 import {
@@ -144,7 +142,11 @@ export class EntitiesTableComponent<T extends Entity>
     ]) {
       try {
         const resolved = entityType
-          ? (this.toEmbeddedFieldColumn(column, entityType) ??
+          ? (toEmbeddedFieldColumn(
+              this.schemaService,
+              entityType,
+              toFormFieldConfig(column),
+            ) ??
             this.entityFormService.extendFormFieldConfig(column, entityType))
           : toFormFieldConfig(column);
         // toFormFieldConfig (used when no entityType is set) never throws, so a
@@ -179,38 +181,6 @@ export class EntitiesTableComponent<T extends Entity>
         !!resolveEmbeddedField(this.schemaService, entityType, id),
     );
   });
-
-  /**
-   * A column of a property inside an embedded field (e.g. "created.at"),
-   * showing that property of the record's embedded entries.
-   * Undefined for other columns and for columns that bring their own view component.
-   */
-  private toEmbeddedFieldColumn(
-    column: ColumnConfig,
-    entityType: EntityConstructor<T>,
-  ): FormFieldConfig | undefined {
-    const config = toFormFieldConfig(column);
-    const ref =
-      typeof config?.id === "string" && !config.viewComponent
-        ? resolveEmbeddedField(this.schemaService, entityType, config.id)
-        : undefined;
-    if (!ref) {
-      return undefined;
-    }
-    const innerField = this.schemaService.addSchemaToFormField(
-      { id: ref.innerProp },
-      ref.innerSchema,
-    );
-    return {
-      label: getEmbeddedFieldLabel(ref),
-      dataType: innerField.dataType,
-      ...config,
-      viewComponent: "DisplayRelatedEmbeddedField",
-      // the entries of an embedded table have no single value to sort by
-      noSorting: config.noSorting || ref.isArray,
-      additional: { outerProp: ref.outerProp, innerField },
-    };
-  }
 
   /** All known columns (entity schema fields plus configured custom columns), used to validate ids and build columnDefs. */
   readonly _allColumns = computed<FormFieldConfig[]>(() => {
