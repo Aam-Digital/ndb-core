@@ -1,6 +1,6 @@
 import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
 import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.service";
-import { targetTypesOf } from "#src/app/core/demo-data/generic/generic-demo-data-engine";
+import { targetTypesOf } from "#src/app/core/entity/schema/entity-reference-fields";
 import { DemoDataGenerator } from "../../../core/demo-data/demo-data-generator";
 import { Injectable, inject } from "@angular/core";
 import { Note } from "../model/note";

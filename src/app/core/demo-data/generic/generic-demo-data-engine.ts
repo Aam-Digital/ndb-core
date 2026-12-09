@@ -9,7 +9,7 @@ import { ConfigService } from "../../config/config.service";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { resolveLocaleConfig } from "../../language/active-locale";
 import { Logging } from "../../logging/logging.service";
-import { asArray } from "../../../utils/asArray";
+import { targetTypesOf } from "../../entity/schema/entity-reference-fields";
 import { get } from "lodash-es";
 import { faker } from "../faker";
 import { createEntityOfType } from "../create-entity-of-type";
@@ -47,13 +47,6 @@ const FILL_MODIFIERS = ["nullProbability", "after", "onlyIf"];
 /** whether a recipe entry decides the value itself, e.g. a pool, a faker path or bounds */
 function suppliesValue(spec: DemoFieldSpec | undefined): boolean {
   return Object.keys(spec ?? {}).some((key) => !FILL_MODIFIERS.includes(key));
-}
-
-/** the entity types a reference field points at */
-export function targetTypesOf(field: EntitySchemaField): string[] {
-  return asArray(field.additional).filter(
-    (type): type is string => typeof type === "string",
-  );
 }
 
 /**

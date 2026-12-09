@@ -1,5 +1,18 @@
 import { EntitySchema } from "./entity-schema";
 import { EntitySchemaField } from "./entity-schema-field";
+import { asArray } from "../../../utils/asArray";
+
+/**
+ * The entity types a reference field points at.
+ *
+ * `additional` holds one type or several, so everything reading a reference has to
+ * agree on how to unwrap it.
+ */
+export function targetTypesOf(field: EntitySchemaField): string[] {
+  return asArray(field.additional).filter(
+    (type): type is string => typeof type === "string",
+  );
+}
 
 /**
  * From the inner schema of an embedded field, return the entries
