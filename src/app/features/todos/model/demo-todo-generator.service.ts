@@ -19,7 +19,9 @@ export class DemoTodoGeneratorService extends DemoDataGenerator<Todo> {
   private demoUsers = inject(DemoUserGeneratorService);
 
   override requiredEntityTypes = ["Todo", "Child"];
-  protected override createdEntityTypes = ["Todo"];
+  override get ownedEntityTypes(): string[] {
+    return ["Todo"];
+  }
 
   static provider(
     config: DemoTodoConfig = {

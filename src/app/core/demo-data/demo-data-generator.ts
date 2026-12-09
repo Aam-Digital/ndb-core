@@ -24,25 +24,16 @@ export abstract class DemoDataGenerator<T extends Entity> {
   protected readonly entityRegistry = inject(EntityRegistry);
 
   /**
-   * Entity types this generator creates itself, where that is not simply every type it
-   * requires - a generator that builds upon another type requires it without creating it.
-   */
-  protected createdEntityTypes?: string[];
-
-  /**
-   * Entity types the generic engine leaves to this generator.
-   * A generator that cannot run owns nothing, so the engine fills those types generically -
-   * an override that computes its types has to keep that canGenerate check.
+   * Entity types this generator creates, so that the generic engine leaves them to it.
+   * The types it requires by default - override where it builds upon a type it does
+   * not create. Only meaningful while {@link canGenerate}, which the caller checks.
    */
   get ownedEntityTypes(): string[] {
-    if (!this.canGenerate) {
-      return [];
-    }
-    return this.createdEntityTypes ?? this.requiredEntityTypes;
+    return this.requiredEntityTypes;
   }
 
   /** whether the use case has every type this generator builds upon */
-  protected get canGenerate(): boolean {
+  get canGenerate(): boolean {
     return this.requiredEntityTypes.every((e) => this.entityRegistry.has(e));
   }
 

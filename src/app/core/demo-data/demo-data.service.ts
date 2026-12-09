@@ -97,10 +97,11 @@ export class DemoDataService {
   }
 
   /** Types that a generator of their own creates, so the engine leaves them alone. */
+  /** the types the engine leaves to the generators that can actually run */
   private typesOfOtherGenerators(): string[] {
-    return this.dataGenerators.flatMap(
-      (generator) => generator.ownedEntityTypes,
-    );
+    return this.dataGenerators
+      .filter((generator) => generator.canGenerate)
+      .flatMap((generator) => generator.ownedEntityTypes);
   }
 
   private registerAllProvidedDemoDataGenerators() {

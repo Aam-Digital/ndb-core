@@ -182,15 +182,16 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
   private readonly entityMapper = inject(EntityMapperService);
 
   private spec: DemoDataSpec = {};
-  private typesOfOtherGenerators = new Set<string>();
-  /** the types this engine created, whose references are all its to fill */
-  private readonly generatedTypes = new Set<string>();
+  /** types a generator of its own takes care of, which this engine does not touch */
+  private reservedTypes = new Set<string>();
+  /** the types this engine created records for, whose references are all its to fill */
+  private readonly typesGeneratedHere = new Set<string>();
   /** the fill order per type: the same for every record of it */
   private readonly fillOrders = new Map<EntitySchema, string[]>();
 
   /** Load the scenario's spec before generation starts. */
-  async init(typesOfOtherGenerators: string[] = []): Promise<void> {
-    this.typesOfOtherGenerators = new Set(typesOfOtherGenerators);
+  async init(reservedTypes: string[] = []): Promise<void> {
+    this.reservedTypes = new Set(reservedTypes);
     this.fillOrders.clear();
     this.spec = await this.loadSpec();
   }
@@ -213,7 +214,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
 
   protected generateEntities(): Entity[] {
     this.store.clear();
-    this.generatedTypes.clear();
+    this.typesGeneratedHere.clear();
     const generated: Entity[] = [];
 
     for (const entityType of this.entityTypesToGenerate()) {
@@ -231,7 +232,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
 
       this.store.set(entityType, entities);
       if (entities.length > 0) {
-        this.generatedTypes.add(entityType);
+        this.typesGeneratedHere.add(entityType);
       }
       generated.push(...entities);
     }
@@ -252,7 +253,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       .map(({ _id }) => _id.substring(ENTITY_CONFIG_PREFIX.length));
 
     return Array.from(new Set([...declaredInConfig, ...Object.keys(this.spec)]))
-      .filter((type) => !this.typesOfOtherGenerators.has(type))
+      .filter((type) => !this.reservedTypes.has(type))
       .filter(
         (type) =>
           this.entityRegistry.has(type) &&
@@ -559,7 +560,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
       const fieldSpecs = this.spec[entityType]?.fields ?? {};
       // a type with a generator of its own decides what its records relate to: linking
       // here would attach every note to an activity it is not about. The recipe can ask.
-      const onlyWhereAsked = !this.generatedTypes.has(entityType);
+      const onlyWhereAsked = !this.typesGeneratedHere.has(entityType);
 
       const rank = new Map(entities.map((record, index) => [record, index]));
       for (const entity of entities) {

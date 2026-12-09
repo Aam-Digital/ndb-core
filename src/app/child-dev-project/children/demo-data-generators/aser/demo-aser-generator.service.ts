@@ -18,7 +18,9 @@ export class DemoAserGeneratorService extends DemoDataGenerator<Entity> {
   private readonly demoEntities = inject(DemoEntityStore);
 
   override requiredEntityTypes = ["Aser", "Child"];
-  protected override createdEntityTypes = ["Aser"];
+  override get ownedEntityTypes(): string[] {
+    return ["Aser"];
+  }
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:

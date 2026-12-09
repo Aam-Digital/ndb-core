@@ -29,10 +29,6 @@ export class DemoActivityEventsGeneratorService extends DemoDataGenerator<Entity
   override requiredEntityTypes = ["Child"];
 
   override get ownedEntityTypes(): string[] {
-    if (!this.canGenerate) {
-      return [];
-    }
-
     // an event type without an activity type gets no events here, so the engine fills it
     return this.attendanceService.eventTypeSettings
       .filter((settings) => settings.activityType !== undefined)

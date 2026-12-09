@@ -31,7 +31,9 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
   private readonly enums = inject(ConfigurableEnumService);
 
   override requiredEntityTypes = ["Note", "Child"];
-  protected override createdEntityTypes = ["Note"];
+  override get ownedEntityTypes(): string[] {
+    return ["Note"];
+  }
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:

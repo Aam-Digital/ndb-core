@@ -16,7 +16,9 @@ export class DemoHealthCheckGeneratorService extends DemoDataGenerator<Entity> {
   private readonly demoEntities = inject(DemoEntityStore);
 
   override requiredEntityTypes = ["HealthCheck", "Child"];
-  protected override createdEntityTypes = ["HealthCheck"];
+  override get ownedEntityTypes(): string[] {
+    return ["HealthCheck"];
+  }
 
   /**
    * This function returns a provider object to be used in an Angular Module configuration:

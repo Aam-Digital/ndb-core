@@ -14,7 +14,9 @@ import { Entity } from "../../../core/entity/model/entity";
 @Injectable()
 export class DemoChildSchoolRelationGenerator extends DemoDataGenerator<ChildSchoolRelation> {
   override requiredEntityTypes = ["ChildSchoolRelation", "Child", "School"];
-  protected override createdEntityTypes = ["ChildSchoolRelation"];
+  override get ownedEntityTypes(): string[] {
+    return ["ChildSchoolRelation"];
+  }
 
   private readonly demoEntities = inject(DemoEntityStore);
 
