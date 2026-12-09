@@ -16,7 +16,7 @@ import { firstValueFrom } from "rxjs";
 
 import { ListPaginatorComponent } from "../../../common-components/entities-table/list-paginator/list-paginator.component";
 import { ViewTitleComponent } from "../../../common-components/view-title/view-title.component";
-import { HintBoxComponent } from "../../../common-components/hint-box/hint-box.component";
+import { RolesIncompleteHintComponent } from "../roles-incomplete-hint/roles-incomplete-hint.component";
 import { Logging } from "../../../logging/logging.service";
 import { JsonEditorService } from "../../json-editor/json-editor.service";
 import { DEFAULT_ROLE } from "../../../permissions/reserved-roles";
@@ -34,7 +34,7 @@ import {
   selector: "app-admin-roles-list",
   imports: [
     ViewTitleComponent,
-    HintBoxComponent,
+    RolesIncompleteHintComponent,
     HorizontalScrollComponent,
     MatTableModule,
     ListPaginatorComponent,

@@ -30,7 +30,11 @@ import { TranslatableTextInputComponent } from "../../config/translatable-text-i
 import { resolveLocaleText } from "../../language/active-locale";
 import { HintBoxComponent } from "../../common-components/hint-box/hint-box.component";
 import { Logging } from "../../logging/logging.service";
-import { RolePermissionsService } from "../admin-role-permissions/role-permissions.service";
+import {
+  LoadedRoles,
+  RolePermissionsService,
+} from "../admin-role-permissions/role-permissions.service";
+import { RolesIncompleteHintComponent } from "../admin-role-permissions/roles-incomplete-hint/roles-incomplete-hint.component";
 
 export interface AdminWidgetDialogData {
   widgetConfig: DynamicComponentConfig;
@@ -53,6 +57,7 @@ export interface AdminWidgetDialogData {
     MatSelectModule,
     FormsModule,
     HintBoxComponent,
+    RolesIncompleteHintComponent,
     DynamicComponentDirective,
     MatExpansionPanel,
     MatExpansionPanelHeader,
@@ -88,11 +93,9 @@ export class AdminWidgetDialogComponent {
   readonly visibilityInitiallyExpanded = this.permittedUserRoles().length > 0;
 
   private readonly loadedRoles = resource({
-    loader: async (): Promise<string[] | undefined> => {
+    loader: async (): Promise<LoadedRoles | undefined> => {
       try {
-        return (await this.rolePermissions.loadRoles())
-          .filter((role) => !role.isVirtual)
-          .map((role) => role.name);
+        return await this.rolePermissions.loadRoles();
       } catch (err) {
         Logging.error("Could not load user roles for dashboard widget", err);
         return undefined;
@@ -108,11 +111,22 @@ export class AdminWidgetDialogComponent {
    */
   readonly roleOptions = computed(() => {
     // value() throws while the resource is in an error state
-    const options = this.loadedRoles.hasValue() ? this.loadedRoles.value() : [];
+    const loaded = this.loadedRoles.hasValue()
+      ? (this.loadedRoles.value()?.roles ?? [])
+      : [];
+    const options = loaded
+      .filter((role) => !role.isVirtual)
+      .map((role) => role.name);
     return [...new Set([...options, ...this.permittedUserRoles()])];
   });
   readonly rolesLoadFailed = computed(
     () => this.loadedRoles.status() === "resolved" && !this.loadedRoles.value(),
+  );
+  /** the roles of the user account server are missing from the options */
+  readonly rolesIncomplete = computed(
+    () =>
+      this.loadedRoles.hasValue() &&
+      !!this.loadedRoles.value()?.authServerUnavailable,
   );
 
   constructor() {

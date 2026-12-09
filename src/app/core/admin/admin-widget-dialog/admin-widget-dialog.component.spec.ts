@@ -10,6 +10,7 @@ import {
 } from "./admin-widget-dialog.component";
 import {
   RolePermissionsService,
+  LoadedRoles,
   RoleWithPermissions,
 } from "../admin-role-permissions/role-permissions.service";
 
@@ -25,11 +26,14 @@ describe("AdminWidgetDialogComponent", () => {
   let loadRoles: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    loadRoles = vi.fn().mockResolvedValue([
-      { name: "_default", isVirtual: true },
-      { name: "admin_app", isVirtual: false },
-      { name: "coordinator", isVirtual: false },
-    ] as RoleWithPermissions[]);
+    loadRoles = vi.fn().mockResolvedValue({
+      roles: [
+        { name: "_default", isVirtual: true },
+        { name: "admin_app", isVirtual: false },
+        { name: "coordinator", isVirtual: false },
+      ] as RoleWithPermissions[],
+      authServerUnavailable: false,
+    } satisfies LoadedRoles);
     data = {
       widgetConfig: {
         component: "TestWidget",
@@ -148,5 +152,18 @@ describe("AdminWidgetDialogComponent", () => {
       expect(component.rolesLoadFailed()).toBe(true);
       expect(component.roleOptions()).toEqual(["admin_app"]);
     });
+
+    it.each([true, false])(
+      "warns that roles may be missing only if the user account server could not be reached (unavailable: %s)",
+      async (authServerUnavailable) => {
+        loadRoles.mockResolvedValue({ roles: [], authServerUnavailable });
+        await openDialog();
+        fixture.detectChanges();
+
+        expect(
+          fixture.nativeElement.textContent.includes("may be missing"),
+        ).toBe(authServerUnavailable);
+      },
+    );
   });
 });
