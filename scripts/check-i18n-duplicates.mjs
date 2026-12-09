@@ -97,8 +97,7 @@ console.error(
     "Use exactly the same text, e.g. by wrapping it: <button ...><ng-container i18n>Save</ng-container></button>\n",
 );
 for (const { text, meaning, ids } of duplicates) {
-  console.error(
-    `- "${text}"${meaning ? ` (meaning "${meaning}")` : ""}: ${ids.join(", ")}`,
-  );
+  const meaningInfo = meaning ? ' (meaning "' + meaning + '")' : "";
+  console.error(`- "${text}"${meaningInfo}: ${ids.join(", ")}`);
 }
 process.exit(1);
