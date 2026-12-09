@@ -52,10 +52,7 @@
 </p>
 
 @if (authServerUnavailable()) {
-  <app-hint-box type="warning" i18n>
-    Could not load the roles from the user account server. Roles that have no
-    permissions defined yet may be missing from this list.
-  </app-hint-box>
+  <app-roles-incomplete-hint />
 }
 
 <div class="table-container">

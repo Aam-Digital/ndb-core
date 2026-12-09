@@ -44,6 +44,9 @@
         Could not load the list of user roles. Please try again later.
       </app-hint-box>
     }
+    @if (rolesIncomplete()) {
+      <app-roles-incomplete-hint />
+    }
 
     <mat-form-field appearance="fill" class="full-width">
       <mat-label i18n>User roles</mat-label>
