@@ -30,11 +30,19 @@ import { AuditRecord } from "../model/audit-record";
         }
       </mat-chip-set>
     } @else if (operation() === "create") {
-      <span class="text-secondary" i18n="Change log changed fields"
+      <span
+        class="text-secondary"
+        i18n="
+          Change log entry. Record is a noun (a data entry) that was created
+        "
         >new record</span
       >
     } @else if (operation() === "delete") {
-      <span class="text-secondary" i18n="Change log changed fields"
+      <span
+        class="text-secondary"
+        i18n="
+          Change log entry. Record is a noun (a data entry) that was deleted
+        "
         >record removed</span
       >
     } @else {

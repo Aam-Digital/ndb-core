@@ -137,7 +137,7 @@ export class ChangeHistoryListComponent {
     },
     {
       id: "record",
-      label: $localize`:Change log column:Record`,
+      label: $localize`:Noun, a record (one data entry, e.g. a person or a note), not a sports record. Column or field label:Record`,
       viewComponent: "DisplayAuditRecord",
     },
     {

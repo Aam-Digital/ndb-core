@@ -164,7 +164,13 @@
       </mat-form-field>
 
       <mat-form-field class="full-width">
-        <mat-label i18n="label of roles input">Roles</mat-label>
+        <mat-label
+          i18n="
+            User roles (permission groups of a user account, e.g. admin), not
+            functions or features. Label of the roles input
+          "
+          >Roles</mat-label
+        >
         <mat-select formControlName="roles" multiple>
           <mat-select-trigger>
             @for (role of form.get("roles")?.value; track role.id) {

@@ -38,7 +38,15 @@
     Search Duplicates
   </button>
 
-  <button mat-stroked-button (click)="clear()" [disabled]="!searched()" i18n>
+  <button
+    mat-stroked-button
+    (click)="clear()"
+    [disabled]="!searched()"
+    i18n="
+      Button to clear (reset) a filter, search or selection. Means reset, not
+      delete data
+    "
+  >
     Clear
   </button>
 </div>
@@ -64,7 +72,12 @@
         i18n-aria-label
       >
         <ng-container matColumnDef="record">
-          <th mat-header-cell *matHeaderCellDef i18n>Record</th>
+          <!-- prettier-ignore -->
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            i18n="Noun, a record (one data entry, e.g. a person or a note), not a sports record. Column or field label"
+          >Record</th>
           <td mat-cell *matCellDef="let pair">
             <app-entity-block [entity]="pair.record"></app-entity-block>
           </td>

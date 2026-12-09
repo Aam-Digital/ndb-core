@@ -20,7 +20,7 @@ export class TodosModule {
   constructor() {
     this.widgetRegistry.register({
       component: "TodosDashboard",
-      label: $localize`Todos`,
+      label: $localize`:Name of the dashboard widget listing tasks. English plural of to-do, not the Spanish word todos:Todos`,
       settingsComponent: "TodosDashboardSettings",
       defaultConfig: {},
     });
