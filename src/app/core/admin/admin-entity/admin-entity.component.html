@@ -11,8 +11,8 @@
     </app-view-title>
 
     <div class="flex-row gap-small save-buttons">
-      <button mat-raised-button color="accent" (click)="save()" i18n>
-        Save
+      <button mat-raised-button color="accent" (click)="save()">
+        <ng-container i18n>Save</ng-container>
       </button>
       <button mat-stroked-button (click)="cancel()" i18n>Cancel</button>
     </div>

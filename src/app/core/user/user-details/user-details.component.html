@@ -38,13 +38,8 @@
       <!-- Actions editing existing account -->
       <div class="user-account-actions padding-bottom-small padding-top-small">
         @if (formDisabled()) {
-          <button
-            mat-raised-button
-            class="action-button"
-            (click)="editMode()"
-            i18n="Edit button for forms"
-          >
-            Edit
+          <button mat-raised-button class="action-button" (click)="editMode()">
+            <ng-container i18n="Edit button for forms">Edit</ng-container>
           </button>
           @if (invitationPending()) {
             <button
@@ -84,17 +79,11 @@
             class="action-button"
             [disabled]="!form.valid || !form.dirty"
             (click)="save()"
-            i18n="Save button for forms"
           >
-            Save
+            <ng-container i18n="Save button for forms">Save</ng-container>
           </button>
-          <button
-            mat-stroked-button
-            class="action-button"
-            (click)="cancel()"
-            i18n="Cancel button for forms"
-          >
-            Cancel
+          <button mat-stroked-button class="action-button" (click)="cancel()">
+            <ng-container i18n="Cancel button for forms">Cancel</ng-container>
           </button>
           <!-- Three-dots overflow menu for secondary/destructive actions -->
           <button
@@ -145,10 +134,10 @@
         <mat-label i18n="label of email input">Email</mat-label>
         <input matInput type="text" formControlName="email" />
         @if (getFormError("email", "email")) {
-          <mat-error i18n> Please enter a valid email</mat-error>
+          <mat-error i18n>Please enter a valid email</mat-error>
         }
         @if (getFormError("email", "required")) {
-          <mat-error i18n> This field is required</mat-error>
+          <mat-error i18n>This field is required</mat-error>
         }
         @if (isInDialog() && userAccount()?.userEntityId) {
           <mat-hint i18n="hint showing username/entity ID in dialog">
@@ -179,7 +168,7 @@
           }
         </mat-select>
         @if (getFormError("roles", "required")) {
-          <mat-error i18n> This field is required</mat-error>
+          <mat-error i18n>This field is required</mat-error>
         }
         @if (!isInDialog()) {
           <mat-hint i18n>

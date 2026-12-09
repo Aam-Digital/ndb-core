@@ -61,9 +61,8 @@
         color="accent"
         (click)="initializeSystem()"
         [disabled]="!selectedUseCase()"
-        i18n
       >
-        Create System
+        <ng-container i18n>Create System</ng-container>
       </button>
     </div>
   } @else if (generatingData()) {

@@ -16,9 +16,8 @@
             mat-raised-button
             color="accent"
             (click)="addPermissionAutomatically()"
-            i18n
           >
-            Update Permission & Save Form
+            <ng-container i18n>Update Permission & Save Form</ng-container>
           </button>
         } @else {
           <p class="text-secondary" i18n>
