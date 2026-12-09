@@ -35,7 +35,7 @@
       <ng-template [appAdminTabTemplate]="columnGroups().groups" let-item>
         <app-admin-list-manager
           [items]="item.columns"
-          [additionalFields]="config().columns"
+          [additionalFields]="columnAdditionalFields()"
           [entityType]="entityConstructor()"
           fieldLabel="Drag & drop table column headers. Add columns:"
           i18n-fieldLabel

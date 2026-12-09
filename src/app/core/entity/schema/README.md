@@ -60,6 +60,22 @@ The most common options:
 
 Each record automatically holds basic data of timestamp and user who created and last updated the record
 (see the `Entity` base class in `../model/entity.ts`).
+The metadata is set on every save through the `EntityMapperService`, with the clock of the saving device.
+
+The fields are internal (`internalField`): they are left out of forms, field pickers and imports.
+Unlike hidden ones such as `_rev`, they are `internalField: "visible"`, like `_id`, `inactive` and `anonymized`:
+the admin list editor offers them as list columns. For an embedded field like `created`,
+it offers the properties inside it instead (`created.at`, `created.by`), as list columns as well as list filters.
+Exports offer them as optional columns, which are only preselected when the list shows the column
+(see `buildExportColumnResolvers`).
+The user (`by`) holds the id of the record the logged-in account belongs to (can be any type with user accounts),
+`PublicForm:<id>` for a public form submission, or an old login name without type prefix.
+It is a link without a fixed type: lists and exports show the record by the type in its id,
+and the list filter offers the records found in the data (an id without a record by the id itself).
+Internal fields never link records to each other (see `EntityRelationsService`):
+deleting or merging a user does not change the records they saved.
+A config entry for a core internal field never changes its `internalField` value or label
+(see `EntityConfigService.addConfigAttributes`).
 
 ## Key files
 

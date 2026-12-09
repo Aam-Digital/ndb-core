@@ -254,6 +254,28 @@ describe("EntityConfigService", () => {
     expect(field.isArray).toBe(true);
   });
 
+  it("should keep the internal flag and label of a core field that the config lists again", () => {
+    const coreField = Entity.schema.get("created");
+    expect(coreField).toMatchObject({
+      internalField: "visible",
+      label: expect.any(String),
+    });
+
+    service.addConfigAttributes<Test>(Test, {
+      attributes: {
+        created: { dataType: "update-metadata", anonymize: "retain" },
+      },
+    });
+
+    expect(Test.schema.get("created")).toEqual({
+      id: "created",
+      dataType: "update-metadata",
+      anonymize: "retain",
+      internalField: "visible",
+      label: coreField.label,
+    });
+  });
+
   it("should return prefixed runtime route for entity", () => {
     expect(getEntityRuntimeRoute(Test)).toBe("/c/test");
     expect(getEntityRuntimeDetailsRoutePath(Test)).toBe("c/test/:id");

@@ -14,14 +14,12 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormsModule } from "@angular/forms";
 import { FaIconComponent } from "@fortawesome/angular-fontawesome";
 import { MatTooltip } from "@angular/material/tooltip";
-import { HintBoxComponent } from "../../../common-components/hint-box/hint-box.component";
 import { DynamicComponentDirective } from "../../../config/dynamic-components/dynamic-component.directive";
 import { DynamicComponent } from "../../../config/dynamic-components/dynamic-component.decorator";
 import {
   EntityAdditional,
   normalizeEntityAdditional,
 } from "../entity.datatype";
-import { isInheritanceSourceReferenceField } from "../../../import/import-inheritance-warning.util";
 import { EntitySchemaService } from "../../../entity/schema/entity-schema.service";
 import { asArray } from "../../../../utils/asArray";
 
@@ -41,7 +39,6 @@ import { asArray } from "../../../../utils/asArray";
     FormsModule,
     FaIconComponent,
     MatTooltip,
-    HintBoxComponent,
     DynamicComponentDirective,
   ],
 })
@@ -131,7 +128,7 @@ export class EntityImportConfigComponent {
       const entityLabel = entity.label ?? entity.ENTITY_TYPE;
 
       for (const [prop, schema] of entity.schema.entries()) {
-        if (!((!!schema.label && !schema.isInternalField) || prop === "_id"))
+        if (!((!!schema.label && !schema.internalField) || prop === "_id"))
           continue;
 
         const existing = properties.get(prop);
@@ -155,13 +152,6 @@ export class EntityImportConfigComponent {
         typeHint: isMultiType ? declaringTypes.join(", ") : "",
       }),
     );
-  });
-
-  showInheritanceHint = computed(() => {
-    const col = this.col();
-    const entityType = this.entityType();
-    if (!col?.propertyName || !entityType) return false;
-    return isInheritanceSourceReferenceField(entityType, col.propertyName);
   });
 
   hasMultiMapping = computed(() => {

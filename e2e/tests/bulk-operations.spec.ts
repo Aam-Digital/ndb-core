@@ -87,6 +87,7 @@ const PAGE_SIZE = 10;
 
 const NEW_PROJECT_NUMBER = "BE-EDITED-001";
 const BULK_EDIT_SCHOOL_NAME = "<BULK EDIT SCHOOL>";
+const MERGE_SCHOOL_NAME = "<MERGE SCHOOL>";
 const CHILD_A_NAME = "<MERGE CHILD A>";
 const CHILD_B_NAME = "<MERGE CHILD B>";
 const ARCHIVE_CHILD_A_NAME = "<ARCHIVE CHILD A>";
@@ -141,7 +142,17 @@ test("Bulk actions on selected records", async ({ page }) => {
     assignCenter(child, CENTER_TOLLYGUNGE);
   }
 
+  // the school of the discarded child collects its center, which the merge takes away
+  const mergeSchool = createEntityOfType("School", "merge-school");
+  Object.assign(mergeSchool, {
+    name: MERGE_SCHOOL_NAME,
+    enumMulti: [CENTER_BARABAZAR],
+  });
+  Object.assign(childB, { linkedSchool: mergeSchool.getId() });
+  assignCenter(childB, CENTER_BARABAZAR);
+
   await loadApp(page, [
+    mergeSchool,
     ...users,
     ...children,
     ...otherCenterChildren,
@@ -355,7 +366,7 @@ test("Bulk actions on selected records", async ({ page }) => {
       .getByRole("button", { name: "Update related records", exact: true })
       .click();
     await expect(updateDialog).not.toBeVisible();
-    await expect(page.getByText("2 Children edited")).toBeVisible();
+    await expect(page.getByText("2 Child records edited")).toBeVisible();
     await openSchool();
     const schoolCenters = page.locator("#entity-field__enumMulti");
     await expect(schoolCenters).toContainText(CENTER_BARABAZAR.label);
@@ -397,6 +408,24 @@ test("Bulk actions on selected records", async ({ page }) => {
     ).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Yes" }).click();
 
+    // the school of the discarded child is offered for update, with the discarded child as "removed"
+    const updateDialog = page.getByRole("dialog", {
+      name: /Update related records/,
+    });
+    await expect(
+      updateDialog.getByRole("row").filter({ hasText: MERGE_SCHOOL_NAME }),
+    ).toHaveCount(1);
+    // the kept and the discarded child both trigger the update, so they are only listed when expanded
+    await updateDialog
+      .getByText(/Triggered by/)
+      .first()
+      .click();
+    await expect(updateDialog).toContainText("(removed)");
+    await updateDialog
+      .getByRole("button", { name: "Update related records", exact: true })
+      .click();
+    await expect(updateDialog).not.toBeVisible();
+
     // After merge: only one of the two source rows remains in the list.
     // The merged record keeps the id of the first entity (childA), so by default
     // the surviving row shows CHILD_A_NAME and CHILD_B_NAME is gone.
@@ -415,7 +444,7 @@ test("Bulk actions on selected records", async ({ page }) => {
     await chooseBulkAction(page, "Archive");
 
     // A snackbar confirms the bulk archive.
-    await expect(page.getByText(/2 Children archived/)).toBeVisible();
+    await expect(page.getByText(/2 Child records archived/)).toBeVisible();
     await argosScreenshot(page, "bulk-archive-confirmation");
 
     // Both records are hidden from the default (active-only) list.

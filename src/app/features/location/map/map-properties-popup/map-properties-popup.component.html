@@ -22,11 +22,9 @@
   }
 </mat-dialog-content>
 <mat-dialog-actions>
-  <button
-    mat-stroked-button
-    (click)="closeDialog()"
-    i18n="Button for closing popup and applying changes"
-  >
-    Apply
+  <button mat-stroked-button (click)="closeDialog()">
+    <ng-container i18n="Button for closing popup and applying changes"
+      >Apply</ng-container
+    >
   </button>
 </mat-dialog-actions>

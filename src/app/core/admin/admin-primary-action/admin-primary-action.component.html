@@ -9,9 +9,8 @@
       color="accent"
       [disabled]="!hasChanges"
       (click)="save()"
-      i18n
     >
-      Save
+      <ng-container i18n>Save</ng-container>
     </button>
     <button mat-stroked-button (click)="cancel()" i18n>Cancel</button>
   </app-view-actions>

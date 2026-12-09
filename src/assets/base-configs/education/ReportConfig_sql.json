@@ -1,7 +1,12 @@
 [
   {
     "_id": "ReportConfig:sql-students-anonymized",
-    "title": "Students (anonymized, SQL)",
+    "title": {
+      "en-US": "Students (anonymized, SQL)",
+      "de": "Schüler:innen (anonymisiert, SQL)",
+      "fr": "Élèves (anonymisés, SQL)",
+      "es": "Estudiantes (anonimizados, SQL)"
+    },
     "mode": "sql",
     "reportDefinition": [
       {
@@ -11,7 +16,12 @@
   },
   {
     "_id": "ReportConfig:sql-attendance-raw",
-    "title": "Attendance Raw Data (SQL)",
+    "title": {
+      "en-US": "Attendance Raw Data (SQL)",
+      "de": "Anwesenheits-Rohdaten (SQL)",
+      "fr": "Données brutes de présence (SQL)",
+      "es": "Datos brutos de asistencia (SQL)"
+    },
     "mode": "sql",
     "transformations": {
       "startDate": [
