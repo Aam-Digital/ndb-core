@@ -4,6 +4,7 @@ import {
   Component,
   OnInit,
   inject,
+  signal,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
@@ -15,6 +16,7 @@ import { firstValueFrom } from "rxjs";
 
 import { ListPaginatorComponent } from "../../../common-components/entities-table/list-paginator/list-paginator.component";
 import { ViewTitleComponent } from "../../../common-components/view-title/view-title.component";
+import { HintBoxComponent } from "../../../common-components/hint-box/hint-box.component";
 import { Logging } from "../../../logging/logging.service";
 import { JsonEditorService } from "../../json-editor/json-editor.service";
 import { DEFAULT_ROLE } from "../../../permissions/reserved-roles";
@@ -32,6 +34,7 @@ import {
   selector: "app-admin-roles-list",
   imports: [
     ViewTitleComponent,
+    HintBoxComponent,
     HorizontalScrollComponent,
     MatTableModule,
     ListPaginatorComponent,
@@ -53,6 +56,9 @@ export class AdminRolesListComponent implements OnInit {
   /** the roles to display; paging is handled by {@link ListPaginatorComponent} */
   readonly dataSource = new MatTableDataSource<RoleWithPermissions>();
 
+  /** roles of the authentication server could not be loaded, so the list may be incomplete */
+  readonly authServerUnavailable = signal(false);
+
   readonly displayedColumns = ["name", "description", "permissions"];
 
   /** name and description of the "_default" role, which roles without own rules fall back to */
@@ -69,7 +75,10 @@ export class AdminRolesListComponent implements OnInit {
 
   private async loadRoles() {
     try {
-      this.dataSource.data = await this.rolePermissionsService.loadRoles();
+      const { roles, authServerUnavailable } =
+        await this.rolePermissionsService.loadRoles();
+      this.dataSource.data = roles;
+      this.authServerUnavailable.set(authServerUnavailable);
       // a freshly loaded list starts at the first page: the data source only
       // ever clamps the page index downwards, never resets it
       this.dataSource.paginator?.firstPage();
