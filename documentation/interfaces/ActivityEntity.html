@@ -1322,7 +1322,7 @@ Without a function, the entity is matched as it is.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="130" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:130</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="145" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:145</a></div>
                                 </td>
                             </tr>
 
@@ -1361,7 +1361,7 @@ Without a function, the entity is matched as it is.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="129" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:129</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="144" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:144</a></div>
                                 </td>
                             </tr>
 
@@ -1400,7 +1400,7 @@ Without a function, the entity is matched as it is.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="127" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:127</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="142" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:142</a></div>
                                 </td>
                             </tr>
 
@@ -1439,7 +1439,7 @@ Without a function, the entity is matched as it is.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="128" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:128</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="143" class="link-to-prism">src/app/features/attendance/demo-data/demo-activity-generator.service.ts:143</a></div>
                                 </td>
                             </tr>
 
@@ -2438,6 +2438,21 @@ export const ACTIVITY_TYPES &#x3D; [
   defaultInteractionTypes.find((t) &#x3D;&gt; t.id &#x3D;&#x3D;&#x3D; &quot;COACHING_CLASS&quot;),
 ].filter((t): t is InteractionType &#x3D;&gt; t !&#x3D;&#x3D; undefined);
 
+/**
+ * The demo enum labels are English only (see default-interaction-types.ts),
+ * so the activity titles built from them are translated here.
+ */
+function activityTitlePrefix(type: InteractionType): string {
+  switch (type.id) {
+    case &quot;SCHOOL_CLASS&quot;:
+      return $localize&#x60;:Title of a demo activity, followed by a class number like &quot;1D&quot;:School Class&#x60;;
+    case &quot;COACHING_CLASS&quot;:
+      return $localize&#x60;:Title of a demo activity, followed by a class number like &quot;1D&quot;:Coaching Class&#x60;;
+    default:
+      return type.label;
+  }
+}
+
 export interface ActivityEntity extends Entity {
   title: string;
   type: InteractionType;
@@ -2464,7 +2479,7 @@ export function generateActivity({
 
   activity.title &#x3D;
     title ??
-    type.label +
+    activityTitlePrefix(type) +
       &quot; &quot; +
       faker.number.int({ min: 1, max: 9 }) +
       faker.string.alphanumeric(1).toUpperCase();
