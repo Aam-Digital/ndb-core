@@ -344,9 +344,37 @@ Take this example:</p>
 of the user, or his internet-address?
 It is therefore always good practice including a meaning and further description
 like so:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-html">&lt;span i18n=&quot;Address field|The address that a user lives at&quot;&gt; Address of {{user}} &lt;/span&gt;</code></pre></div><p>The <code>i18n</code> directive can also be used to translate tooltips, titles and other
+<b>Example :</b><div><pre class="line-numbers"><code class="language-html">&lt;span i18n=&quot;Address field|The address that a user lives at&quot;&gt;Address of {{user}}&lt;/span&gt;</code></pre></div><p>The <code>i18n</code> directive can also be used to translate tooltips, titles and other
 attributes of the element. This is done by writing <code>i18n-title</code>,
 <code>i18n-matTooltip</code>, e.t.c. The rules are the same as for the regular directive.</p>
+<h3>Reuse existing texts (and mind the whitespace)</h3>
+<p>The message ID is computed from the exact text, including leading and trailing
+whitespace, and the meaning (not the description). <code>&lt;button i18n&gt; Save &lt;/button&gt;</code>
+and <code>$localize`Save`</code> are two different messages that have to be translated
+separately. So:</p>
+<ul>
+<li><p>Reuse the exact text of an existing message for common labels
+(&quot;Save&quot;, &quot;Cancel&quot;, &quot;Delete&quot;, ...), only add a meaning where the context really
+differs (e.g. a verb vs. a noun).</p>
+</li>
+<li><p>Don&#39;t pad the text with spaces. Prettier adds them on its own: when a <code>&lt;button&gt;</code>,
+<code>&lt;div&gt;</code>, <code>&lt;th&gt;</code> or other block element does not fit into one line, Prettier puts
+its text on a separate line, which adds whitespace to the message. Move the
+<code>i18n</code> marker onto an inner <code>&lt;ng-container&gt;</code>, which Prettier keeps tight:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-html">&lt;button mat-stroked-button (click)=&quot;cancel()&quot; [disabled]=&quot;!hasChanges()&quot;&gt;
+  &lt;ng-container i18n&gt;Cancel&lt;/ng-container&gt;
+&lt;/button&gt;</code></pre></div><p>Inline elements (<code>&lt;span&gt;</code>, <code>&lt;mat-label&gt;</code>, <code>&lt;mat-error&gt;</code>, components) stay
+tight without a wrapper (Prettier formats them as <code>&gt;Text&lt;/span\n&gt;</code>). Where a
+space inside the text was the gap to an icon next to it, use a CSS margin
+(e.g. <code>standard-icon-with-text</code>) instead.</p>
+</li>
+<li><p><code>npm run check-i18n-duplicates</code> extracts the texts and lists texts that exist
+more than once with different IDs. CI runs it in the code-quality job.</p>
+</li>
+</ul>
+<p>Changing the text of an existing message gives it a new ID and drops its
+translations, unless the new text already exists with translations. So when
+merging duplicates, change the source to the variant that is already translated.</p>
 <h3>The $localize function</h3>
 <p>While HTML elements can be marked for translation using the <code>i18n</code> directive,
 the same is not true for strings in non-HTML components. To enable localization
