@@ -244,24 +244,13 @@
               </mat-checkbox>
             }
 
-            <!-- "additional" as raw JSON for datatypes without a specific UI for it -->
-            @if (rawJsonAdditionalTooltip(); as tooltip) {
-              <button
-                mat-stroked-button
-                type="button"
-                class="margin-top-regular"
-                [color]="additionalValue() ? 'accent' : undefined"
-                [disabled]="additionalForm.disabled"
-                (click)="editAdditionalAsJson()"
-                [matTooltip]="tooltip"
-              >
-                <app-fa-dynamic-icon
-                  icon="code"
-                  class="standard-icon-with-text"
-                ></app-fa-dynamic-icon>
-                <span i18n>Edit Type Details (JSON)</span>
-              </button>
-            }
+            <!-- "additional" settings contributed by the selected datatype itself -->
+            <app-configure-field-additional
+              [control]="additionalForm"
+              [dataType]="selectedDataType()"
+              [field]="data.entitySchemaField"
+              [entityType]="data.entityType"
+            ></app-configure-field-additional>
           </div>
         </div>
       </mat-tab>
