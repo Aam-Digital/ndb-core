@@ -376,6 +376,32 @@ describe("ImportService", () => {
       },
     );
 
+    it("completes the import if the undo data of the related records cannot be saved", async () => {
+      const related = TestEntity.create({ name: "updated" });
+      await entityMapper.save(related);
+      const previous = related.copy();
+      previous.name = "before";
+      vi.spyOn(
+        TestBed.inject(AutomatedFieldUpdateConfigService),
+        "applyRulesToChanges",
+      ).mockResolvedValue([previous]);
+      const save = entityMapper.save.bind(entityMapper);
+      // the first save of the history works, adding the related records to it fails
+      vi.spyOn(entityMapper, "save")
+        .mockImplementationOnce(save)
+        .mockRejectedValueOnce(new Error("write failed"));
+      vi.spyOn(Logging, "warn").mockImplementation(() => undefined);
+
+      const importMeta = await service.executeImport(
+        [TestEntity.create({ name: "imported" })],
+        settings,
+      );
+
+      await expect(
+        entityMapper.load(ImportMetadata, importMeta.getId()),
+      ).resolves.toBeDefined();
+    });
+
     it("keeps the import undoable while the user decides about the related records", async () => {
       let historyDuringDialog: ImportMetadata[];
       vi.spyOn(

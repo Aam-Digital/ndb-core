@@ -180,12 +180,31 @@ export class ImportService {
         ...linkChanges,
       ]);
     if (updatedRelatedRecords.length > 0) {
-      importMeta.updatedRelatedEntities = await this.getChangesForUndo(
-        updatedRelatedRecords,
-      );
-      await this.entityMapper.save(importMeta);
+      await this.addRelatedRecordsToHistory(importMeta, updatedRelatedRecords);
     }
     return importMeta;
+  }
+
+  /**
+   * Store the updated related records in the history entry, to undo them together with the import.
+   * The import itself is complete and stays undoable if this fails, so a failure must not report it as failed.
+   */
+  private async addRelatedRecordsToHistory(
+    importMeta: ImportMetadata,
+    updatedRelatedRecords: Entity[],
+  ): Promise<void> {
+    importMeta.updatedRelatedEntities = await this.getChangesForUndo(
+      updatedRelatedRecords,
+    );
+    try {
+      await this.entityMapper.save(importMeta);
+    } catch (error) {
+      Logging.warn(
+        "Import: the updated related records could not be added to the import history",
+        { entityType: importMeta.config.entityType },
+        error,
+      );
+    }
   }
 
   /**
