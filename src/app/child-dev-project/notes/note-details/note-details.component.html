@@ -4,8 +4,10 @@
   </div>
 } @else {
   <app-view-title>
-    {{ tmpEntity()!.date | customDate: "shortDate" }}:
-    {{ tmpEntity()!.subject }}
+    @let note = tmpEntity()!;
+    {{ note.date | customDate: "shortDate"
+    }}{{ note.date && note.subject ? ":" : "" }}
+    {{ note.subject }}
   </app-view-title>
 
   <div class="flex-column gap-regular">
