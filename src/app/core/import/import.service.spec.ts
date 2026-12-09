@@ -69,6 +69,18 @@ function asLoadedFromDatabase<T extends Entity>(entity: T): T {
   );
 }
 
+/**
+ * Let the mocked entity mapper load records as the database does (as JSON),
+ * while it keeps the saved instances as they are.
+ */
+function loadAsFromDatabase(entityMapper: EntityMapperService) {
+  const load = entityMapper.load.bind(entityMapper);
+  vi.spyOn(entityMapper, "load").mockImplementation(
+    async (type: string, id: string) =>
+      asLoadedFromDatabase(await load(type, id)),
+  );
+}
+
 describe("ImportService", () => {
   let service: ImportService;
 
@@ -387,12 +399,7 @@ describe("ImportService", () => {
 
     describe("as stored in the database", () => {
       beforeEach(async () => {
-        // the mocked entity mapper keeps the records as they are, while the database stores them as JSON
-        const load = entityMapper.load.bind(entityMapper);
-        vi.spyOn(entityMapper, "load").mockImplementation(
-          async (type: string, id: string) =>
-            asLoadedFromDatabase(await load(type, id)),
-        );
+        loadAsFromDatabase(entityMapper);
         await entityMapper.save(
           new ConfigurableEnum(UNDO_TEST_ENUM, [
             { id: "A", label: "A" },
