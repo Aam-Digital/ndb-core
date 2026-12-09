@@ -7,9 +7,8 @@
         color="primary"
         (click)="saveSettings()"
         [disabled]="!unsavedChanges.pending()"
-        i18n
       >
-        Save
+        <ng-container i18n>Save</ng-container>
       </button>
     }
   </div>

@@ -112,12 +112,7 @@
     Download
   </button>
 
-  <button
-    mat-stroked-button
-    mat-dialog-close
-    [disabled]="isLoading()"
-    i18n="Cancel button"
-  >
-    Cancel
+  <button mat-stroked-button mat-dialog-close [disabled]="isLoading()">
+    <ng-container i18n="Cancel button">Cancel</ng-container>
   </button>
 </div>

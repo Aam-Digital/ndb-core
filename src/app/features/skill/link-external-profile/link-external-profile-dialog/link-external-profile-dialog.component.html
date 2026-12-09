@@ -62,13 +62,8 @@
         </button>
       </mat-form-field>
 
-      <button
-        mat-raised-button
-        [disabled]="loading"
-        (click)="searchMatches()"
-        i18n
-      >
-        Search
+      <button mat-raised-button [disabled]="loading" (click)="searchMatches()">
+        <ng-container i18n>Search</ng-container>
       </button>
     </div>
   </div>
@@ -122,8 +117,7 @@
     mat-raised-button
     [disabled]="!selected"
     [mat-dialog-close]="selected"
-    i18n
   >
-    Link External Profile
+    <ng-container i18n>Link External Profile</ng-container>
   </button>
 </mat-dialog-actions>

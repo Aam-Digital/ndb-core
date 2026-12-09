@@ -24,9 +24,8 @@
     type="button"
     (click)="save()"
     [disabled]="scopes.invalid || scopes.pristine || saving()"
-    i18n="Button label"
   >
-    Save
+    <ng-container i18n="Button label">Save</ng-container>
   </button>
   <button mat-button mat-dialog-close i18n="Button label">Cancel</button>
 </mat-dialog-actions>

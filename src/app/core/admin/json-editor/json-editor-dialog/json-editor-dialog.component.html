@@ -13,12 +13,11 @@
         [disabled]="jsonDataControl.invalid"
         mat-raised-button
         (click)="onJsonValueSave()"
-        i18n
       >
-        Save
+        <ng-container i18n>Save</ng-container>
       </button>
-      <button mat-raised-button (click)="onJsonValueCancel()" i18n>
-        Cancel
+      <button mat-raised-button (click)="onJsonValueCancel()">
+        <ng-container i18n>Cancel</ng-container>
       </button>
     </div>
   </div>
