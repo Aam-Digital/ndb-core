@@ -19,6 +19,12 @@
     align-items: end;
   }
 
+  .demo-assistant-label {
+    // one translatable text, wrapped into one word per line to fit the narrow toolbar corner
+    width: min-content;
+    text-align: end;
+  }
+
   @media screen and (max-width: breakpoints.$sm) {
     min-height: 56px;
   }
