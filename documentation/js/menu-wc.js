@@ -1602,6 +1602,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="components/ReviewDuplicatesComponent.html" data-type="entity-link" >ReviewDuplicatesComponent</a>
                             </li>
                             <li class="link">
+                                <a href="components/RolesIncompleteHintComponent.html" data-type="entity-link" >RolesIncompleteHintComponent</a>
+                            </li>
+                            <li class="link">
                                 <a href="components/RollCallComponent.html" data-type="entity-link" >RollCallComponent</a>
                             </li>
                             <li class="link">

@@ -228,7 +228,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:37</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:41</a></div>
                                 </td>
                             </tr>
 
@@ -267,7 +267,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="38" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:38</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="42" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:42</a></div>
                                 </td>
                             </tr>
 
@@ -306,7 +306,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:36</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts:40</a></div>
                                 </td>
                             </tr>
 
@@ -349,7 +349,11 @@ import { TranslatableTextInputComponent } from &quot;../../config/translatable-t
 import { resolveLocaleText } from &quot;../../language/active-locale&quot;;
 import { HintBoxComponent } from &quot;../../common-components/hint-box/hint-box.component&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
-import { RolePermissionsService } from &quot;../admin-role-permissions/role-permissions.service&quot;;
+import {
+  LoadedRoles,
+  RolePermissionsService,
+} from &quot;../admin-role-permissions/role-permissions.service&quot;;
+import { RolesIncompleteHintComponent } from &quot;../admin-role-permissions/roles-incomplete-hint/roles-incomplete-hint.component&quot;;
 
 export interface AdminWidgetDialogData {
   widgetConfig: DynamicComponentConfig;
@@ -372,6 +376,7 @@ export interface AdminWidgetDialogData {
     MatSelectModule,
     FormsModule,
     HintBoxComponent,
+    RolesIncompleteHintComponent,
     DynamicComponentDirective,
     MatExpansionPanel,
     MatExpansionPanelHeader,
@@ -407,11 +412,9 @@ export class AdminWidgetDialogComponent {
   readonly visibilityInitiallyExpanded &#x3D; this.permittedUserRoles().length &gt; 0;
 
   private readonly loadedRoles &#x3D; resource({
-    loader: async (): Promise&lt;string[] | undefined&gt; &#x3D;&gt; {
+    loader: async (): Promise&lt;LoadedRoles | undefined&gt; &#x3D;&gt; {
       try {
-        return (await this.rolePermissions.loadRoles())
-          .filter((role) &#x3D;&gt; !role.isVirtual)
-          .map((role) &#x3D;&gt; role.name);
+        return await this.rolePermissions.loadRoles();
       } catch (err) {
         Logging.error(&quot;Could not load user roles for dashboard widget&quot;, err);
         return undefined;
@@ -427,11 +430,22 @@ export class AdminWidgetDialogComponent {
    */
   readonly roleOptions &#x3D; computed(() &#x3D;&gt; {
     // value() throws while the resource is in an error state
-    const options &#x3D; this.loadedRoles.hasValue() ? this.loadedRoles.value() : [];
+    const loaded &#x3D; this.loadedRoles.hasValue()
+      ? (this.loadedRoles.value()?.roles ?? [])
+      : [];
+    const options &#x3D; loaded
+      .filter((role) &#x3D;&gt; !role.isVirtual)
+      .map((role) &#x3D;&gt; role.name);
     return [...new Set([...options, ...this.permittedUserRoles()])];
   });
   readonly rolesLoadFailed &#x3D; computed(
     () &#x3D;&gt; this.loadedRoles.status() &#x3D;&#x3D;&#x3D; &quot;resolved&quot; &amp;&amp; !this.loadedRoles.value(),
+  );
+  /** the roles of the user account server are missing from the options */
+  readonly rolesIncomplete &#x3D; computed(
+    () &#x3D;&gt;
+      this.loadedRoles.hasValue() &amp;&amp;
+      !!this.loadedRoles.value()?.authServerUnavailable,
   );
 
   constructor() {
