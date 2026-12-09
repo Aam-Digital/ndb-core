@@ -398,7 +398,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
         : undefined;
     if (
       fixedDefault !== undefined &&
-      field.dataType !== "configurable-enum" &&
+      !this.demoValues.ignoresStaticDefault(field) &&
       !suppliesValue(fill.spec)
     ) {
       return fixedDefault;
@@ -438,23 +438,7 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     raw: unknown,
     fill: FieldFill,
   ): unknown {
-    if (field.dataType !== "configurable-enum") {
-      return raw;
-    }
-    if (Array.isArray(raw)) {
-      // a multi-select holds one id per option, and each is looked up on its own
-      return raw.map((option) => this.toStoredValue(field, option, fill));
-    }
-    if (typeof raw !== "string") {
-      return raw;
-    }
-
-    // an id the enum does not have would be stored as a plain string and read as an
-    // invalid option, so leave the field empty and let the spec be corrected
-    return this.demoValues.generate(
-      field,
-      this.contextFor({ ...fill, spec: { ids: [raw] } }),
-    );
+    return this.demoValues.store(field, raw, this.contextFor(fill));
   }
 
   /**

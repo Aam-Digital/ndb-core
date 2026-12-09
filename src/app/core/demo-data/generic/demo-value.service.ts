@@ -19,4 +19,19 @@ export class DemoValueService {
   generate(field: EntitySchemaField, context: DemoValueContext): unknown {
     return this.generators.get(field.dataType)?.generate(field, context);
   }
+
+  /** What the datatype makes of a value the recipe or a sample spells out. */
+  store(
+    field: EntitySchemaField,
+    raw: unknown,
+    context: DemoValueContext,
+  ): unknown {
+    const generator = this.generators.get(field.dataType);
+    return generator?.store ? generator.store(raw, field, context) : raw;
+  }
+
+  /** Whether the datatype would rather invent a value than repeat a static default. */
+  ignoresStaticDefault(field: EntitySchemaField): boolean {
+    return this.generators.get(field.dataType)?.ignoresStaticDefault === true;
+  }
 }

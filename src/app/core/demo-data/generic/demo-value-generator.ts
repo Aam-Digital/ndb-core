@@ -22,6 +22,23 @@ export interface DemoValueGenerator {
 
   /** Return `undefined` to leave the field empty. */
   generate(field: EntitySchemaField, context: DemoValueContext): unknown;
+
+  /**
+   * How a value the recipe or a sample spells out is stored, when the datatype
+   * keeps something else than the plain text - a dropdown its option, say.
+   * Left out, the value is stored as it stands.
+   */
+  store?(
+    raw: unknown,
+    field: EntitySchemaField,
+    context: DemoValueContext,
+  ): unknown;
+
+  /**
+   * Whether a record gets a generated value even where the field has a static
+   * default: every dropdown showing the same configured option is not a demo.
+   */
+  readonly ignoresStaticDefault?: boolean;
 }
 
 /**

@@ -46,7 +46,25 @@ function boundsOf(
 export class ConfigurableEnumDemoValueGenerator implements DemoValueGenerator {
   readonly dataType: string = "configurable-enum";
 
+  /** a configured default would give every record the same option */
+  readonly ignoresStaticDefault = true;
+
   private readonly enums = inject(ConfigurableEnumService);
+
+  /**
+   * An id a recipe or a sample names, as the option it stands for. A multi-select
+   * holds one id per option, and an id the enum does not have leaves the field
+   * empty rather than storing text that reads as an invalid option.
+   */
+  store(raw: unknown, field: EntitySchemaField, context: DemoValueContext) {
+    if (Array.isArray(raw)) {
+      return raw.map((option) => this.store(option, field, context));
+    }
+    if (typeof raw !== "string") {
+      return raw;
+    }
+    return this.generate(field, { ...context, options: { ids: [raw] } });
+  }
 
   generate(field: EntitySchemaField, context: DemoValueContext) {
     const values = this.enums.getEnumValues(field.additional);

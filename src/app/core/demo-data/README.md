@@ -115,6 +115,14 @@ export class MyDatatypeDemoValueGenerator implements DemoValueGenerator {
 (`min`, `max`, `ids`, …) without the engine knowing about them.
 `LocationDemoValueGenerator` in `features/location/` is a working example.
 
+Two optional members let a datatype keep the rest of what it knows about itself:
+
+- **`store(raw, field, context)`** turns a value the recipe or a sample spells out into what
+  the datatype stores - a dropdown resolves an id to its option. Without it the value is
+  stored as it stands.
+- **`ignoresStaticDefault`** says a record gets a generated value even where the field has a
+  configured default, so that a dropdown does not show the same option on every record.
+
 ## When a generator of its own is needed
 
 Some data cannot be described field by field: a series of records year after year, attendance
