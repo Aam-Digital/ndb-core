@@ -59,7 +59,12 @@
   <app-horizontal-scroll>
     <table mat-table [dataSource]="dataSource" class="full-width table">
       <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef i18n>Role</th>
+        <!-- prettier-ignore -->
+        <th
+          mat-header-cell
+          *matHeaderCellDef
+          i18n="Column header for a user role (permission group, e.g. admin)"
+        >Role</th>
         <td mat-cell *matCellDef="let role">
           <span class="flex-row align-center gap-small">
             {{ role.name }}

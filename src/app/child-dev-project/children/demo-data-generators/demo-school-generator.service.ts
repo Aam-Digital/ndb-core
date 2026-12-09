@@ -39,10 +39,10 @@ export class DemoSchoolGenerator extends DemoDataGenerator<Entity> {
         $localize`:Language of a school:English`,
         $localize`:Language of a school:Bengali`,
       ]);
-      const schoolNameWithType = $localize`:School demo name order for connecting the school name and (High) School|e.g. Example School:${faker.person.firstName()} ${faker.helpers.arrayElement(
+      const schoolNameWithType = $localize`:School demo name order for connecting the school name and (High) School|e.g. Vasanti School; reorder the placeholders as natural in your language:${faker.person.firstName()} ${faker.helpers.arrayElement(
         [this.normalSchool, this.highSchool],
       )}`;
-      const schoolNameWithLanguage = $localize`${faker.person.firstName()} ${
+      const schoolNameWithLanguage = $localize`:Demo school name, e.g. Vasanti Hindi Medium (a school teaching in Hindi):${faker.person.firstName()} ${
         school["language"]
       } Medium`;
       school.name = faker.helpers.arrayElement([
