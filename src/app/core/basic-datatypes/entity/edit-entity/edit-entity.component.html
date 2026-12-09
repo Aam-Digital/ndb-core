@@ -38,16 +38,8 @@
           <mat-slide-toggle
             [checked]="includeInactive()"
             (toggleChange)="toggleIncludeInactive()"
-            i18n="
-              Label for checkbox|Toggle in a dropdown to include archived
-              records of the selected type
-            "
-            >{currentlyMatchingInactive(), plural,
-              =1 {Also show 1 inactive record}
-              other {
-                Also show {{ currentlyMatchingInactive() }} inactive records
-              }
-            }
+            i18n="Label for checkbox|Toggle to include archived records"
+            >Also show inactive records ({{ currentlyMatchingInactive() }})
           </mat-slide-toggle>
         }
         @if (currentlyMatchingIneligible() > 0) {
@@ -56,17 +48,10 @@
             (toggleChange)="toggleIncludeIneligible()"
             matTooltip="These records do not match the conditions configured for this field. Select them only as an exception (or update the record)."
             i18n-matTooltip
-            i18n="
-              Toggle in a dropdown to include records that do not match the
-              conditions configured for the field
-            "
-            >{currentlyMatchingIneligible(), plural,
-              =1 {Also show 1 record not matching the selection conditions}
-              other {
-                Also show {{ currentlyMatchingIneligible() }} records not
-                matching the selection conditions
-              }
-            }
+            i18n="Toggle to include records not matching the field's conditions"
+            >Also show records not matching the selection conditions ({{
+              currentlyMatchingIneligible()
+            }})
           </mat-slide-toggle>
         }
       </div>

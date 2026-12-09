@@ -301,7 +301,7 @@ test("Edit participants of a recurring activity", async ({ page }) => {
   ).not.toBeVisible();
 
   // And I can still show the children of other centers on request
-  await page.getByText(/not\s+matching the selection conditions/).click();
+  await page.getByText(/not matching the selection conditions/).click();
   await expect(
     page.getByRole("option", { name: childInOtherCenter.name }),
   ).toBeVisible();
