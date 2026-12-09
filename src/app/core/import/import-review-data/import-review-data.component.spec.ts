@@ -8,6 +8,9 @@ import { TestEntity } from "../../../utils/test-utils/TestEntity";
 import { Logging } from "../../logging/logging.service";
 import { ConfirmationDialogService } from "../../common-components/confirmation-dialog/confirmation-dialog.service";
 import { ImportMetadata } from "../import-metadata";
+import { DatabaseEntity } from "../../entity/database-entity.decorator";
+import { DatabaseField } from "../../entity/database-field.decorator";
+import { Entity } from "../../entity/model/entity";
 
 describe("ImportReviewDataComponent", () => {
   let component: ImportReviewDataComponent;
@@ -82,6 +85,48 @@ describe("ImportReviewDataComponent", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("shows a field inherited through a mapped link field if a new record got a value in it", async () => {
+    @DatabaseEntity("ImportReviewInheritingEntity")
+    class InheritingEntity extends Entity {
+      @DatabaseField({ dataType: "entity", additional: TestEntity.ENTITY_TYPE })
+      parent: string;
+      @DatabaseField({
+        defaultValue: {
+          mode: "inherited-field",
+          config: { sourceReferenceField: "parent", sourceValueField: "name" },
+        },
+      })
+      inherited: string;
+      @DatabaseField({
+        defaultValue: {
+          mode: "inherited-field",
+          config: { sourceReferenceField: "parent", sourceValueField: "other" },
+        },
+      })
+      inheritedWithoutValue: string;
+    }
+    mockImportService.transformRawDataToEntities.mockResolvedValue({
+      entities: [
+        Object.assign(new InheritingEntity(), {
+          parent: "TestEntity:1",
+          inherited: "parent name",
+        }),
+      ],
+      errors: [],
+    });
+    component.entityType = InheritingEntity.ENTITY_TYPE;
+    component.columnMapping = [{ column: "x", propertyName: "parent" }];
+
+    component.ngOnChanges({ columnMapping: {} as any });
+    await vi.waitFor(() => expect(component.isLoading()).toBe(false));
+
+    expect(component.displayColumns()).toEqual([
+      component.IMPORT_STATUS_COLUMN,
+      "parent",
+      "inherited",
+    ]);
   });
 
   it("should open Summary Confirmation when clicking to start import", async () => {
