@@ -59,10 +59,7 @@ const FREE_TEXT_URL_UPDATE_DELAY_MS = 400;
         <button
           mat-icon-button
           matIconSuffix
-          i18n-aria-label="
-            Button to clear (empty) the search field. Means reset, not delete
-            data
-          "
+          i18n-aria-label="Button to clear (empty) the search field."
           aria-label="Clear"
           (click)="dataSource().searchText.set('')"
         >

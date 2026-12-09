@@ -12,10 +12,7 @@
 
   <div
     class="user-guides-block important-message"
-    i18n="
-      Support here means technical help for users of the app, not attendance.
-      Text in the help panel
-    "
+    i18n="Help panel text about technical support for app users"
   >
     Find help and user guides in our
     <a
@@ -28,24 +25,14 @@
 
   @if (isSaaS) {
     @if (isUserSupportEnabled) {
-      <div
-        i18n="
-          Support here means technical help for users of the app, not
-          attendance. Text in the help panel
-        "
-      >
+      <div i18n="Help panel text about technical support for app users">
         If you have any technical questions or problems, don't hesitate to
         contact us at
         <a href="mailto:support@aam-digital.app">support&#64;aam-digital.app</a
         >. Our support team is happy to help!
       </div>
     } @else {
-      <div
-        i18n="
-          Support here means technical help for users of the app, not
-          attendance. Text in the help panel
-        "
-      >
+      <div i18n="Help panel text about technical support for app users">
         Your current subscription plan does not include personal user support.
       </div>
     }

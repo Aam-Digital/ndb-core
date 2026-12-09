@@ -90,7 +90,7 @@ export class PublicFormConfig extends Entity {
 
   /** @deprecated Use `forms` array instead for multi-form support */
   @DatabaseField({
-    label: $localize`:Noun, a record (one data entry, e.g. a person or a note), not a sports record. Column or field label:Record`,
+    label: $localize`:Column or field label for a record (one data entry, e.g. a person):Record`,
     description: $localize`:PublicFormConfig:The type of record that is created when a someone submits the form (e.g. if you select "Note" here, the form will create new entries in your "Notes List" and you can select only fields of your "Note" data structure for this form)`,
     editComponent: "EditEntityType",
     viewComponent: "DisplayEntityType",

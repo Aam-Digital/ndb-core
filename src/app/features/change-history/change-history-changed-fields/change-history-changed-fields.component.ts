@@ -32,17 +32,13 @@ import { AuditRecord } from "../model/audit-record";
     } @else if (operation() === "create") {
       <span
         class="text-secondary"
-        i18n="
-          Change log entry. Record is a noun (a data entry) that was created
-        "
+        i18n="Change log entry: a record (data entry) was created"
         >new record</span
       >
     } @else if (operation() === "delete") {
       <span
         class="text-secondary"
-        i18n="
-          Change log entry. Record is a noun (a data entry) that was deleted
-        "
+        i18n="Change log entry: a record (data entry) was deleted"
         >record removed</span
       >
     } @else {
