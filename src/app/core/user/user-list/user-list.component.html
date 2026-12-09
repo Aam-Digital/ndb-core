@@ -80,7 +80,12 @@
         </ng-container>
 
         <ng-container matColumnDef="roles">
-          <th mat-header-cell *matHeaderCellDef i18n>Roles</th>
+          <!-- prettier-ignore -->
+          <th
+            mat-header-cell
+            *matHeaderCellDef
+            i18n="Column header for user roles (permission groups, e.g. admin)"
+          >Roles</th>
           <td mat-cell *matCellDef="let user">{{ getRoleNames(user) }}</td>
         </ng-container>
 

@@ -283,12 +283,45 @@ It is therefore always good practice including a meaning and further description
 like so:
 
 ```html
-<span i18n="Address field|The address that a user lives at"> Address of {{user}} </span>
+<span i18n="Address field|The address that a user lives at">Address of {{user}}</span>
 ```
 
 The `i18n` directive can also be used to translate tooltips, titles and other
 attributes of the element. This is done by writing `i18n-title`,
 `i18n-matTooltip`, e.t.c. The rules are the same as for the regular directive.
+
+### Reuse existing texts (and mind the whitespace)
+
+The message ID is computed from the exact text, including leading and trailing
+whitespace, and the meaning (not the description). `<button i18n> Save </button>`
+and `` $localize`Save` `` are two different messages that have to be translated
+separately. So:
+
+- Reuse the exact text of an existing message for common labels
+  ("Save", "Cancel", "Delete", ...), only add a meaning where the context really
+  differs (e.g. a verb vs. a noun).
+- Don't pad the text with spaces. Prettier adds them on its own: when a `<button>`,
+  `<div>`, `<th>` or other block element does not fit into one line, Prettier puts
+  its text on a separate line, which adds whitespace to the message. Move the
+  `i18n` marker onto an inner `<ng-container>`, which Prettier keeps tight:
+
+  ```html
+  <button mat-stroked-button (click)="cancel()" [disabled]="!hasChanges()">
+    <ng-container i18n>Cancel</ng-container>
+  </button>
+  ```
+
+  Inline elements (`<span>`, `<mat-label>`, `<mat-error>`, components) stay
+  tight without a wrapper (Prettier formats them as `>Text</span\n>`). Where a
+  space inside the text was the gap to an icon next to it, use a CSS margin
+  (e.g. `standard-icon-with-text`) instead.
+
+- `npm run check-i18n-duplicates` extracts the texts and lists texts that exist
+  more than once with different IDs. CI runs it in the code-quality job.
+
+Changing the text of an existing message gives it a new ID and drops its
+translations, unless the new text already exists with translations. So when
+merging duplicates, change the source to the variant that is already translated.
 
 ### The $localize function
 

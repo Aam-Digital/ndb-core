@@ -50,17 +50,17 @@ export const periodRangeOptions: DateRangeFilterConfigOption[] = [
   {
     startOffsets: [{ amount: 0, unit: "months" }],
     endOffsets: [{ amount: 0, unit: "months" }],
-    label: $localize`:Filter label: Current month`,
+    label: $localize`:Filter label:Current month`,
   },
   {
     startOffsets: [{ amount: -1, unit: "months" }],
     endOffsets: [{ amount: -1, unit: "months" }],
-    label: $localize`:Filter label: Last month`,
+    label: $localize`:Filter label:Last month`,
   },
   {
     startOffsets: [{ amount: 0, unit: "quarter" }],
     endOffsets: [{ amount: 0, unit: "quarter" }],
-    label: $localize`:Filter label: Current quarter`,
+    label: $localize`:Filter label:Current quarter`,
   },
   {
     startOffsets: [{ amount: -1, unit: "quarters" }],
@@ -70,7 +70,7 @@ export const periodRangeOptions: DateRangeFilterConfigOption[] = [
   {
     startOffsets: [{ amount: 0, unit: "years" }],
     endOffsets: [{ amount: 0, unit: "years" }],
-    label: $localize`:Filter label: Current year`,
+    label: $localize`:Filter label:Current year`,
   },
   {
     startOffsets: [{ amount: -1, unit: "years" }],

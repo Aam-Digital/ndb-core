@@ -34,10 +34,9 @@
           <button
             mat-raised-button
             [disabled]="!step1.completed"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
@@ -79,20 +78,15 @@
 
       <ng-template matStepContent>
         <div class="stepper-navigation">
-          <button
-            mat-stroked-button
-            i18n="import back button"
-            matStepperPrevious
-          >
-            Back
+          <button mat-stroked-button matStepperPrevious>
+            <ng-container i18n="import back button">Back</ng-container>
           </button>
           <button
             mat-raised-button
             [disabled]="!step2.completed || cannotCreateSelectedType()"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
@@ -144,20 +138,15 @@
 
       <ng-template matStepContent>
         <div class="stepper-navigation">
-          <button
-            mat-stroked-button
-            i18n="import back button"
-            matStepperPrevious
-          >
-            Back
+          <button mat-stroked-button matStepperPrevious>
+            <ng-container i18n="import back button">Back</ng-container>
           </button>
           <button
             mat-raised-button
             [disabled]="!step3.completed"
-            i18n="import next step button"
             matStepperNext
           >
-            Continue
+            <ng-container i18n="import next step button">Continue</ng-container>
           </button>
         </div>
 
@@ -179,20 +168,13 @@
 
       <ng-template matStepContent>
         <div class="stepper-navigation">
-          <button
-            mat-stroked-button
-            matStepperPrevious
-            i18n="import back button"
-          >
-            Back
+          <button mat-stroked-button matStepperPrevious>
+            <ng-container i18n="import back button">Back</ng-container>
           </button>
-          <button
-            mat-stroked-button
-            color="warn"
-            (click)="reset()"
-            i18n="import cancel/reset button"
-          >
-            Cancel
+          <button mat-stroked-button color="warn" (click)="reset()">
+            <ng-container i18n="import cancel/reset button"
+              >Cancel</ng-container
+            >
           </button>
         </div>
 

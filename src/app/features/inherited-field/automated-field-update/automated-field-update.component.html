@@ -187,8 +187,8 @@
 </mat-dialog-content>
 
 <mat-dialog-actions>
-  <button mat-button [disabled]="recalculating()" (click)="onConfirm()" i18n>
-    Update related records
+  <button mat-button [disabled]="recalculating()" (click)="onConfirm()">
+    <ng-container i18n>Update related records</ng-container>
   </button>
   <button mat-button mat-dialog-close i18n>Do not update</button>
 </mat-dialog-actions>

@@ -30,11 +30,9 @@
   >
     Set
   </button>
-  <button
-    mat-stroked-button
-    i18n="custom time interval dialog action"
-    [mat-dialog-close]="undefined"
-  >
-    Cancel
+  <button mat-stroked-button [mat-dialog-close]="undefined">
+    <ng-container i18n="custom time interval dialog action"
+      >Cancel</ng-container
+    >
   </button>
 </mat-dialog-actions>
