@@ -1368,6 +1368,30 @@ describe("AutomatedFieldUpdateConfigService", () => {
         },
       );
 
+      it("removes the values of a removed sub-action whose last save already started an update", async () => {
+        const parent = new AggregatingAction();
+        parent.tags = toTags(["health", "education"]);
+        const subAction = createSubAction(parent, ["education"]);
+        subAction._rev = "1-existing";
+        entityMapper.addAll([parent, subAction]);
+        // e.g. created in a form: the update after its save handled this revision
+        const subActionBeforeCreation = subAction.copy();
+        subActionBeforeCreation._rev = undefined;
+        await service.applyRulesToDependentEntities(
+          subAction,
+          subActionBeforeCreation,
+        );
+        // removing (e.g. by a merge) does not change the revision
+        await entityMapper.remove(subAction);
+        mockDialog.open.mockClear();
+
+        await service.applyRulesToChanges([
+          { entity: subAction, before: subAction, removed: true },
+        ]);
+
+        expect(suggestions()).toEqual([[parent.getId(), ["health"]]]);
+      });
+
       it("adds the values of a sub-action moved away from a removed parent without loading the removed parent", async () => {
         const removedParent = new AggregatingAction();
         removedParent._rev = "1-existing";

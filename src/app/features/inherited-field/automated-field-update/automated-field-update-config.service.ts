@@ -140,8 +140,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       }))
       .filter(
         (trigger) =>
-          this.isTrigger(trigger) &&
-          !this.checkRefAlreadyProcessed(trigger.entity),
+          this.isTrigger(trigger) && !this.checkRefAlreadyProcessed(trigger),
       );
     if (triggers.length === 0) return [];
 
@@ -263,9 +262,13 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   /**
    * skip if already processed this specific entity revision
    * Note views can otherwise open multiple overlapping dialogs (because the note-details component contains three components, all sharing the same form instance)
+   * A removed record keeps the revision of its last save, which may have been processed already (e.g. created in a form).
    */
-  private checkRefAlreadyProcessed(entity: Entity): boolean {
-    const entityKey = `${entity.getId()}-${entity._rev}`;
+  private checkRefAlreadyProcessed({
+    entity,
+    removed,
+  }: UpdateTrigger): boolean {
+    const entityKey = `${entity.getId()}-${entity._rev}${removed ? "-removed" : ""}`;
     const alreadyProcessed = this.processedRevisions.has(entityKey);
     this.processedRevisions.add(entityKey);
     return alreadyProcessed;
