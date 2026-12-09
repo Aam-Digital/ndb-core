@@ -9,7 +9,7 @@ This document covers the full picture:
 2. [Multi-lingual configuration](#multi-lingual-configuration) — texts admins configure, stored per language.
 3. [Marking text for translation](#marking-text-for-translation) — how to write localizable components (developer guide).
 4. [Formatting dates, numbers and other data](#formatting-dates-numbers-and-other-data).
-5. [Pluralization and selection (ICU)](#pluralization-and-selection-icu).
+5. [Counts and variants (no ICU)](#counts-and-variants-no-icu).
 6. [Do's and don'ts](#dos-and-donts).
 7. [Right-to-left (RTL) languages](#right-to-left-rtl-languages).
 8. [Adding a new language](#adding-a-new-language).
@@ -366,127 +366,50 @@ Pre-built pipes are
 
 ---
 
-## Pluralization and selection (ICU)
+## Counts and variants (no ICU)
 
-**Avoid ICU plurals in new texts.** Translators easily break their syntax, and many languages need more plural forms than English.
-Put the count after a label instead, which reads correctly in every language: `Rules: {{ count }}` or `Show disabled languages ({{ count }})`.
+Do not use ICU expressions (`{n, plural, …}`, `{x, select, …}`) in translatable texts.
+Translators easily break their syntax in POEditor (translated keywords, full-width commas),
+and many languages need more plural forms than English.
+
+**Counts:** put the number after a label. This reads correctly in every language:
+
+```angular2html
+<span i18n>Rules: {{ rules.length }}</span>
+<span i18n>Show disabled languages ({{ disabledCount }})</span>
+```
+
 Keep label and count in one i18n text, so translators can reorder them.
+Avoid `{{ n }} records`: it reads "1 records" for a single item.
 
-ICU is another standard that Angular uses to localize strings. There
-are two ICU-standards of interest: Pluralization and Selection
-
-### Pluralization
-
-Some phrases contain plurals, such as
+**Variants:** write one complete text per case with `@if` or `@switch`,
+instead of an ICU `select` or a fragment inserted into a sentence:
 
 ```angular2html
-<span>The game starts in {{minutesTillStart}} minutes</span>
+@if (catLikesCheese) {
+  <div i18n>My cat likes milk and cheese</div>
+} @else {
+  <div i18n>My cat likes milk</div>
+}
 ```
 
-This can produce the incorrect result of "The game starts in 1 minutes". To
-improve this, one should use plural forms. These have the following syntax:
-
-```angular2html
-{ amount, plural, =0 {none} =1 {one} other {other cases} }
-```
-
-**amount** is the selector — how much actually exists. Following this,
-the **plural** selector follows, indicating that this is a pluralized form.
-Finally, the different values that one can pluralize are described. Legal
-values are
-
-- `=x` matches, when the amount is exactly that value
-- `one`
-- `two`
-- `few`
-- `many`
-- `others`
-
-`others` matches all amounts that cannot be matched by anything else. So the
-text above could be pluralized like this:
-
-```angular2html
-<span>The game starts { minutesTillStart, plural,
-  =0 {right now}
-  one {in one minute}
-  others {in {{minutesTillStart}} minutes} }
-</span>
-```
-
-### Selection
-
-Selection selects one option of a set of selections. A suitable example
-for this is the gender of a person:
-
-```html
-This is {{person}}. {gender, select, male {He} female {She}} is a nice person.
-```
-
-Can be translated to the variants "This is Tom. He is a nice person" as well as
-"This is Nancy. She is a nice person". The syntax is:
-
-```html
-{variable, select optionA {value_optionA} optionB {value_optionB} ...}
-```
-
-The variable's type is arbitrary, however the options have to make sense.
-Types that are known to work well are the standard types of strings, numbers
-and booleans.
+**Labels inside sentences:** a configurable label (e.g. the record type "Child") can have any grammatical gender
+in the target language. Don't make other words agree with it: no translated articles, adjectives or participles
+next to the label, and no sentences assembled from separately translated fragments.
+Let the sentence agree with a fixed word instead, e.g. `{{ type }} record "{{ name }}" archived`
+rather than `{{ type }} "{{ name }}" archived`.
 
 ### Do's and don'ts
 
-- Try to keep your translatable texts as simple as possible concerning the
-  amount of string-interpolation or computation inside the `{{}}`-Blocks. This
-  makes it easier for translators
-- It may be tempting sometimes to do a 'string-in string' interpolation like so:
-
-  ```angular2html
-  <div>
-  My cat likes milk {{catLikesCheese ? "and cheese" : ""}}
-  </div>
-  ```
-
-  This **must** not be done. It is hard for translators to understand what's
-  going on inside the interpolation, and the translated text might not
-  be accepted by Angular's localize-package. Instead, you could use a
-  custom getter:
+- Keep the interpolations in translatable texts simple (`{{ count }}`, not `{{ a ? b : c }}`),
+  so translators understand what is inserted. Describe the placeholder in the i18n description if it is not obvious.
+- With `$localize`, give placeholders a name, which translators see instead of `INTERPOLATION`:
 
   ```typescript
-  get catYumYum(): string {
-    return $localize`My cat likes milk${andMore}`;
-  }
-  get andMore(): string {
-    return catLikesCheese ? " " + $localize`and cheese` : "";
-  }
+  $localize`Hello, ${userName}:USER_NAME:`;
   ```
 
-  ```angular2html
-  <div>{{catYumYum}}</div>
-  ```
-
-  where both parts can be localized individually. It is important
-  to provide a good description here.
-
-  Another possibility is to use the ICU selection syntax:
-
-  ```angular2html
-  <div>
-  My cat likes milk { catLikesCheese, select, true {And Cheese} false {} }
-  </div>
-  ```
-
-- Using the `$localize` function, the placeholders can accept id's that
-  might simplify the translation process:
-
-  ```typescript
-  $localize`Hello, ${v123}:HELLO_VAR:`;
-  ```
-
-  In this example, `HELLO_VAR` is the id for the variable-substitution
-  `v123`. A descriptive id might aid in the translation process.
-
-  This is not possible using the `i18n` tag. In this case, the id
-  will implicitly be `INTERPOLATION` and cannot be changed
+  This is not possible with the `i18n` attribute in templates: there the placeholder is always called `INTERPOLATION`.
 
 ---
 
