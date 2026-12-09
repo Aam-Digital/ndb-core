@@ -196,6 +196,7 @@ like creating secondary relationship entities.</p>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Public</span>
+                                    <span class="modifier">Async</span>
                                 <a href="#executeImport" >executeImport</a>
                             </li>
                             <li>
@@ -235,7 +236,7 @@ like creating secondary relationship entities.</p>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="39" class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:39</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:46</a></div>
                             </td>
                         </tr>
 
@@ -268,8 +269,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="356"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:356</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="373"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:373</a></div>
                         </td>
                     </tr>
 
@@ -362,8 +363,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="382"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:382</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="399"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:399</a></div>
                         </td>
                     </tr>
 
@@ -416,6 +417,7 @@ like creating secondary relationship entities.</p>
                     <a name="executeImport"></a>
                     <span class="name">
                             <span class="modifier">Public</span>
+                            <span class="modifier">Async</span>
                         <span ><b>executeImport</b></span>
                         <a href="#executeImport"><span class="icon ion-ios-link"></span></a>
                     </span>
@@ -431,8 +433,8 @@ like creating secondary relationship entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="195"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:195</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="203"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:203</a></div>
                         </td>
                     </tr>
 
@@ -483,11 +485,12 @@ linking entities.</p>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+                            <b>Returns : </b>        <code><a href="../miscellaneous/typealiases.html#LinkChange" target="_self" >Promise&lt;LinkChange[]&gt;</a></code>
 
                         </div>
                             <div class="io-description">
-                                
+                                <p>the records that the actions created or changed, with their state before</p>
+
                             </div>
                 </td>
             </tr>
@@ -513,8 +516,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="135"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:135</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="142"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:142</a></div>
                         </td>
                     </tr>
 
@@ -583,8 +586,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="146"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:146</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="153"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:153</a></div>
                         </td>
                     </tr>
 
@@ -656,8 +659,8 @@ linking entities.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="216"
-                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:216</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="227"
+                                    class="link-to-prism">src/app/core/import/additional-actions/import-additional.service.ts:227</a></div>
                         </td>
                     </tr>
 
@@ -732,6 +735,13 @@ import { asArray } from &quot;../../../utils/asArray&quot;;
 import { EntityConfigReadyService } from &quot;../../entity/entity-config-ready.service&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
 import { entityToFieldReferenceLabel } from &quot;../../entity/schema/entity-field-reference-label&quot;;
+import {
+  StartingChange,
+  stateBeforeCreation,
+} from &quot;../../../features/inherited-field/automated-field-update/change-set&quot;;
+
+/** A record that an additional import action created or changed, with its state before */
+type LinkChange &#x3D; Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot;&gt;;
 
 /**
  * Service to handle additional import actions
@@ -903,9 +913,13 @@ export class ImportAdditionalService {
    * linking entities.
    * @param entities
    * @param settings
+   * @return the records that the actions created or changed, with their state before
    */
-  public executeImport(entities: Entity[], settings: ImportSettings) {
-    const actionFuncs &#x3D; [];
+  public async executeImport(
+    entities: Entity[],
+    settings: ImportSettings,
+  ): Promise&lt;LinkChange[]&gt; {
+    const actionFuncs: Promise&lt;LinkChange[]&gt;[] &#x3D; [];
 
     for (const additionalImport of settings.additionalActions ?? []) {
       let action;
@@ -922,7 +936,7 @@ export class ImportAdditionalService {
       if (action) actionFuncs.push(action);
     }
 
-    return Promise.all(actionFuncs);
+    return (await Promise.all(actionFuncs)).flat();
   }
 
   public async undoImport(importMeta: ImportMetadata): Promise&lt;void&gt; {
@@ -959,10 +973,10 @@ export class ImportAdditionalService {
    * @param action Details of the specific action to be performed
    * @private
    */
-  private linkIndirectly(
+  private async linkIndirectly(
     entitiesToBeLinked: Entity[],
     action: AdditionalIndirectLinkAction,
-  ) {
+  ): Promise&lt;LinkChange[]&gt; {
     const relationCtr &#x3D; this.entityRegistry.get(action.relationshipEntityType);
 
     const relations &#x3D; entitiesToBeLinked.map((entity) &#x3D;&gt; {
@@ -971,7 +985,11 @@ export class ImportAdditionalService {
       relation[action.relationshipTargetProperty] &#x3D; action.targetId;
       return relation;
     });
-    return this.entityMapper.saveAll(relations);
+    await this.entityMapper.saveAll(relations);
+    return relations.map((entity) &#x3D;&gt; ({
+      entity,
+      before: stateBeforeCreation(entity),
+    }));
   }
 
   /**
@@ -1003,11 +1021,12 @@ export class ImportAdditionalService {
   private async linkDirectly(
     entitiesToBeLinked: Entity[],
     action: AdditonalDirectLinkAction,
-  ) {
+  ): Promise&lt;LinkChange[]&gt; {
     const targetEntity &#x3D; await this.entityMapper.load(
       action.targetType,
       action.targetId,
     );
+    const before &#x3D; targetEntity.copy();
 
     if (!targetEntity[action.targetProperty]) {
       targetEntity[action.targetProperty] &#x3D; [];
@@ -1026,7 +1045,8 @@ export class ImportAdditionalService {
       targetEntity[action.targetProperty].push(...ids);
     }
 
-    return this.entityMapper.save(targetEntity);
+    await this.entityMapper.save(targetEntity);
+    return [{ entity: targetEntity, before }];
   }
 
   /**

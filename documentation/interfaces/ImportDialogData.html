@@ -356,6 +356,8 @@ export class ImportConfirmSummaryComponent {
   private readonly entityRegistry &#x3D; inject(EntityRegistry);
 
   importInProgress &#x3D; signal(false);
+  /** whether the records are saved and the related records are checked */
+  checkingRelatedRecords &#x3D; signal(false);
   showInheritanceImportWarning &#x3D; signal(false);
 
   constructor() {
@@ -364,8 +366,10 @@ export class ImportConfirmSummaryComponent {
       ? this.entityRegistry.get(entityType)
       : undefined;
 
+    // new records inherit their values already in the preview
     this.showInheritanceImportWarning.set(
       !!entityCtor &amp;&amp;
+        (this.data?.entitiesToImport ?? []).some((entity) &#x3D;&gt; !entity.isNew) &amp;&amp;
         hasMappedInheritedSourceField(
           entityCtor,
           this.data?.importSettings?.columnMapping ?? [],
@@ -383,6 +387,7 @@ export class ImportConfirmSummaryComponent {
       const completedImport &#x3D; await this.importService.executeImport(
         this.data.entitiesToImport,
         this.data.importSettings,
+        () &#x3D;&gt; this.checkingRelatedRecords.set(true),
       );
       this.showImportSuccessToast(completedImport);
       this.dialogRef.close({ completedImport });
@@ -414,6 +419,7 @@ export class ImportConfirmSummaryComponent {
       });
     } finally {
       this.importInProgress.set(false);
+      this.checkingRelatedRecords.set(false);
       this.dialogRef.disableClose &#x3D; false;
     }
   }

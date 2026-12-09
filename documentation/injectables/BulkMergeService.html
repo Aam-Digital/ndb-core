@@ -232,8 +232,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="38"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:38</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="46"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:46</a></div>
                         </td>
                     </tr>
 
@@ -304,8 +304,8 @@ Returns true if merge was executed, false otherwise.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="101"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:101</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="111"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:111</a></div>
                         </td>
                     </tr>
 
@@ -435,11 +435,12 @@ If false, the account remains and may become orphaned.</p>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>    <code>Promise&lt;void&gt;</code>
+                            <b>Returns : </b>        <code><a href="../miscellaneous/typealiases.html#MergeChange" target="_self" >Promise&lt;MergeChange[]&gt;</a></code>
 
                         </div>
                             <div class="io-description">
-                                
+                                <p>the records that the merge changed or removed, with their state before the merge</p>
+
                             </div>
                 </td>
             </tr>
@@ -467,8 +468,8 @@ If false, the account remains and may become orphaned.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="59"
-                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:59</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="67"
+                                    class="link-to-prism">src/app/features/de-duplication/bulk-merge-service.ts:67</a></div>
                         </td>
                     </tr>
 
@@ -573,6 +574,11 @@ import { AttendanceDatatype } from &quot;../attendance/model/attendance.datatype
 import { EventAttendanceMapDatatype } from &quot;../attendance/deprecated/event-attendance-map.datatype&quot;;
 import { UserAdminService } from &quot;app/core/user/user-admin-service/user-admin.service&quot;;
 import { UserAccount } from &quot;app/core/user/user-admin-service/user-account&quot;;
+import { AutomatedFieldUpdateConfigService } from &quot;app/features/inherited-field/automated-field-update/automated-field-update-config.service&quot;;
+import { StartingChange } from &quot;app/features/inherited-field/automated-field-update/change-set&quot;;
+
+/** A record that a merge changed or removed, with its state before the merge */
+type MergeChange &#x3D; Pick&lt;StartingChange, &quot;entity&quot; | &quot;before&quot; | &quot;removed&quot;&gt;;
 
 @Injectable({
   providedIn: &quot;root&quot;,
@@ -584,6 +590,9 @@ export class BulkMergeService {
   private readonly alert &#x3D; inject(AlertService);
   private readonly confirmationDialog &#x3D; inject(ConfirmationDialogService);
   private readonly userAdminService &#x3D; inject(UserAdminService);
+  private readonly automatedFieldUpdate &#x3D; inject(
+    AutomatedFieldUpdateConfigService,
+  );
 
   /**
    * Validates selection and opens the merge dialog for the given entities.
@@ -627,7 +636,7 @@ export class BulkMergeService {
 
     if (!dialogResult) return false;
 
-    await this.executeMerge(
+    const changes &#x3D; await this.executeMerge(
       dialogResult.mergedEntity,
       entitiesToMerge,
       dialogResult.entityAccounts,
@@ -637,6 +646,7 @@ export class BulkMergeService {
     // the merge dialog&#x27;s form is already destroyed (and thus its unsaved-changes state cleared)
     // by the time we reach here, since we awaited its &#x60;afterClosed()&#x60; above.
     this.alert.addInfo($localize&#x60;Records merged successfully.&#x60;);
+    await this.automatedFieldUpdate.applyRulesToChanges(changes);
     return true;
   }
 
@@ -651,6 +661,7 @@ export class BulkMergeService {
    * @param deleteSecondaryAccount Whether account of the discarded record should be deleted.
    *   If false, the account remains and may become orphaned.
    * @param accountUpdate Optional update payload for the surviving account (e.g. role changes).
+   * @return the records that the merge changed or removed, with their state before the merge
    */
   async executeMerge&lt;E extends Entity&gt;(
     mergedEntity: E,
@@ -658,8 +669,14 @@ export class BulkMergeService {
     entityAccounts?: (UserAccount | null)[],
     deleteSecondaryAccount: boolean &#x3D; true,
     accountUpdate?: AccountMergeDecision[&quot;accountUpdate&quot;],
-  ): Promise&lt;void&gt; {
+  ): Promise&lt;MergeChange[]&gt; {
+    const keptBefore &#x3D; entitiesToMerge.find(
+      (entity) &#x3D;&gt; entity.getId() &#x3D;&#x3D;&#x3D; mergedEntity.getId(),
+    );
     await this.entityMapper.save(mergedEntity);
+    const changes: MergeChange[] &#x3D; [
+      { entity: mergedEntity, before: keptBefore ?? mergedEntity },
+    ];
 
     for (const [i, discarded] of entitiesToMerge.entries()) {
       if (discarded.getId() &#x3D;&#x3D;&#x3D; mergedEntity.getId()) continue;
@@ -667,13 +684,25 @@ export class BulkMergeService {
       if (deleteSecondaryAccount &amp;&amp; entityAccounts?.[i]) {
         await this.deleteAccount(discarded);
       }
-      await this.moveLinks(discarded, mergedEntity);
+      for (const change of await this.moveLinks(discarded, mergedEntity)) {
+        // the kept record itself may link to the discarded one: it keeps its state from before the merge
+        const existing &#x3D; changes.find(
+          ({ entity }) &#x3D;&gt; entity.getId() &#x3D;&#x3D;&#x3D; change.entity.getId(),
+        );
+        if (existing) {
+          existing.entity &#x3D; change.entity;
+        } else {
+          changes.push(change);
+        }
+      }
       await this.entityMapper.remove(discarded);
+      changes.push({ entity: discarded, before: discarded, removed: true });
     }
 
     if (accountUpdate) {
       await this.updateAccount(accountUpdate);
     }
+    return changes;
   }
 
   /** Delete the user account of the entity; a failure leaves the account behind without stopping the merge. */
@@ -685,18 +714,28 @@ export class BulkMergeService {
     );
   }
 
-  /** Change the links to the discarded entity in all related records to the merged entity. */
-  private async moveLinks(discarded: Entity, merged: Entity): Promise&lt;void&gt; {
+  /**
+   * Change the links to the discarded entity in all related records to the merged entity.
+   * @return the related records with their state before
+   */
+  private async moveLinks(
+    discarded: Entity,
+    merged: Entity,
+  ): Promise&lt;MergeChange[]&gt; {
     const linkingRecords &#x3D;
       await this.entityRelationshipService.loadAllLinkingToEntity(discarded);
+    const changes: MergeChange[] &#x3D; [];
     for (const { entity, fields } of linkingRecords) {
+      const before &#x3D; entity.copy();
       await this.relinkRecord(
         entity,
         fields,
         discarded.getId(),
         merged.getId(),
       );
+      changes.push({ entity, before });
     }
+    return changes;
   }
 
   /** Replace the link to the old id with the new id in the fields of the related record and save it. */
@@ -765,13 +804,18 @@ export class BulkMergeService {
 
       const attendance: AttendanceItem[] &#x3D; relatedEntity[fieldId];
       if (Array.isArray(attendance)) {
-        for (const item of attendance) {
-          if (item.participant &#x3D;&#x3D;&#x3D; oldId) {
-            item.participant &#x3D; newId;
-          }
-        }
+        // replaced instead of changed, as the record before the merge has the same items
+        relatedEntity[fieldId] &#x3D; attendance.map((item) &#x3D;&gt;
+          item.participant &#x3D;&#x3D;&#x3D; oldId ? this.withParticipant(item, newId) : item,
+        );
       }
     }
+  }
+
+  private withParticipant(item: AttendanceItem, participant: string) {
+    const copy &#x3D; item.copy();
+    copy.participant &#x3D; participant;
+    return copy;
   }
 }
 </code></pre>

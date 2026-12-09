@@ -273,7 +273,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="43" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:43</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="44" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:44</a></div>
                                 </td>
                             </tr>
 
@@ -318,7 +318,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:40</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:41</a></div>
                                 </td>
                             </tr>
 
@@ -452,6 +452,7 @@ import { AutomatedFieldUpdateConfigService } from &quot;./automated-field-update
 import { CommonValueOfParents } from &quot;./automated-field-update/automated-field-update.types&quot;;
 import { Logging } from &quot;../../core/logging/logging.service&quot;;
 import { isSameValue } from &quot;./get-common-value&quot;;
+import { isEmptyValue } from &quot;../../utils/is-empty-value&quot;;
 import {
   distinctUntilChanged,
   firstValueFrom,
@@ -672,6 +673,48 @@ export class InheritedValueService extends DefaultValueStrategy {
 
     targetFormControl.markAsUntouched();
     targetFormControl.markAsPristine();
+  }
+
+  /**
+   * Set the inherited values of new records that are not created in a form (e.g. imported ones),
+   * as for a new record in a form: only in empty fields, and only a value that all linked parents share.
+   */
+  async inheritIntoNewRecords(entities: Entity[]): Promise&lt;void&gt; {
+    // many records link to the same parents (e.g. imported children of one school)
+    const loaded &#x3D; new Map&lt;string, Promise&lt;unknown&gt;&gt;();
+    const inheriting &#x3D; entities
+      .filter((entity) &#x3D;&gt; entity.isNew)
+      .flatMap((entity) &#x3D;&gt;
+        [...entity.getSchema().entries()]
+          .map(([id, field]) &#x3D;&gt; ({ id, ...field }))
+          .filter(isInheritingFromParent)
+          .map((field) &#x3D;&gt; this.inheritIntoEmptyField(entity, field, loaded)),
+      );
+    // the parents of all records are loaded at the same time, not one record after another
+    await Promise.all(inheriting);
+  }
+
+  /**
+   * Set the value that all linked parents share in the field of the new record, if it is empty.
+   * @param loaded the values loaded for earlier records, by type, field and parents
+   */
+  private async inheritIntoEmptyField(
+    entity: Entity,
+    field: EntitySchemaField,
+    loaded: Map&lt;string, Promise&lt;unknown&gt;&gt;,
+  ): Promise&lt;void&gt; {
+    const config: DefaultValueConfigInheritedField &#x3D; field.defaultValue.config;
+    const parentIds &#x3D; toParentIds(entity[config.sourceReferenceField]);
+    if (parentIds.length &#x3D;&#x3D;&#x3D; 0 || !isEmptyValue(entity[field.id])) return;
+
+    const key &#x3D; [entity.getType(), field.id, ...parentIds].join(&quot;|&quot;);
+    if (!loaded.has(key)) {
+      loaded.set(key, this.getDefaultValue(entity, field));
+    }
+    const value &#x3D; await loaded.get(key);
+    if (value &#x3D;&#x3D;&#x3D; undefined) return;
+    // each record gets its own list, as the loaded value is shared
+    entity[field.id] &#x3D; Array.isArray(value) ? [...value] : value;
   }
 
   /**

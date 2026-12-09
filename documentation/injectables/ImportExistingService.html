@@ -211,7 +211,20 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#buildImportUndo" >buildImportUndo</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#getImportHistoryForUpdatedEntities" >getImportHistoryForUpdatedEntities</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#getStateBeforeImport" >getStateBeforeImport</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                    <span class="modifier">Async</span>
+                                <a href="#revertChanges" >revertChanges</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
@@ -258,8 +271,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="32"
-                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:32</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="34"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:34</a></div>
                         </td>
                     </tr>
 
@@ -330,6 +343,110 @@
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="buildImportUndo"></a>
+                    <span class="name">
+                        <span ><b>buildImportUndo</b></span>
+                        <a href="#buildImportUndo"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>buildImportUndo(existingEntity: <a href="../classes/Entity.html" target="_self">Entity</a>, importEntity: <a href="../classes/Entity.html" target="_self">Entity</a>, mappedFields: string[])</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="130"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:130</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The values of the given fields before and after a change (as stored in the database), to undo it later.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>existingEntity</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>the record before the change</p>
+
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>importEntity</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                                    <p>the record after the change</p>
+
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>mappedFields</td>
+                                            <td>
+                                                        <code>string[]</code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/ImportDataChange.html" target="_self" >ImportDataChange</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="getImportHistoryForUpdatedEntities"></a>
                     <span class="name">
                         <span ><b>getImportHistoryForUpdatedEntities</b></span>
@@ -346,8 +463,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="241"
-                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:241</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="276"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:276</a></div>
                         </td>
                     </tr>
 
@@ -409,6 +526,172 @@
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="getStateBeforeImport"></a>
+                    <span class="name">
+                        <span ><b>getStateBeforeImport</b></span>
+                        <a href="#getStateBeforeImport"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getStateBeforeImport(entity: <a href="../classes/Entity.html" target="_self">Entity</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="289"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:289</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The record as it was before the import: an updated record without the imported values,
+or a new record without any values.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entity</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="revertChanges"></a>
+                    <span class="name">
+                            <span class="modifier">Async</span>
+                        <span ><b>revertChanges</b></span>
+                        <a href="#revertChanges"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                        <span class="modifier-icon icon ion-ios-reset"></span>
+                    <code>revertChanges(: <a href="../classes/ImportMetadata.html" target="_self">ImportMetadata[&#x27;updatedEntities&#x27;][&#x27;number&#x27;]</a>, entityType: unknown)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="319"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:319</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Revert the changed fields of a record to their previous value,
+unless the value has been changed manually in the meantime.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Default value</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                            <code><a href="../classes/ImportMetadata.html" target="_self" >ImportMetadata[&#x27;updatedEntities&#x27;][&#x27;number&#x27;]</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+                                            <td>
+                                            </td>
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                        <code>unknown</code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+                                            <td>
+                                                    <code>Entity.extractTypeFromId(id)</code>
+                                            </td>
+
+                                            <td>
+                                                    <p>the type of the record, if its id does not include it</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="undoImport"></a>
                     <span class="name">
                             <span class="modifier">Async</span>
@@ -427,8 +710,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="250"
-                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:250</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="304"
+                                    class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:304</a></div>
                         </td>
                     </tr>
 
@@ -507,7 +790,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="22" class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:22</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="24" class="link-to-prism">src/app/core/import/update-existing/import-existing.service.ts:24</a></div>
                         </td>
                     </tr>
 
@@ -530,8 +813,10 @@ import {
 } from &quot;../import-metadata&quot;;
 import { EntityMapperService } from &quot;../../entity/entity-mapper/entity-mapper.service&quot;;
 import { EntitySchemaService } from &quot;../../entity/schema/entity-schema.service&quot;;
+import { EntitySchemaField } from &quot;../../entity/schema/entity-schema-field&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
 import { isEqual } from &quot;lodash-es&quot;;
+import { stateBeforeCreation } from &quot;../../../features/inherited-field/automated-field-update/change-set&quot;;
 
 /**
  * Import data to update existing records
@@ -642,7 +927,12 @@ export class ImportExistingService {
     return matchingEntity;
   }
 
-  private buildImportUndo(
+  /**
+   * The values of the given fields before and after a change (as stored in the database), to undo it later.
+   * @param existingEntity the record before the change
+   * @param importEntity the record after the change
+   */
+  buildImportUndo(
     existingEntity: Entity,
     importEntity: Entity,
     mappedFields: string[],
@@ -651,17 +941,45 @@ export class ImportExistingService {
     for (const key of mappedFields) {
       const schemaField &#x3D; existingEntity.getSchema().get(key);
       undo[key] &#x3D; {
-        previousValue: this.schemaService.valueToDatabaseFormat(
-          existingEntity[key],
-          schemaField,
-        ),
-        importedValue: this.schemaService.valueToDatabaseFormat(
-          importEntity[key],
-          schemaField,
-        ),
+        previousValue: this.toStoredFormat(existingEntity[key], schemaField),
+        importedValue: this.toStoredFormat(importEntity[key], schemaField),
       };
     }
     return undo;
+  }
+
+  /**
+   * A value as the undo data stores it in the database (as JSON, e.g. a date as a string),
+   * so that it equals the value of undo data loaded from the database.
+   * An empty value stays undefined, also for a field with multiple values
+   * (which &#x60;valueToDatabaseFormat&#x60; turns into &#x60;[undefined]&#x60;, stored as &#x60;[null]&#x60;).
+   */
+  private toStoredFormat(value: unknown, schemaField: EntitySchemaField) {
+    if (value &#x3D;&#x3D;&#x3D; undefined) {
+      return undefined;
+    }
+    const databaseValue &#x3D; this.schemaService.valueToDatabaseFormat(
+      value,
+      schemaField,
+    );
+    return databaseValue &#x3D;&#x3D;&#x3D; undefined
+      ? undefined
+      : JSON.parse(JSON.stringify(databaseValue));
+  }
+
+  /**
+   * The value of the undo data in entity format.
+   * Undo data stored before empty values were kept undefined holds &#x60;[null]&#x60; for an empty field with multiple values,
+   * which is no valid value (e.g. &quot;[invalid option] null&quot; for a dropdown field).
+   */
+  private fromStoredFormat(value: unknown, schemaField: EntitySchemaField) {
+    if (value &#x3D;&#x3D;&#x3D; undefined) {
+      return undefined;
+    }
+    if (schemaField.isArray &amp;&amp; Array.isArray(value)) {
+      value &#x3D; value.filter((v) &#x3D;&gt; v !&#x3D;&#x3D; null);
+    }
+    return this.schemaService.valueToEntityFormat(value, schemaField);
   }
 
   private applyImportedValues(
@@ -769,38 +1087,70 @@ export class ImportExistingService {
       .map((e) &#x3D;&gt; ({ id: e.getId(), importDataChanges: e[&quot;_importUndo&quot;] }));
   }
 
-  async undoImport(item: ImportMetadata) {
-    const reverts &#x3D; (item.updatedEntities ?? []).map(async (updated) &#x3D;&gt; {
-      const entity &#x3D; await this.entityMapper.load(
-        item.config.entityType,
-        updated.id,
+  /**
+   * The record as it was before the import: an updated record without the imported values,
+   * or a new record without any values.
+   */
+  getStateBeforeImport(entity: Entity): Entity {
+    const importUndo: ImportDataChange | undefined &#x3D; entity[&quot;_importUndo&quot;];
+    if (!importUndo) {
+      return stateBeforeCreation(entity);
+    }
+    const before &#x3D; entity.copy();
+    for (const [field, { previousValue }] of Object.entries(importUndo)) {
+      before[field] &#x3D; this.fromStoredFormat(
+        previousValue,
+        entity.getSchema().get(field),
       );
-      for (const [field, changes] of Object.entries(
-        updated.importDataChanges,
-      )) {
-        const fieldSchema &#x3D; entity.getSchema().get(field);
-        if (
-          this.schemaService.valueToDatabaseFormat(
-            entity[field],
-            fieldSchema,
-          ) &#x3D;&#x3D;&#x3D; changes.importedValue
-        ) {
-          // only revert back if the value has not been changed manually in the meantime
-          entity[field] &#x3D; this.schemaService.valueToEntityFormat(
-            changes.previousValue,
-            fieldSchema,
-          );
-        }
-      }
-      await this.entityMapper.save(entity);
-    });
+    }
+    return before;
+  }
 
-    await Promise.all(reverts);
+  async undoImport(item: ImportMetadata) {
+    await Promise.all(
+      (item.updatedEntities ?? []).map((updated) &#x3D;&gt;
+        this.revertChanges(updated, item.config.entityType).catch(
+          ignoreDeletedRecord,
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Revert the changed fields of a record to their previous value,
+   * unless the value has been changed manually in the meantime.
+   * @param entityType the type of the record, if its id does not include it
+   */
+  async revertChanges(
+    { id, importDataChanges }: ImportMetadata[&quot;updatedEntities&quot;][number],
+    entityType &#x3D; Entity.extractTypeFromId(id),
+  ) {
+    const entity &#x3D; await this.entityMapper.load(entityType, id);
+    for (const [field, changes] of Object.entries(importDataChanges)) {
+      const fieldSchema &#x3D; entity.getSchema().get(field);
+      if (
+        isEqual(
+          this.toStoredFormat(entity[field], fieldSchema),
+          changes.importedValue,
+        )
+      ) {
+        entity[field] &#x3D; this.fromStoredFormat(
+          changes.previousValue,
+          fieldSchema,
+        );
+      }
+    }
+    await this.entityMapper.save(entity);
   }
 
   private isEmptyImportValue(value: any): boolean {
     return value &#x3D;&#x3D;&#x3D; null || value &#x3D;&#x3D;&#x3D; undefined || value &#x3D;&#x3D;&#x3D; &quot;&quot;;
   }
+}
+
+/** Skip a record that was deleted since (there is nothing left to undo), but pass on any other error. */
+export function ignoreDeletedRecord(error: { status?: number }): void {
+  if (error?.status !&#x3D;&#x3D; 404) throw error;
 }
 </code></pre>
     </div>

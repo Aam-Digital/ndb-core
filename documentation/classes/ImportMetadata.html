@@ -224,6 +224,12 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
+                                    <span class="modifier"></span>
+                                    <span class="modifier">Optional</span>
+                                <a href="#updatedRelatedEntities" >updatedRelatedEntities</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
                                     <span class="modifier">Static</span>
                                     <span class="modifier">Optional</span>
                                 <a href="#_isCustomizedType" class="deprecated-name">_isCustomizedType</a>
@@ -590,6 +596,50 @@
                 <td class="col-md-4">
                     <div class="io-description"><p>IDs of the entities that were updated during the import (already existed before the import)
 and the previous values of those fields that have been overwritten.</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="updatedRelatedEntities"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                            <span class="modifier">Optional</span>
+                        <span ><b>updatedRelatedEntities</b></span>
+                        <a href="#updatedRelatedEntities"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../interfaces/ImportDataChange.html" target="_self" >{ id: string; importDataChanges: ImportDataChange }[]</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <b>Decorators : </b>
+                        <br />
+                        <code>
+                            @DatabaseField()<br />
+                        </code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="60" class="link-to-prism">src/app/core/import/import-metadata.ts:60</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>IDs of other records that were updated based on the imported records (e.g. values collected from them)
+and the previous values of the updated fields, to undo them together with the import.</p>
 </div>
                 </td>
             </tr>
@@ -2497,6 +2547,15 @@ export class ImportMetadata extends Entity {
    * and the previous values of those fields that have been overwritten.
    */
   @DatabaseField() updatedEntities: {
+    id: string;
+    importDataChanges: ImportDataChange;
+  }[];
+
+  /**
+   * IDs of other records that were updated based on the imported records (e.g. values collected from them)
+   * and the previous values of the updated fields, to undo them together with the import.
+   */
+  @DatabaseField() updatedRelatedEntities?: {
     id: string;
     importDataChanges: ImportDataChange;
   }[];

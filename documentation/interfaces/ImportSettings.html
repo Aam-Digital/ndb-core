@@ -259,7 +259,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="83" class="link-to-prism">src/app/core/import/import-metadata.ts:83</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="92" class="link-to-prism">src/app/core/import/import-metadata.ts:92</a></div>
                                 </td>
                             </tr>
 
@@ -309,7 +309,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="89" class="link-to-prism">src/app/core/import/import-metadata.ts:89</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="98" class="link-to-prism">src/app/core/import/import-metadata.ts:98</a></div>
                                 </td>
                             </tr>
 
@@ -354,7 +354,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="80" class="link-to-prism">src/app/core/import/import-metadata.ts:80</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="89" class="link-to-prism">src/app/core/import/import-metadata.ts:89</a></div>
                                 </td>
                             </tr>
 
@@ -393,7 +393,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="79" class="link-to-prism">src/app/core/import/import-metadata.ts:79</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="88" class="link-to-prism">src/app/core/import/import-metadata.ts:88</a></div>
                                 </td>
                             </tr>
 
@@ -437,7 +437,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="91" class="link-to-prism">src/app/core/import/import-metadata.ts:91</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="100" class="link-to-prism">src/app/core/import/import-metadata.ts:100</a></div>
                                 </td>
                             </tr>
 
@@ -481,7 +481,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/core/import/import-metadata.ts:86</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="95" class="link-to-prism">src/app/core/import/import-metadata.ts:95</a></div>
                                 </td>
                             </tr>
 
@@ -549,6 +549,15 @@ export class ImportMetadata extends Entity {
    * and the previous values of those fields that have been overwritten.
    */
   @DatabaseField() updatedEntities: {
+    id: string;
+    importDataChanges: ImportDataChange;
+  }[];
+
+  /**
+   * IDs of other records that were updated based on the imported records (e.g. values collected from them)
+   * and the previous values of the updated fields, to undo them together with the import.
+   */
+  @DatabaseField() updatedRelatedEntities?: {
     id: string;
     importDataChanges: ImportDataChange;
   }[];

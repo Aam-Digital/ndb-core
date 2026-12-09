@@ -380,6 +380,8 @@ interface TriggerWithChanges {
 interface UpdateGroup {
   sourceFieldId: string;
   triggers: TriggerWithChanges[];
+  /** The name of the type of the changed entities, to show how many of them caused the update */
+  triggerTypeLabel: string;
   rows: DialogRow[];
 }
 
@@ -535,10 +537,6 @@ export class AutomatedFieldUpdateComponent {
    */
   private readonly triggerChanges &#x3D; new Map&lt;string, TriggerChange&gt;();
 
-  /** The name of the type of the changed entities, to show how many of them caused the update */
-  readonly triggerTypeLabel &#x3D;
-    this.data.triggers?.[0]?.entity.getConstructor().labelPlural;
-
   /**
    * Whether all entities directly linked to the changed entity are linked through the same field
    * (otherwise each of them shows how it is linked).
@@ -565,17 +563,26 @@ export class AutomatedFieldUpdateComponent {
           })),
         isEqual,
       );
+      // a changed entity that the rows are not reached from did not cause their update
+      const triggers &#x3D; (this.data.triggers ?? []).filter((trigger) &#x3D;&gt;
+        reachedFrom.has(trigger.entity.getId()),
+      );
+      // e.g. a merge changes records of several types
+      const triggerTypes &#x3D; uniq(
+        triggers.map((trigger) &#x3D;&gt; trigger.entity.getConstructor()),
+      );
       return {
         sourceFieldId,
-        // a changed entity that the rows are not reached from did not cause their update
-        triggers: (this.data.triggers ?? [])
-          .filter((trigger) &#x3D;&gt; reachedFrom.has(trigger.entity.getId()))
-          .map((trigger) &#x3D;&gt; ({
-            trigger,
-            changes: computed(() &#x3D;&gt;
-              this.getTriggerChanges(trigger, sourceFieldId, links),
-            ),
-          })),
+        triggers: triggers.map((trigger) &#x3D;&gt; ({
+          trigger,
+          changes: computed(() &#x3D;&gt;
+            this.getTriggerChanges(trigger, sourceFieldId, links),
+          ),
+        })),
+        triggerTypeLabel:
+          triggerTypes.length &#x3D;&#x3D;&#x3D; 1
+            ? triggerTypes[0].labelPlural
+            : $localize&#x60;records&#x60;,
         rows: groupRows,
       };
     });
@@ -634,7 +641,10 @@ export class AutomatedFieldUpdateComponent {
     field: FormFieldConfig,
   ): Pick&lt;TriggerChange, &quot;removed&quot; | &quot;added&quot;&gt; {
     const oldValues &#x3D; this.getValues(trigger.before, field);
-    const newValues &#x3D; this.getValues(trigger.entity, field);
+    // a removed record no longer has any of its values
+    const newValues &#x3D; trigger.removed
+      ? []
+      : this.getValues(trigger.entity, field);
 
     return {
       removed: this.withOnlyValues(

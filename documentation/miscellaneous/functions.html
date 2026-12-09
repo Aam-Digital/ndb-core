@@ -920,6 +920,9 @@
                             <a href="#hasText" title="src/app/core/admin/admin-widget-dialog/admin-widget-dialog.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>hasText</b>&nbsp;&nbsp;&nbsp;(src/.../admin-widget-dialog.component.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#ignoreDeletedRecord" title="src/app/core/import/update-existing/import-existing.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>ignoreDeletedRecord</b>&nbsp;&nbsp;&nbsp;(src/.../import-existing.service.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#imposeTotalOrdering" title="src/app/core/basic-datatypes/configurable-enum/configurable-enum-ordering.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>imposeTotalOrdering</b>&nbsp;&nbsp;&nbsp;(src/.../configurable-enum-ordering.ts)</span></a>
                         </li>
                         <li>
@@ -1047,9 +1050,6 @@
                         </li>
                         <li>
                             <a href="#isInBranch" title="src/app/features/template-export/template-export-related-records/template-export-related-records.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isInBranch</b>&nbsp;&nbsp;&nbsp;(src/.../template-export-related-records.service.ts)</span></a>
-                        </li>
-                        <li>
-                            <a href="#isInheritanceSourceReferenceField" title="src/app/core/import/import-inheritance-warning.util.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isInheritanceSourceReferenceField</b>&nbsp;&nbsp;&nbsp;(src/.../import-inheritance-warning.util.ts)</span></a>
                         </li>
                         <li>
                             <a href="#isInheritingFromParent" title="src/app/features/inherited-field/inherited-field-config.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>isInheritingFromParent</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-field-config.ts)</span></a>
@@ -1626,6 +1626,9 @@
                         </li>
                         <li>
                             <a href="#startOfDay" title="src/app/core/basic-datatypes/date-range/edit-date-range/edit-date-range.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>startOfDay</b>&nbsp;&nbsp;&nbsp;(src/.../edit-date-range.component.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#stateBeforeCreation" title="src/app/features/inherited-field/automated-field-update/change-set.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>stateBeforeCreation</b>&nbsp;&nbsp;&nbsp;(src/.../change-set.ts)</span></a>
                         </li>
                         <li>
                             <a href="#statsToEntityWithRecentNoteInfo" title="src/app/child-dev-project/notes/dashboard-widgets/notes-dashboard/notes-dashboard.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>statsToEntityWithRecentNoteInfo</b>&nbsp;&nbsp;&nbsp;(src/.../notes-dashboard.component.ts)</span></a>
@@ -4231,7 +4234,7 @@ The use case is, when multiple services extend the same class and one of these s
             </tr>
             <tr>
                 <td class="col-md-4">
-<code>getChangedFields(after: <a href="../classes/Entity.html" target="_self">Entity</a>, before: <a href="../classes/Entity.html" target="_self">Entity</a>)</code>
+<code>getChangedFields(after, before: <a href="../classes/Entity.html" target="_self">Entity</a>)</code>
                 </td>
             </tr>
 
@@ -4240,7 +4243,8 @@ The use case is, when multiple services extend the same class and one of these s
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>The ids of the fields whose value differs between the state of a record after and before a change.</p>
+                        <div class="io-description"><p>The ids of the fields whose value differs between the state of a record after and before a change
+(all fields with a value for a removed record).</p>
 </div>
 
                             <div class="io-description">
@@ -4258,7 +4262,6 @@ The use case is, when multiple services extend the same class and one of these s
                                         <tr>
                                                 <td>after</td>
                                             <td>
-                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
                                             </td>
 
                                             <td>
@@ -4306,7 +4309,7 @@ The use case is, when multiple services extend the same class and one of these s
             </tr>
             <tr>
                 <td class="col-md-4">
-<code>isFieldChanged(after: <a href="../classes/Entity.html" target="_self">Entity</a>, before: <a href="../classes/Entity.html" target="_self">Entity</a>, fieldId: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+<code>isFieldChanged(after, before: <a href="../classes/Entity.html" target="_self">Entity</a>, fieldId: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
                 </td>
             </tr>
 
@@ -4315,7 +4318,8 @@ The use case is, when multiple services extend the same class and one of these s
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Whether the value of a field differs between the state of a record after and before a change.
+                        <div class="io-description"><p>Whether the value of a field differs between the state of a record after and before a change
+(after is undefined for a removed record).
 A new record did not exist before, so each of its values is a change
 (also if it was set before the user edited the record, e.g. a default value).</p>
 </div>
@@ -4335,7 +4339,6 @@ A new record did not exist before, so each of its values is a change
                                         <tr>
                                                 <td>after</td>
                                             <td>
-                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
                                             </td>
 
                                             <td>
@@ -4460,6 +4463,69 @@ A new record did not exist before, so each of its values is a change
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="stateBeforeCreation"></a>
+                    <span class="name">
+                        <span ><b>stateBeforeCreation</b></span>
+                        <a href="#stateBeforeCreation"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>stateBeforeCreation(entity: <a href="../classes/Entity.html" target="_self">Entity</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The state of a new record before it was created, without any values</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entity</td>
+                                            <td>
+                                                            <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Entity.html" target="_self" >Entity</a></code>
 
                         </div>
                             <div class="io-description">
@@ -29907,10 +29973,8 @@ a link to one other record of the same type (not multiple values).</p>
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Shared helper for import warnings related to inherited fields.</p>
-<p>It centralizes detection of source-reference fields used by inherited-field
-defaults so mapping dialogs and import summary can show consistent hints
-without duplicating schema-scanning logic.</p>
+                        <div class="io-description"><p>Helper for the import warning related to inherited fields:
+existing records keep their inherited values when the import changes their link.</p>
 </div>
 
                             <div class="io-description">
@@ -30005,79 +30069,6 @@ without duplicating schema-scanning logic.</p>
 
                                             <td>
                                                     No
-                                            </td>
-
-
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
-
-                        </div>
-                            <div class="io-description">
-                                
-                            </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="isInheritanceSourceReferenceField"></a>
-                    <span class="name">
-                        <span ><b>isInheritanceSourceReferenceField</b></span>
-                        <a href="#isInheritanceSourceReferenceField"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-<code>isInheritanceSourceReferenceField(entityCtor: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, propertyName?: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
-                </td>
-            </tr>
-
-
-
-
-            <tr>
-                <td class="col-md-4">
-
-                            <div class="io-description">
-                                <b>Parameters :</b>
-                                
-                                <table class="params">
-                                    <thead>
-                                        <tr>
-                                            <td>Name</td>
-                                                <td>Type</td>
-                                            <td>Optional</td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                                <td>entityCtor</td>
-                                            <td>
-                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                        <tr>
-                                                <td>propertyName</td>
-                                            <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-                                            </td>
-
-                                            <td>
-                                                    Yes
                                             </td>
 
 
@@ -32999,6 +32990,68 @@ This is true for both &quot;synced&quot; (local+remote) and &quot;online&quot; (
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/import/update-existing/import-existing.service.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="ignoreDeletedRecord"></a>
+                    <span class="name">
+                        <span ><b>ignoreDeletedRecord</b></span>
+                        <a href="#ignoreDeletedRecord"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>ignoreDeletedRecord(error)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Skip a record that was deleted since (there is nothing left to undo), but pass on any other error.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>error</td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
 
                         </div>
                             <div class="io-description">

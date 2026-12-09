@@ -210,7 +210,7 @@ So the result does not depend on the order or the number of paths over which an 
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="156" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:156</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="159" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:159</a></div>
                             </td>
                         </tr>
 
@@ -316,8 +316,8 @@ which the entities above are based on instead of the suggestions</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="182"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:182</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="188"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:188</a></div>
                         </td>
                     </tr>
 
@@ -485,6 +485,9 @@ export class AffectedEntitiesCalculation {
   /** the fields of each changed record that are passed on, by the id of the record */
   private readonly changedFields: Map&lt;string, string[]&gt;;
 
+  /** the changed records that started the update, as they are saved, by their id */
+  private readonly changedRecords: Map&lt;string, Entity&gt;;
+
   /** the changed entities and the entities with a suggested value, which the entities above are calculated from */
   private readonly changeSet: ChangeSet;
 
@@ -524,6 +527,9 @@ export class AffectedEntitiesCalculation {
         trigger.changedFields,
       ]),
     );
+    this.changedRecords &#x3D; new Map(
+      triggers.map((trigger) &#x3D;&gt; [trigger.entity.getId(), trigger.entity]),
+    );
     this.changeSet &#x3D; new ChangeSet(triggers);
   }
 
@@ -559,7 +565,9 @@ export class AffectedEntitiesCalculation {
       const change &#x3D; queue.shift();
       if (change.level &gt;&#x3D; MAX_HIERARCHY_LEVELS) continue;
 
-      const source &#x3D; this.changeSet.get(change.entity, &quot;after&quot;);
+      // a removed record passes on that it no longer has its values and links
+      const source &#x3D;
+        this.changeSet.get(change.entity, &quot;after&quot;) ?? change.entity;
       for (const rule of this.context.getTriggeredRules(source, change)) {
         const next &#x3D; {
           level: change.level + 1,
@@ -638,17 +646,27 @@ export class AffectedEntitiesCalculation {
     source: Entity,
   ): Promise&lt;Entity[]&gt; {
     if (!rule.sourceReferenceEntity) {
+      if (!this.changeSet.get(source, &quot;before&quot;)) {
+        // no saved record can link to a new record yet, only the other changed records (e.g. of the same import)
+        return this.changeSet
+          .changedRecordsLinkingTo(
+            entityType.ENTITY_TYPE,
+            rule.sourceReferenceField,
+            source.getId(),
+          )
+          .map((record) &#x3D;&gt; this.changedRecords.get(record.getId()) ?? record);
+      }
       return this.loadRecordsLinkingTo(
         entityType,
         rule.sourceReferenceField,
         source.getId(),
       );
     }
-    // the entities linked before and after the change (they may lose values)
+    // the entities linked before and after the change (they may lose values), except removed ones (e.g. by a merge)
     const ids &#x3D; uniq([
       ...getLinkedIds(source, rule),
       ...getLinkedIds(this.changeSet.get(source, &quot;before&quot;), rule),
-    ]);
+    ]).filter((id) &#x3D;&gt; !this.changeSet.isRemoved(id));
     return this.loadOnce(&#x60;ids|${entityType.ENTITY_TYPE}|${ids.join(&quot;,&quot;)}&#x60;, () &#x3D;&gt;
       this.context.loadEntitiesByIds(entityType, ids),
     );
