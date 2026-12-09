@@ -22,7 +22,7 @@ export class BorderHighlightDirective {
   elementClass = this.CLASS_NAME;
 
   @HostBinding("style.border-color")
-  borderColor: string | boolean = "transparent";
+  borderColor: string | null = "transparent";
 
   @Input("appBorderHighlight") set color(value: string | undefined) {
     if (value) {
@@ -34,7 +34,7 @@ export class BorderHighlightDirective {
   @Input() set borderClass(value: string | undefined) {
     if (value) {
       this.elementClass = this.CLASS_NAME + " " + value;
-      this.borderColor = false;
+      this.borderColor = null;
     }
   }
 }
