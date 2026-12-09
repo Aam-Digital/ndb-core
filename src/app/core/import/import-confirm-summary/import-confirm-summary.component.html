@@ -10,10 +10,12 @@
 
   @if (showInheritanceImportWarning()) {
     <app-hint-box type="warning" class="margin-bottom-regular">
-      <strong i18n>⚠️ Manual update required</strong>
+      <strong i18n>⚠️ Existing records keep their inherited values</strong>
       <div i18n>
-        Records that already exist keep their inherited values when the import
-        changes their link. They must be updated manually.
+        New records get the values they inherit from the records they link to.
+        Records that already exist keep their current values, also if this
+        import links them to another record. To update such a record, edit it
+        and click the crossed-out link icon next to the field.
       </div>
     </app-hint-box>
   }

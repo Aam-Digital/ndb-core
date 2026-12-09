@@ -34,6 +34,8 @@ flowchart BT
 4. **ImportReviewDataComponent** previews the resulting records before `ImportService` writes them.
    New records already get the values they inherit from their linked records, as in a form. The preview
    also shows each inherited field that got a value, even if no column of the file is mapped to it.
+   Existing records keep their inherited values, also if the import changes their link (as in a form):
+   the confirmation before the import warns about this if the import updates existing records.
 
 After saving the records and running the additional actions, `ImportService` passes all records they
 created or changed to the value automation, which offers to update the related records (e.g. a school

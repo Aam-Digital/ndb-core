@@ -1,15 +1,4 @@
 <div class="flex-row flex-wrap align-center gap-small">
-  @if (showInheritanceHint()) {
-    <app-hint-box type="warning" class="margin-bottom-regular">
-      <strong i18n>⚠️ Manual update required</strong>
-      <div i18n>
-        New records get the values they inherit from the selected records.
-        Records that already exist keep their inherited values, which need to be
-        updated manually.
-      </div>
-    </app-hint-box>
-  }
-
   <div class="flex-row gap-regular align-center">
     <mat-form-field class="margin-start-small">
       <mat-label i18n="import - entity - match by property label">
