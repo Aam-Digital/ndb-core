@@ -291,8 +291,8 @@ including a confirmation dialog.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="235"
-                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:235</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="219"
+                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:219</a></div>
                         </td>
                     </tr>
 
@@ -372,8 +372,8 @@ removing properties that are not explicitly configured in the schema to be retai
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="302"
-                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:302</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="269"
+                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:269</a></div>
                         </td>
                     </tr>
 
@@ -552,21 +552,26 @@ and removes the entity if the user confirms.</p>
             <tr>
                 <td class="col-md-4">
                         <span class="modifier-icon icon ion-ios-reset"></span>
-                    <code>generateMessageForConfirmationWithUndo(entities: <a href="../classes/Entity.html" target="_self">Entity[]</a>, action: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                    <code>generateMessageForConfirmationWithUndo(entities: <a href="../classes/Entity.html" target="_self">Entity[]</a>, action: <a href="../miscellaneous/typealiases.html#RecordActionResult" target="_self">RecordActionResult</a>)</code>
                 </td>
             </tr>
 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="362"
-                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:362</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="345"
+                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:345</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
+                        <div class="io-description"><p>The snackbar text confirming that a record action has been done,
+e.g. &#39;Child record &quot;John&quot; archived&#39; or &quot;3 Child records archived&quot;.</p>
+<p>Each action is a complete message, so that translations can make the
+participle agree with the word &quot;record&quot;; the entity type label is only a placeholder.</p>
+</div>
 
                             <div class="io-description">
                                 <b>Parameters :</b>
@@ -595,7 +600,7 @@ and removes the entity if the user confirms.</p>
                                         <tr>
                                                 <td>action</td>
                                             <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                                            <code><a href="../miscellaneous/typealiases.html#RecordActionResult" target="_self" >RecordActionResult</a></code>
                                             </td>
 
                                             <td>
@@ -731,8 +736,8 @@ and removes the entity if the user confirms.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="342"
-                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:342</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="306"
+                                    class="link-to-prism">src/app/core/entity/entity-actions/entity-actions.service.ts:306</a></div>
                         </td>
                     </tr>
 
@@ -936,24 +941,8 @@ export class EntityActionsService {
     entityParam: E | E[],
     navigate: boolean &#x3D; false,
   ): Promise&lt;boolean&gt; {
-    let textForDeleteEntity &#x3D; &quot;&quot;;
     let entities &#x3D; Array.isArray(entityParam) ? entityParam : [entityParam];
-    if (entities.length &gt; 1) {
-      textForDeleteEntity &#x3D;
-        $localize&#x60;:Demonstrative pronoun plural:these&#x60; +
-        &quot; &quot; +
-        entities.length +
-        &quot; &quot; +
-        entities[0].getConstructor().labelPlural;
-    } else {
-      textForDeleteEntity &#x3D;
-        $localize&#x60;:Definite article singular:the&#x60; +
-        &quot; &quot; +
-        entities[0].getConstructor().label +
-        &#x27; &quot;&#x27; +
-        entities[0].toString() +
-        &#x27;&quot;&#x27;;
-    }
+    const textForDeleteEntity &#x3D; this.describeRecordsInSentence(entities);
 
     if (
       !(await this.confirmationDialog.getConfirmation(
@@ -1013,7 +1002,7 @@ export class EntityActionsService {
         entities.length &gt; 0
           ? entities
           : [result.originalEntitiesBeforeChange[0]],
-        $localize&#x60;:Record action confirmation message verb:deleted&#x60;,
+        &quot;deleted&quot;,
       ),
       result.originalEntitiesBeforeChange,
       currentUrl,
@@ -1031,24 +1020,7 @@ export class EntityActionsService {
    */
   async anonymize&lt;E extends Entity&gt;(entityParam: E | E[]) {
     let entities &#x3D; Array.isArray(entityParam) ? entityParam : [entityParam];
-    let textForAnonymizeEntity &#x3D; &quot;&quot;;
-
-    if (entities.length &gt; 1) {
-      textForAnonymizeEntity &#x3D;
-        $localize&#x60;:Demonstrative pronoun plural:these&#x60; +
-        &quot; &quot; +
-        entities.length +
-        &quot; &quot; +
-        entities[0].getConstructor().labelPlural;
-    } else {
-      textForAnonymizeEntity &#x3D;
-        $localize&#x60;:Definite article singular:the&#x60; +
-        &quot; &quot; +
-        entities[0].getConstructor().label +
-        &#x27; &quot;&#x27; +
-        entities[0].toString() +
-        &#x27;&quot;&#x27;;
-    }
+    const textForAnonymizeEntity &#x3D; this.describeRecordsInSentence(entities);
 
     if (
       !(await this.confirmationDialog.getConfirmation(
@@ -1085,7 +1057,7 @@ export class EntityActionsService {
         entities.length &gt; 0
           ? entities
           : [result.originalEntitiesBeforeChange[0]],
-        $localize&#x60;:Record action confirmation message verb:anonymized&#x60;,
+        &quot;anonymized&quot;,
       ),
       result.originalEntitiesBeforeChange,
     );
@@ -1124,10 +1096,7 @@ export class EntityActionsService {
     }
 
     this.showSnackbarConfirmationWithUndo(
-      this.generateMessageForConfirmationWithUndo(
-        newEntities,
-        $localize&#x60;:Record action confirmation message verb:archived&#x60;,
-      ),
+      this.generateMessageForConfirmationWithUndo(newEntities, &quot;archived&quot;),
       originalEntities,
     );
     return true;
@@ -1147,30 +1116,93 @@ export class EntityActionsService {
     });
 
     this.showSnackbarConfirmationWithUndo(
-      this.generateMessageForConfirmationWithUndo(
-        newEntities,
-        $localize&#x60;:Record action confirmation message verb:reactivated&#x60;,
-      ),
+      this.generateMessageForConfirmationWithUndo(newEntities, &quot;reactivated&quot;),
       originalEntities,
     );
     return true;
   }
 
+  /**
+   * Refer to the given records within a sentence of a dialog,
+   * e.g. &#x27;the Child record &quot;John&quot;&#x27; or &quot;these 3 Child records&quot;.
+   *
+   * The entity type label is only a placeholder next to the word &quot;record&quot;,
+   * so that translations do not depend on the grammatical gender of the configured label.
+   */
+  private describeRecordsInSentence(entities: Entity[]): string {
+    const label &#x3D; entities[0].getConstructor().label;
+    if (entities.length &gt; 1) {
+      return $localize&#x60;:Several records referred to within a sentence of a dialog. ENTITY_TYPE is the record type name and may have any grammatical gender:these ${entities.length}:COUNT: ${label}:ENTITY_TYPE: records&#x60;;
+    }
+    return $localize&#x60;:A single record referred to within a sentence of a dialog. ENTITY_TYPE is the record type name and may have any grammatical gender:the ${label}:ENTITY_TYPE: record &quot;${entities[0].toString()}:RECORD_NAME:&quot;&#x60;;
+  }
+
+  /**
+   * The snackbar text confirming that a record action has been done,
+   * e.g. &#x27;Child record &quot;John&quot; archived&#x27; or &quot;3 Child records archived&quot;.
+   *
+   * Each action is a complete message, so that translations can make the
+   * participle agree with the word &quot;record&quot;; the entity type label is only a placeholder.
+   */
   public generateMessageForConfirmationWithUndo(
     entities: Entity[],
-    action: string,
+    action: RecordActionResult,
   ): string {
-    if (entities.length &gt; 1) {
-      return $localize&#x60;:Record action confirmation message:${entities.length} ${
-        entities[0].getConstructor().labelPlural
-      } ${action}&#x60;;
-    } else {
-      return $localize&#x60;:Record action confirmation message:${
-        entities[0].getConstructor().label
-      } &quot;${entities.toString()}&quot; ${action}&#x60;;
-    }
+    const label &#x3D; entities[0].getConstructor().label;
+    const messages &#x3D; RECORD_ACTION_CONFIRMATIONS[action];
+    return entities.length &gt; 1
+      ? messages.several(entities.length, label)
+      : messages.single(label, entities[0].toString());
   }
 }
+
+/**
+ * A record action whose result is confirmed to the user (with an option to undo it).
+ */
+export type RecordActionResult &#x3D;
+  &quot;deleted&quot; | &quot;anonymized&quot; | &quot;archived&quot; | &quot;reactivated&quot; | &quot;edited&quot;;
+
+/**
+ * The confirmation message of each record action, for a single and for several records.
+ */
+const RECORD_ACTION_CONFIRMATIONS: Record&lt;
+  RecordActionResult,
+  {
+    single: (label: string, name: string) &#x3D;&gt; string;
+    several: (count: number, label: string) &#x3D;&gt; string;
+  }
+&gt; &#x3D; {
+  deleted: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after deleting a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; deleted&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after deleting several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records deleted&#x60;,
+  },
+  anonymized: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after anonymizing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; anonymized&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after anonymizing several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records anonymized&#x60;,
+  },
+  archived: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after archiving a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; archived&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after archiving several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records archived&#x60;,
+  },
+  reactivated: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after reactivating an archived record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; reactivated&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after reactivating several archived records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records reactivated&#x60;,
+  },
+  edited: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after editing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; edited&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after editing several records at once. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records edited&#x60;,
+  },
+};
 </code></pre>
     </div>
 

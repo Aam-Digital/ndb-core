@@ -860,6 +860,9 @@
                             <a href="#RECALCULATION_DELAY_MS" title="src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>RECALCULATION_DELAY_MS</b>&nbsp;&nbsp;&nbsp;(src/.../automated-field-update.component.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#RECORD_ACTION_CONFIRMATIONS" title="src/app/core/entity/entity-actions/entity-actions.service.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>RECORD_ACTION_CONFIRMATIONS</b>&nbsp;&nbsp;&nbsp;(src/.../entity-actions.service.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#RELATED_ENTITIES_DEFAULT_CONFIGS" title="src/app/utils/related-entities-default-config.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>RELATED_ENTITIES_DEFAULT_CONFIGS</b>&nbsp;&nbsp;&nbsp;(src/.../related-entities-default-config.ts)</span></a>
                         </li>
                         <li>
@@ -5985,7 +5988,7 @@ starting with &quot;_&quot; so that it cannot be the id of a field (see <a href=
                         <i>Default value : </i><code>{
   read: $localize&#x60;:Permission column header:Read&#x60;,
   create: $localize&#x60;:Permission column header:Create&#x60;,
-  update: $localize&#x60;:Permission column header:Update&#x60;,
+  update: $localize&#x60;:Permission action (to edit records)|Permission column header:Update&#x60;,
   delete: $localize&#x60;:Permission column header:Delete&#x60;,
 }</code>
                     </td>
@@ -12925,6 +12928,72 @@ dependencies while doing so.</p>
                     </td>
                 </tr>
 
+
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/entity/entity-actions/entity-actions.service.ts</h3>
+    <section data-compodoc="block-properties">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="RECORD_ACTION_CONFIRMATIONS"></a>
+                    <span class="name">
+                        <span ><b>RECORD_ACTION_CONFIRMATIONS</b></span>
+                        <a href="#RECORD_ACTION_CONFIRMATIONS"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../miscellaneous/typealiases.html#RecordActionResult" target="_self" >Record&lt;RecordActionResult, { single: string; several: string }&gt;</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>{
+  deleted: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after deleting a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; deleted&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after deleting several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records deleted&#x60;,
+  },
+  anonymized: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after anonymizing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; anonymized&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after anonymizing several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records anonymized&#x60;,
+  },
+  archived: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after archiving a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; archived&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after archiving several records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records archived&#x60;,
+  },
+  reactivated: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after reactivating an archived record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; reactivated&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after reactivating several archived records. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records reactivated&#x60;,
+  },
+  edited: {
+    single: (label, name) &#x3D;&gt;
+      $localize&#x60;:Snackbar after editing a record. ENTITY_TYPE is the record type name and may have any grammatical gender:${label}:ENTITY_TYPE: record &quot;${name}:RECORD_NAME:&quot; edited&#x60;,
+    several: (count, label) &#x3D;&gt;
+      $localize&#x60;:Snackbar after editing several records at once. COUNT is always more than one. ENTITY_TYPE is the record type name and may have any grammatical gender:${count}:COUNT: ${label}:ENTITY_TYPE: records edited&#x60;,
+  },
+}</code>
+                    </td>
+                </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>The confirmation message of each record action, for a single and for several records.</p>
+</div>
+                </td>
+            </tr>
 
         </tbody>
     </table>

@@ -292,7 +292,7 @@
                     <tr>
                         <td class="col-md-4">
                             <div class="io-description"><p>Label of the field being validated, used to generate the error message.
-The error message will be: &quot;A record with this {fieldLabel} already exists.&quot;</p>
+The error message will be: <code>Another record already has this value for &quot;{fieldLabel}&quot;.</code></p>
 </div>
                         </td>
                     </tr>
@@ -415,7 +415,7 @@ export interface UniquePropertyValidatorConfig {
   normalize?: boolean;
   /**
    * Label of the field being validated, used to generate the error message.
-   * The error message will be: &quot;A record with this {fieldLabel} already exists.&quot;
+   * The error message will be: &#x60;Another record already has this value for &quot;{fieldLabel}&quot;.&#x60;
    */
   fieldLabel: string;
   /** key of the error in the form control&#x27;s errors (default: {@link UNIQUE_PROPERTY_ERROR_KEY}) */
@@ -479,7 +479,7 @@ export function uniquePropertyValidator(
     return hasDuplicate
       ? {
           [config.errorKey ?? UNIQUE_PROPERTY_ERROR_KEY]: {
-            errorMessage: $localize&#x60;:form field validation error:A record with this ${config.fieldLabel} already exists.&#x60;,
+            errorMessage: $localize&#x60;:form field validation error. FIELD is a field name and may have any grammatical gender:Another record already has this value for &quot;${config.fieldLabel}:FIELD:&quot;.&#x60;,
           },
         }
       : null;

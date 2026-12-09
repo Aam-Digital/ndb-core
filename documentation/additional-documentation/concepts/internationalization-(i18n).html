@@ -136,7 +136,7 @@ extracted automatically, translated in an external tool and loaded into the app 
 <li><a href="#multi-lingual-configuration">Multi-lingual configuration</a> — texts admins configure, stored per language.</li>
 <li><a href="#marking-text-for-translation">Marking text for translation</a> — how to write localizable components (developer guide).</li>
 <li><a href="#formatting-dates-numbers-and-other-data">Formatting dates, numbers and other data</a>.</li>
-<li><a href="#pluralization-and-selection-icu">Pluralization and selection (ICU)</a>.</li>
+<li><a href="#counts-and-variants-no-icu">Counts and variants (no ICU)</a>.</li>
 <li><a href="#dos-and-donts">Do&#39;s and don&#39;ts</a>.</li>
 <li><a href="#right-to-left-rtl-languages">Right-to-left (RTL) languages</a>.</li>
 <li><a href="#adding-a-new-language">Adding a new language</a>.</li>
@@ -403,69 +403,32 @@ Pre-built pipes are</p>
 <li><code>PercentPipe</code>: Transforms a number to a percent-string</li>
 </ul>
 <hr>
-<h2>Pluralization and selection (ICU)</h2>
-<p>ICU is another standard that Angular uses to localize strings. There
-are two ICU-standards of interest: Pluralization and Selection</p>
-<h3>Pluralization</h3>
-<p>Some phrases contain plurals, such as</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;span&gt;The game starts in {{minutesTillStart}} minutes&lt;/span&gt;</code></pre></div><p>This can produce the incorrect result of &quot;The game starts in 1 minutes&quot;. To
-improve this, one should use plural forms. These have the following syntax:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">{ amount, plural, =0 {none} =1 {one} other {other cases} }</code></pre></div><p><strong>amount</strong> is the selector — how much actually exists. Following this,
-the <strong>plural</strong> selector follows, indicating that this is a pluralized form.
-Finally, the different values that one can pluralize are described. Legal
-values are</p>
-<ul>
-<li><code>=x</code> matches, when the amount is exactly that value</li>
-<li><code>one</code></li>
-<li><code>two</code></li>
-<li><code>few</code></li>
-<li><code>many</code></li>
-<li><code>others</code></li>
-</ul>
-<p><code>others</code> matches all amounts that cannot be matched by anything else. So the
-text above could be pluralized like this:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;span&gt;The game starts { minutesTillStart, plural,
-  =0 {right now}
-  one {in one minute}
-  others {in {{minutesTillStart}} minutes} }
-&lt;/span&gt;</code></pre></div><h3>Selection</h3>
-<p>Selection selects one option of a set of selections. A suitable example
-for this is the gender of a person:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-html">This is {{person}}. {gender, select, male {He} female {She}} is a nice person.</code></pre></div><p>Can be translated to the variants &quot;This is Tom. He is a nice person&quot; as well as
-&quot;This is Nancy. She is a nice person&quot;. The syntax is:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-html">{variable, select optionA {value_optionA} optionB {value_optionB} ...}</code></pre></div><p>The variable&#39;s type is arbitrary, however the options have to make sense.
-Types that are known to work well are the standard types of strings, numbers
-and booleans.</p>
+<h2>Counts and variants (no ICU)</h2>
+<p>Do not use ICU expressions (<code>{n, plural, …}</code>, <code>{x, select, …}</code>) in translatable texts.
+Translators easily break their syntax in POEditor (translated keywords, full-width commas),
+and many languages need more plural forms than English.</p>
+<p><strong>Counts:</strong> put the number after a label. This reads correctly in every language:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;span i18n&gt;Rules: {{ rules.length }}&lt;/span&gt;
+&lt;span i18n&gt;Show disabled languages ({{ disabledCount }})&lt;/span&gt;</code></pre></div><p>Keep label and count in one i18n text, so translators can reorder them.
+Avoid <code>{{ n }} records</code>: it reads &quot;1 records&quot; for a single item.</p>
+<p><strong>Variants:</strong> write one complete text per case with <code>@if</code> or <code>@switch</code>,
+instead of an ICU <code>select</code> or a fragment inserted into a sentence:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&#64;if (catLikesCheese) {
+  &lt;div i18n&gt;My cat likes milk and cheese&lt;/div&gt;
+} &#64;else {
+  &lt;div i18n&gt;My cat likes milk&lt;/div&gt;
+}</code></pre></div><p><strong>Labels inside sentences:</strong> a configurable label (e.g. the record type &quot;Child&quot;) can have any grammatical gender
+in the target language. Don&#39;t make other words agree with it: no translated articles, adjectives or participles
+next to the label, and no sentences assembled from separately translated fragments.
+Let the sentence agree with a fixed word instead, e.g. <code>{{ type }} record &quot;{{ name }}&quot; archived</code>
+rather than <code>{{ type }} &quot;{{ name }}&quot; archived</code>.</p>
 <h3>Do&#39;s and don&#39;ts</h3>
 <ul>
-<li><p>Try to keep your translatable texts as simple as possible concerning the
-amount of string-interpolation or computation inside the <code>{{}}</code>-Blocks. This
-makes it easier for translators</p>
+<li><p>Keep the interpolations in translatable texts simple (<code>{{ count }}</code>, not <code>{{ a ? b : c }}</code>),
+so translators understand what is inserted. Describe the placeholder in the i18n description if it is not obvious.</p>
 </li>
-<li><p>It may be tempting sometimes to do a &#39;string-in string&#39; interpolation like so:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;div&gt;
-My cat likes milk {{catLikesCheese ? &quot;and cheese&quot; : &quot;&quot;}}
-&lt;/div&gt;</code></pre></div><p>This <strong>must</strong> not be done. It is hard for translators to understand what&#39;s
-going on inside the interpolation, and the translated text might not
-be accepted by Angular&#39;s localize-package. Instead, you could use a
-custom getter:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-typescript">get catYumYum(): string {
-  return $localize`My cat likes milk${andMore}`;
-}
-get andMore(): string {
-  return catLikesCheese ? &quot; &quot; + $localize`and cheese` : &quot;&quot;;
-}</code></pre></div><b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;div&gt;{{catYumYum}}&lt;/div&gt;</code></pre></div><p>where both parts can be localized individually. It is important
-to provide a good description here.</p>
-<p>Another possibility is to use the ICU selection syntax:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-angular2html">&lt;div&gt;
-My cat likes milk { catLikesCheese, select, true {And Cheese} false {} }
-&lt;/div&gt;</code></pre></div></li>
-<li><p>Using the <code>$localize</code> function, the placeholders can accept id&#39;s that
-might simplify the translation process:</p>
-<b>Example :</b><div><pre class="line-numbers"><code class="language-typescript">$localize`Hello, ${v123}:HELLO_VAR:`;</code></pre></div><p>In this example, <code>HELLO_VAR</code> is the id for the variable-substitution
-<code>v123</code>. A descriptive id might aid in the translation process.</p>
-<p>This is not possible using the <code>i18n</code> tag. In this case, the id
-will implicitly be <code>INTERPOLATION</code> and cannot be changed</p>
+<li><p>With <code>$localize</code>, give placeholders a name, which translators see instead of <code>INTERPOLATION</code>:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-typescript">$localize`Hello, ${userName}:USER_NAME:`;</code></pre></div><p>This is not possible with the <code>i18n</code> attribute in templates: there the placeholder is always called <code>INTERPOLATION</code>.</p>
 </li>
 </ul>
 <hr>

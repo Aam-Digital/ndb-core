@@ -1166,7 +1166,7 @@ export class ConfigureEnumPopupComponent {
 
   private showDuplicateSkippedMessage(skipped: number) {
     this.snackBar.open(
-      $localize&#x60;:@@duplicateOptionsSkipped:Skipped ${skipped} duplicate entries.&#x60;,
+      $localize&#x60;:@@duplicateOptionsSkipped:Skipped duplicate entries: ${skipped}.&#x60;,
       undefined,
       { duration: 3000 },
     );
@@ -1177,7 +1177,7 @@ export class ConfigureEnumPopupComponent {
     const entriesList &#x3D; invalidEntries.map((e) &#x3D;&gt; &#x60;&quot;${e}&quot;&#x60;).join(&quot;, &quot;);
     await this.confirmationService.getConfirmation(
       $localize&#x60;:@@invalidOptionsSkippedTitle:Some entries skipped&#x60;,
-      $localize&#x60;:@@invalidOptionsSkipped:Skipped ${count} entries without usable letters or numbers for ID: ${entriesList}.&#x60;,
+      $localize&#x60;:@@invalidOptionsSkipped:Skipped entries without usable letters or numbers for ID (${count}): ${entriesList}.&#x60;,
       OkButton,
     );
   }

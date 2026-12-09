@@ -546,8 +546,8 @@ export class ImportConfirmSummaryComponent {
   ) {
     const whatHappened &#x3D;
       error.stage &#x3D;&#x3D;&#x3D; &quot;links&quot;
-        ? $localize&#x60;All ${error.totalCount} records were imported, but linking them to the other records you selected failed.&#x60;
-        : $localize&#x60;Only ${error.importedCount} of ${error.totalCount} records could be imported before an error occurred.&#x60;;
+        ? $localize&#x60;All records were imported (${error.totalCount}), but linking them to the other records you selected failed.&#x60;
+        : $localize&#x60;Records imported before an error occurred: ${error.importedCount} of ${error.totalCount}.&#x60;;
 
     const why &#x3D; conflictsOccurred
       ? $localize&#x60;Some records had been changed through synchronisation while the import was being prepared, so they could not be overwritten.&#x60;
