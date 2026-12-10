@@ -1,3 +1,4 @@
+import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { inject, Injectable, Signal, signal } from "@angular/core";
 import { AbstractControl } from "@angular/forms";
 import { EntitySchemaField } from "../../core/entity/schema/entity-schema-field";
@@ -68,6 +69,7 @@ export class InheritedValueService extends DefaultValueStrategy {
   override readonly mode = "inherited-field";
 
   private readonly entitySchemaService = inject(EntitySchemaService);
+  private readonly entityRegistry = inject(EntityRegistry);
   private readonly automatedFieldUpdateConfigService = inject(
     AutomatedFieldUpdateConfigService,
   );
@@ -325,14 +327,18 @@ export class InheritedValueService extends DefaultValueStrategy {
     }
 
     if (defaultConfig.sourceReferenceEntity) {
-      // a new record (e.g. in a public form) has no records linking to it yet
-      return form.entity.isNew
-        ? undefined
-        : {
+      // only for saved records in forms initialized with default values (not e.g. new records or when merging records)
+      // and not for a source type that is no longer configured
+      const isShown =
+        this.valuesFromLinkingRecords.has(form) &&
+        this.entityRegistry.has(defaultConfig.sourceReferenceEntity);
+      return isShown
+        ? {
             inheritedFromField: defaultConfig.sourceReferenceField,
             isEmpty: true,
             updatedFromType: defaultConfig.sourceReferenceEntity,
-          };
+          }
+        : undefined;
     }
 
     // only watched for inheritance configs (not automation rules)

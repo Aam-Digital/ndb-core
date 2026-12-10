@@ -6,7 +6,7 @@
       [disabled]="form()?.formGroup?.enabled || isUpdatingLinkedRecords()"
       (click)="updateLinkedRecords()"
     >
-      <fa-icon icon="circle-arrow-up"></fa-icon>
+      <app-fa-dynamic-icon icon="circle-arrow-up"></app-fa-dynamic-icon>
     </button>
   </div>
 }
@@ -23,12 +23,12 @@
       "
       (click)="defaultValueHint()?.syncFromParentField()"
     >
-      <fa-icon
+      <app-fa-dynamic-icon
         icon="circle-arrow-down"
         [class.out-of-sync]="
           !defaultValueHint()?.isInSync && !defaultValueHint()?.isEmpty
         "
-      ></fa-icon>
+      ></app-fa-dynamic-icon>
     </button>
   </div>
 }
@@ -37,8 +37,8 @@
   <div class="field-hint">
     @if (defaultValueHint()?.updatedFromType; as updatedFromType) {
       <div i18n>
-        Updated from the "{{ updatedFromType | entityTypeLabel }}" records that
-        link to this record in their field "<app-entity-field-label
+        From the "{{ updatedFromType | entityTypeLabel }}" records that link
+        here in their field "<app-entity-field-label
           [field]="defaultValueHint()?.inheritedFromField"
           [entityType]="updatedFromType"
         ></app-entity-field-label
@@ -46,8 +46,9 @@
       </div>
     } @else if (defaultValueHint()?.isCollectedFromLinkedRecords) {
       <div i18n>
-        Values collected from all records linking to this record in their field
-        "<app-entity-field-label
+        Collected from the "{{
+          defaultValueHint()?.inheritedFromType | entityTypeLabel
+        }}" records that link here in their field "<app-entity-field-label
           [field]="defaultValueHint()?.inheritedFromField"
           [entityType]="defaultValueHint()?.inheritedFromType"
         ></app-entity-field-label
@@ -55,8 +56,7 @@
       </div>
     } @else {
       <div i18n>
-        Inherited value from parent record selected in field
-        "<app-entity-field-label
+        From the record linked in the field "<app-entity-field-label
           [field]="defaultValueHint()?.inheritedFromField"
           [entityType]="entity()?.getConstructor()"
         ></app-entity-field-label
@@ -108,9 +108,7 @@
 
 <ng-template #updateLinkedRecordsTooltip>
   <div class="field-hint">
-    <div i18n>
-      The value of this field is automatically passed on to linked records.
-    </div>
+    <div i18n>Passes its value on to linked records.</div>
 
     <br />
 

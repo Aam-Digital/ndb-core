@@ -1175,6 +1175,7 @@ describe("InheritedValueService", () => {
       currentValue: string[],
       linkedRecordValues: string[][],
       aggregation: "add" | "replace" = "add",
+      { isNew = false, withDefaultValues = true, sourceType = "Entity" } = {},
     ) {
       TestBed.inject(EntityRegistry).set("Entity", Entity);
       const form = getDefaultInheritedForm({
@@ -1184,7 +1185,7 @@ describe("InheritedValueService", () => {
           defaultValue: {
             mode: "inherited-field",
             config: {
-              sourceReferenceEntity: "Entity",
+              sourceReferenceEntity: sourceType,
               sourceReferenceField: "parent",
               sourceValueField: "category",
               aggregation,
@@ -1192,7 +1193,7 @@ describe("InheritedValueService", () => {
           },
         },
       });
-      form.entity._rev = "1-existing";
+      form.entity._rev = isNew ? undefined : "1-existing";
       form.entity["parent"] = "Entity:own-parent";
       form.formGroup.get("field").setValue(currentValue);
 
@@ -1206,7 +1207,9 @@ describe("InheritedValueService", () => {
       // the index returns only the records linking to the entity
       mockIndexing.queryIndexDocs.mockResolvedValue(linkedRecords);
 
-      await initFormWithDefaultValues(defaultValueService, form);
+      if (withDefaultValues) {
+        await initFormWithDefaultValues(defaultValueService, form);
+      }
       return form;
     }
 
@@ -1253,25 +1256,47 @@ describe("InheritedValueService", () => {
       ).toBeUndefined();
     });
 
-    it("shows where the value of an automation rule replacing the value comes from, without loading the linked records", async () => {
-      const form = await initCollectingForm(["a"], [["b"]], "replace");
+    it.each([
+      [
+        "a saved record",
+        {},
+        {
+          inheritedFromField: "parent",
+          isEmpty: true,
+          updatedFromType: "Entity",
+        },
+      ],
+      [
+        "a new record, which no records link to yet",
+        { isNew: true },
+        undefined,
+      ],
+      [
+        "a form without default values (e.g. when merging records)",
+        { withDefaultValues: false },
+        undefined,
+      ],
+      [
+        "a source type that is no longer configured",
+        { sourceType: "RemovedType" },
+        undefined,
+      ],
+    ])(
+      "shows where the value of an automation rule replacing the value comes from, without loading the linked records: %s",
+      async (_, options, expected) => {
+        const form = await initCollectingForm(
+          ["a"],
+          [["b"]],
+          "replace",
+          options,
+        );
 
-      expect(defaultValueService.getDefaultValueUiHint(form, "field")).toEqual({
-        inheritedFromField: "parent",
-        isEmpty: true,
-        updatedFromType: "Entity",
-      });
-      expect(mockIndexing.queryIndexDocs).not.toHaveBeenCalled();
-    });
-
-    it("shows no source for an automation rule replacing the value of a new record, which no records link to yet", async () => {
-      const form = await initCollectingForm(["a"], [], "replace");
-      form.entity._rev = undefined;
-
-      expect(
-        defaultValueService.getDefaultValueUiHint(form, "field"),
-      ).toBeUndefined();
-    });
+        expect(
+          defaultValueService.getDefaultValueUiHint(form, "field"),
+        ).toEqual(expected);
+        expect(mockIndexing.queryIndexDocs).not.toHaveBeenCalled();
+      },
+    );
 
     it("should not load the record's own parent for an automation rule", async () => {
       await initCollectingForm(["a"], [["a"]]);

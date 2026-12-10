@@ -10,7 +10,7 @@ import {
   signal,
 } from "@angular/core";
 import { MatIconButton } from "@angular/material/button";
-import { FaIconComponent } from "@fortawesome/angular-fontawesome";
+import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { FormFieldConfig } from "../../../core/common-components/entity-form/FormConfig";
 import { TemplateTooltipDirective } from "../../../core/common-components/template-tooltip/template-tooltip.directive";
 import {
@@ -34,7 +34,7 @@ import { NoCommonValueHintComponent } from "../no-common-value-hint/no-common-va
   selector: "app-inherited-value-button",
   imports: [
     EntityFieldLabelComponent,
-    FaIconComponent,
+    FaDynamicIconComponent,
     NoCommonValueHintComponent,
     TemplateTooltipDirective,
     MatIconButton,

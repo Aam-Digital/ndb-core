@@ -91,6 +91,7 @@ export interface AffectedEntitiesContext {
     options?: {
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
+      typeOfIdsWithoutPrefix?: string;
     },
   ): Promise<CommonValueOfParents>;
 
@@ -523,6 +524,10 @@ export class AffectedEntitiesCalculation {
       return { value: this.context.calculateNewValue(sourceEntity, rule) };
     }
 
+    // old ids without type prefix can only be loaded if the link field allows a single type
+    const linkTypes = asArray(
+      targetEntity.getSchema().get(rule.sourceReferenceField)?.additional ?? [],
+    );
     const { value, noCommonValue } = await this.context.loadCommonValue(
       otherIds,
       rule,
@@ -530,6 +535,8 @@ export class AffectedEntitiesCalculation {
         loadedParents: [sourceEntity],
         // the changes are used instead of the saved values
         changeSet: this.changeSet,
+        typeOfIdsWithoutPrefix:
+          linkTypes.length === 1 ? linkTypes[0] : undefined,
       },
     );
 

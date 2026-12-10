@@ -1,3 +1,4 @@
+import { getRulesWithSource } from "../inherited-field-rules";
 import { TestBed } from "@angular/core/testing";
 import type { MockInstance } from "vitest";
 import { AutomatedFieldUpdateConfigService } from "./automated-field-update-config.service";
@@ -830,6 +831,55 @@ describe("AutomatedFieldUpdateConfigService", () => {
     },
   );
 
+  it.each<[string, () => Entity, string]>([
+    ["automation source", () => existing(linkedMentorship()), "status"],
+    ["inherit source", () => existing(createSchool()), "category"],
+  ])(
+    "does not offer to update linked records that the user may not update: %s",
+    (_, createEntity, fieldId) => {
+      ability.can.mockImplementation((action: string) => action !== "update");
+
+      expect(service.hasLinkedRecordsToUpdate(createEntity(), fieldId)).toBe(
+        false,
+      );
+    },
+  );
+
+  it.each<[string, EntityConstructor, string, string[]]>([
+    [
+      "field used by several inherit rules",
+      School,
+      "category",
+      ["inherit Child.category", "inherit CommonValueGroup.category"],
+    ],
+    ["automation rule", Mentorship, "status", ["automation Mentee.status"]],
+    [
+      "link field of several types, first type",
+      Mentee,
+      "name",
+      ["inherit AssignmentNote.aboutName"],
+    ],
+    [
+      "link field of several types, second type",
+      Assignment,
+      "name",
+      ["inherit AssignmentNote.aboutName"],
+    ],
+    ["field without rule", Mentorship, "otherField", []],
+  ])(
+    "finds the rules passing on a field: %s",
+    (_, sourceType, fieldId, expected) => {
+      const rules = getRulesWithSource(entityRegistry, sourceType, fieldId);
+
+      expect(
+        rules.map((r) => `${r.kind} ${r.entityType.ENTITY_TYPE}.${r.fieldId}`),
+      ).toEqual(expected);
+      expect(rules.every((r) => r.sourceType === sourceType.ENTITY_TYPE)).toBe(
+        true,
+      );
+    },
+  );
+
   it("inherits the value shared by linked parents of different types", async () => {
     const mentee = existing(new Mentee());
     mentee.name = "shared";
@@ -1646,6 +1696,19 @@ describe("AutomatedFieldUpdateConfigService", () => {
 
       await service.applyRulesToDependentEntities(school, schoolBefore);
     }
+
+    it("loads a linked parent whose id has no type prefix as the type of the link field", async () => {
+      const other = createSchool("primary");
+      entityMapper.addAll([other]);
+      const idWithoutPrefix = other.getId().replace("School:", "");
+
+      await saveSchoolCategory([], "primary", "secondary", undefined, [
+        idWithoutPrefix,
+      ]);
+
+      expect(suggestionForGroup().newValue).toBe("primary");
+      expect(suggestionForGroup().noCommonValue).toBeUndefined();
+    });
 
     it.each([
       // other parents, changed parent, record before, suggested value, note, changed parent before

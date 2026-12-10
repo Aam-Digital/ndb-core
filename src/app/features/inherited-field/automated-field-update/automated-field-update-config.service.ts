@@ -172,6 +172,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * e.g. a sub-item's field that updates its linked parent (automation rule)
    * or a parent's field that the records linking to it inherit (inherit rule).
    * For inherit rules, the records linking to the entity are not looked up, to avoid a database query for each field.
+   * Rules whose target field the user may not update are ignored, as such records are never updated.
    */
   public hasLinkedRecordsToUpdate(entity: Entity, fieldId: string): boolean {
     return (
@@ -181,9 +182,10 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         entity.getConstructor(),
         fieldId,
       ).some(
-        ({ kind, rule }) =>
-          kind === "inherit" ||
-          asArray(entity[rule.sourceReferenceField] ?? []).length > 0,
+        ({ kind, rule, entityType, fieldId: targetFieldId }) =>
+          this.canUpdate(entityType, targetFieldId) &&
+          (kind === "inherit" ||
+            asArray(entity[rule.sourceReferenceField] ?? []).length > 0),
       )
     );
   }
@@ -245,7 +247,10 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * Whether the user may change the field of the entity.
    * Until the permissions are loaded, this is not known (the server checks them anyway).
    */
-  public canUpdate(entity: Entity, fieldId: string): boolean {
+  public canUpdate(
+    entity: Entity | EntityConstructor,
+    fieldId: string,
+  ): boolean {
     return (
       !this.ability?.initialized || this.ability.can("update", entity, fieldId)
     );
@@ -337,6 +342,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * @param rule The inheritance rule
    * @param options.loadedParents Further linked parents that are already loaded (not in parentIds)
    * @param options.changeSet Changes that are not saved yet, used instead of the saved records
+   * @param options.typeOfIdsWithoutPrefix The entity type of parent ids without type prefix (other ids are loaded as the type of their prefix)
    */
   public async loadCommonValue(
     parentIds: string[],
@@ -344,9 +350,17 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     options: {
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
+      typeOfIdsWithoutPrefix?: string;
     } = {},
   ): Promise<CommonValueOfParents> {
-    const loaded = await this.loadEntitiesByIds(undefined, parentIds);
+    const prefixedIds = options.typeOfIdsWithoutPrefix
+      ? parentIds.map((id) =>
+          String(id).includes(":")
+            ? id
+            : Entity.createPrefixedId(options.typeOfIdsWithoutPrefix, id),
+        )
+      : parentIds;
+    const loaded = await this.loadEntitiesByIds(undefined, prefixedIds);
     // without all linked parents available, no shared value can be determined
     if (loaded.length !== parentIds.length) {
       return { noCommonValue: "unavailable" };
