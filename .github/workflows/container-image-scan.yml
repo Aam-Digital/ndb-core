@@ -1,0 +1,48 @@
+# Weekly scan of the published Docker image (`latest`) for known vulnerabilities, mainly in the OS packages of its base
+# image. The npm dependencies are checked on every PR (Qlty) and continuously (Dependabot alerts, Renovate); this scan
+# catches what was published after an image was built. Results appear in GitHub code scanning (Security tab).
+name: Container Image Scan
+
+on:
+  schedule:
+    - cron: "30 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pinned to a commit: the action's version tags were hijacked in a supply chain attack in March 2026.
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: v0.77.0
+          image-ref: ghcr.io/aam-digital/ndb-core:latest
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          # Only what an update can fix: unfixed base image CVEs cannot be acted on.
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-image.sarif
+
+      - name: Upload results to GitHub code scanning
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-image.sarif
+          category: container-image
