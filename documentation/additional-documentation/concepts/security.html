@@ -215,7 +215,8 @@ field is configured to survive anonymization, is documented under
 </blockquote>
 <h2>Keeping the code base secure</h2>
 <ul>
-<li>Dependencies are updated continuously through automated pull requests and scanned for known vulnerabilities on every push to <code>master</code> and weekly (Snyk, reported into GitHub code scanning).</li>
+<li>Dependencies are updated continuously through automated pull requests (Renovate). When GitHub reports a vulnerability in a dependency, Renovate opens a pull request for the fix right away.</li>
+<li>Every pull request is checked for vulnerable dependencies, leaked secrets and insecure configuration (Qlty). GitHub code scanning analyses the code for security issues (CodeQL), and the published Docker image is scanned for known vulnerabilities weekly (Trivy); both report into the repository&#39;s security overview.</li>
 <li>Changes are reviewed before merging; see <a href="../how-to-guides/review-a-pull-request.html">Review a Pull Request</a>.</li>
 <li>Aam Digital is open source, so the code implementing everything described here can be inspected rather than taken on trust.</li>
 </ul>
