@@ -12,6 +12,7 @@ import { asArray } from "../../utils/asArray";
 import { FormFieldConfig } from "../../core/common-components/entity-form/FormConfig";
 import {
   DefaultValueConfigInheritedField,
+  getRuleForNewRecord,
   isCollectingFromLinkedRecords,
   isInheritingFromParent,
 } from "./inherited-field-config";
@@ -156,12 +157,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     record: Entity,
     fieldConfig: EntitySchemaField,
   ): Promise<unknown> {
-    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    if (!isInheritingFromParent(fieldConfig)) {
+    // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    const config = getRuleForNewRecord(fieldConfig, record.getConstructor());
+    if (!config) {
       return undefined;
     }
-    const config: DefaultValueConfigInheritedField =
-      fieldConfig.defaultValue.config;
 
     const parentIds = toParentIds(record[config.sourceReferenceField]);
     if (parentIds.length === 0) {
@@ -187,12 +187,14 @@ export class InheritedValueService extends DefaultValueStrategy {
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
   ) {
-    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
-    if (!isInheritingFromParent(fieldConfig)) {
+    // other automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    const config = getRuleForNewRecord(
+      fieldConfig,
+      form.entity.getConstructor(),
+    );
+    if (!config) {
       return;
     }
-    const config: DefaultValueConfigInheritedField =
-      fieldConfig.defaultValue.config;
 
     const { loaded$ } = this.getInheritedValue(form, fieldConfig.id, config);
     // inherit the value initially and whenever the linked parents change
@@ -320,11 +322,18 @@ export class InheritedValueService extends DefaultValueStrategy {
       return;
     }
 
-    if (isCollectingFromLinkedRecords(field)) {
-      return this.getCollectedValuesUiHint(form, field, defaultConfig);
+    // a value copied into new records is shown like an inherited one, but only until the record is saved
+    const showsParentValue =
+      isInheritingFromParent(field) ||
+      (form.entity.isNew &&
+        !!getRuleForNewRecord(field, form.entity.getConstructor()));
+    if (!showsParentValue) {
+      return isCollectingFromLinkedRecords(field)
+        ? this.getCollectedValuesUiHint(form, field, defaultConfig)
+        : undefined;
     }
 
-    // only watched for inheritance configs (not automation rules)
+    // only watched for inheritance configs and values copied into new records (not other automation rules)
     // in forms initialized with default values (not e.g. when merging records)
     const watchedValue = this.valuesFromParents.get(form)?.get(field.id);
     if (!watchedValue) {

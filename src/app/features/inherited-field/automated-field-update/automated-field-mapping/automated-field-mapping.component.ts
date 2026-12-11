@@ -25,7 +25,10 @@ import { ConfigurableEnumValue } from "#src/app/core/basic-datatypes/configurabl
 import { Entity, EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { DialogCloseComponent } from "../../../../core/common-components/dialog-close/dialog-close.component";
-import { DefaultValueConfigInheritedField } from "../../inherited-field-config";
+import {
+  DefaultValueConfigInheritedField,
+  linksOnlySameType,
+} from "../../inherited-field-config";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
 import { EntityFieldSelectComponent } from "#src/app/core/entity/entity-field-select/entity-field-select.component";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
@@ -145,6 +148,17 @@ export class AutomatedFieldMappingComponent {
    */
   addToExisting = signal(false);
 
+  /**
+   * Only offered if the related records are of the same type as this record (e.g. sub-actions of an action)
+   * and their reference field links only to records of this type.
+   */
+  readonly isCopyToNewRecordsAvailable: boolean;
+
+  /**
+   * If the user enabled that a new record starts with the value of the record it links to
+   */
+  copyToNewRecords = signal(false);
+
   isInvalidMapping: boolean = false;
 
   constructor() {
@@ -169,6 +183,15 @@ export class AutomatedFieldMappingComponent {
     this.isAddToExistingAvailable =
       !!this.value?.sourceReferenceEntity && !!data.currentField?.isArray;
     this.addToExisting.set(this.value?.aggregation === "add");
+
+    this.isCopyToNewRecordsAvailable =
+      this.value?.sourceReferenceEntity ===
+        data.currentEntityType.ENTITY_TYPE &&
+      linksOnlySameType(
+        data.currentEntityType,
+        this.value.sourceReferenceField,
+      );
+    this.copyToNewRecords.set(!!this.value?.copyToNewRecords);
   }
 
   save() {
@@ -203,6 +226,11 @@ export class AutomatedFieldMappingComponent {
       newValue.aggregation = "add";
     } else {
       delete newValue.aggregation;
+    }
+    if (this.isCopyToNewRecordsAvailable && this.copyToNewRecords()) {
+      newValue.copyToNewRecords = true;
+    } else {
+      delete newValue.copyToNewRecords;
     }
 
     this.dialogRef.close(newValue);
