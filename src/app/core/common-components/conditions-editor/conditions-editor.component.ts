@@ -162,10 +162,14 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
       .map(({ value }) => value)
       .filter((type) => type.enableUserAccounts);
     // a field that several profile types have is taken from the first of them
-    const fields = new Map(
-      profileTypes.flatMap((type) => [...type.schema]).reverse(),
-    );
-    fields.delete("_id");
+    const fields = new Map<string, EntitySchemaField>();
+    for (const type of profileTypes) {
+      for (const [id, field] of type.schema) {
+        if (id !== "_id" && !fields.has(id)) {
+          fields.set(id, field);
+        }
+      }
+    }
     return [
       {
         id: "_id",
