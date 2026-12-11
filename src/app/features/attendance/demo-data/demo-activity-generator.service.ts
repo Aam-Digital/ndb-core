@@ -1,4 +1,4 @@
-import { DemoChildGenerator } from "#src/app/child-dev-project/children/demo-data-generators/demo-child-generator.service";
+import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
 import { DemoDataGenerator } from "#src/app/core/demo-data/demo-data-generator";
 import { inject, Injectable } from "@angular/core";
 import { faker } from "#src/app/core/demo-data/faker";
@@ -18,7 +18,7 @@ import { AttendanceDatatype } from "../model/attendance.datatype";
  */
 @Injectable()
 export class DemoActivityGeneratorService extends DemoDataGenerator<Entity> {
-  private demoChildren = inject(DemoChildGenerator);
+  private readonly demoEntities = inject(DemoEntityStore);
   private demoUser = inject(DemoUserGeneratorService);
   private attendanceService = inject(AttendanceService);
 
@@ -40,7 +40,7 @@ export class DemoActivityGeneratorService extends DemoDataGenerator<Entity> {
 
   generateEntities(): Entity[] {
     const data: Entity[] = [];
-    const children = this.demoChildren.entities.filter((c) => !c.inactive);
+    const children = this.demoEntities.get("Child").filter((c) => !c.inactive);
 
     for (const typeSettings of this.attendanceService.eventTypeSettings) {
       if (!typeSettings.activityType) continue;

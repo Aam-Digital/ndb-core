@@ -25,6 +25,16 @@ export class DemoActivityEventsGeneratorService extends DemoDataGenerator<Entity
   private demoActivities = inject(DemoActivityGeneratorService);
   private attendanceService = inject(AttendanceService);
 
+  // the events are built from the activities, which are built from the participants
+  override requiredEntityTypes = ["Child"];
+
+  override get ownedEntityTypes(): string[] {
+    // an event type without an activity type gets no events here, so the engine fills it
+    return this.attendanceService.eventTypeSettings
+      .filter((settings) => settings.activityType !== undefined)
+      .map((settings) => settings.eventType.ENTITY_TYPE);
+  }
+
   /**
    * This function returns a provider object to be used in an Angular Module configuration:
    *   `providers: [DemoActivityEventsGeneratorService.provider()]`
