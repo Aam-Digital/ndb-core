@@ -45,12 +45,11 @@ import {
 } from "./conditions-combinator";
 import { fieldOptions, FilterService } from "../../filter/filter.service";
 import {
-  CURRENT_RECORD_PLACEHOLDER_PREFIX,
-  CURRENT_USER_PLACEHOLDER,
-  currentUserFieldId,
+  createPlaceholder,
   DataFilter,
-  isCurrentRecordPlaceholder,
-  isCurrentUserPlaceholder,
+  isConditionPlaceholder,
+  parsePlaceholder,
+  PlaceholderSource,
   placeholderFieldId,
 } from "../../filter/filters/filters";
 import { asArray } from "app/utils/asArray";
@@ -64,7 +63,7 @@ import { resolveLocaleText } from "../../language/active-locale";
 import { EntityRegistry } from "../../entity/database-entity.decorator";
 
 /** what the value of a row is compared with: a fixed value, a field of the edited record, or a field of the logged-in user's profile */
-export type CompareMode = "value" | "record" | "user";
+export type CompareMode = "value" | PlaceholderSource;
 
 /**
  * Reusable component for editing conditions (field-value pairs) with JSON support
@@ -317,18 +316,11 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
       positive?.$in?.[0],
       positive?.$elemMatch?.$in?.[0],
     ];
-    const recordPlaceholder = values.find(isCurrentRecordPlaceholder);
-    const userPlaceholder = values.find(isCurrentUserPlaceholder);
-    if (recordPlaceholder) {
+    const placeholder = values.find(isConditionPlaceholder);
+    if (placeholder) {
       return {
-        mode: "record",
-        referencedField: placeholderFieldId(recordPlaceholder),
-      };
-    }
-    if (userPlaceholder) {
-      return {
-        mode: "user",
-        referencedField: currentUserFieldId(userPlaceholder),
+        mode: parsePlaceholder(placeholder).source,
+        referencedField: placeholderFieldId(placeholder),
       };
     }
     return { mode: this.referenceRows.get(condition) ?? "value" };
@@ -369,23 +361,14 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     const fieldConfig = this.fieldConfigOf(fieldKey);
     if (!fieldConfig) return;
 
-    const { placeholder, referencedField } =
-      this.rowReferences()[conditionIndex]?.mode === "user"
-        ? {
-            placeholder:
-              actualFieldId === "_id"
-                ? CURRENT_USER_PLACEHOLDER
-                : `${CURRENT_USER_PLACEHOLDER}.${actualFieldId}`,
-            referencedField: this.userFieldOptions().find(
-              ({ id }) => id === actualFieldId,
-            ),
-          }
-        : {
-            placeholder: CURRENT_RECORD_PLACEHOLDER_PREFIX + actualFieldId,
-            referencedField:
-              this.currentRecordType()?.schema.get(actualFieldId) ??
-              this.linkedRecordFields().find(({ id }) => id === actualFieldId),
-          };
+    const source =
+      this.rowReferences()[conditionIndex]?.mode === "user" ? "user" : "record";
+    const placeholder = createPlaceholder(source, actualFieldId);
+    const referencedField =
+      source === "user"
+        ? this.userFieldOptions().find(({ id }) => id === actualFieldId)
+        : (this.currentRecordType()?.schema.get(actualFieldId) ??
+          this.linkedRecordFields().find(({ id }) => id === actualFieldId));
     const conditionFieldConfig = {
       ...fieldConfig,
       // the placeholder resolves to all values of a multi-value record field, which only match in a list (`$in`)

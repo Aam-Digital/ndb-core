@@ -4,11 +4,10 @@ import { asArray } from "app/utils/asArray";
 import { Entity } from "../../entity/model/entity";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import {
-  CurrentRecordReference,
   DataFilter,
   getCurrentRecordPlaceholderFields,
-  getCurrentRecordReferences,
-  getCurrentUserFieldIds,
+  getPlaceholderReferences,
+  PlaceholderReference,
 } from "../../filter/filters/filters";
 import { FilterService } from "../../filter/filter.service";
 import { DynamicPlaceholderValueService } from "../../default-values/x-dynamic-placeholder/dynamic-placeholder-value.service";
@@ -122,7 +121,7 @@ export function getPlaceholderLinkedRecordIds(
   if (!record) {
     return [];
   }
-  const ids = getCurrentRecordReferences(condition)
+  const ids = getPlaceholderReferences(condition, "record")
     .filter(({ linkedFieldId }) => linkedFieldId !== undefined)
     .flatMap(({ fieldId }) => asArray<unknown>(record[fieldId] ?? []));
   return [...new Set(ids)];
@@ -263,14 +262,11 @@ export class SelectionConditionValidator extends FieldValidator<
         $localize`:config validation:A selection filter ("selectionCondition") only applies to a field linking to one record type, it is ignored.`,
       ];
     }
-    return [
-      ...getCurrentRecordReferences(value).flatMap((reference) =>
-        this.linkedFieldProblems(reference, context),
-      ),
-      ...getCurrentUserFieldIds(value).flatMap((fieldId) =>
-        this.userFieldProblems(fieldId, context),
-      ),
-    ];
+    return getPlaceholderReferences(value).flatMap((reference) =>
+      reference.source === "user"
+        ? this.userFieldProblems(reference.fieldId, context)
+        : this.linkedFieldProblems(reference, context),
+    );
   }
 
   /** problems of a placeholder referring to a field of the user's profile record, like `$current_user.projects` */
@@ -300,7 +296,7 @@ export class SelectionConditionValidator extends FieldValidator<
 
   /** problems of a placeholder referring to a field of a linked record, like `$current_record.parentAction.locations` */
   private linkedFieldProblems(
-    { placeholder, fieldId, linkedFieldId }: CurrentRecordReference,
+    { placeholder, fieldId, linkedFieldId }: PlaceholderReference,
     context: ConfigValidationContext | undefined,
   ): string[] {
     if (linkedFieldId === undefined) {

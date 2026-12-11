@@ -9,11 +9,10 @@ import { Logging } from "../../logging/logging.service";
 import { Entity } from "../../entity/model/entity";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import {
-  currentUserFieldId,
   DataFilter,
-  isCurrentRecordPlaceholder,
-  isCurrentUserPlaceholder,
-  parseCurrentRecordPlaceholder,
+  isConditionPlaceholder,
+  parsePlaceholder,
+  PlaceholderReference,
 } from "../../filter/filters/filters";
 import {
   AdminDefaultValueContext,
@@ -113,15 +112,17 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
     record: Entity | undefined,
     linkedRecords: Entity[] = [],
   ): DataFilter<T> {
-    const getValue = (placeholder: string) => {
-      if (isCurrentUserPlaceholder(placeholder)) {
+    const getValue = ({
+      source,
+      fieldId,
+      linkedFieldId,
+    }: PlaceholderReference) => {
+      if (source === "user") {
         return this.getDatabaseValue(
           this.currentUserRecord() ?? undefined,
-          currentUserFieldId(placeholder),
+          fieldId,
         );
       }
-      const { fieldId, linkedFieldId } =
-        parseCurrentRecordPlaceholder(placeholder);
       return linkedFieldId === undefined
         ? this.getDatabaseValue(record, fieldId)
         : this.getLinkedValues(record?.[fieldId], linkedFieldId, linkedRecords);
@@ -166,11 +167,7 @@ const CONDITION_LIST_OPERATORS = ["$or", "$and", "$nor"];
 const UNRESOLVED = Symbol("unresolved");
 
 /** returns the value that a placeholder refers to, in database format */
-type FieldValueGetter = (placeholder: string) => unknown;
-
-function isPlaceholder(value: unknown): value is string {
-  return isCurrentRecordPlaceholder(value) || isCurrentUserPlaceholder(value);
-}
+type FieldValueGetter = (reference: PlaceholderReference) => unknown;
 
 /** the rows of a condition that can be applied, with their placeholders resolved */
 function resolveCondition(condition: object, getValue: FieldValueGetter) {
@@ -217,8 +214,8 @@ function resolveConditionList(
 
 /** the value with its placeholders resolved (`UNRESOLVED` if one of them references an empty field) */
 function resolveValue(value: unknown, getValue: FieldValueGetter): unknown {
-  if (isPlaceholder(value)) {
-    const fieldValue = getValue(value);
+  if (isConditionPlaceholder(value)) {
+    const fieldValue = getValue(parsePlaceholder(value));
     return isEmptyValue(fieldValue) ? UNRESOLVED : fieldValue;
   }
   if (Array.isArray(value)) {
@@ -237,7 +234,9 @@ function resolveList(list: unknown[], getValue: FieldValueGetter): unknown {
     return UNRESOLVED;
   }
   return items.flatMap(([item, resolved]) =>
-    isPlaceholder(item) && Array.isArray(resolved) ? resolved : [resolved],
+    isConditionPlaceholder(item) && Array.isArray(resolved)
+      ? resolved
+      : [resolved],
   );
 }
 

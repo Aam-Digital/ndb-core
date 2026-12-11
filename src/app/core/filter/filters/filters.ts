@@ -61,101 +61,98 @@ export function combineFilterConditions<T>(
  */
 export const CURRENT_RECORD_PLACEHOLDER_PREFIX = "$current_record.";
 
-export function isCurrentRecordPlaceholder(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
-  );
-}
-
-/**
- * What a `$current_record.<fieldId>` placeholder refers to (without the prefix):
- * the id of a field of the current record, or a path through a link field
- * to a field of the linked record(s), e.g. `parentAction.locations`.
- */
-export function placeholderFieldId(placeholder: string): string {
-  return placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length);
-}
-
 /**
  * Placeholder in a condition value that stands for the profile record of the logged-in user (its id),
  * or followed by `.<fieldId>` for the value of a field of that record, e.g. `"$current_user.projects"`.
  */
 export const CURRENT_USER_PLACEHOLDER = "$current_user";
 
-export function isCurrentUserPlaceholder(value: unknown): value is string {
+/** where the value of a placeholder comes from: the record being edited, or the logged-in user's profile record */
+export type PlaceholderSource = "record" | "user";
+
+/** whether a condition value is a `$current_record.<fieldId>` or `$current_user` placeholder */
+export function isConditionPlaceholder(value: unknown): value is string {
   return (
     typeof value === "string" &&
-    (value === CURRENT_USER_PLACEHOLDER ||
+    (value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX) ||
+      value === CURRENT_USER_PLACEHOLDER ||
       value.startsWith(CURRENT_USER_PLACEHOLDER + "."))
   );
 }
 
-/** the field of the user's profile record that a `$current_user` placeholder refers to (`_id` for the record itself) */
-export function currentUserFieldId(placeholder: string): string {
-  return placeholder === CURRENT_USER_PLACEHOLDER
-    ? "_id"
+/**
+ * What a placeholder refers to (without its prefix): the id of a field of the source record
+ * (`_id` for the user's profile record itself), or for the current record also a path through a link field
+ * to a field of the linked record(s), e.g. `parentAction.locations`.
+ */
+export function placeholderFieldId(placeholder: string): string {
+  if (placeholder === CURRENT_USER_PLACEHOLDER) {
+    return "_id";
+  }
+  return placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
+    ? placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length)
     : placeholder.substring(CURRENT_USER_PLACEHOLDER.length + 1);
 }
 
-/** what a `$current_record.<fieldId>` placeholder refers to (see {@link placeholderFieldId}) */
-export interface CurrentRecordReference {
+/** the placeholder standing for the given field of the source record (see {@link placeholderFieldId}) */
+export function createPlaceholder(
+  source: PlaceholderSource,
+  fieldId: string,
+): string {
+  if (source === "record") {
+    return CURRENT_RECORD_PLACEHOLDER_PREFIX + fieldId;
+  }
+  return fieldId === "_id"
+    ? CURRENT_USER_PLACEHOLDER
+    : `${CURRENT_USER_PLACEHOLDER}.${fieldId}`;
+}
+
+/** what a placeholder refers to (see {@link placeholderFieldId}) */
+export interface PlaceholderReference {
   /** the placeholder itself, e.g. `"$current_record.parentAction.locations"` */
   placeholder: string;
-  /** the field of the current record */
+  source: PlaceholderSource;
+  /** the field of the source record */
   fieldId: string;
   /**
-   * the field of the record(s) linked in that field, if the placeholder goes through a link field
+   * the field of the record(s) linked in that field, if a `$current_record` placeholder goes through a link field
    * (empty for a placeholder ending with the link field and a ".", which refers to no field)
    */
   linkedFieldId?: string;
 }
 
-/** what a `$current_record.<fieldId>` placeholder refers to, with its path split at the first "." */
-export function parseCurrentRecordPlaceholder(
-  placeholder: string,
-): CurrentRecordReference {
+/** what a placeholder refers to, with the path of a `$current_record` placeholder split at the first "." */
+export function parsePlaceholder(placeholder: string): PlaceholderReference {
   const path = placeholderFieldId(placeholder);
+  if (!placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)) {
+    return { placeholder, source: "user", fieldId: path };
+  }
   const separator = path.indexOf(".");
   return separator < 0
-    ? { placeholder, fieldId: path }
+    ? { placeholder, source: "record", fieldId: path }
     : {
         placeholder,
+        source: "record",
         fieldId: path.substring(0, separator),
         linkedFieldId: path.substring(separator + 1),
       };
 }
 
-/** the values anywhere in a condition that are placeholders of the given kind */
-function findPlaceholders(
+/** what the placeholders in a condition refer to (optionally only those of one source) */
+export function getPlaceholderReferences(
   condition: unknown,
-  isPlaceholder: (value: unknown) => value is string,
-): string[] {
-  if (isPlaceholder(condition)) {
-    return [condition];
+  source?: PlaceholderSource,
+): PlaceholderReference[] {
+  if (isConditionPlaceholder(condition)) {
+    const reference = parsePlaceholder(condition);
+    return !source || reference.source === source ? [reference] : [];
   }
   if (condition && typeof condition === "object") {
     return Object.values(condition).flatMap((value) =>
-      findPlaceholders(value, isPlaceholder),
+      getPlaceholderReferences(value, source),
     );
   }
   return [];
-}
-
-/** what the `$current_record.<fieldId>` placeholders in a condition refer to */
-export function getCurrentRecordReferences(
-  condition: unknown,
-): CurrentRecordReference[] {
-  return findPlaceholders(condition, isCurrentRecordPlaceholder).map(
-    parseCurrentRecordPlaceholder,
-  );
-}
-
-/** the fields of the user's profile record that the `$current_user` placeholders in a condition refer to */
-export function getCurrentUserFieldIds(condition: unknown): string[] {
-  return findPlaceholders(condition, isCurrentUserPlaceholder).map(
-    currentUserFieldId,
-  );
 }
 
 /**
@@ -167,7 +164,9 @@ export function getCurrentRecordPlaceholderFields(
 ): string[] {
   return [
     ...new Set(
-      getCurrentRecordReferences(condition).map(({ fieldId }) => fieldId),
+      getPlaceholderReferences(condition, "record").map(
+        ({ fieldId }) => fieldId,
+      ),
     ),
   ];
 }
