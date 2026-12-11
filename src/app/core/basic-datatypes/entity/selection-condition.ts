@@ -49,7 +49,7 @@ export function resolveSelectionCondition<E extends Entity>(
     return undefined;
   }
 
-  const resolved = placeholderService.resolveRecordPlaceholders(
+  const resolved = placeholderService.resolveConditionPlaceholders(
     condition,
     record,
     linkedRecords,

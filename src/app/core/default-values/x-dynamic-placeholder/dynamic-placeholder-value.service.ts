@@ -107,7 +107,7 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
    * @param linkedRecords The records that the record links to, as far as placeholders go through them.
    * @returns The resolved condition, which is empty if no row is left to apply.
    */
-  resolveRecordPlaceholders<T>(
+  resolveConditionPlaceholders<T>(
     condition: DataFilter<T>,
     record: Entity | undefined,
     linkedRecords: Entity[] = [],

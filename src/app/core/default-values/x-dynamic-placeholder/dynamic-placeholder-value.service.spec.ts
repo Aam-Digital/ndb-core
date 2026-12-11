@@ -100,21 +100,21 @@ describe("DynamicPlaceholderValueService", () => {
     expect(defaultValString).toEqual(user.getId());
   });
 
-  describe("resolveRecordPlaceholders", () => {
+  describe("resolveConditionPlaceholders", () => {
     const condition = { other: { $in: ["$current_record.other"] } };
 
     it("should resolve the placeholders with the values of the given record", () => {
       const record = TestEntity.create({ other: "BERLIN" });
 
-      expect(service.resolveRecordPlaceholders(condition, record)).toEqual({
+      expect(service.resolveConditionPlaceholders(condition, record)).toEqual({
         other: { $in: ["BERLIN"] },
       });
     });
 
     it("should leave out what refers to the record, if there is no record", () => {
-      expect(service.resolveRecordPlaceholders(condition, undefined)).toEqual(
-        {},
-      );
+      expect(
+        service.resolveConditionPlaceholders(condition, undefined),
+      ).toEqual({});
     });
 
     describe("referring to the current user", () => {
@@ -147,7 +147,7 @@ describe("DynamicPlaceholderValueService", () => {
         TestBed.inject(CurrentUserSubject).next(user);
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             userCondition,
             TestEntity.create({ name: "edited" }),
           ),
@@ -158,7 +158,7 @@ describe("DynamicPlaceholderValueService", () => {
         TestBed.inject(CurrentUserSubject).next(user);
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             { other: "$current_user.other", name: "$current_record.name" },
             undefined,
           ),
@@ -173,7 +173,7 @@ describe("DynamicPlaceholderValueService", () => {
         TestBed.inject(CurrentUserSubject).next(currentUser);
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             { _id: { $in: ["$current_user.refMixed"] }, name: "fixed" },
             undefined,
           ),
@@ -228,7 +228,7 @@ describe("DynamicPlaceholderValueService", () => {
         const record = TestEntity.create(values);
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             linkedCondition,
             record,
             linkedRecords,
@@ -244,7 +244,7 @@ describe("DynamicPlaceholderValueService", () => {
         const record = TestEntity.create(values);
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             {
               _id: { $in: ["$current_record.ref.refMixed"] },
               name: "fixed",
@@ -262,7 +262,7 @@ describe("DynamicPlaceholderValueService", () => {
         const record = TestEntity.create({ ref: hamburg.getId() });
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             { other: placeholder },
             record,
             linkedRecords,
@@ -317,7 +317,7 @@ describe("DynamicPlaceholderValueService", () => {
       const original = structuredClone(input);
 
       expect(
-        service.resolveRecordPlaceholders(
+        service.resolveConditionPlaceholders(
           input,
           Object.assign(new TestEntity(), recordValues),
         ),
@@ -335,7 +335,7 @@ describe("DynamicPlaceholderValueService", () => {
         };
 
         expect(
-          service.resolveRecordPlaceholders(
+          service.resolveConditionPlaceholders(
             withEmptyField,
             Object.assign(new TestEntity(), { location: emptyValue }),
           ),
@@ -400,7 +400,7 @@ describe("DynamicPlaceholderValueService", () => {
       ],
     ])("leaves out %s", (_, input, expected) => {
       expect(
-        service.resolveRecordPlaceholders(input, new TestEntity()),
+        service.resolveConditionPlaceholders(input, new TestEntity()),
       ).toEqual(expected);
     });
   });
