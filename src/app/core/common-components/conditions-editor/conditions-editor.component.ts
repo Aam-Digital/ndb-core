@@ -46,8 +46,11 @@ import {
 import { fieldOptions, FilterService } from "../../filter/filter.service";
 import {
   CURRENT_RECORD_PLACEHOLDER_PREFIX,
+  CURRENT_USER_PLACEHOLDER,
+  currentUserFieldId,
   DataFilter,
   isCurrentRecordPlaceholder,
+  isCurrentUserPlaceholder,
   placeholderFieldId,
 } from "../../filter/filters/filters";
 import { asArray } from "app/utils/asArray";
@@ -58,6 +61,10 @@ import {
   LinkedTypeFields,
 } from "../../entity/entity-mapper/entity-relations.service";
 import { resolveLocaleText } from "../../language/active-locale";
+import { EntityRegistry } from "../../entity/database-entity.decorator";
+
+/** what the value of a row is compared with: a fixed value, a field of the edited record, or a field of the logged-in user's profile */
+export type CompareMode = "value" | "record" | "user";
 
 /**
  * Reusable component for editing conditions (field-value pairs) with JSON support
@@ -102,7 +109,8 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
 
   /**
    * (Optional) type of the record being edited when the condition is applied.
-   * If given, a condition row can compare with a field of that record instead of a fixed value.
+   * If given, a condition row can compare with a field of that record
+   * or of the logged-in user's profile record instead of a fixed value.
    */
   readonly currentRecordType = input<EntityConstructor>();
 
@@ -143,6 +151,33 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     ];
   });
 
+  /**
+   * What a row can compare with in the logged-in user's profile record:
+   * the record itself first, then the fields of the record types that can be user profiles.
+   */
+  readonly userFieldOptions = computed<FormFieldConfig[]>(() => {
+    if (!this.currentRecordType()) return [];
+
+    const profileTypes = this.entityRegistry
+      .getEntityTypes()
+      .map(({ value }) => value)
+      .filter((type) => type.enableUserAccounts);
+    // a field that several profile types have is taken from the first of them
+    const fields = new Map(
+      profileTypes.flatMap((type) => [...type.schema]).reverse(),
+    );
+    fields.delete("_id");
+    return [
+      {
+        id: "_id",
+        label: $localize`:compare a condition with the logged-in user:The user itself`,
+        dataType: EntityDatatype.dataType,
+        additional: profileTypes.map((type) => type.ENTITY_TYPE),
+      },
+      ...fieldOptions([...fields.entries()]),
+    ];
+  });
+
   @Output() conditionsChange = new EventEmitter<any>();
 
   private readonly conditionsSignal = signal<any>({});
@@ -163,8 +198,8 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     (field: FormFieldConfig) => boolean
   >();
 
-  /** rows switched to compare with a field of the current record, before that field is selected */
-  private readonly referenceRows = new WeakSet<object>();
+  /** rows switched to compare with a field of the current record or user, before that field is selected */
+  private readonly referenceRows = new WeakMap<object, CompareMode>();
 
   /** the fields a condition can be set on, with the properties of embedded fields in their place (see `FilterService.getConditionFields`) */
   readonly conditionFields = computed(() => {
@@ -180,6 +215,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
   private readonly entitySchemaService = inject(EntitySchemaService);
   private readonly filterService = inject(FilterService);
   private readonly entityRelations = inject(EntityRelationsService);
+  private readonly entityRegistry = inject(EntityRegistry);
   private readonly dialog = inject(MatDialog);
 
   ngOnInit(): void {
@@ -250,7 +286,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Per row: whether it compares with a field of the current record instead of a fixed value,
+   * Per row: what it compares with (a fixed value, a field of the current record or of the current user),
    * and the id of that field once it is chosen. Kept once per change of the rows for the template.
    * Reads `conditionsSignal`, which gets a new object on every change, as the rows are edited in place.
    */
@@ -260,45 +296,56 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     ),
   );
 
-  /** whether the given row compares with a field of the current record instead of a fixed value */
+  /** whether the given row compares with a field of the current record or user instead of a fixed value */
   isReferenceRow(conditionIndex: number): boolean {
-    return this.rowReferences()[conditionIndex]?.isReference ?? false;
+    return (this.rowReferences()[conditionIndex]?.mode ?? "value") !== "value";
   }
 
   private referenceOf(condition: Record<string, unknown>): {
-    isReference: boolean;
+    mode: CompareMode;
     referencedField?: string;
   } {
+    if (!this.currentRecordType()) {
+      return { mode: "value" };
+    }
     const { positive } = splitNegation(
       condition?.[this.getConditionField(condition)],
     );
-    const placeholder = [
+    const values = [
       positive,
       positive?.$eq,
       positive?.$in?.[0],
       positive?.$elemMatch?.$in?.[0],
-    ].find(isCurrentRecordPlaceholder);
-    const referencedField = placeholder && placeholderFieldId(placeholder);
-    return {
-      isReference:
-        !!this.currentRecordType() &&
-        (this.referenceRows.has(condition) || referencedField !== undefined),
-      referencedField,
-    };
+    ];
+    const recordPlaceholder = values.find(isCurrentRecordPlaceholder);
+    const userPlaceholder = values.find(isCurrentUserPlaceholder);
+    if (recordPlaceholder) {
+      return {
+        mode: "record",
+        referencedField: placeholderFieldId(recordPlaceholder),
+      };
+    }
+    if (userPlaceholder) {
+      return {
+        mode: "user",
+        referencedField: currentUserFieldId(userPlaceholder),
+      };
+    }
+    return { mode: this.referenceRows.get(condition) ?? "value" };
   }
 
-  /** switch a row between comparing with a fixed value and with a field of the current record */
-  setReferenceRow(conditionIndex: number, isReference: boolean): void {
+  /** switch a row between comparing with a fixed value, a field of the current record and a field of the current user */
+  setCompareMode(conditionIndex: number, mode: CompareMode): void {
     const row = this.rowAt(conditionIndex);
-    if (!row?.fieldKey || this.isReferenceRow(conditionIndex) === isReference) {
+    if (!row?.fieldKey || this.rowReferences()[conditionIndex]?.mode === mode) {
       return;
     }
 
     const { condition, fieldKey } = row;
-    if (isReference) {
-      this.referenceRows.add(condition);
-    } else {
+    if (mode === "value") {
       this.referenceRows.delete(condition);
+    } else {
+      this.referenceRows.set(condition, mode);
     }
     // the value does not fit the new mode, an "is not" the admin chose still applies
     condition[fieldKey] = withSameNegation(condition[fieldKey], null);
@@ -310,27 +357,40 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
 
   onReferencedFieldChange(
     conditionIndex: number,
-    recordFieldId: string | string[],
+    referencedFieldId: string | string[],
   ): void {
-    const actualRecordFieldId = Array.isArray(recordFieldId)
-      ? recordFieldId[0]
-      : recordFieldId;
+    const actualFieldId = Array.isArray(referencedFieldId)
+      ? referencedFieldId[0]
+      : referencedFieldId;
     const row = this.rowAt(conditionIndex);
-    if (!row || !actualRecordFieldId) return;
+    if (!row || !actualFieldId) return;
 
     const { condition, fieldKey } = row;
     const fieldConfig = this.fieldConfigOf(fieldKey);
     if (!fieldConfig) return;
 
-    const placeholder = CURRENT_RECORD_PLACEHOLDER_PREFIX + actualRecordFieldId;
-    const recordField =
-      this.currentRecordType()?.schema.get(actualRecordFieldId) ??
-      this.linkedRecordFields().find(({ id }) => id === actualRecordFieldId);
+    const { placeholder, referencedField } =
+      this.rowReferences()[conditionIndex]?.mode === "user"
+        ? {
+            placeholder:
+              actualFieldId === "_id"
+                ? CURRENT_USER_PLACEHOLDER
+                : `${CURRENT_USER_PLACEHOLDER}.${actualFieldId}`,
+            referencedField: this.userFieldOptions().find(
+              ({ id }) => id === actualFieldId,
+            ),
+          }
+        : {
+            placeholder: CURRENT_RECORD_PLACEHOLDER_PREFIX + actualFieldId,
+            referencedField:
+              this.currentRecordType()?.schema.get(actualFieldId) ??
+              this.linkedRecordFields().find(({ id }) => id === actualFieldId),
+          };
     const conditionFieldConfig = {
       ...fieldConfig,
       // the placeholder resolves to all values of a multi-value record field, which only match in a list (`$in`)
       isArray:
-        !!recordField?.isArray ||
+        !!referencedField?.isArray ||
         shouldUseMultiSelectCondition(
           fieldConfig,
           this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
