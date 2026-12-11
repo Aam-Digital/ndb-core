@@ -33,6 +33,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { Angulartics2OnModule } from "angulartics2";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { MatMenuModule } from "@angular/material/menu";
+import { MatBadgeModule } from "@angular/material/badge";
 import { MatTabsModule } from "@angular/material/tabs";
 import { FilterComponent } from "../../filter/filter/filter.component";
 import { TabStateModule } from "../../../utils/tab-state/tab-state.module";
@@ -99,6 +100,7 @@ function indexOfGroupWithFewestColumns(groups: GroupConfig[]): number {
     Angulartics2OnModule,
     FontAwesomeModule,
     MatMenuModule,
+    MatBadgeModule,
     NgTemplateOutlet,
     MatTabsModule,
     EntitiesTableComponent,
@@ -235,6 +237,12 @@ export class EntityListComponent<T extends Entity> implements OnInit {
    * owns the filters (two filters would overwrite each other's changes).
    */
   readonly filterOverlayUsed = signal(false);
+
+  /**
+   * How many filters currently have a selection, as reported by the filter component.
+   * On small screens the filters are hidden in the menu, so we show this count then.
+   */
+  protected readonly activeFilterCount = signal(0);
 
   get selectedColumnGroupIndex(): number {
     return this.selectedColumnGroupIndex_;
@@ -385,6 +393,8 @@ export class EntityListComponent<T extends Entity> implements OnInit {
         entities: this.recordsDataSource().allRecords(),
         useUrlQueryParams: true,
         filterObjChange: (filter: DataFilter<T>) => this.filterObj.set(filter),
+        activeFilterCountChange: (count: number) =>
+          this.activeFilterCount.set(count),
         dataSource: this.recordsDataSource(),
       },
     });

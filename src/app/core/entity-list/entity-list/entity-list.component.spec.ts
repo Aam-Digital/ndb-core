@@ -23,6 +23,10 @@ import { InMemoryDataSource } from "#src/app/core/common-components/entities-tab
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { Database } from "#src/app/core/database/database";
 import { ScreenWidthObserver } from "#src/app/utils/media/screen-size-observer.service";
+import {
+  FilterOverlayComponent,
+  FilterOverlayData,
+} from "../../filter/filter-overlay/filter-overlay.component";
 
 describe("EntityListComponent", () => {
   let component: EntityListComponent<Entity>;
@@ -442,6 +446,43 @@ describe("EntityListComponent", () => {
     clearButton.click();
 
     expect(dataSource.searchText()).toBe("");
+  });
+
+  it("shows a button with the number of active filters reported by the filter overlay (small screens)", () => {
+    TestBed.overrideProvider(ScreenWidthObserver, {
+      useValue: { isDesktop: () => false, platform: () => of(false) },
+    });
+    createComponent();
+    const openSpy = vi
+      .spyOn(TestBed.inject(MatDialog), "open")
+      .mockImplementation(() => makeMatDialogRef());
+    const activeFiltersButton = (): HTMLButtonElement | null =>
+      fixture.nativeElement.querySelector(
+        'button[aria-label="Filters are active. Show filter options"]',
+      );
+    expect(activeFiltersButton()).toBeNull();
+
+    // the user selects filters in the filter overlay, which then owns the filters
+    component.openFilterOverlay();
+    const overlayData = openSpy.mock.calls[0][1]
+      .data as FilterOverlayData<Entity>;
+    openSpy.mockClear();
+    overlayData.activeFilterCountChange(1);
+    fixture.detectChanges();
+    expect(activeFiltersButton().textContent.trim()).toBe("1");
+    activeFiltersButton().click();
+    expect(openSpy).toHaveBeenCalledWith(
+      FilterOverlayComponent,
+      expect.anything(),
+    );
+
+    overlayData.activeFilterCountChange(2);
+    fixture.detectChanges();
+    expect(activeFiltersButton().textContent.trim()).toBe("2");
+
+    overlayData.activeFilterCountChange(0);
+    fixture.detectChanges();
+    expect(activeFiltersButton()).toBeNull();
   });
 
   function createComponent() {
