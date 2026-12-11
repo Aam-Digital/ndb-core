@@ -1,0 +1,47 @@
+@if (rules().length > 0) {
+  <div class="rules-using-field">
+    <div class="rules-title" i18n>Passes its value on to</div>
+    <ul>
+      @for (r of rules(); track r.entityType.ENTITY_TYPE + r.fieldId) {
+        <li>
+          <a
+            [routerLink]="['/admin/entity', r.entityType.ENTITY_TYPE]"
+            target="_blank"
+            matTooltip="Open the configuration of this record type, where the rule is configured at its target field"
+            i18n-matTooltip
+          >
+            {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
+            <app-entity-field-label
+              [field]="r.fieldId"
+              [entityType]="r.entityType"
+            ></app-entity-field-label>
+            <app-fa-dynamic-icon
+              icon="arrow-up-right-from-square"
+              class="standard-icon-with-text link-icon mirror-in-rtl"
+            ></app-fa-dynamic-icon>
+          </a>
+          <div class="field-hint">
+            @if (r.kind === "inherit") {
+              <span i18n
+                >to the records that link here in their field
+                "<app-entity-field-label
+                  [field]="r.rule.sourceReferenceField"
+                  [entityType]="r.entityType"
+                ></app-entity-field-label
+                >"</span
+              >
+            } @else {
+              <span i18n
+                >to the records linked in the field "<app-entity-field-label
+                  [field]="r.rule.sourceReferenceField"
+                  [entityType]="entityType()"
+                ></app-entity-field-label
+                >"</span
+              >
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+}

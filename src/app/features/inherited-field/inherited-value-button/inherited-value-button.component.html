@@ -6,7 +6,7 @@
       [disabled]="form()?.formGroup?.enabled || isUpdatingLinkedRecords()"
       (click)="updateLinkedRecords()"
     >
-      <fa-icon icon="circle-arrow-up"></fa-icon>
+      <app-fa-dynamic-icon icon="circle-arrow-up"></app-fa-dynamic-icon>
     </button>
   </div>
 }
@@ -23,19 +23,32 @@
       "
       (click)="defaultValueHint()?.syncFromParentField()"
     >
-      <fa-icon
-        [icon]="defaultValueHint()?.isInSync ? 'link' : 'link-slash'"
-      ></fa-icon>
+      <app-fa-dynamic-icon
+        icon="circle-arrow-down"
+        [class.out-of-sync]="
+          !defaultValueHint()?.isInSync && !defaultValueHint()?.isEmpty
+        "
+      ></app-fa-dynamic-icon>
     </button>
   </div>
 }
 
 <ng-template #tooltip>
   <div class="field-hint">
-    @if (defaultValueHint()?.isCollectedFromLinkedRecords) {
+    @if (defaultValueHint()?.updatedFromType; as updatedFromType) {
       <div i18n>
-        Values collected from all records linking to this record in their field
-        "<app-entity-field-label
+        From the "{{ updatedFromType | entityTypeLabel }}" records that link
+        here in their field "<app-entity-field-label
+          [field]="defaultValueHint()?.inheritedFromField"
+          [entityType]="updatedFromType"
+        ></app-entity-field-label
+        >", when their value changes
+      </div>
+    } @else if (defaultValueHint()?.isCollectedFromLinkedRecords) {
+      <div i18n>
+        Collected from the "{{
+          defaultValueHint()?.inheritedFromType | entityTypeLabel
+        }}" records that link here in their field "<app-entity-field-label
           [field]="defaultValueHint()?.inheritedFromField"
           [entityType]="defaultValueHint()?.inheritedFromType"
         ></app-entity-field-label
@@ -43,8 +56,7 @@
       </div>
     } @else {
       <div i18n>
-        Inherited value from parent record selected in field
-        "<app-entity-field-label
+        From the record linked in the field "<app-entity-field-label
           [field]="defaultValueHint()?.inheritedFromField"
           [entityType]="entity()?.getConstructor()"
         ></app-entity-field-label
@@ -52,49 +64,51 @@
       </div>
     }
 
-    <br />
+    @if (!defaultValueHint()?.updatedFromType) {
+      <br />
 
-    @if (defaultValueHint()?.isCollectedFromLinkedRecords) {
-      @if (defaultValueHint()?.isInSync) {
-        <div i18n>(up-to-date, contains the values of all linked records)</div>
+      @if (defaultValueHint()?.isCollectedFromLinkedRecords) {
+        @if (defaultValueHint()?.isInSync) {
+          <div i18n>
+            (up-to-date, contains the values of all linked records)
+          </div>
+        } @else {
+          <div i18n>
+            (manually changed): click to replace with the values of all linked
+            records
+            @if (!form()?.formGroup?.enabled) {
+              (requires the form to be in "Edit" mode)
+            }
+          </div>
+        }
+      } @else if (defaultValueHint()?.isLoading) {
+        <div i18n>Loading the linked records ...</div>
+      } @else if (defaultValueHint()?.noCommonValue; as reason) {
+        <div><app-no-common-value-hint [reason]="reason" /></div>
+      } @else if (defaultValueHint()?.isEmpty) {
+        <div i18n>
+          Select one or more records in the parent field to automatically
+          inherit their shared value here.
+        </div>
+      } @else if (defaultValueHint()?.isInSync) {
+        <div i18n>(up-to-date, inherited from parent record)</div>
       } @else {
         <div i18n>
-          (manually changed): click to replace with the values of all linked
-          records
+          (manually overwritten): click to reset value to inherited from parent
+          record
           @if (!form()?.formGroup?.enabled) {
             (requires the form to be in "Edit" mode)
           }
         </div>
+        <div i18n></div>
       }
-    } @else if (defaultValueHint()?.isLoading) {
-      <div i18n>Loading the linked records ...</div>
-    } @else if (defaultValueHint()?.noCommonValue; as reason) {
-      <div><app-no-common-value-hint [reason]="reason" /></div>
-    } @else if (defaultValueHint()?.isEmpty) {
-      <div i18n>
-        Select one or more records in the parent field to automatically inherit
-        their shared value here.
-      </div>
-    } @else if (defaultValueHint()?.isInSync) {
-      <div i18n>(up-to-date, inherited from parent record)</div>
-    } @else {
-      <div i18n>
-        (manually overwritten): click to reset value to inherited from parent
-        record
-        @if (!form()?.formGroup?.enabled) {
-          (requires the form to be in "Edit" mode)
-        }
-      </div>
-      <div i18n></div>
     }
   </div>
 </ng-template>
 
 <ng-template #updateLinkedRecordsTooltip>
   <div class="field-hint">
-    <div i18n>
-      The value of this field is automatically passed on to linked records.
-    </div>
+    <div i18n>Passes its value on to linked records.</div>
 
     <br />
 

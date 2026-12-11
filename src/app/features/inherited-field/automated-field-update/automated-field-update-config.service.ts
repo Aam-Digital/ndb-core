@@ -25,6 +25,7 @@ import { addMissingValues } from "../add-missing-values";
 import { CommonValue, getCommonValue, isSameValue } from "../get-common-value";
 import { ChangeSet, getChangedFields, StartingChange } from "./change-set";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
+import { getRulesWithSource } from "../inherited-field-rules";
 import { EntityDatatype } from "#src/app/core/basic-datatypes/entity/entity.datatype";
 import {
   AffectedEntitiesCalculation,
@@ -156,10 +157,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private isTrigger(trigger: UpdateTrigger): boolean {
     if (trigger.removed || trigger.before.isNew) return true;
     if (this.hasChangedLinks(trigger)) return true;
-    return (
-      this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 }).length >
-      0
-    );
+    return this.getTriggeredRules(trigger.entity, trigger).length > 0;
   }
 
   private hasChangedLinks({ entity, changedFields }: UpdateTrigger): boolean {
@@ -170,20 +168,30 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   }
 
   /**
-   * Whether the given field of the entity is passed on to other entities that the entity links to
-   * by an automation rule (e.g. a sub-item's field that updates its linked parent).
+   * Whether the given field of the entity is passed on to other records by a rule,
+   * e.g. a sub-item's field that updates its linked parent (automation rule)
+   * or a parent's field that the records linking to it inherit (inherit rule).
+   * For inherit rules, the records linking to the entity are not looked up, to avoid a database query for each field.
+   * Rules whose target field the user may not update are ignored, as such records are never updated.
    */
   public hasLinkedRecordsToUpdate(entity: Entity, fieldId: string): boolean {
     return (
       !entity.isNew &&
-      this.getRulesUsingFieldAsSource(entity.getConstructor(), fieldId).some(
-        ({ rule }) => asArray(entity[rule.sourceReferenceField] ?? []).length,
+      getRulesWithSource(
+        this.entityRegistry,
+        entity.getConstructor(),
+        fieldId,
+      ).some(
+        ({ kind, rule, entityType, fieldId: targetFieldId }) =>
+          this.canUpdate(entityType, targetFieldId) &&
+          (kind === "inherit" ||
+            asArray(entity[rule.sourceReferenceField] ?? []).length > 0),
       )
     );
   }
 
   /**
-   * Open the dialog to update the entities linked by the given entity with the value of the given field,
+   * Open the dialog to update the records that the given field of the entity is passed on to,
    * regardless of whether the field was changed recently.
    * @return whether there were any linked entities to update
    */
@@ -196,7 +204,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         entity,
         before: entity,
         changedFields: [fieldId],
-        onlyLinkedEntities: true,
       },
     ]);
     return hasAffectedEntities;
@@ -222,40 +229,30 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    */
   public getTriggeredRules(
     source: Entity,
-    { changedFields, onlyLinkedEntities }: QueuedChange,
+    { changedFields }: Pick<QueuedChange, "changedFields">,
   ): AffectedRule[] {
     const isChanged = (fieldId: string) => changedFields.includes(fieldId);
-    const directRules = this.getInheritanceRulesFromDirectEntity(
+    return getRulesWithSource(
+      this.entityRegistry,
       source.getConstructor(),
     ).filter(
-      ({ rule }) =>
+      ({ kind, rule }) =>
         isChanged(rule.sourceValueField) ||
-        isChanged(rule.sourceReferenceField),
+        // a changed link of an automation rule updates the records linked before and after
+        (kind === "automation" && isChanged(rule.sourceReferenceField)),
     );
-    const indirectRules = onlyLinkedEntities
-      ? []
-      : this.getInheritanceRulesReferencingThisEntity(
-          source.getConstructor(),
-        ).filter(({ rule }) => isChanged(rule.sourceValueField));
-    return [...directRules, ...indirectRules];
   }
 
   /**
    * Whether the user may change the field of the entity.
    * Until the permissions are loaded, this is not known (the server checks them anyway).
    */
-  public canUpdate(entity: Entity, fieldId: string): boolean {
+  public canUpdate(
+    entity: Entity | EntityConstructor,
+    fieldId: string,
+  ): boolean {
     return (
       !this.ability?.initialized || this.ability.can("update", entity, fieldId)
-    );
-  }
-
-  private getRulesUsingFieldAsSource(
-    entityType: EntityConstructor,
-    fieldId: string,
-  ): AffectedRule[] {
-    return this.getInheritanceRulesFromDirectEntity(entityType).filter(
-      ({ rule }) => rule.sourceValueField === fieldId,
     );
   }
 
@@ -272,67 +269,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     const alreadyProcessed = this.processedRevisions.has(entityKey);
     this.processedRevisions.add(entityKey);
     return alreadyProcessed;
-  }
-
-  /**
-   * Find all Inheritance Rules on other entity types that list the given sourceReferenceEntity.
-   *
-   * For example:
-   * Given the method parameter sourceReferenceEntity = School
-   * Return any Rule in Child entity type, which refers to sourceReferenceEntity = School
-   * (as well as any other such rule in any entity type)
-   */
-  private getInheritanceRulesFromDirectEntity(
-    sourceReferenceEntity: EntityConstructor,
-  ): AffectedRule[] {
-    return this.getAllRules().filter(
-      ({ rule }) =>
-        rule?.sourceReferenceEntity === sourceReferenceEntity.ENTITY_TYPE,
-    );
-  }
-
-  /**
-   * Find all Inheritance Rules where the sourceReferenceField's entity type (in "additional") matches the given sourceReferenceEntity.
-   *
-   * For example:
-   * Given the method parameter sourceReferenceEntity = School
-   * Return any Rule in Child entity type, which has an undefined sourceReferenceEntity
-   *      and the sourceReferenceField (on the Child entity) has an "additional" = School dataType
-   * (as well as any other such rule in any entity type)
-   */
-  private getInheritanceRulesReferencingThisEntity(
-    sourceReferenceEntity: EntityConstructor,
-  ): AffectedRule[] {
-    return this.getAllRules().filter(({ rule, entityType }) => {
-      // For inheritance rules: sourceReferenceEntity is undefined
-      if (rule?.sourceReferenceEntity || !rule?.sourceReferenceField) {
-        return false;
-      }
-
-      // Check if the sourceReferenceField is configured to reference our entity type
-      const referenceFieldConfig = entityType.schema.get(
-        rule.sourceReferenceField,
-      );
-      return (
-        referenceFieldConfig?.dataType === "entity" &&
-        referenceFieldConfig?.additional === sourceReferenceEntity.ENTITY_TYPE
-      );
-    });
-  }
-
-  /**
-   * Get the inheritance and automation rules defined in the field schemas of all entity types.
-   */
-  private getAllRules(): AffectedRule[] {
-    return [...this.entityRegistry.values()].flatMap((entityType) =>
-      [...entityType.schema.entries()]
-        .filter(([, field]) => field.defaultValue?.mode === "inherited-field")
-        .map(([fieldId, field]) => ({
-          rule: field.defaultValue.config as DefaultValueConfigInheritedField,
-          entityType,
-          fieldId,
-        })),
-    );
   }
 
   /** The value of the field of the entity in database format */
@@ -404,22 +340,27 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * If any of them cannot be loaded (e.g. the user has no permission to read it), no common value can be determined.
    * @param parentIds The ids of the linked parent records to load
    * @param rule The inheritance rule
-   * @param options.parentType The entity type of the parent records
-   *   (ids of other types are not loaded, ids without type prefix are loaded as this type);
-   *   if not given, each record is loaded as the type of its id prefix
    * @param options.loadedParents Further linked parents that are already loaded (not in parentIds)
    * @param options.changeSet Changes that are not saved yet, used instead of the saved records
+   * @param options.typeOfIdsWithoutPrefix The entity type of parent ids without type prefix (other ids are loaded as the type of their prefix)
    */
   public async loadCommonValue(
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
+      typeOfIdsWithoutPrefix?: string;
     } = {},
   ): Promise<CommonValueOfParents> {
-    const loaded = await this.loadEntitiesByIds(options.parentType, parentIds);
+    const prefixedIds = options.typeOfIdsWithoutPrefix
+      ? parentIds.map((id) =>
+          String(id).includes(":")
+            ? id
+            : Entity.createPrefixedId(options.typeOfIdsWithoutPrefix, id),
+        )
+      : parentIds;
+    const loaded = await this.loadEntitiesByIds(undefined, prefixedIds);
     // without all linked parents available, no shared value can be determined
     if (loaded.length !== parentIds.length) {
       return { noCommonValue: "unavailable" };
