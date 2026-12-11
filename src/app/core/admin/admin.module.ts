@@ -77,6 +77,13 @@ export class AdminModule {
           ),
       ],
       [
+        "JsonAdditionalConfig",
+        () =>
+          import("./admin-entity-details/admin-entity-field/configure-field-additional/additional-configs/json-additional-config.component").then(
+            (c) => c.JsonAdditionalConfigComponent,
+          ),
+      ],
+      [
         "SelectionConditionValidatorSetting",
         () =>
           import("./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/selection-condition-validator-setting.component").then(

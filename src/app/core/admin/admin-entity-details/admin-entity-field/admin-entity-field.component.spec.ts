@@ -129,36 +129,6 @@ describe("AdminEntityFieldComponent", () => {
     expect(component.fieldIdForm.value).toBe("new_id");
   });
 
-  it.each([
-    ["saved", { rows: 4 }, { rows: 12 }],
-    ["cleared", { rows: 4 }, null],
-    ["cancelled", { rows: 4 }, { rows: 4 }],
-  ])(
-    "should edit the 'additional' of a long-text field as raw JSON (%s)",
-    async (action, initial, expected) => {
-      await recreateComponentWithData({
-        id: "description",
-        dataType: LongTextDatatype.dataType,
-        additional: initial,
-      });
-      const dialogResult = {
-        saved: { rows: 12 },
-        cleared: {},
-        cancelled: null,
-      }[action];
-      mockJsonEditor.openJsonEditorDialog.mockReturnValue(of(dialogResult));
-
-      const button = await loader.getHarness(
-        MatButtonHarness.with({ text: /Edit Type Details \(JSON\)/ }),
-      );
-      await button.click();
-      await fixture.whenStable();
-
-      expect(mockJsonEditor.openJsonEditorDialog).toHaveBeenCalledWith(initial);
-      expect(component.additionalForm.value).toEqual(expected);
-    },
-  );
-
   it("should not offer to edit 'additional' as raw JSON for datatypes without such options", async () => {
     await recreateComponentWithData({
       id: "name",

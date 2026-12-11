@@ -362,6 +362,19 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   importConfigComponent?: string;
 
   /**
+   * Name in the `ComponentRegistry` of the admin component that edits the `additional` config
+   * of a field of this datatype (see `AdditionalConfigComponent`).
+   * Without one, the field editor offers no settings for `additional`.
+   */
+  additionalConfigComponent?: string;
+
+  /**
+   * Explains the `additional` config of this datatype to admins,
+   * passed to the {@link additionalConfigComponent} as its `description`.
+   */
+  additionalConfigDescription?: string;
+
+  /**
    * A dialog component in which the import transformation is configured
    * (see {@link MappingDialogData} for the data it receives).
    *
