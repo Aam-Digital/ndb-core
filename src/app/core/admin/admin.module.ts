@@ -49,17 +49,17 @@ export class AdminModule {
           ),
       ],
       [
-        "NumberValidatorSetting",
+        "NumberRangeValidatorSetting",
         () =>
-          import("./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/number-validator-setting.component").then(
-            (c) => c.NumberValidatorSettingComponent,
+          import("./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/number-range-validator-setting.component").then(
+            (c) => c.NumberRangeValidatorSettingComponent,
           ),
       ],
       [
-        "DateValidatorSetting",
+        "DateRangeValidatorSetting",
         () =>
-          import("./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/date-validator-setting.component").then(
-            (c) => c.DateValidatorSettingComponent,
+          import("./admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/date-range-validator-setting.component").then(
+            (c) => c.DateRangeValidatorSettingComponent,
           ),
       ],
       [
