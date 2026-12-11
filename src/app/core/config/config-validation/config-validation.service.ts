@@ -112,6 +112,7 @@ export class ConfigValidationService {
     const context: ConfigValidationContext = {
       entityType: configId.substring(ENTITY_CONFIG_PREFIX.length),
       fieldsOf: (entityType) => this.getFields(entityType, config),
+      userProfileTypes: this.getUserProfileTypes(config),
     };
     for (const [field, schema] of Object.entries(
       entityConfig?.attributes ?? {},
@@ -154,6 +155,23 @@ export class ConfigValidationService {
       fields.set(id, field);
     }
     return fields;
+  }
+
+  /** the record types with `enableUserAccounts`, as the app sets them up from the code and the checked config */
+  private getUserProfileTypes(config: Record<string, any>): string[] {
+    const registry = this.injector.get(EntityRegistry);
+    const types = new Set([
+      ...registry.keys(),
+      ...Object.keys(config)
+        .filter((id) => id.startsWith(ENTITY_CONFIG_PREFIX))
+        .map((id) => id.substring(ENTITY_CONFIG_PREFIX.length)),
+    ]);
+    return [...types].filter(
+      (type) =>
+        (config[ENTITY_CONFIG_PREFIX + type] as EntityConfig)
+          ?.enableUserAccounts ??
+        (registry.has(type) && registry.get(type).enableUserAccounts),
+    );
   }
 
   private validateField(

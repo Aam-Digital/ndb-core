@@ -29,6 +29,8 @@ export interface ConfigValidationContext {
   fieldsOf: (
     entityType: string,
   ) => ReadonlyMap<string, EntitySchemaField> | undefined;
+  /** the record types that can be the profile of a user account (`enableUserAccounts`) */
+  userProfileTypes: string[];
 }
 
 /**

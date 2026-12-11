@@ -56,7 +56,9 @@ For an embedded list it matches records without entries or with at least one ent
 
 **Placeholders** in condition values are resolved before the condition is evaluated:
 `"$current_record.<fieldId>"` (in a `selectionCondition`) stands for a field of the record being edited,
-see `DynamicPlaceholderValueService.resolveRecordPlaceholders`. A row referencing an empty field is left out.
+`"$current_user"` for the logged-in user's profile record and `"$current_user.<fieldId>"` for one of its fields,
+see `DynamicPlaceholderValueService.resolveRecordPlaceholders`. A row referencing an empty field
+(or the user without a linked profile) is left out.
 
 ## Engines
 
@@ -80,7 +82,7 @@ The engine compares with `extendedCompare`, so that a `Date` matches a day strin
 ## Key files
 
 - `filters/filters.ts` — `DataFilter`, the `Filter` base class of the list filter UI, helpers to combine conditions,
-  the "not defined" condition and the `$current_record` placeholder helpers
+  the "not defined" condition and the `$current_record` / `$current_user` placeholder helpers
 - `filter-generator/filter-generator.service.ts` — builds the list filters from config, including those for embedded fields
 - `embedded-field-filter.ts` — turns a condition on a property of an embedded field into one on the embedding field,
   and defines "not defined" for it; used by list filters, `FilterService` and `EntityRelationsService`

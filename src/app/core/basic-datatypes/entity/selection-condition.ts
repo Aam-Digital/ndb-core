@@ -8,6 +8,7 @@ import {
   DataFilter,
   getCurrentRecordPlaceholderFields,
   getCurrentRecordReferences,
+  getCurrentUserFieldIds,
 } from "../../filter/filters/filters";
 import { FilterService } from "../../filter/filter.service";
 import { DynamicPlaceholderValueService } from "../../default-values/x-dynamic-placeholder/dynamic-placeholder-value.service";
@@ -145,7 +146,7 @@ export class SelectionConditionValidator extends FieldValidator<
 > {
   static override readonly key = "selectionCondition";
   readonly label = $localize`Selection Filter`;
-  override readonly description = $localize`Only offer records matching a condition for selection in this field, e.g. based on the values of the record being edited. Selecting another record shows a warning, but users can still save.`;
+  override readonly description = $localize`Only offer records matching a condition for selection in this field, e.g. based on the values of the record being edited or of the logged-in user. Selecting another record shows a warning, but users can still save.`;
   override readonly configComponent = "SelectionConditionValidatorSetting";
   override readonly warning = "always";
   override readonly requiresFieldId = true;
@@ -262,9 +263,39 @@ export class SelectionConditionValidator extends FieldValidator<
         $localize`:config validation:A selection filter ("selectionCondition") only applies to a field linking to one record type, it is ignored.`,
       ];
     }
-    return getCurrentRecordReferences(value).flatMap((reference) =>
-      this.linkedFieldProblems(reference, context),
+    return [
+      ...getCurrentRecordReferences(value).flatMap((reference) =>
+        this.linkedFieldProblems(reference, context),
+      ),
+      ...getCurrentUserFieldIds(value).flatMap((fieldId) =>
+        this.userFieldProblems(fieldId, context),
+      ),
+    ];
+  }
+
+  /** problems of a placeholder referring to a field of the user's profile record, like `$current_user.projects` */
+  private userFieldProblems(
+    fieldId: string,
+    context: ConfigValidationContext | undefined,
+  ): string[] {
+    if (fieldId.includes(".")) {
+      return [
+        $localize`:config validation:The selection filter ("selectionCondition") refers to "${fieldId}:field:" of the current user. Only fields of the user's own profile record can be used, so this condition is ignored.`,
+      ];
+    }
+    const profileFields = (context?.userProfileTypes ?? []).map((type) =>
+      context.fieldsOf(type),
     );
+    // not checked while one of the profile record types is not known here
+    const isMissing =
+      fieldId !== "_id" &&
+      profileFields.length > 0 &&
+      profileFields.every((fields) => fields && !fields.has(fieldId));
+    return isMissing
+      ? [
+          $localize`:config validation:The selection filter ("selectionCondition") refers to "${fieldId}:field:" of the current user, but no record type of user profiles has such a field. This condition is ignored.`,
+        ]
+      : [];
   }
 
   /** problems of a placeholder referring to a field of a linked record, like `$current_record.parentAction.locations` */

@@ -117,6 +117,70 @@ describe("DynamicPlaceholderValueService", () => {
       );
     });
 
+    describe("referring to the current user", () => {
+      const user = TestEntity.create({
+        other: "BERLIN",
+        refMixed: ["Note:1", "Note:2"],
+      });
+
+      it.each([
+        ["the user itself", { ref: "$current_user" }, { ref: user.getId() }],
+        [
+          "a field of the user",
+          { other: "$current_user.other" },
+          { other: "BERLIN" },
+        ],
+        [
+          "all values of a multi-value field of the user",
+          { _id: { $in: ["$current_user.refMixed"] } },
+          { _id: { $in: ["Note:1", "Note:2"] } },
+        ],
+        [
+          "the user together with the edited record",
+          {
+            other: "$current_user.other",
+            name: "$current_record.name",
+          },
+          { other: "BERLIN", name: "edited" },
+        ],
+      ])("uses %s", (_, userCondition, expected) => {
+        TestBed.inject(CurrentUserSubject).next(user);
+
+        expect(
+          service.resolveRecordPlaceholders(
+            userCondition,
+            TestEntity.create({ name: "edited" }),
+          ),
+        ).toEqual(expected);
+      });
+
+      it("resolves without an edited record (e.g. in bulk edit)", () => {
+        TestBed.inject(CurrentUserSubject).next(user);
+
+        expect(
+          service.resolveRecordPlaceholders(
+            { other: "$current_user.other", name: "$current_record.name" },
+            undefined,
+          ),
+        ).toEqual({ other: "BERLIN" });
+      });
+
+      it.each([
+        ["nobody is logged in", undefined],
+        ["the account has no linked profile", null],
+        ["the field of the user is empty", new TestEntity()],
+      ])("leaves out the row if %s", (_, currentUser) => {
+        TestBed.inject(CurrentUserSubject).next(currentUser);
+
+        expect(
+          service.resolveRecordPlaceholders(
+            { _id: { $in: ["$current_user.refMixed"] }, name: "fixed" },
+            undefined,
+          ),
+        ).toEqual({ name: "fixed" });
+      });
+    });
+
     describe("referring to a field of a linked record", () => {
       const berlin = TestEntity.create({ other: "BERLIN" });
       const hamburg = TestEntity.create({

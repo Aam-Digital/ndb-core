@@ -77,6 +77,27 @@ export function placeholderFieldId(placeholder: string): string {
   return placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length);
 }
 
+/**
+ * Placeholder in a condition value that stands for the profile record of the logged-in user (its id),
+ * or followed by `.<fieldId>` for the value of a field of that record, e.g. `"$current_user.projects"`.
+ */
+export const CURRENT_USER_PLACEHOLDER = "$current_user";
+
+export function isCurrentUserPlaceholder(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (value === CURRENT_USER_PLACEHOLDER ||
+      value.startsWith(CURRENT_USER_PLACEHOLDER + "."))
+  );
+}
+
+/** the field of the user's profile record that a `$current_user` placeholder refers to (`_id` for the record itself) */
+export function currentUserFieldId(placeholder: string): string {
+  return placeholder === CURRENT_USER_PLACEHOLDER
+    ? "_id"
+    : placeholder.substring(CURRENT_USER_PLACEHOLDER.length + 1);
+}
+
 /** what a `$current_record.<fieldId>` placeholder refers to (see {@link placeholderFieldId}) */
 export interface CurrentRecordReference {
   /** the placeholder itself, e.g. `"$current_record.parentAction.locations"` */
@@ -105,17 +126,36 @@ export function parseCurrentRecordPlaceholder(
       };
 }
 
+/** the values anywhere in a condition that are placeholders of the given kind */
+function findPlaceholders(
+  condition: unknown,
+  isPlaceholder: (value: unknown) => value is string,
+): string[] {
+  if (isPlaceholder(condition)) {
+    return [condition];
+  }
+  if (condition && typeof condition === "object") {
+    return Object.values(condition).flatMap((value) =>
+      findPlaceholders(value, isPlaceholder),
+    );
+  }
+  return [];
+}
+
 /** what the `$current_record.<fieldId>` placeholders in a condition refer to */
 export function getCurrentRecordReferences(
   condition: unknown,
 ): CurrentRecordReference[] {
-  if (isCurrentRecordPlaceholder(condition)) {
-    return [parseCurrentRecordPlaceholder(condition)];
-  }
-  if (condition && typeof condition === "object") {
-    return Object.values(condition).flatMap(getCurrentRecordReferences);
-  }
-  return [];
+  return findPlaceholders(condition, isCurrentRecordPlaceholder).map(
+    parseCurrentRecordPlaceholder,
+  );
+}
+
+/** the fields of the user's profile record that the `$current_user` placeholders in a condition refer to */
+export function getCurrentUserFieldIds(condition: unknown): string[] {
+  return findPlaceholders(condition, isCurrentUserPlaceholder).map(
+    currentUserFieldId,
+  );
 }
 
 /**
