@@ -16,6 +16,7 @@
  */
 
 import { Entity } from "../../entity/model/entity";
+import { PLACEHOLDERS } from "../../entity/schema/entity-schema-field";
 import { MongoQuery } from "@casl/ability";
 import { ListFilterComponent } from "../list-filter/list-filter.component";
 import { EventEmitter, Type } from "@angular/core";
@@ -62,12 +63,9 @@ export function combineFilterConditions<T>(
 export const CURRENT_RECORD_PLACEHOLDER_PREFIX = "$current_record.";
 
 /**
- * Placeholder in a condition value that stands for the profile record of the logged-in user (its id),
- * or followed by `.<fieldId>` for the value of a field of that record, e.g. `"$current_user.projects"`.
+ * Where the value of a placeholder comes from: the record being edited (`$current_record.<fieldId>`),
+ * or the logged-in user's profile record (`$current_user` for its id, `$current_user.<fieldId>` for one of its fields).
  */
-export const CURRENT_USER_PLACEHOLDER = "$current_user";
-
-/** where the value of a placeholder comes from: the record being edited, or the logged-in user's profile record */
 export type PlaceholderSource = "record" | "user";
 
 /** whether a condition value is a `$current_record.<fieldId>` or `$current_user` placeholder */
@@ -75,8 +73,8 @@ export function isConditionPlaceholder(value: unknown): value is string {
   return (
     typeof value === "string" &&
     (value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX) ||
-      value === CURRENT_USER_PLACEHOLDER ||
-      value.startsWith(CURRENT_USER_PLACEHOLDER + "."))
+      value === PLACEHOLDERS.CURRENT_USER ||
+      value.startsWith(PLACEHOLDERS.CURRENT_USER + "."))
   );
 }
 
@@ -86,12 +84,12 @@ export function isConditionPlaceholder(value: unknown): value is string {
  * to a field of the linked record(s), e.g. `parentAction.locations`.
  */
 export function placeholderFieldId(placeholder: string): string {
-  if (placeholder === CURRENT_USER_PLACEHOLDER) {
+  if (placeholder === PLACEHOLDERS.CURRENT_USER) {
     return "_id";
   }
   return placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
     ? placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length)
-    : placeholder.substring(CURRENT_USER_PLACEHOLDER.length + 1);
+    : placeholder.substring(PLACEHOLDERS.CURRENT_USER.length + 1);
 }
 
 /** the placeholder standing for the given field of the source record (see {@link placeholderFieldId}) */
@@ -103,8 +101,8 @@ export function createPlaceholder(
     return CURRENT_RECORD_PLACEHOLDER_PREFIX + fieldId;
   }
   return fieldId === "_id"
-    ? CURRENT_USER_PLACEHOLDER
-    : `${CURRENT_USER_PLACEHOLDER}.${fieldId}`;
+    ? PLACEHOLDERS.CURRENT_USER
+    : `${PLACEHOLDERS.CURRENT_USER}.${fieldId}`;
 }
 
 /** what a placeholder refers to (see {@link placeholderFieldId}) */
