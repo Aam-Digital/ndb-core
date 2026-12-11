@@ -1,4 +1,5 @@
 import { inject, Injectable } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import {
   EntitySchemaField,
   PLACEHOLDERS,
@@ -8,10 +9,10 @@ import { Logging } from "../../logging/logging.service";
 import { Entity } from "../../entity/model/entity";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import {
-  CurrentRecordReference,
   DataFilter,
-  isCurrentRecordPlaceholder,
-  parseCurrentRecordPlaceholder,
+  isConditionPlaceholder,
+  parsePlaceholder,
+  PlaceholderReference,
 } from "../../filter/filters/filters";
 import {
   AdminDefaultValueContext,
@@ -31,6 +32,8 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
   override readonly mode = "dynamic";
 
   private currentUser = inject(CurrentUserSubject);
+  /** a signal, so that a computed resolving placeholders updates when the user's profile record changes */
+  private readonly currentUserRecord = toSignal(this.currentUser);
   private readonly entitySchemaService = inject(EntitySchemaService);
 
   override async getAdminUI(): Promise<AdminDefaultValueContext> {
@@ -84,7 +87,8 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
 
   /**
    * Replace the `$current_record.<fieldId>` placeholders in a condition
-   * (e.g. the `selectionCondition` of a field) with the values of the given record.
+   * (e.g. the `selectionCondition` of a field) with the values of the given record,
+   * and the `$current_user` / `$current_user.<fieldId>` placeholders with the logged-in user's profile record (or its field).
    * A placeholder inside a list (e.g. of `$in`) is replaced by all values of a multi-value field.
    * The values are used in database format, like the values of the records the condition is applied to.
    *
@@ -99,19 +103,30 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
    * Linked records that are not given (e.g. because they cannot be loaded) are skipped.
    *
    * @param condition The condition to resolve. It is not changed, a resolved copy is returned.
-   * @param record The record being edited. Without a record (e.g. in bulk edit) no placeholder can be resolved.
+   * @param record The record being edited. Without a record (e.g. in bulk edit) only `$current_user` placeholders are resolved.
    * @param linkedRecords The records that the record links to, as far as placeholders go through them.
    * @returns The resolved condition, which is empty if no row is left to apply.
    */
-  resolveRecordPlaceholders<T>(
+  resolveConditionPlaceholders<T>(
     condition: DataFilter<T>,
     record: Entity | undefined,
     linkedRecords: Entity[] = [],
   ): DataFilter<T> {
-    const getValue = ({ fieldId, linkedFieldId }: CurrentRecordReference) =>
-      linkedFieldId === undefined
+    const getValue = ({
+      source,
+      fieldId,
+      linkedFieldId,
+    }: PlaceholderReference) => {
+      if (source === "user") {
+        return this.getDatabaseValue(
+          this.currentUserRecord() ?? undefined,
+          fieldId,
+        );
+      }
+      return linkedFieldId === undefined
         ? this.getDatabaseValue(record, fieldId)
         : this.getLinkedValues(record?.[fieldId], linkedFieldId, linkedRecords);
+    };
     return resolveCondition(condition ?? {}, getValue) as DataFilter<T>;
   }
 
@@ -152,7 +167,7 @@ const CONDITION_LIST_OPERATORS = ["$or", "$and", "$nor"];
 const UNRESOLVED = Symbol("unresolved");
 
 /** returns the value that a placeholder refers to, in database format */
-type FieldValueGetter = (reference: CurrentRecordReference) => unknown;
+type FieldValueGetter = (reference: PlaceholderReference) => unknown;
 
 /** the rows of a condition that can be applied, with their placeholders resolved */
 function resolveCondition(condition: object, getValue: FieldValueGetter) {
@@ -199,8 +214,8 @@ function resolveConditionList(
 
 /** the value with its placeholders resolved (`UNRESOLVED` if one of them references an empty field) */
 function resolveValue(value: unknown, getValue: FieldValueGetter): unknown {
-  if (isCurrentRecordPlaceholder(value)) {
-    const fieldValue = getValue(parseCurrentRecordPlaceholder(value));
+  if (isConditionPlaceholder(value)) {
+    const fieldValue = getValue(parsePlaceholder(value));
     return isEmptyValue(fieldValue) ? UNRESOLVED : fieldValue;
   }
   if (Array.isArray(value)) {
@@ -219,7 +234,7 @@ function resolveList(list: unknown[], getValue: FieldValueGetter): unknown {
     return UNRESOLVED;
   }
   return items.flatMap(([item, resolved]) =>
-    isCurrentRecordPlaceholder(item) && Array.isArray(resolved)
+    isConditionPlaceholder(item) && Array.isArray(resolved)
       ? resolved
       : [resolved],
   );

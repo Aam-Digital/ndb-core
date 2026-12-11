@@ -22,6 +22,7 @@ import { DatabaseEntity } from "../../../entity/database-entity.decorator";
 import { setupCustomFormControlEditComponent } from "../../../entity/entity-field-edit/dynamic-edit/edit-component-test-utils";
 import { Entity } from "../../../entity/model/entity";
 import { LoginState } from "../../../session/session-states/login-state.enum";
+import { CurrentUserSubject } from "../../../session/current-user-subject";
 import { EntityDatatype } from "../entity.datatype";
 import {
   applyTextToCreatedEntity,
@@ -570,6 +571,18 @@ describe("EditEntityComponent", () => {
       await expectOfferedNames(["Bcd"]);
 
       changeRecord({ other: "BERLIN" });
+      fixture.detectChanges();
+
+      await expectOfferedNames(["Abc", "Abd"]);
+    });
+
+    it("updates the offered records when the profile of the logged-in user is changed", async () => {
+      const currentUser = TestBed.inject(CurrentUserSubject);
+      currentUser.next(TestEntity.create({ other: "HAMBURG" }));
+      editRecordWithCondition({ other: { $in: ["$current_user.other"] } });
+      await expectOfferedNames(["Bcd"]);
+
+      currentUser.next(TestEntity.create({ other: "BERLIN" }));
       fixture.detectChanges();
 
       await expectOfferedNames(["Abc", "Abd"]);

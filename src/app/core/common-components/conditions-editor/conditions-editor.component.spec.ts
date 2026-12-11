@@ -28,6 +28,23 @@ class ConditionsEditorTestEntity extends Entity {
     additional: "genders",
   })
   genderSingle: string;
+  @DatabaseField({
+    label: "Responsible",
+    dataType: "entity",
+    additional: "ConditionsEditorProfileTestEntity",
+  })
+  responsible: string;
+}
+
+@DatabaseEntity("ConditionsEditorProfileTestEntity")
+class ConditionsEditorProfileTestEntity extends Entity {
+  @DatabaseField({
+    label: "Projects",
+    dataType: "entity",
+    additional: "ConditionsEditorTestEntity",
+    isArray: true,
+  })
+  projects: string[];
 }
 
 @DatabaseEntity("ConditionsEditorRecordTestEntity")
@@ -434,7 +451,7 @@ describe("ConditionsEditorComponent", () => {
     function compareRowWithRecordField(field: string, recordField: string) {
       component.conditions = { $or: [{ [field]: null }] };
       component.ngOnInit();
-      component.setReferenceRow(0, true);
+      component.setCompareMode(0, "record");
       component.onReferencedFieldChange(0, recordField);
     }
 
@@ -561,7 +578,7 @@ describe("ConditionsEditorComponent", () => {
       (field, _, dataType, additional, expectedHidden) => {
         component.conditions = { $or: [{ [field]: null }] };
         component.ngOnInit();
-        component.setReferenceRow(0, true);
+        component.setCompareMode(0, "record");
         const hideOption = component.referenceFieldFilters.get("0");
 
         expect(hideOption({ id: "x", dataType, additional })).toBe(
@@ -602,7 +619,7 @@ describe("ConditionsEditorComponent", () => {
     it("clears the comparison when switching back to a fixed value", () => {
       compareRowWithRecordField("genderSingle", "recordGender");
 
-      component.setReferenceRow(0, false);
+      component.setCompareMode(0, "value");
 
       expect(component.isReferenceRow(0)).toBe(false);
       expect(component.conditionsArray()[0]).toEqual({ genderSingle: null });
@@ -637,7 +654,7 @@ describe("ConditionsEditorComponent", () => {
       component.ngOnInit();
       const emit = vi.spyOn(component.conditionsChange, "emit");
 
-      component.setReferenceRow(0, true);
+      component.setCompareMode(0, "record");
 
       expect(component.isNegated(0)).toBe(true);
       // the row is not complete yet, so it must not be stored (as "is not empty")
@@ -648,8 +665,100 @@ describe("ConditionsEditorComponent", () => {
         genderSingle: { $not: { $in: ["$current_record.recordGender"] } },
       });
 
-      component.setReferenceRow(0, false);
+      component.setCompareMode(0, "value");
       expect(component.isNegated(0)).toBe(true);
+    });
+  });
+
+  describe("comparing with a field of the current user", () => {
+    beforeEach(() => {
+      ConditionsEditorProfileTestEntity.enableUserAccounts = true;
+      fixture.componentRef.setInput(
+        "currentRecordType",
+        ConditionsEditorRecordTestEntity,
+      );
+    });
+
+    afterEach(() => {
+      ConditionsEditorProfileTestEntity.enableUserAccounts = undefined;
+    });
+
+    it.each([
+      [
+        "the records linked in a field of the user",
+        "_id",
+        "projects",
+        { _id: { $in: ["$current_user.projects"] } },
+      ],
+      [
+        "the user itself",
+        "responsible",
+        "_id",
+        { responsible: "$current_user" },
+      ],
+    ])("saves the comparison with %s", (_, field, userField, expected) => {
+      component.conditions = { $or: [{ [field]: null }] };
+      component.ngOnInit();
+      component.setCompareMode(0, "user");
+      component.onReferencedFieldChange(0, userField);
+
+      expect(component.conditionsArray()[0]).toEqual(expected);
+      expect(component.rowReferences()[0]).toEqual({
+        mode: "user",
+        referencedField: userField,
+      });
+    });
+
+    it("recognizes a saved comparison with the user", () => {
+      component.conditions = {
+        $or: [{ _id: { $not: { $in: ["$current_user.projects"] } } }],
+      };
+      component.ngOnInit();
+
+      expect(component.rowReferences()[0]).toEqual({
+        mode: "user",
+        referencedField: "projects",
+      });
+      expect(component.isNegated(0)).toBe(true);
+    });
+
+    it("offers the user itself and the fields of the user profile types", () => {
+      const [user, ...fields] = component.userFieldOptions();
+
+      expect(user).toEqual(
+        expect.objectContaining({
+          id: "_id",
+          dataType: "entity",
+          additional: expect.arrayContaining([
+            "ConditionsEditorProfileTestEntity",
+          ]),
+        }),
+      );
+      expect(fields).toContainEqual(
+        expect.objectContaining({ id: "projects", label: "Projects" }),
+      );
+      expect(fields.map(({ id }) => id)).not.toContain("_id");
+    });
+
+    it("switches a row to a field of the current user with the mode buttons in its value field", () => {
+      component.conditions = { $or: [{ name: null }] };
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      fixture.debugElement
+        .queryAll(By.css("button"))
+        .find(
+          (b) =>
+            b.nativeElement.getAttribute("aria-label") ===
+            "a field of the current user",
+        )
+        .nativeElement.click();
+      fixture.detectChanges();
+
+      expect(component.rowReferences()[0].mode).toBe("user");
+      expect(fixture.nativeElement.textContent).toContain(
+        "Field of the current user",
+      );
     });
   });
 

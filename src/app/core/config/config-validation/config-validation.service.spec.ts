@@ -204,6 +204,54 @@ describe("ConfigValidationService", () => {
     });
   });
 
+  describe("selectionCondition referring to the current user", () => {
+    /** check a link field whose selection filter compares with the given placeholder */
+    function validatePlaceholder(placeholder: string) {
+      return service.validate({
+        "entity:Profile": {
+          enableUserAccounts: true,
+          attributes: { projects: { dataType: "entity", isArray: true } },
+        },
+        "entity:TestEntity": {
+          attributes: {
+            single: {
+              dataType: "entity",
+              additional: "TestEntity",
+              validators: { selectionCondition: { ref: placeholder } },
+            },
+          },
+        },
+      });
+    }
+
+    it.each([
+      ["a field that no user profile has", "$current_user.typo", '"typo"'],
+      [
+        "a field of a record linked to the user profile",
+        "$current_user.projects.name",
+        '"projects.name"',
+      ],
+    ])(
+      "should report a placeholder referring to %s",
+      (_, placeholder, hint) => {
+        expect(validatePlaceholder(placeholder)).toEqual([
+          expect.objectContaining({
+            field: "single",
+            message: expect.stringContaining(hint),
+          }),
+        ]);
+      },
+    );
+
+    it.each([
+      ["the user itself", "$current_user"],
+      ["a field of the user profile", "$current_user.projects"],
+      ["a general field of every record", "$current_user.inactive"],
+    ])("should accept a placeholder referring to %s", (_, placeholder) => {
+      expect(validatePlaceholder(placeholder)).toEqual([]);
+    });
+  });
+
   it("should report a default value without a valid mode", () => {
     const problems = service.validate({
       "entity:TestEntity": {
