@@ -9,17 +9,11 @@
       color="accent"
       (click)="save()"
       [disabled]="!hasChanges()"
-      i18n
     >
-      Save
+      <ng-container i18n>Save</ng-container>
     </button>
-    <button
-      mat-stroked-button
-      (click)="cancel()"
-      [disabled]="!hasChanges()"
-      i18n
-    >
-      Cancel
+    <button mat-stroked-button (click)="cancel()" [disabled]="!hasChanges()">
+      <ng-container i18n>Cancel</ng-container>
     </button>
   </div>
 </div>

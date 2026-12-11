@@ -57,6 +57,8 @@ import { expectArrayWithExactContents } from "../../../utils/test-utils/array-te
 import { AttendanceItem } from "../../../features/attendance/model/attendance-item";
 import { EventAttendanceMapDatatype } from "../../../features/attendance/deprecated/event-attendance-map.datatype";
 import { SchemaEmbedDatatype } from "../../basic-datatypes/schema-embed/schema-embed.datatype";
+import { UpdateMetadata } from "../../entity/model/update-metadata";
+import { UpdateMetadataDatatype } from "../../entity/model/update-metadata.datatype";
 import { AttendanceDatatype } from "../../../features/attendance/model/attendance.datatype";
 import { defaultAttendanceStatusTypes } from "../../config/default-config/default-attendance-status-types";
 
@@ -102,6 +104,11 @@ describe("FilterGeneratorService", () => {
         {
           provide: DefaultDatatype,
           useClass: SchemaEmbedDatatype,
+          multi: true,
+        },
+        {
+          provide: DefaultDatatype,
+          useClass: UpdateMetadataDatatype,
           multi: true,
         },
         { provide: DefaultDatatype, useClass: AttendanceDatatype, multi: true },
@@ -298,6 +305,52 @@ describe("FilterGeneratorService", () => {
     ]);
   });
 
+  describe("links found in the data", () => {
+    @DatabaseEntity("FilterGeneratorOtherLinksTest")
+    class OtherLinksEntity extends Entity {}
+
+    it.each([
+      ["limited to a type", TestEntity.ENTITY_TYPE],
+      ["of any type", undefined],
+    ])(
+      "offers all linked records and ids without a record for a link field %s",
+      async (_description, additional) => {
+        OtherLinksEntity.schema.set("ref", { dataType: "entity", additional });
+        const offered = TestEntity.create("Offered");
+        const ofOtherType = Note.create(new Date(), "Of another type");
+        await TestBed.inject(EntityMapperService).saveAll([
+          offered,
+          ofOtherType,
+        ]);
+        const records = [
+          offered.getId(),
+          ofOtherType.getId(),
+          "PublicForm:1",
+          "old-login",
+        ].map((ref) => Object.assign(new OtherLinksEntity(), { ref }));
+
+        const [entityFilter] = await service.generate(
+          [{ id: "ref" }],
+          OtherLinksEntity,
+          records,
+        );
+
+        expect(entityFilter).toBeInstanceOf(EntityFilter);
+        const options = (entityFilter as EntityFilter<Entity>).options;
+        expect(options.map((o) => [o.key, o.label])).toEqual(
+          expect.arrayContaining([
+            [offered.getId(), "Offered"],
+            [ofOtherType.getId(), "Of another type"],
+            ["PublicForm:1", "PublicForm:1"],
+            ["old-login", "old-login"],
+          ]),
+        );
+        const publicFormOption = options.find((o) => o.key === "PublicForm:1");
+        expect(filter(records, publicFormOption)).toEqual([records[2]]);
+      },
+    );
+  });
+
   it("should create filters with all possible options on default", async () => {
     const fieldSchema = TestEntity.schema.get("rating");
 
@@ -374,6 +427,63 @@ describe("FilterGeneratorService", () => {
   it("should create a date range filter", async () => {
     let generatedFilter = await service.generate([{ id: "date" }], Note, []);
     expect(generatedFilter[0]).toBeInstanceOf(DateFilter);
+  });
+
+  describe("filter for the created and last updated date of a record", () => {
+    function recordWith(field: "created" | "updated", date?: Date) {
+      const record = new TestEntity();
+      if (date) {
+        record[field] = new UpdateMetadata("user", date);
+      }
+      return record;
+    }
+
+    async function generatePredicate(field: string, selected: string[]) {
+      const filter = (
+        await service.generate([{ id: `${field}.at` }], TestEntity, [])
+      )[0] as DateFilter<TestEntity>;
+      filter.selectedOptionValues = selected;
+      return filterService.getFilterPredicate(filter.getFilter());
+    }
+
+    it.each(["created", "updated"] as const)(
+      "should match the whole days of the %s date, including the last day",
+      async (field) => {
+        const matches = await generatePredicate(field, [
+          "2026-03-10",
+          "2026-03-20",
+        ]);
+
+        // local calendar days: first and last moment of the days, and just outside them
+        expect(matches(recordWith(field, new Date(2026, 2, 10, 0, 0)))).toBe(
+          true,
+        );
+        expect(matches(recordWith(field, new Date(2026, 2, 15, 12, 0)))).toBe(
+          true,
+        );
+        expect(
+          matches(recordWith(field, new Date(2026, 2, 20, 23, 59, 59, 999))),
+        ).toBe(true);
+        expect(
+          matches(recordWith(field, new Date(2026, 2, 9, 23, 59, 59, 999))),
+        ).toBe(false);
+        expect(matches(recordWith(field, new Date(2026, 2, 21, 0, 0)))).toBe(
+          false,
+        );
+      },
+    );
+
+    it.each(["created", "updated"] as const)(
+      "should find only the records without a %s date through 'no date defined'",
+      async (field) => {
+        const matches = await generatePredicate(field, [
+          EMPTY_FILTER_OPTION_KEY,
+        ]);
+
+        expect(matches(recordWith(field))).toBe(true);
+        expect(matches(recordWith(field, new Date(2026, 2, 12)))).toBe(false);
+      },
+    );
   });
 
   describe("filter for a period field (date-range)", () => {

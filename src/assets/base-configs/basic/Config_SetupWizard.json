@@ -36,11 +36,23 @@
         },
         "actions": [
           {
-            "label": "Customize Child profile",
+            "label": {
+              "en-US": "Customize Child profile",
+              "de": "Kind-Profil anpassen",
+              "fr": "Personnaliser le profil Enfant",
+              "es": "Personalizar el perfil de niño/a",
+              "ar": "تخصيص ملف الطفل"
+            },
             "link": "/admin/entity/Child"
           },
           {
-            "label": "Customize School profile",
+            "label": {
+              "en-US": "Customize School profile",
+              "de": "Schul-Profil anpassen",
+              "fr": "Personnaliser le profil École",
+              "es": "Personalizar el perfil de escuela",
+              "ar": "تخصيص ملف المدرسة"
+            },
             "link": "/admin/entity/School"
           }
         ]
@@ -62,7 +74,13 @@
         },
         "actions": [
           {
-            "label": "Manage User Accounts",
+            "label": {
+              "en-US": "Manage User Accounts",
+              "de": "Benutzerkonten verwalten",
+              "fr": "Gérer les comptes utilisateurs",
+              "es": "Gestionar cuentas de usuario",
+              "ar": "إدارة حسابات المستخدمين"
+            },
             "link": "/user"
           }
         ]
@@ -84,7 +102,13 @@
         },
         "actions": [
           {
-            "label": "Import Data",
+            "label": {
+              "en-US": "Import Data",
+              "de": "Daten importieren",
+              "fr": "Importer des Données",
+              "es": "Importar datos",
+              "ar": "استيراد البيانات"
+            },
             "link": "/import"
           }
         ]

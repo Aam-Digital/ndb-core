@@ -4,21 +4,33 @@
     "values": [
       {
         "id": "INCIDENT",
-        "label": "Incident"
+        "label": {
+          "en-US": "Incident",
+          "ar": "حادثة"
+        }
       },
       {
         "id": "NOTE",
-        "label": "General Note"
+        "label": {
+          "en-US": "General Note",
+          "ar": "ملاحظة عامة"
+        }
       },
       {
         "id": "COACHING_CLASS",
-        "label": "Coaching Class",
+        "label": {
+          "en-US": "Coaching Class",
+          "ar": "حصة تقوية"
+        },
         "color": "#EEEEEE",
         "isMeeting": true
       },
       {
         "id": "SCHOOL_CLASS",
-        "label": "School Class",
+        "label": {
+          "en-US": "School Class",
+          "ar": "حصة مدرسية"
+        },
         "color": "#EEEEEE",
         "isMeeting": true
       }

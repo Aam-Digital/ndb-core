@@ -101,9 +101,9 @@ async function addTask(page: Page) {
 
   const dialog = page.getByRole("dialog");
 
-  // Then a new form is opened with the heading "Adding new Task"
+  // Then a new form is opened with the heading "New record: Task"
   await expect(
-    dialog.getByRole("heading", { name: "Adding new Task" }),
+    dialog.getByRole("heading", { name: "New record: Task" }),
   ).toBeVisible();
 
   // Note: Angular Material floating labels do not expose an accessible name via
@@ -172,7 +172,7 @@ async function addTask(page: Page) {
   // Then I click on "Save"
   await dialog.getByRole("button", { name: "Save" }).click();
 
-  // The heading now changes from "Adding new Task" to <SUBJECT>
+  // The heading now changes from "New record: Task" to <SUBJECT>
   await expect(
     dialog.getByRole("heading", { name: TASK_SUBJECT }),
   ).toBeVisible();

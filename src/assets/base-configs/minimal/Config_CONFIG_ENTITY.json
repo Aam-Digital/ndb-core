@@ -4,7 +4,13 @@
     "navigationMenu": {
       "items": [
         {
-          "label": "Dashboard",
+          "label": {
+            "en-US": "Dashboard",
+            "de": "Dashboard",
+            "fr": "Tableau de bord",
+            "es": "Panel de control",
+            "ar": "لوحة المعلومات"
+          },
           "icon": "home",
           "link": "/"
         }
@@ -19,17 +25,35 @@
             "config": {
               "shortcuts": [
                 {
-                  "label": "Define your record types",
+                  "label": {
+                    "en-US": "Define your record types",
+                    "de": "Eigene Datensatztypen festlegen",
+                    "fr": "Définir vos types d'enregistrements",
+                    "es": "Definir sus tipos de registro",
+                    "ar": "تحديد أنواع السجلات الخاصة بك"
+                  },
                   "icon": "table",
                   "link": "/admin/entity"
                 },
                 {
-                  "label": "Set up user accounts",
+                  "label": {
+                    "en-US": "Set up user accounts",
+                    "de": "Benutzerkonten einrichten",
+                    "fr": "Configurer les comptes utilisateurs",
+                    "es": "Configurar cuentas de usuario",
+                    "ar": "إعداد حسابات المستخدمين"
+                  },
                   "icon": "users",
                   "link": "/admin/user-list"
                 },
                 {
-                  "label": "Site settings",
+                  "label": {
+                    "en-US": "Site settings",
+                    "de": "System-Einstellungen",
+                    "fr": "Paramètres du site",
+                    "es": "Configuración del sitio",
+                    "ar": "إعدادات الموقع"
+                  },
                   "icon": "gear",
                   "link": "/admin/site-settings"
                 }

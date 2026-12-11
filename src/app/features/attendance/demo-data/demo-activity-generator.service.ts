@@ -123,6 +123,21 @@ export const ACTIVITY_TYPES = [
   defaultInteractionTypes.find((t) => t.id === "COACHING_CLASS"),
 ].filter((t): t is InteractionType => t !== undefined);
 
+/**
+ * The demo enum labels are English only (see default-interaction-types.ts),
+ * so the activity titles built from them are translated here.
+ */
+function activityTitlePrefix(type: InteractionType): string {
+  switch (type.id) {
+    case "SCHOOL_CLASS":
+      return $localize`:Title of a demo activity, followed by a class number like "1D":School Class`;
+    case "COACHING_CLASS":
+      return $localize`:Title of a demo activity, followed by a class number like "1D":Coaching Class`;
+    default:
+      return type.label;
+  }
+}
+
 export interface ActivityEntity extends Entity {
   title: string;
   type: InteractionType;
@@ -149,7 +164,7 @@ export function generateActivity({
 
   activity.title =
     title ??
-    type.label +
+    activityTitlePrefix(type) +
       " " +
       faker.number.int({ min: 1, max: 9 }) +
       faker.string.alphanumeric(1).toUpperCase();

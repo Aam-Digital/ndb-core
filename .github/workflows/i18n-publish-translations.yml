@@ -112,7 +112,9 @@ jobs:
           destination_dir: locale/${{ steps.version.outputs.tag }}
 
       - name: Deploy latest translations to GitHub Pages
-        if: inputs.update-latest != false
+        # `update-latest` is only set by workflow_call; for release and workflow_dispatch it is null,
+        # and GitHub expressions treat null == false, so a plain `!= false` would skip this step there
+        if: format('{0}', inputs.update-latest) != 'false'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

@@ -137,7 +137,7 @@ export class ChangeHistoryListComponent {
     },
     {
       id: "record",
-      label: $localize`:Change log column:Record`,
+      label: $localize`:Column or field label for a record (one data entry, e.g. a person):Record`,
       viewComponent: "DisplayAuditRecord",
     },
     {

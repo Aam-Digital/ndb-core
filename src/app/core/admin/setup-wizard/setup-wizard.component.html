@@ -56,8 +56,8 @@
           </mat-action-list>
 
           @if (!last) {
-            <button mat-raised-button matStepperNext color="accent" i18n>
-              Continue
+            <button mat-raised-button matStepperNext color="accent">
+              <ng-container i18n>Continue</ng-container>
             </button>
           } @else {
             <button

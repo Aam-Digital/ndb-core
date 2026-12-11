@@ -37,7 +37,7 @@ test("Actions list shows sub-actions indented below their parent", async ({
 
   // collapsing a row hides its sub-actions and shows how many there are
   await row("Village meetings")
-    .getByRole("button", { name: "Village meetings: 3 sub-records" })
+    .getByRole("button", { name: "Village meetings (sub-records: 3)" })
     .click();
   await expect(row("Meeting in Sonpur")).toBeHidden();
   await expect(row("Village meetings")).toContainText(
@@ -45,7 +45,7 @@ test("Actions list shows sub-actions indented below their parent", async ({
   );
   await expect(
     row("Village meetings").getByRole("button", {
-      name: "Village meetings: 3 sub-records",
+      name: "Village meetings (sub-records: 3)",
     }),
   ).toHaveAttribute("aria-expanded", "false");
 

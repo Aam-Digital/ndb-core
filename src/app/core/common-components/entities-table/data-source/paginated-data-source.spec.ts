@@ -327,6 +327,10 @@ describe("PaginatedDataSource", () => {
       isArray: true,
       additional: { time: { dataType: "date" } },
     });
+    DateTest.schema.set("meta", {
+      dataType: "schema-embed",
+      additional: { time: { dataType: "date" } },
+    });
 
     /** a local date and time as stored in the database for a "date" field: a UTC timestamp */
     const timestamp = (localTime: string) => moment(localTime).toISOString();
@@ -342,6 +346,7 @@ describe("PaginatedDataSource", () => {
       time: timestamp(time),
       month,
       log: [{ time: timestamp(time) }],
+      meta: { time: timestamp(time) },
     }));
 
     let database: MemoryPouchDatabase;
@@ -354,10 +359,10 @@ describe("PaginatedDataSource", () => {
       database.init();
       await database.putAll(docs);
       dataSource.loadRecordConfig.set({ entityCtr: DateTest });
-      findTypeSpy.mockImplementation(async (_, selector) => ({
-        records: (await database.find("PaginatedDateTest", selector)).docs.map(
-          loadEntity,
-        ),
+      findTypeSpy.mockImplementation(async (_, selector, __, sort) => ({
+        records: (
+          await database.find("PaginatedDateTest", selector, undefined, sort)
+        ).docs.map(loadEntity),
         bookmark: undefined,
       }));
     });
@@ -398,6 +403,7 @@ describe("PaginatedDataSource", () => {
     it.each([
       ["time", "2026-03-12", "2026-03-12", ["b", "c"]],
       ["log.time", "2026-03-12", "2026-03-12", ["b", "c"]],
+      ["meta.time", "2026-03-12", "2026-03-12", ["b", "c"]],
       ["month", "2026-03-01", "2026-03-31", ["b"]],
       // a month counts as its first day
       ["month", "2026-03-15", "2026-04-15", ["c"]],
@@ -419,6 +425,20 @@ describe("PaginatedDataSource", () => {
         });
       },
     );
+
+    it.each<["asc" | "desc", string[]]>([
+      ["asc", ["a", "b", "c", "d"]],
+      ["desc", ["d", "c", "b", "a"]],
+    ])("sorts %s by a date inside an embedded field", async (dir, expected) => {
+      const sort = TestBed.runInInjectionContext(() => new MatSort());
+      sort.active = "meta.time";
+      sort.direction = dir;
+      dataSource.sort = sort;
+
+      const sorted = await dataSource.getAllData();
+
+      expect(sorted.map((e) => e.getId())).toEqual(dateTestIds(expected));
+    });
 
     it.each([
       [{ time: { $gt: "2026-03-11", $lt: "2026-03-13" } }, ["b", "c"]],

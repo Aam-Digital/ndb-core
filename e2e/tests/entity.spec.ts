@@ -26,10 +26,10 @@ test("Create, persist, delete and undo a Child entity end-to-end", async ({
   await page.getByRole("navigation").getByText("Children").click();
   await page.getByRole("button", { name: "Add New", exact: true }).click();
 
-  // The entity-details page opens in "Adding new Child" mode (full page,
+  // The entity-details page opens in "New record: Child" mode (full page,
   // not a popup — Child uses navigate clickMode).
   await expect(
-    page.getByRole("heading", { name: /Adding new Child/ }),
+    page.getByRole("heading", { name: /New record: Child/ }),
   ).toBeVisible();
 
   // Fill required name and a couple of other fields.

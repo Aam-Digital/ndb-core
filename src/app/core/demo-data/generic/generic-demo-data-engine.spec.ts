@@ -177,7 +177,7 @@ describe("GenericDemoDataEngine", () => {
       ],
       [
         "nothing for an internal field",
-        { secret: { dataType: "string", isInternalField: true } },
+        { secret: { dataType: "string", internalField: "hidden" } },
         {},
         "secret",
         (value: any) => expect(value).toBeUndefined(),
@@ -325,7 +325,7 @@ describe("GenericDemoDataEngine", () => {
       Thing: {
         closedOn: { dataType: "date-only" },
         // the framework's own flag, as every real type inherits it
-        inactive: { dataType: "boolean", isInternalField: true },
+        inactive: { dataType: "boolean", internalField: "visible" },
       },
     });
     spec = {

@@ -66,7 +66,7 @@ function isWritableField(
   if (askedForByName && RECIPE_MAY_SET.includes(fieldId)) {
     return true;
   }
-  return !field.isInternalField && !isReservedField(fieldId);
+  return !field.internalField && !isReservedField(fieldId);
 }
 
 let reservedFields: Set<string> | undefined;
@@ -79,7 +79,7 @@ let reservedFields: Set<string> | undefined;
 function isReservedField(fieldId: string): boolean {
   reservedFields ??= new Set(
     Array.from(Entity.schema)
-      .filter(([, field]) => field.isInternalField)
+      .filter(([, field]) => field.internalField)
       .map(([id]) => id),
   );
   return reservedFields.has(fieldId);

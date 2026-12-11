@@ -114,8 +114,20 @@
   },
   {
     "id": "minimal",
-    "name": "Start from scratch",
-    "description": "An empty system with no predefined record types. You define your own structure from the admin screens.\n\nChoose this if none of the other scenarios fits how your organisation works.",
+    "name": {
+      "en-US": "Start from scratch",
+      "de": "Ohne Vorlage starten",
+      "fr": "Partir de zéro",
+      "es": "Empezar desde cero",
+      "ar": "البدء من الصفر"
+    },
+    "description": {
+      "en-US": "An empty system with no predefined record types. You define your own structure from the admin screens.\n\nChoose this if none of the other scenarios fits how your organisation works.",
+      "de": "Ein leeres System ohne vordefinierte Datensatztypen. Sie legen Ihre eigene Struktur in den Admin-Bereichen fest.\n\nWählen Sie diese Option, wenn keines der anderen Szenarien zur Arbeitsweise Ihrer Organisation passt.",
+      "fr": "Un système vide, sans types d'enregistrements prédéfinis. Vous définissez votre propre structure depuis les écrans d'administration.\n\nChoisissez cette option si aucun des autres scénarios ne correspond au fonctionnement de votre organisation.",
+      "es": "Un sistema vacío, sin tipos de registro predefinidos. Usted define su propia estructura desde las pantallas de administración.\n\nElija esta opción si ninguno de los otros escenarios se ajusta a la forma de trabajar de su organización.",
+      "ar": "نظام فارغ بلا أنواع سجلات محددة مسبقاً. تحدد هيكلك الخاص بنفسك من شاشات الإدارة.\n\nاختر هذا الخيار إذا لم يناسب أيٌّ من السيناريوهات الأخرى طريقة عمل مؤسستك."
+    },
     "entitiesToImport": [
       "minimal/Config_CONFIG_ENTITY.json",
       "basic/Config_Permissions.json",

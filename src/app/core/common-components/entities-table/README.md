@@ -64,6 +64,11 @@ The table keeps the signals `dataFilter` (the filters), `effectiveSort` (the
 sorted column and direction) and `sortValueFns` (how each column sorts) of the
 data source up to date.
 
+A column id of the form `field.property` (e.g. `created.at`) shows a property
+inside an embedded field, through `DisplayRelatedEmbeddedFieldComponent`.
+It needs no column config of its own. It sorts by the value of the property,
+in memory as well as in the database, unless the field holds a list of entries.
+
 ## Extension points for feature modules
 
 Feature modules can extend lists without feature-specific code in core:

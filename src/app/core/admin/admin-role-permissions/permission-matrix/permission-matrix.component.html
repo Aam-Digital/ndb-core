@@ -1,10 +1,7 @@
 @if (model().unsupportedRules.length > 0) {
   <app-hint-box i18n>
-    {model().unsupportedRules.length, plural,
-      one {1 advanced rule is}
-      other {{{ model().unsupportedRules.length }} advanced rules are}
-    }
-    not shown in this matrix and only editable via JSON.
+    Advanced rules not shown in this matrix (only editable via JSON):
+    {{ model().unsupportedRules.length }}
   </app-hint-box>
 }
 
@@ -12,8 +9,8 @@
   <app-horizontal-scroll>
     <table mat-table [dataSource]="viewRows()" class="full-width table">
       <ng-container matColumnDef="subject">
-        <th mat-header-cell *matHeaderCellDef class="subject-col" i18n>
-          Record type
+        <th mat-header-cell *matHeaderCellDef class="subject-col">
+          <ng-container i18n>Record type</ng-container>
         </th>
         <td mat-cell *matCellDef="let v" class="subject-col">
           @if (v.isDefaultRow) {

@@ -17,12 +17,7 @@
         <span i18n>+{{ moreCount() }} more</span>
       }
     } @else {
-      <span i18n>
-        {rows().length, plural,
-          =1 {1 entry}
-          other {{{ rows().length }} entries}
-        }
-      </span>
+      <span i18n>Entries: {{ rows().length }}</span>
     }
   </div>
 }
