@@ -1796,8 +1796,18 @@
         "entityField": {
           "id": "entityField",
           "label": "Entity Field",
+          "description": "Only offers the children of the logged-in user's \"Center\" (if the user has one)",
           "dataType": "entity",
-          "additional": "Child"
+          "additional": "Child",
+          "validators": {
+            "selectionCondition": {
+              "center": {
+                "$in": [
+                  "$current_user.center"
+                ]
+              }
+            }
+          }
         },
         "entityMultiField": {
           "id": "entityMultiField",
@@ -2209,6 +2219,11 @@
         "email": {
           "dataType": "email",
           "label": "Email"
+        },
+        "center": {
+          "dataType": "configurable-enum",
+          "additional": "center",
+          "label": "Center"
         }
       },
       "enableUserAccounts": true
