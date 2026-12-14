@@ -882,93 +882,40 @@ describe("RemotePouchDatabase tests", () => {
   });
 
   describe("shouldSkipIndexUpdate", () => {
-    it("should skip update if existing design doc has a newer aam_version", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const appVersionBefore = environment.appVersion;
-      environment.appVersion = "1.0.0";
+    it.each([
+      // [version on server, version of the client, skip?]
+      ["v99.0.0", "1.0.0", true],
+      ["10.2.0", "10.1.9", true],
+      ["0.0.1", "1.0.0", false],
+      ["9.0.0", "10.0.0", false],
+      ["10.0", "10.0.0", false],
+      [undefined, "1.0.0", false],
+      // a pre-release is older than its release, newer than the previous release
+      ["4.6.1-edge.8", "4.6.1-edge.7", true],
+      ["4.6.1-edge.7", "4.6.1", false],
+      ["4.6.1", "4.6.1-edge.7", true],
+      ["4.6.1-edge.7", "4.6.0", true],
+      // builds that are not releases (e.g. of a pull request) have no order
+      ["pr-4753", "4.6.1-edge.7", false],
+      ["4.6.1", "pr-4753", false],
+      ["test", "1.0.0", false],
+    ])(
+      "skips the update of an index written by version %s only when it is newer than %s (%s)",
+      (serverVersion, clientVersion, expectedSkip) => {
+        const appVersionBefore = environment.appVersion;
+        environment.appVersion = clientVersion;
 
-      try {
-        const result = (remoteDb as any).shouldSkipIndexUpdate({
-          _id: "_design/test",
-          aam_version: "v99.0.0",
-        });
-        expect(result).toBe(true);
-      } finally {
-        environment.appVersion = appVersionBefore;
-      }
-    });
-
-    it("should not skip update if existing design doc has an older aam_version", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const appVersionBefore = environment.appVersion;
-      environment.appVersion = "1.0.0";
-
-      try {
-        const result = (remoteDb as any).shouldSkipIndexUpdate({
-          _id: "_design/test",
-          aam_version: "0.0.1",
-        });
-        expect(result).toBe(false);
-      } finally {
-        environment.appVersion = appVersionBefore;
-      }
-    });
-
-    it("should not skip update if existing design doc has no aam_version", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const result = (remoteDb as any).shouldSkipIndexUpdate({
-        _id: "_design/test",
-      });
-      expect(result).toBe(false);
-    });
-
-    it("should not skip update when server version is 9.0.0 and client is 10.0.0", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const appVersionBefore = environment.appVersion;
-      environment.appVersion = "10.0.0";
-
-      try {
-        const result = (remoteDb as any).shouldSkipIndexUpdate({
-          _id: "_design/test",
-          aam_version: "9.0.0",
-        });
-        expect(result).toBe(false);
-      } finally {
-        environment.appVersion = appVersionBefore;
-      }
-    });
-
-    it("should skip update when server version is 10.2.0 and client is 10.1.9", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const appVersionBefore = environment.appVersion;
-      environment.appVersion = "10.1.9";
-
-      try {
-        const result = (remoteDb as any).shouldSkipIndexUpdate({
-          _id: "_design/test",
-          aam_version: "10.2.0",
-        });
-        expect(result).toBe(true);
-      } finally {
-        environment.appVersion = appVersionBefore;
-      }
-    });
-
-    it("should not skip update when server version is 10.0 and client is 10.0.0", () => {
-      const remoteDb = database as RemotePouchDatabase;
-      const appVersionBefore = environment.appVersion;
-      environment.appVersion = "10.0.0";
-
-      try {
-        const result = (remoteDb as any).shouldSkipIndexUpdate({
-          _id: "_design/test",
-          aam_version: "10.0",
-        });
-        expect(result).toBe(false);
-      } finally {
-        environment.appVersion = appVersionBefore;
-      }
-    });
+        try {
+          const result = (database as any).shouldSkipIndexUpdate({
+            _id: "_design/test",
+            aam_version: serverVersion,
+          });
+          expect(result).toBe(expectedSkip);
+        } finally {
+          environment.appVersion = appVersionBefore;
+        }
+      },
+    );
   });
 
   describe("splitting large bulk writes across requests", () => {
