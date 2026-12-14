@@ -9,6 +9,7 @@ describe("UI label lookup", () => {
     c: "{$INTERPOLATION} Record",
     d: "Record",
     e: "Created by {$PH}",
+    f: "Created {$DATE} by {$PH}",
   };
   const translated = {
     a: "Änderungsprotokoll anzeigen",
@@ -16,13 +17,16 @@ describe("UI label lookup", () => {
     c: "{$INTERPOLATION} Datensatz",
     d: "Aufzeichnung",
     e: "Erstellt von {$PH}",
+    f: "Erstellt am {$DATE} von {$PH}",
   };
 
   it.each([
     ["View change log", ["Änderungsprotokoll anzeigen"]],
-    // placeholders and whitespace are ignored, so a text matches several messages
+    // only the messages with exactly this text, not "{$INTERPOLATION} Record"
     ["Record", ["Datensatz", "Aufzeichnung"]],
+    // a placeholder at the end is left out, one inside does not match
     ["Created by", ["Erstellt von"]],
+    ["Created", []],
     ["Unknown text", []],
   ])("translates %s", (label, expected) => {
     expect(findTranslations(label, source, translated)).toEqual(expected);

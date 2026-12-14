@@ -1,16 +1,20 @@
 // first, as it sets up the environment ($localize) the app code imported below needs
-import { expect, loadApp, Page, test } from "../_tooling/screenshot-test.js";
+import { expect, loadApp, test } from "../_tooling/screenshot-test.js";
 import { generateUsers } from "#src/app/core/user/demo-user-generator.service.js";
 import { generateChild } from "#src/app/child-dev-project/children/demo-data-generators/demo-child-generator.service.js";
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type.js";
+import {
+  type StubAuditDoc,
+  stubAuditBackend,
+} from "#e2e/audit-backend-stub.js";
 import { navigateTo } from "../_tooling/navigation.js";
 
 /**
  * The Change Log needs the audit database of the server, which the demo does not have.
- * These records stand in for it (same approach as e2e/tests/change-history.spec.ts).
+ * These records stand in for it (as in e2e/tests/change-history.spec.ts).
  * The dates lie shortly before the fixed "today" of the e2e setup (2025-01-23).
  */
-const AUDIT_DOCS = [
+const AUDIT_DOCS: StubAuditDoc[] = [
   audit("Child:cl-gone", "delete", "2025-01-06T09:12:00Z", "demo-admin"),
   audit("School:cl-school", "update", "2025-01-09T14:30:00Z", "priya", {
     name: ["Hillside School", "Hillside Primary School"],
@@ -36,7 +40,7 @@ function audit(
   timestamp: string,
   userId: string,
   diff?: unknown,
-) {
+): StubAuditDoc {
   return {
     _id: `AuditRecord:${entityId}:${timestamp}:1-x`,
     entityId,
@@ -46,58 +50,6 @@ function audit(
     user: { name: `User:${userId}` },
     diff,
   };
-}
-
-/** Respond to the audit database requests of the Change Log page and dialog. */
-async function stubAuditBackend(page: Page) {
-  await page.route("**/db/_features", (route) =>
-    route.fulfill({ json: { audit: { enabled: true } } }),
-  );
-  await page.route("**/db/app-audit/_index", (route) =>
-    route.fulfill({ json: { result: "created" } }),
-  );
-  // the Change Log page: a Mango query, of which only the "operation" filter is applied here
-  await page.route("**/db/app-audit/_find", (route) => {
-    const query = route.request().postDataJSON() as {
-      selector?: Record<string, unknown>;
-    };
-    const selector = flattenSelector(query.selector);
-    const docs = AUDIT_DOCS.filter(
-      (doc) =>
-        (selector.timestamp as { $exists?: boolean })?.$exists !== false &&
-        (typeof selector.operation !== "string" ||
-          doc.operation === selector.operation),
-    ).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-    return route.fulfill({ json: { docs, bookmark: "stub-end" } });
-  });
-  // the dialog of one record: all records with the id prefix of that record
-  await page.route("**/db/app-audit/_all_docs*", (route) => {
-    const startkey = JSON.parse(
-      new URL(route.request().url()).searchParams.get("startkey") ?? '""',
-    ) as string;
-    const rows = AUDIT_DOCS.filter((doc) => doc._id.startsWith(startkey)).map(
-      (doc) => ({
-        id: doc._id,
-        key: doc._id,
-        value: { rev: "1-x" },
-        doc: { ...doc, _rev: "1-x" },
-      }),
-    );
-    return route.fulfill({
-      json: { total_rows: rows.length, offset: 0, rows },
-    });
-  });
-}
-
-/** The filter bar nests each condition in its own `$and` branch. */
-function flattenSelector(selector: Record<string, unknown> = {}) {
-  const flat: Record<string, unknown> = {};
-  const visit = ({ $and, ...conditions }: Record<string, unknown>) => {
-    Object.assign(flat, conditions);
-    (($and as Record<string, unknown>[]) ?? []).forEach(visit);
-  };
-  visit(selector);
-  return flat;
 }
 
 function demoData() {
@@ -122,7 +74,7 @@ function demoData() {
 }
 
 test("Change Log", async ({ page, label, saveScreenshot }) => {
-  await stubAuditBackend(page);
+  await stubAuditBackend(page, AUDIT_DOCS);
   await loadApp(page, demoData());
 
   await test.step("dialog of one record", async () => {
@@ -131,18 +83,18 @@ test("Change Log", async ({ page, label, saveScreenshot }) => {
     await page
       .getByRole("menuitem", { name: label("View change log") })
       .click();
-    await page
-      .getByRole("dialog")
-      .locator("mat-expansion-panel-header")
-      .first()
-      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("mat-expansion-panel-header").first().click();
+    await expect(dialog.getByText("Asha K", { exact: true })).toBeVisible();
     await saveScreenshot("change-log-record-dialog");
     await page.keyboard.press("Escape");
   });
 
   await test.step("all changes", async () => {
     await navigateTo(page, "/change-history");
-    await expect(page.getByText("Rahul Sharma").first()).toBeVisible();
+    await expect(
+      page.getByRole("row").filter({ hasText: "Child:cl-gone" }),
+    ).toBeVisible();
     await saveScreenshot("change-log-admin-list");
   });
 
@@ -151,6 +103,9 @@ test("Change Log", async ({ page, label, saveScreenshot }) => {
     await page.getByRole("option", { name: label("Deleted") }).click();
     await page.keyboard.press("Escape");
     await expect(page.getByText("Rahul Sharma")).toHaveCount(0);
+    await expect(
+      page.getByRole("row").filter({ hasText: "Child:cl-gone" }),
+    ).toBeVisible();
     await saveScreenshot("change-log-deleted-records");
   });
 });

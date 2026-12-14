@@ -8,14 +8,13 @@
  * `<name>.<locale>.png` for other languages.
  * A language is skipped if the article has no `<locale>.md` in its folder.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { expect, loadApp, Page, test as e2eTest } from "#e2e/fixtures.js";
 import {
   createLabelLookup,
   loadTranslatedMessages,
   SOURCE_LOCALE,
-  translatedMessagesPath,
 } from "../../../cli/help-center/ui-labels.js";
 
 export { expect, loadApp };
@@ -48,7 +47,7 @@ export const test = e2eTest.extend<
   articleLocale: [SOURCE_LOCALE, { option: true, scope: "worker" }],
 
   // a screenshot run documents the app, it does not test it
-  allowedConsoleErrors: [/./],
+  allowedConsoleErrors: [[/./], { scope: "test" }],
 
   // once per worker: the first lookup may extract the UI texts (ng extract-i18n) for a minute or two
   label: [
@@ -73,16 +72,11 @@ export const test = e2eTest.extend<
       );
       if (articleLocale !== SOURCE_LOCALE) {
         // serve the same translations that `label()` uses
-        await loadTranslatedMessages(articleLocale);
-        const translations = readFileSync(
-          translatedMessagesPath(articleLocale),
-          "utf8",
-        );
+        const translations = await loadTranslatedMessages(articleLocale);
         await page.route(`**/messages.${articleLocale}.json`, (route) =>
           route.fulfill({
-            contentType: "application/json",
+            json: translations,
             headers: { "Access-Control-Allow-Origin": "*" },
-            body: translations,
           }),
         );
       }
@@ -94,7 +88,8 @@ export const test = e2eTest.extend<
   saveScreenshot: async ({ page, articleLocale }, use, testInfo) => {
     const suffix = articleLocale === SOURCE_LOCALE ? "" : `.${articleLocale}`;
     await use(async (name) => {
-      await page.waitForLoadState("networkidle");
+      // the caller waits for the content to show; this covers what loads after it
+      await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
         path: join(dirname(testInfo.file), `${name}${suffix}.png`),

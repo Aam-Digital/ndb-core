@@ -9,8 +9,8 @@ import type { Page } from "#e2e/fixtures.js";
  * views built into the app at their own path (e.g. `/change-history`).
  */
 export async function navigateTo(page: Page, path: string): Promise<void> {
-  // let a navigation the app started itself (e.g. after the demo setup) finish first
-  await page.waitForLoadState("networkidle");
+  // the app shell is there once the demo setup is finished
+  await page.getByRole("navigation").waitFor();
   await page.evaluate((target) => {
     history.pushState({}, "", target);
     dispatchEvent(new PopStateEvent("popstate", { state: {} }));

@@ -18,10 +18,12 @@ export default defineConfig<{ articleLocale: string }>({
   outputDir: "test-results/help-center",
   reporter: [["list"]],
   retries: 0,
+  // one at a time: the first label lookup extracts the UI texts into a shared cache
+  workers: 1,
   use: {
     ...baseConfig.use,
     trace: "off",
-    viewport: { width: 1280, height: 720 },
+    // optional, for environments with a preinstalled browser of another Playwright version
     launchOptions: process.env.CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH }
       : undefined,

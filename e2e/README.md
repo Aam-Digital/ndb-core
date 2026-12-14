@@ -107,7 +107,8 @@ database, or with the default demo data if you omit them. Create the entities
 with the standalone `generate*()` functions of the demo data generators (e.g.
 `generateUsers()`, `generateChild()`, `generateNote()`, `generateTodo()`,
 `generateActivity()`) and use `faker` (from `#src/app/core/demo-data/faker.js`)
-for randomized fields.
+for randomized fields. `loadApp(page, entities, { useCase })` sets up another base
+config than "all-features" (see `src/assets/base-configs/available-configs.json`).
 
 `faker` is seeded, and reseeded before every test, so a test gets the same data
 in every run, whichever tests ran before it in the same worker. Keep it that way,

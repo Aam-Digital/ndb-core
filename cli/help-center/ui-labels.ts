@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   statSync,
   writeFileSync,
@@ -15,7 +16,8 @@ import { fileURLToPath } from "node:url";
  *
  * The English source texts come from `ng extract-i18n`, the translations
  * from the files the app loads at runtime (published on the gh-pages branch).
- * Both are cached in `node_modules/.cache/help-center/`.
+ * Both are cached in `node_modules/.cache/help-center/`: the source texts until the
+ * app's code changes, the translations for a day.
  */
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -30,31 +32,51 @@ type Messages = Record<string, string>;
 /** The source locale of the app: its texts are the English labels themselves. */
 export const SOURCE_LOCALE = "en";
 
-/**
- * Collapse whitespace and drop placeholders such as `{$INTERPOLATION}`,
- * so a label matches what users see regardless of template formatting.
- */
-export function normalizeLabel(text: string): string {
-  return text
-    .replace(/\{\$[^}]*\}/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+/** a placeholder in a message, e.g. `{$INTERPOLATION}` */
+const PLACEHOLDER = /\{\$[^}]*\}/g;
+
+/** Collapse whitespace, so a label matches what users see regardless of template formatting. */
+function collapse(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
 
-/** All translations of a label, given the source and translated messages. */
+/** The text without placeholders at its start or end, or undefined if it has one inside. */
+function withoutOuterPlaceholders(text: string): string | undefined {
+  const stripped = collapse(
+    text.replace(/^(\s*\{\$[^}]*\})+|(\{\$[^}]*\}\s*)+$/g, ""),
+  );
+  return stripped.includes("{$") ? undefined : stripped;
+}
+
+/** A label as shown to users: whitespace collapsed, placeholders removed. */
+export function normalizeLabel(text: string): string {
+  return collapse(text.replace(PLACEHOLDER, ""));
+}
+
+/**
+ * All translations of a label, given the source and translated messages.
+ * Messages with exactly this text win; only without one, a message that adds a placeholder
+ * before or after the text counts (e.g. "Created by" for "Created by {$user}").
+ */
 export function findTranslations(
   label: string,
   source: Messages,
   translated: Messages,
 ): string[] {
-  const wanted = normalizeLabel(label);
-  const results = new Set<string>();
+  const wanted = collapse(label);
+  const exact = new Set<string>();
+  const partial = new Set<string>();
   for (const [id, text] of Object.entries(source)) {
-    if (normalizeLabel(text) === wanted && translated[id]) {
-      results.add(normalizeLabel(translated[id]));
+    const translation = translated[id];
+    if (!translation) continue;
+    if (collapse(text) === wanted) {
+      exact.add(collapse(translation));
+    } else if (withoutOuterPlaceholders(text) === wanted) {
+      const stripped = withoutOuterPlaceholders(translation);
+      if (stripped) partial.add(stripped);
     }
   }
-  return [...results];
+  return [...(exact.size ? exact : partial)];
 }
 
 /** Labels whose source text contains `query` (case-insensitive), with their translation. */
@@ -87,18 +109,38 @@ function isFresh(path: string, refresh: boolean): boolean {
   );
 }
 
+/** whether a template or code file of the app changed after `time` */
+function sourcesChangedSince(
+  time: number,
+  dir = join(REPO_ROOT, "src"),
+): boolean {
+  return readdirSync(dir, { withFileTypes: true }).some((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourcesChangedSince(time, path);
+    return /\.(ts|html)$/.test(entry.name) && statSync(path).mtimeMs > time;
+  });
+}
+
 /**
- * The English source messages of the current code.
+ * The English source messages of the current code, extracted again when the code changed.
  * Extracting them builds the app's templates, which takes a minute or two.
  */
 export function loadSourceMessages(refresh = false): Messages {
   const path = join(CACHE_DIR, "messages.json");
-  if (!isFresh(path, refresh)) {
+  if (
+    refresh ||
+    !existsSync(path) ||
+    sourcesChangedSince(statSync(path).mtimeMs)
+  ) {
     console.log("Extracting the app's UI texts (ng extract-i18n) ...");
     execFileSync(
       "npx",
       ["ng", "extract-i18n", "--format", "json", "--output-path", CACHE_DIR],
-      { cwd: REPO_ROOT, stdio: ["ignore", "ignore", "inherit"] },
+      {
+        cwd: REPO_ROOT,
+        stdio: ["ignore", "ignore", "inherit"],
+        shell: process.platform === "win32",
+      },
     );
   }
   return JSON.parse(readFileSync(path, "utf8")).translations as Messages;
@@ -123,11 +165,6 @@ export async function loadTranslatedMessages(
   }
   const json = JSON.parse(readFileSync(path, "utf8"));
   return (json.translations ?? json) as Messages;
-}
-
-/** The path of the cached translations file of `locale`, for serving it to the app. */
-export function translatedMessagesPath(locale: string): string {
-  return join(CACHE_DIR, `messages.${locale}.json`);
 }
 
 /**
