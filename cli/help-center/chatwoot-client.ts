@@ -1,0 +1,109 @@
+/**
+ * Minimal client for the Chatwoot Help Center API.
+ * See https://developers.chatwoot.com/api-reference/help-center
+ */
+export interface ChatwootConfig {
+  /** e.g. https://app.chatwoot.com */
+  baseUrl: string;
+  accountId: string;
+  portalSlug: string;
+  /** access token of the Chatwoot user, sent as `api_access_token` header */
+  token: string;
+}
+
+export interface ChatwootCategory {
+  id: number;
+  slug: string;
+  name: string;
+  locale: string;
+}
+
+export interface ChatwootArticle {
+  id: number;
+  slug: string;
+  title: string;
+  status: string;
+  locale: string;
+  content: string;
+  updated_at?: string | number;
+}
+
+export interface ArticleInput {
+  title: string;
+  content: string;
+  description?: string;
+  category_id: number;
+  locale: string;
+  status?: string;
+}
+
+export function chatwootConfigFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): ChatwootConfig {
+  const missing = ["CHATWOOT_ACCOUNT_ID", "CHATWOOT_API_TOKEN"].filter(
+    (key) => !env[key],
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing ${missing.join(", ")} (set in shell or cli/.env, see cli/README.md)`,
+    );
+  }
+  return {
+    baseUrl: env.CHATWOOT_URL ?? "https://app.chatwoot.com",
+    accountId: env.CHATWOOT_ACCOUNT_ID!,
+    portalSlug: env.CHATWOOT_PORTAL ?? "aam-digital",
+    token: env.CHATWOOT_API_TOKEN!,
+  };
+}
+
+export class ChatwootClient {
+  constructor(private readonly config: ChatwootConfig) {}
+
+  async getCategories(locale: string): Promise<ChatwootCategory[]> {
+    return this.request<ChatwootCategory[]>(
+      "GET",
+      `/categories?locale=${encodeURIComponent(locale)}`,
+    );
+  }
+
+  async getArticle(id: number): Promise<ChatwootArticle> {
+    return this.request<ChatwootArticle>("GET", `/articles/${id}`);
+  }
+
+  async createArticle(article: ArticleInput): Promise<ChatwootArticle> {
+    return this.request<ChatwootArticle>("POST", `/articles`, article);
+  }
+
+  async updateArticle(
+    id: number,
+    article: ArticleInput,
+  ): Promise<ChatwootArticle> {
+    return this.request<ChatwootArticle>("PATCH", `/articles/${id}`, article);
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    const { baseUrl, accountId, portalSlug, token } = this.config;
+    const url = `${baseUrl}/api/v1/accounts/${accountId}/portals/${portalSlug}${path}`;
+    const response = await fetch(url, {
+      method,
+      headers: {
+        api_access_token: token,
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(
+        `Chatwoot ${method} ${path} failed: ${response.status} ${text}`,
+      );
+    }
+    const json = JSON.parse(text);
+    // Chatwoot wraps most responses in `{ payload: ... }`
+    return (json?.payload ?? json) as T;
+  }
+}

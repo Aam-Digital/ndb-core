@@ -23,6 +23,7 @@ npm run cli -- migrate run --help
 | `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply) |
 | `statistics`                     | Print entity and user counts per org                               |
 | `credentials merge <file>`       | Merge a server-collected credentials.json in                       |
+| `help-center push <file>`        | Create or update a Help Center article in Chatwoot                 |
 
 The `statistics` command requires Keycloak credentials (see below).
 It supports `--format csv` for spreadsheet export — use `npm run --silent` to suppress npm's script header when redirecting to a file:
@@ -30,6 +31,44 @@ It supports `--format csv` for spreadsheet export — use `npm run --silent` to 
 ```bash
 npm run --silent cli -- statistics --format csv > stats.csv
 ```
+
+## Help Center articles (Chatwoot)
+
+The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article:
+`<article>/<locale>.md` (e.g. `change-log/en.md`) plus the images of the article in the same folder.
+
+Each file starts with front matter:
+
+```markdown
+---
+title: Viewing the change history of records (Change Log)
+category: general
+status: draft
+description: Short summary shown in the article list
+---
+```
+
+`category` is the slug of a Chatwoot category of the portal. After the first push, the command writes the
+`id` and `slug` Chatwoot assigned into the front matter, so later pushes update the same article
+(the app links to articles by that slug, so it must not change).
+
+```bash
+npm run cli -- help-center push doc/help-center/change-log/en.md
+```
+
+Images are referenced with relative paths (`![Alt](screenshot.png)`), so the file previews on GitHub.
+On push, they are replaced with `raw.githubusercontent.com` URLs of the repository at `--ref` (default: `master`),
+so they have to be committed and pushed there first; the command warns if an image is not on GitHub yet.
+To try an article from a branch, pass `--ref <branch>`.
+
+Settings, in the shell or `cli/.env`:
+
+| Variable              | Required | Description                                                         |
+| --------------------- | -------- | ------------------------------------------------------------------- |
+| `CHATWOOT_API_TOKEN`  | yes      | Access token of the Chatwoot user (Profile Settings > Access Token) |
+| `CHATWOOT_ACCOUNT_ID` | yes      | Chatwoot account id (in the URL of the Chatwoot app)                |
+| `CHATWOOT_URL`        | no       | default `https://app.chatwoot.com`                                  |
+| `CHATWOOT_PORTAL`     | no       | slug of the Help Center portal, default `aam-digital`               |
 
 ## Migration backups & restore
 
