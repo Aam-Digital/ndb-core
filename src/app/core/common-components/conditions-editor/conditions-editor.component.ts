@@ -173,7 +173,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     return [
       {
         id: "_id",
-        label: $localize`:compare a condition with the logged-in user:The user itself`,
+        label: $localize`The user itself`,
         dataType: EntityDatatype.dataType,
         additional: profileTypes.map((type) => type.ENTITY_TYPE),
       },
@@ -528,12 +528,17 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
             additional: this.entityConstructor().ENTITY_TYPE,
           }
         : fieldConfig;
-    return (recordField) =>
-      recordField.dataType !== comparedWith.dataType ||
-      !isEqual(
-        asArray(recordField.additional ?? []),
-        asArray(comparedWith.additional ?? []),
-      );
+    const comparedTypes = asArray(comparedWith.additional ?? []);
+    return (recordField) => {
+      if (recordField.dataType !== comparedWith.dataType) {
+        return true;
+      }
+      const types = asArray(recordField.additional ?? []);
+      // "the user itself" is a record of one of the user profile types, so it fits a field linking to any of them
+      return recordField.id === "_id"
+        ? !types.some((type) => comparedTypes.includes(type))
+        : !isEqual(types, comparedTypes);
+    };
   }
 
   private onFormValueChange(

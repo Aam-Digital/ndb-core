@@ -171,7 +171,7 @@ describe("ConfigValidationService", () => {
     }
 
     it.each([
-      ["more than one linked record", "ref.ref.other", "more than one"],
+      ["more than one linked record", "ref.ref.other", "further record"],
       ["a field that does not link to records", "other.name", '"other"'],
       ["a field that the record type does not have", "typo.name", '"typo"'],
       ["a field that the linked records do not have", "ref.typo", '"typo"'],
@@ -236,7 +236,7 @@ describe("ConfigValidationService", () => {
       [
         "a field of a record linked to the user profile",
         "$current_user.projects.name",
-        '"projects.name"',
+        "further record",
       ],
     ])(
       "should report a placeholder referring to %s",

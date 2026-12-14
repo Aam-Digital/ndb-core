@@ -681,6 +681,25 @@ describe("ConditionsEditorComponent", () => {
 
     afterEach(() => {
       ConditionsEditorProfileTestEntity.enableUserAccounts = undefined;
+      ConditionsEditorRecordTestEntity.enableUserAccounts = undefined;
+    });
+
+    it("offers the user itself for a field linking to one of several user profile types", () => {
+      ConditionsEditorRecordTestEntity.enableUserAccounts = true;
+      component.conditions = { $or: [{ responsible: null }] };
+      component.ngOnInit();
+      component.setCompareMode(0, "user");
+      const hideOption = component.referenceFieldFilters.get("0");
+      const [userItself] = component.userFieldOptions();
+
+      expect(userItself.additional).toEqual(
+        expect.arrayContaining([
+          "ConditionsEditorProfileTestEntity",
+          "ConditionsEditorRecordTestEntity",
+        ]),
+      );
+      expect(hideOption(userItself)).toBe(false);
+      expect(hideOption({ ...userItself, additional: ["Other"] })).toBe(true);
     });
 
     it.each([
