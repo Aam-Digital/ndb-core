@@ -14,21 +14,27 @@ import { navigateTo } from "../_tooling/navigation.js";
  * These records stand in for it (as in e2e/tests/change-history.spec.ts).
  * The dates lie shortly before the fixed "today" of the e2e setup (2025-01-23).
  */
+/** ids of the users who made the changes */
+const ADMIN = "demo-admin";
+const PRIYA = "priya";
+/** a record that only the change history still knows */
+const DELETED_CHILD = "Child:cl-gone";
+
 const AUDIT_DOCS: StubAuditDoc[] = [
-  audit("Child:cl-gone", "delete", "2025-01-06T09:12:00Z", "demo-admin"),
-  audit("School:cl-school", "update", "2025-01-09T14:30:00Z", "priya", {
+  audit(DELETED_CHILD, "delete", "2025-01-06T09:12:00Z", ADMIN),
+  audit("School:cl-school", "update", "2025-01-09T14:30:00Z", PRIYA, {
     name: ["Hillside School", "Hillside Primary School"],
   }),
-  audit("Child:cl-1", "update", "2025-01-13T10:05:00Z", "demo-admin", {
+  audit("Child:cl-1", "update", "2025-01-13T10:05:00Z", ADMIN, {
     phone: ["0123 456", "0456 789"],
   }),
   // a "create" record holds the whole new record
-  audit("Child:cl-2", "create", "2025-01-15T08:45:00Z", "priya", [
+  audit("Child:cl-2", "create", "2025-01-15T08:45:00Z", PRIYA, [
     { name: "Asha K", phone: "" },
   ]),
-  audit("Child:cl-old", "delete", "2025-01-20T16:20:00Z", "priya"),
+  audit("Child:cl-old", "delete", "2025-01-20T16:20:00Z", PRIYA),
   // an "update" record holds a jsondiffpatch delta: { field: [before, after] }
-  audit("Child:cl-2", "update", "2025-01-21T11:00:00Z", "demo-admin", {
+  audit("Child:cl-2", "update", "2025-01-21T11:00:00Z", ADMIN, {
     name: ["Asha K", "Asha Kumari"],
     phone: ["", "0987 654"],
   }),
@@ -53,16 +59,16 @@ function audit(
 }
 
 function demoData() {
-  const priya = createEntityOfType("User", "priya");
-  priya["name"] = "priya";
+  const priya = createEntityOfType("User", PRIYA);
+  priya["name"] = PRIYA;
   const school = createEntityOfType("School", "cl-school");
   school["name"] = "Hillside Primary School";
   const asha = generateChild({ id: "cl-2", name: "Asha Kumari" });
   asha["phone"] = "0987 654";
-  asha.created = { at: new Date("2025-01-15T08:45:00Z"), by: "User:priya" };
+  asha.created = { at: new Date("2025-01-15T08:45:00Z"), by: `User:${PRIYA}` };
   asha.updated = {
     at: new Date("2025-01-21T11:00:00Z"),
-    by: "User:demo-admin",
+    by: `User:${ADMIN}`,
   };
   return [
     ...generateUsers(),
@@ -93,7 +99,7 @@ test("Change Log", async ({ page, label, saveScreenshot }) => {
   await test.step("all changes", async () => {
     await navigateTo(page, "/change-history");
     await expect(
-      page.getByRole("row").filter({ hasText: "Child:cl-gone" }),
+      page.getByRole("row").filter({ hasText: DELETED_CHILD }),
     ).toBeVisible();
     await saveScreenshot("change-log-admin-list");
   });
@@ -104,7 +110,7 @@ test("Change Log", async ({ page, label, saveScreenshot }) => {
     await page.keyboard.press("Escape");
     await expect(page.getByText("Rahul Sharma")).toHaveCount(0);
     await expect(
-      page.getByRole("row").filter({ hasText: "Child:cl-gone" }),
+      page.getByRole("row").filter({ hasText: DELETED_CHILD }),
     ).toBeVisible();
     await saveScreenshot("change-log-deleted-records");
   });

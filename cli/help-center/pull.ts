@@ -76,7 +76,7 @@ async function pullArticle(
   article: ChatwootArticle,
   path: string,
   categories: (locale: string) => Promise<ChatwootCategory[]>,
-  force: boolean | undefined,
+  force = false,
 ): Promise<PullResult> {
   const rel = relative(REPO_ROOT, path);
   if (article.draft_content) {

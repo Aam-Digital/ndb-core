@@ -199,7 +199,7 @@ export async function planPush(
 function syncProblems(
   state: SyncState,
   id: number | undefined,
-  force: boolean | undefined,
+  force = false,
 ): string[] {
   if (state === "deleted") {
     return [
@@ -225,14 +225,23 @@ function pushAction(
 
 /** exactly the same in Chatwoot, image URLs included */
 function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
-  return (
-    remote.title === input.title &&
-    (remote.description ?? "") === input.description &&
-    (remote.content ?? "").trim() === input.content &&
-    remote.status === input.status &&
-    remote.category?.id === input.category_id &&
-    (remote.position ?? undefined) === input.position
-  );
+  const remoteFields = [
+    remote.title,
+    remote.description ?? "",
+    (remote.content ?? "").trim(),
+    remote.status,
+    remote.category?.id,
+    remote.position ?? undefined,
+  ];
+  const inputFields = [
+    input.title,
+    input.description,
+    input.content,
+    input.status,
+    input.category_id,
+    input.position,
+  ];
+  return remoteFields.every((value, i) => value === inputFields[i]);
 }
 
 /** Create or update the article of each plan, and save the sync state in its file. */

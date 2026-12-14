@@ -125,7 +125,7 @@ export async function listArticleFiles(root: string): Promise<string[]> {
       if (ARTICLE_FILE.test(file)) files.push(join(root, folder.name, file));
     }
   }
-  return files.sort();
+  return files.sort((a, b) => a.localeCompare(b));
 }
 
 /** A Markdown image with a relative path, e.g. `![Alt](screenshot.png)` */
