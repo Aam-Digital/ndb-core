@@ -174,6 +174,45 @@ describe("TabStateMemoDirective in a routed component", () => {
   );
 });
 
+describe("TabStateMemoDirective with tabs rendered after loading", () => {
+  it.each([
+    ["/child/1?_tabIndex=2", "C", "2"],
+    ["/child/1", "A", "0"],
+  ])(
+    "selects the tab from the URL %s once the tabs are rendered",
+    async (url, expectedTab, expectedTabIndexParam) => {
+      TestBed.configureTestingModule({
+        imports: [
+          NoopAnimationsModule,
+          RouterTestingModule.withRoutes([
+            { path: "child/:id", component: LateTabsTestComponent },
+          ]),
+        ],
+      });
+      const harness = await RouterTestingHarness.create();
+      const component = await harness.navigateByUrl(url, LateTabsTestComponent);
+      harness.detectChanges();
+
+      // e.g. the details page renders its tabs only once the record is loaded
+      component.tabs.set(["A", "B", "C"]);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+
+      const tabGroup = await TestbedHarnessEnvironment.harnessForFixture(
+        harness.fixture,
+        MatTabGroupHarness,
+      );
+      expect(await (await tabGroup.getSelectedTab()).getLabel()).toBe(
+        expectedTab,
+      );
+      const router = TestBed.inject(Router);
+      expect(router.parseUrl(router.url).queryParams["_tabIndex"]).toBe(
+        expectedTabIndexParam,
+      );
+    },
+  );
+});
+
 @Component({
   imports: [MatTabsModule, TabStateModule],
   template: `<mat-tab-group appTabStateMemo>
@@ -197,6 +236,18 @@ class TestAppComponent {}
 })
 class TwoWayBoundTestComponent {
   selectedIndex = signal(0);
+}
+
+@Component({
+  imports: [MatTabsModule, TabStateModule],
+  template: `<mat-tab-group appTabStateMemo>
+    @for (tab of tabs(); track tab) {
+      <mat-tab [label]="tab">{{ tab }}</mat-tab>
+    }
+  </mat-tab-group>`,
+})
+class LateTabsTestComponent {
+  tabs = signal<string[]>([]);
 }
 
 @Component({ template: "" })

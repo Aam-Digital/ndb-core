@@ -264,19 +264,20 @@ describe("EntityFormComponent", () => {
     fixture.detectChanges();
   }
 
-  it("should put a fullWidth group into a row of its own", async () => {
+  it("lets only the fullWidth group span the whole row of the grid", async () => {
     const entity = new TestEntity();
-    const a: FieldGroup = { fields: [{ id: "name" }] };
-    const b: FieldGroup = { fields: [{ id: "other" }] };
-    const wide: FieldGroup = { fields: [{ id: "name" }], fullWidth: true };
-
-    await setupFormWithGroups(entity, [a, wide, a, b]);
-
-    expect(component.fieldGroupRows()).toEqual([
-      { fullWidth: false, groups: [a] },
-      { fullWidth: true, groups: [wide] },
-      { fullWidth: false, groups: [a, b] },
+    await setupFormWithGroups(entity, [
+      { fields: [{ id: "name" }] },
+      { fields: [{ id: "other" }], fullWidth: true },
+      { fields: [{ id: "category" }] },
     ]);
+
+    const cells: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll(".entity-form-cell"),
+    );
+    expect(
+      cells.map((cell) => cell.classList.contains("full-width-group")),
+    ).toEqual([false, true, false]);
   });
 
   it("should hide and disable the whole group (including fields without a form control) while the group's displayCondition is not met", async () => {

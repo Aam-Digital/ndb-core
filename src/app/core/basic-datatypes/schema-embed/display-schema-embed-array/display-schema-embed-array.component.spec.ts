@@ -81,9 +81,9 @@ describe("DisplaySchemaEmbedArrayComponent", () => {
     [
       "the number of entries if no entry has a first column value",
       [{ issueDate: new Date("2020-01-01") }, {}],
-      "2 entries",
+      "Entries: 2",
     ],
-    ["the number of entries for a single entry", [{}], "1 entry"],
+    ["the number of entries for a single entry", [{}], "Entries: 1"],
   ])("shows %s", async (_, value, expected) => {
     await expectRendered(value, expected);
   });
@@ -94,7 +94,7 @@ describe("DisplaySchemaEmbedArrayComponent", () => {
       dataType: "schema-embed-array",
     });
 
-    await expectRendered([{ documentType: "Passport" }], "1 entry");
+    await expectRendered([{ documentType: "Passport" }], "Entries: 1");
   });
 
   it("shows a preview table of all entries on hover", async () => {

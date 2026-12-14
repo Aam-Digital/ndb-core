@@ -192,7 +192,9 @@ describe("DynamicValidatorsService", () => {
     const duplicateControl = new UntypedFormControl("existing id");
     duplicateControl.markAsDirty();
     const validationErrors = await validators[0](duplicateControl);
-    expect(validationErrors.uniqueId.errorMessage).toContain("already exists");
+    expect(validationErrors.uniqueId.errorMessage).toContain(
+      "already has this value",
+    );
     expect(validationErrors.uniqueProperty).toBeUndefined();
 
     expect(mockedEntityMapper.loadType).toHaveBeenCalledWith("TestEntity");

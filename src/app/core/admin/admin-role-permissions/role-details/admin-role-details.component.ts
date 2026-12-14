@@ -126,13 +126,13 @@ export class AdminRoleDetailsComponent implements OnInit {
     this.isNew.set(true);
     this.editing.set(true);
     this.model.set(emptyModel());
-    const roles = await this.rolePermissionsService.loadRoles();
+    const { roles } = await this.rolePermissionsService.loadRoles();
     this.setInheritedRules(roles);
     this.existingRoleNames = new Set(roles.map((r) => r.name));
   }
 
   async loadRole() {
-    const roles = await this.rolePermissionsService.loadRoles();
+    const { roles } = await this.rolePermissionsService.loadRoles();
     const role = roles.find((r) => r.name === this.roleName());
     this.role.set(role);
     this.setInheritedRules(roles);

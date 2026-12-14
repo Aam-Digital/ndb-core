@@ -2070,6 +2070,21 @@
                 }
               }
             ]
+          },
+          {
+            "title": "Linked Children",
+            "components": [
+              {
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "Child",
+                  "property": "linkedSchool",
+                  "columns": [
+                    "name"
+                  ]
+                }
+              }
+            ]
           }
         ]
       },

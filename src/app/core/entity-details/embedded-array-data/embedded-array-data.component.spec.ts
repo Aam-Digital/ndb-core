@@ -1,3 +1,4 @@
+import { errorMessageForUser } from "#src/app/core/common-components/entity-form/entity-save-error";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { MockedTestingModule } from "#src/app/utils/mocked-testing.module";
@@ -274,7 +275,9 @@ describe("EmbeddedArrayDataComponent", () => {
       table().applyChange()({
         entry: { documentType: "Visa", documentNumber: "C3" },
       }),
-    ).rejects.toThrow("save failed");
+    ).rejects.toSatisfy((err) =>
+      errorMessageForUser(err).includes("save failed"),
+    );
     expect(applyRules).not.toHaveBeenCalled();
 
     fixture.detectChanges();

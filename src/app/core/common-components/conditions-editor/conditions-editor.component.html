@@ -9,20 +9,23 @@
       value="any"
       matTooltip='A record matches as soon as one of the conditions below applies ("or").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (or)
+      "
     >
-      Any
+      Any condition matches
     </mat-button-toggle>
     <mat-button-toggle
       value="all"
       matTooltip='A record matches only if every one of the conditions below applies ("and").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (and)
+      "
     >
-      All
+      All conditions match
     </mat-button-toggle>
   </mat-button-toggle-group>
-  <span i18n>of the following conditions match</span>
 </div>
 
 <div
@@ -35,11 +38,14 @@
       track $index;
       let conditionId = $index
     ) {
+      @let reference = rowReferences()[conditionId];
       <div class="condition-item flex-row flex-wrap gap-regular align-center">
         <mat-form-field class="field-selector">
           <mat-label i18n>Field</mat-label>
           <app-entity-field-select
-            [entityType]="entityConstructor"
+            [entityType]="entityConstructor()"
+            [options]="conditionFields().options"
+            [excludedFields]="conditionFields().excludedFields"
             [value]="getConditionField(condition)"
             [showInternalIdField]="
               showInternalIdField() || !!currentRecordType()
@@ -64,12 +70,12 @@
           conditionFormFieldConfigs.get(conditionId + "");
           as formFieldConfig
         ) {
-          @if (isReferenceRow(conditionId)) {
+          @if (reference.isReference) {
             <mat-form-field class="value-input" floatLabel="always">
               <mat-label i18n>Field of the edited record</mat-label>
               <app-entity-field-select
                 [options]="referenceFieldOptions()"
-                [value]="getReferencedField(conditionId)"
+                [value]="reference.referencedField"
                 [hideOption]="referenceFieldFilters.get(conditionId + '')"
                 (valueChange)="onReferencedFieldChange(conditionId, $event)"
               ></app-entity-field-select>
@@ -121,8 +127,8 @@
     <div class="hint margin-top-regular">{{ combinatorHint() }}</div>
 
     <div class="button-row flex-row gap-small">
-      <app-icon-button icon="plus" (buttonClick)="addCondition()" i18n>
-        Add Condition
+      <app-icon-button icon="plus" (buttonClick)="addCondition()"
+        >&ngsp;<ng-container i18n>Add Condition</ng-container>
       </app-icon-button>
 
       <app-icon-button icon="code" (buttonClick)="openJsonEditor()">
@@ -136,7 +142,7 @@
 <ng-template #compareMode let-conditionId>
   <mat-button-toggle-group
     class="compare-mode"
-    [value]="isReferenceRow(conditionId)"
+    [value]="rowReferences()[conditionId].isReference"
     (change)="setReferenceRow(conditionId, $event.value)"
     [disabled]="disabled"
     hideSingleSelectionIndicator

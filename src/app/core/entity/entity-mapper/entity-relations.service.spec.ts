@@ -179,6 +179,32 @@ describe("EntityRelationsService", () => {
     ]);
   });
 
+  it("does not count links in internal fields", () => {
+    @DatabaseEntity("EntityWithInternalLink")
+    class EntityWithInternalLink extends Entity {
+      @DatabaseField({
+        dataType: "entity",
+        additional: TestEntity.ENTITY_TYPE,
+        internalField: "hidden",
+      })
+      internalRef: string;
+    }
+    const entityRegistry = TestBed.inject(EntityRegistry);
+    vi.spyOn(entityRegistry, "values").mockImplementation(() =>
+      [EntityWithInternalLink][Symbol.iterator](),
+    );
+
+    expect(
+      service.getEntityTypesReferencingType(TestEntity.ENTITY_TYPE),
+    ).toEqual([]);
+    expect(
+      service.getReferencingFieldPaths(
+        EntityWithInternalLink,
+        TestEntity.ENTITY_TYPE,
+      ),
+    ).toEqual([]);
+  });
+
   it("lists the fields of a data type in each registered type that the link fields of a type link to", () => {
     const fieldIds = service
       .getFieldsOfLinkedTypes(EntityWithTestRelations, "number")

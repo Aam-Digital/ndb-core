@@ -89,6 +89,30 @@ describe("DateRangeFilterPanelComponent", () => {
     ]);
   });
 
+  describe("a period without an end date", () => {
+    const day = (date: number) => new Date(2023, 3, date);
+
+    it.each<[string, DateRange<Date>, boolean]>([
+      ["only a start date is picked", new DateRange(day(10), null), true],
+      ["the range is complete", new DateRange(day(10), day(15)), false],
+      ["no date is picked", new DateRange(null, null), false],
+    ])("can be saved while %s: %s", (_, selected, expected) => {
+      component.selectedRangeValue.set(selected);
+
+      expect(component.canSaveWithoutEnd()).toBe(expected);
+    });
+
+    it("closes with the start date and an empty end date", () => {
+      component.selectedRangeValue.set(new DateRange(day(10), null));
+
+      component.saveWithoutEndDate();
+
+      expect(dialogCloseSpy).toHaveBeenCalledWith({
+        selectedOptionValues: ["2023-04-10", ""],
+      });
+    });
+  });
+
   it("should set the dates selected via the preset options", async () => {
     component.selectRangeAndClose(0);
     expect(dialogCloseSpy).toHaveBeenCalledWith({

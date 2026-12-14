@@ -23,6 +23,7 @@ import { DynamicValidatorsService } from "./dynamic-form-validators/dynamic-vali
 import { PermissionConditionValidatorsService } from "./dynamic-form-validators/permission-condition-validators";
 import { EntityAbility } from "../../permissions/ability/entity-ability";
 import { InvalidFormFieldError } from "./invalid-form-field.error";
+import { EntitySaveError } from "./entity-save-error";
 import { UnsavedChangesService } from "../../entity-details/form/unsaved-changes.service";
 import { filter } from "rxjs/operators";
 import { firstValueFrom } from "rxjs";
@@ -114,6 +115,15 @@ export class EntityFormService {
       }
     }
 
+    // set before the form group is created, so that the form shows them as its initial values
+    const fieldsWithDefaultValue = withDefaultValues
+      ? await this.defaultValueService.applyDefaultValues(
+          entity,
+          fields.filter((field) => entity.getSchema().has(field.id)),
+          singleRecord,
+        )
+      : [];
+
     const typedFormGroup: TypedFormGroup<Partial<T>> = this.createFormGroup(
       fields,
       entity,
@@ -165,7 +175,10 @@ export class EntityFormService {
     }
 
     if (withDefaultValues) {
-      await this.defaultValueService.handleEntityForm(entityForm, entity);
+      await this.defaultValueService.handleEntityForm(
+        entityForm,
+        fieldsWithDefaultValue,
+      );
     }
 
     return entityForm;
@@ -305,13 +318,9 @@ export class EntityFormService {
     try {
       await this.entityMapper.save(updatedEntity);
     } catch (err) {
-      // the original error is kept as `cause`: remote monitoring links it into
-      // the reported exception chain, so a save failure can be told apart by
-      // what actually rejected it instead of only by this message
-      throw new Error(
-        $localize`Could not save ${entity.getType()}\: ${err?.message || String(err)}`,
-        { cause: err },
-      );
+      // the original error is kept as `cause`: remote monitoring groups a save
+      // failure by what actually rejected it
+      throw new EntitySaveError(entity.getType(), err);
     }
 
     this.unsavedChanges.setUnsavedChanges(entityForm, false);

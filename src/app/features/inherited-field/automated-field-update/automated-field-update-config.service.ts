@@ -6,8 +6,6 @@ import {
 } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { MatDialog } from "@angular/material/dialog";
-import { ConfirmationDialogService } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog.service";
-import { ConfirmationDialogButton } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
 import {
   AffectedEntity,
   AffectedRule,
@@ -27,14 +25,12 @@ import { addMissingValues } from "../add-missing-values";
 import { CommonValue, getCommonValue, isSameValue } from "../get-common-value";
 import { ChangeSet, getChangedFields, StartingChange } from "./change-set";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
+import { EntityDatatype } from "#src/app/core/basic-datatypes/entity/entity.datatype";
 import {
   AffectedEntitiesCalculation,
   AffectedEntitiesContext,
   QueuedChange,
 } from "./affected-entities-calculation";
-
-/** Above this number of affected records, the dialog to review them can take long to show, so the user is asked first */
-export const MAX_ENTITIES_TO_REVIEW = 100;
 
 /** Whether the update changes the value of the record (not only listed to note that there is no value in common). */
 function changesValue(update: AffectedEntity): boolean {
@@ -65,7 +61,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly entityMapper = inject(EntityMapperService);
   private readonly dialog = inject(MatDialog);
-  private readonly confirmationDialog = inject(ConfirmationDialogService);
   private readonly entitySchemaService = inject(EntitySchemaService);
   private readonly entityRelations = inject(EntityRelationsService);
   private readonly ability = inject(EntityAbility, { optional: true });
@@ -81,26 +76,35 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * (see {@link applyRulesToChanges}).
    * @param entities The changed entities (already saved)
    * @param entitiesBeforeChanges The state of the entities before their change (in the same order)
+   * @return the updated entities as they were before the update (to undo it), without the changed entities themselves,
+   *   as the caller has them from before their change
    */
   public async applyRulesToDependentEntities(
     entities: Entity | Entity[],
     entitiesBeforeChanges: Entity | Entity[],
   ): Promise<Entity[]> {
     const before = asArray(entitiesBeforeChanges);
-    return this.applyRulesToChanges(
-      asArray(entities).map((entity, i) => ({ entity, before: before[i] })),
-    );
+    const changes = asArray(entities).map((entity, i) => ({
+      entity,
+      before: before[i],
+    }));
+    const previousVersions = await this.applyRulesToChanges(changes);
+
+    const changedIds = new Set(changes.map(({ entity }) => entity.getId()));
+    return previousVersions.filter((entity) => !changedIds.has(entity.getId()));
   }
 
   /**
    * Applies rules to dependent entities based on the changes of the given records.
    * Also prompts user confirmation and saves updates if any changes were made.
    * Several changed records (e.g. of a bulk edit) are covered together in one dialog.
+   * A removed record (e.g. the discarded record of a merge) is given with its last state as `entity` and `before`.
    * A failure is reported and shown to the user here, as the changed records themselves are already saved.
-   * @return the updated entities as they were before the update (to undo it), without the changed records themselves
+   * @return the updated entities as they were before the update (to undo it),
+   *   including a changed record that the update changed again (as it was after its own change)
    */
   public async applyRulesToChanges(
-    changes: Pick<StartingChange, "entity" | "before">[],
+    changes: Pick<StartingChange, "entity" | "before" | "removed">[],
   ): Promise<Entity[]> {
     let previousVersions: Entity[];
     try {
@@ -121,32 +125,48 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
           ? error.previousVersions
           : [];
     }
-
-    // the caller has the changed records as they were before their change
-    const changedIds = new Set(changes.map(({ entity }) => entity.getId()));
-    return previousVersions.filter((entity) => !changedIds.has(entity.getId()));
+    return previousVersions;
   }
 
   private async updateEntitiesDependingOn(
-    changes: Pick<StartingChange, "entity" | "before">[],
+    changes: Pick<StartingChange, "entity" | "before" | "removed">[],
   ): Promise<Entity[]> {
-    // only the entities with a change that is passed on (saving also changes e.g. the update time)
     const triggers: UpdateTrigger[] = changes
-      .map(({ entity, before }) => ({
+      .map(({ entity, before, removed }) => ({
         entity,
         before,
-        changedFields: getChangedFields(entity, before),
+        removed,
+        changedFields: getChangedFields(removed ? undefined : entity, before),
       }))
       .filter(
         (trigger) =>
-          this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 })
-            .length > 0 && !this.checkRefAlreadyProcessed(trigger.entity),
+          this.isTrigger(trigger) && !this.checkRefAlreadyProcessed(trigger),
       );
     if (triggers.length === 0) return [];
 
     const { previousVersions } =
       await this.confirmAndSaveAffectedEntities(triggers);
     return previousVersions;
+  }
+
+  /**
+   * Whether the change starts an update: a change that is passed on (saving also changes e.g. the update time),
+   * or a new or removed record or changed links, as only these show which records link to them.
+   */
+  private isTrigger(trigger: UpdateTrigger): boolean {
+    if (trigger.removed || trigger.before.isNew) return true;
+    if (this.hasChangedLinks(trigger)) return true;
+    return (
+      this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 }).length >
+      0
+    );
+  }
+
+  private hasChangedLinks({ entity, changedFields }: UpdateTrigger): boolean {
+    const schema = entity.getSchema();
+    return changedFields.some(
+      (field) => schema.get(field)?.dataType === EntityDatatype.dataType,
+    );
   }
 
   /**
@@ -242,9 +262,13 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   /**
    * skip if already processed this specific entity revision
    * Note views can otherwise open multiple overlapping dialogs (because the note-details component contains three components, all sharing the same form instance)
+   * A removed record keeps the revision of its last save, which may have been processed already (e.g. created in a form).
    */
-  private checkRefAlreadyProcessed(entity: Entity): boolean {
-    const entityKey = `${entity.getId()}-${entity._rev}`;
+  private checkRefAlreadyProcessed({
+    entity,
+    removed,
+  }: UpdateTrigger): boolean {
+    const entityKey = `${entity.getId()}-${entity._rev}${removed ? "-removed" : ""}`;
     const alreadyProcessed = this.processedRevisions.has(entityKey);
     this.processedRevisions.add(entityKey);
     return alreadyProcessed;
@@ -570,7 +594,10 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       return { hasAffectedEntities: false, previousVersions: [] };
     }
 
-    const userConfirmed = await this.confirmUpdates(affectedEntities, triggers);
+    const userConfirmed = await this.showConfirmationDialog(
+      affectedEntities,
+      triggers,
+    );
     const previousVersions = userConfirmed
       ? await this.saveUpdates(userConfirmed)
       : [];
@@ -621,51 +648,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       );
     }
     return previousVersions;
-  }
-
-  /**
-   * Lets the user confirm the updates. If there are too many to show them quickly for review,
-   * the user can also update all of them with the suggested values without reviewing them.
-   */
-  private async confirmUpdates(
-    entitiesToUpdate: AffectedEntity[],
-    triggers: UpdateTrigger[],
-  ): Promise<AffectedEntity[] | null> {
-    // an entity is listed once for each of its fields that is updated
-    const count = new Set(
-      entitiesToUpdate.filter(changesValue).map((entity) => entity.id),
-    ).size;
-    if (count > MAX_ENTITIES_TO_REVIEW) {
-      const choice = await this.askHowToConfirmMany(count, triggers.length > 1);
-      if (choice === "update-all") return entitiesToUpdate;
-      if (choice !== "review") return null;
-    }
-    return this.showConfirmationDialog(entitiesToUpdate, triggers);
-  }
-
-  private askHowToConfirmMany(
-    count: number,
-    afterBulkEdit: boolean,
-  ): Promise<boolean | string | undefined> {
-    let text = $localize`Showing all of them for review may take a while. You can also update all of them with the suggested values directly.`;
-    if (afterBulkEdit) {
-      text +=
-        "\n\n" + $localize`If this is too slow, edit fewer records at once.`;
-    }
-    const buttons: ConfirmationDialogButton[] = [
-      {
-        text: $localize`:button to show the related records for review:Review`,
-        dialogResult: "review",
-        click() {},
-      },
-      { text: $localize`Update all`, dialogResult: "update-all", click() {} },
-      { text: $localize`Do not update`, dialogResult: false, click() {} },
-    ];
-    return this.confirmationDialog.getConfirmation(
-      $localize`Update ${count}:count: related records?`,
-      text,
-      buttons,
-    );
   }
 
   /**

@@ -9,8 +9,16 @@
   @if (!entity()?.isNew) {
     {{ entity()?.toString() }}
   } @else {
-    <span i18n="Title when adding a new entity">
-      Adding new {{ entityConstructor()?.label }}
+    <span
+      i18n="
+        Title when adding a new entity. ENTITY_TYPE is the record type name and
+        may have any grammatical gender
+      "
+    >
+      New record:
+      {{
+        entityConstructor()?.label // i18n(ph="ENTITY_TYPE")
+      }}
     </span>
   }
 </app-view-title>

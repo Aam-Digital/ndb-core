@@ -59,7 +59,7 @@ export class EntityEditService extends CascadingEntityAction {
       this.entityActionsService.showSnackbarConfirmationWithUndo(
         this.entityActionsService.generateMessageForConfirmationWithUndo(
           entities,
-          $localize`:Entity action confirmation message verb:edited`,
+          "edited",
         ),
         [...result.originalEntities, ...updatedRelatedRecords],
       );

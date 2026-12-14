@@ -2,6 +2,7 @@ import {
   TypedError,
   TypedErrorOptions,
 } from "../../logging/error-classification";
+import { NamedError } from "../../logging/reported-errors";
 
 /**
  * The typed errors of the database: converted from PouchDB's and IndexedDB's
@@ -20,5 +21,20 @@ export class WriteConflictError extends TypedError {
 export class LocalStorageError extends TypedError {
   constructor(message: string, options?: TypedErrorOptions) {
     super("LocalStorageError", "local-storage", message, options);
+  }
+}
+
+/**
+ * A query ran into a missing database index, after creating that index had failed
+ * (e.g. not permitted to write design documents to the server in online-only mode).
+ * The failure of the creation is its `cause`.
+ */
+export class MissingDatabaseIndexError extends NamedError {
+  constructor(index: string, creationError: unknown) {
+    super(
+      "MissingDatabaseIndexError",
+      "Database index is missing because it could not be created",
+      { cause: creationError, details: { index } },
+    );
   }
 }

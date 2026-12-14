@@ -15,14 +15,15 @@
     [entityConstructor]="data.entityConstructor"
     [showInternalIdField]="!!data.showInternalIdField"
     [currentRecordType]="data.currentRecordType"
+    [onStoredDocuments]="!!data.onStoredDocuments"
     (conditionsChange)="onConditionsChange($event)"
   ></app-conditions-editor>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   @if (hadCondition) {
-    <button mat-button color="warn" (click)="removeCondition()" i18n>
-      Remove condition
+    <button mat-button color="warn" (click)="removeCondition()">
+      <ng-container i18n>Remove condition</ng-container>
     </button>
   }
   <button mat-stroked-button (click)="cancel()" i18n>Cancel</button>

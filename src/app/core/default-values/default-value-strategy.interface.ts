@@ -22,17 +22,33 @@ export abstract class DefaultValueStrategy {
   abstract getAdminUI(): Promise<AdminDefaultValueContext>;
 
   /**
-   * Calculate and set the default value for a form control, according to the custom strategy.
-   * This is the central function to set a default value to the given targetFormControl while a form is initialized.
-   * @param targetFormControl The form control to set the default value for.
+   * Calculate the default value of a field for a new record, according to the custom strategy.
+   * This is the central function defining the default value,
+   * which the DefaultValueService sets to the new record before a form is created for it.
+   * @param record The new record, to calculate values that depend on its other fields.
+   * @param fieldConfig The field configuration of this entity field.
+   * @return the default value (in entity format) or `undefined` if there is none
+   */
+  abstract getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise<unknown>;
+
+  /**
+   * Keep the default value of a field up to date while a new record is edited in a form,
+   * for strategies whose value depends on what the user enters in other fields.
+   * Only called for fields that were empty before their default value was set.
+   * @param targetFormControl The form control of the field to update.
    * @param fieldConfig The field configuration of this entity field.
    * @param form The overall entity form, including all related fields to support complex, interrelated value calculations.
    */
-  abstract setDefaultValue(
+  async watchDefaultValue(
     targetFormControl: AbstractControl<any, any>,
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
-  ): void;
+  ): Promise<void> {
+    // most default values do not depend on other fields, so there is nothing to watch by default
+  }
 
   async initEntityForm<T extends Entity>(form: EntityForm<T>): Promise<void> {}
 

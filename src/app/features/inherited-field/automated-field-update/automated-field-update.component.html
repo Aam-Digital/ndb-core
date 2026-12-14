@@ -8,7 +8,7 @@
 <app-dialog-close mat-dialog-close></app-dialog-close>
 
 <mat-dialog-content>
-  @for (group of groups(); track group.sourceFieldId) {
+  @for (group of shownGroups(); track group.sourceFieldId) {
     @if (group.triggers.length > 0) {
       @let several = group.triggers.length > 1;
       <mat-expansion-panel class="trigger">
@@ -16,14 +16,24 @@
           <mat-panel-title class="trigger-header">
             @if (!several) {
               <span class="trigger-label" i18n>Triggered by</span>
+              <!-- the record itself, as a removed record cannot be loaded any more -->
               <app-entity-block
-                [entityId]="group.triggers[0].trigger.entity.getId()"
+                [entity]="group.triggers[0].trigger.entity"
                 [linkDisabled]="true"
               ></app-entity-block>
+              @if (group.triggers[0].trigger.removed) {
+                <span
+                  class="trigger-label"
+                  i18n="
+                    hint for a changed record that was removed, e.g. by a merge
+                  "
+                  >(removed)</span
+                >
+              }
             } @else {
               <span class="trigger-label" i18n
                 >Triggered by {{ group.triggers.length }}
-                {{ triggerTypeLabel }}</span
+                {{ group.triggerTypeLabel }}</span
               >
             }
           </mat-panel-title>
@@ -35,9 +45,18 @@
             @if (several) {
               <app-entity-block
                 class="trigger-record"
-                [entityId]="item.trigger.entity.getId()"
+                [entity]="item.trigger.entity"
                 [linkDisabled]="true"
               ></app-entity-block>
+              @if (item.trigger.removed) {
+                <span
+                  class="trigger-label"
+                  i18n="
+                    hint for a changed record that was removed, e.g. by a merge
+                  "
+                  >(removed)</span
+                >
+              }
             }
             @for (change of item.changes(); track change.field.id) {
               <div class="trigger-change" [class.of-record]="several">
@@ -131,6 +150,32 @@
     </table>
   }
 
+  @if (hiddenRows().length > 0) {
+    <div class="hidden-rows">
+      @if (hiddenChangeCount() > 0) {
+        <span class="hint-text" i18n>
+          Changes not shown: {{ hiddenChangeCount() }}. They are saved with the
+          suggested values as well.
+        </span>
+      }
+      <button
+        mat-button
+        (click)="showAllRows.set(true)"
+        matTooltip="Showing all of them may take a while"
+        i18n-matTooltip
+        i18n
+      >
+        Show all {{ rows().length }} rows
+      </button>
+    </div>
+  } @else if (canShowFewerRows()) {
+    <div class="hidden-rows">
+      <button mat-button (click)="showAllRows.set(false)" i18n>
+        Show fewer rows
+      </button>
+    </div>
+  }
+
   @if (recalculationFailed()) {
     <app-hint-box type="warning">
       <span i18n>
@@ -142,8 +187,8 @@
 </mat-dialog-content>
 
 <mat-dialog-actions>
-  <button mat-button [disabled]="recalculating()" (click)="onConfirm()" i18n>
-    Update related records
+  <button mat-button [disabled]="recalculating()" (click)="onConfirm()">
+    <ng-container i18n>Update related records</ng-container>
   </button>
   <button mat-button mat-dialog-close i18n>Do not update</button>
 </mat-dialog-actions>

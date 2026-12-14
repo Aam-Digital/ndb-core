@@ -8,7 +8,7 @@ import { DEFAULT_ROLE } from "./reserved-roles";
 export const CRUD_ACTION_LABELS: Record<CrudAction, string> = {
   read: $localize`:Permission column header:Read`,
   create: $localize`:Permission column header:Create`,
-  update: $localize`:Permission column header:Update`,
+  update: $localize`:Permission action (to edit records)|Permission column header:Update`,
   delete: $localize`:Permission column header:Delete`,
 };
 

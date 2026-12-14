@@ -7,6 +7,7 @@ import { TestEntity } from "../../../../utils/test-utils/TestEntity";
 import { EntityRegistry } from "../../../../core/entity/database-entity.decorator";
 import { Entity } from "../../../../core/entity/model/entity";
 import type { Mock } from "vitest";
+import { Logging } from "../../../../core/logging/logging.service";
 
 type NotesServiceMock = Pick<
   NotesService,
@@ -74,6 +75,27 @@ describe("NotesDashboardComponent", () => {
 
         expect(component.entries()).toHaveLength(3);
       } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("ends loading with an empty list and logs the error when the notes query fails", async () => {
+      vi.useFakeTimers();
+      const logError = vi.spyOn(Logging, "error").mockImplementation(() => {});
+      try {
+        const queryError = new Error("Unauthorized");
+        mockNotesService.getDaysSinceLastNoteOfEachEntity.mockRejectedValue(
+          queryError,
+        );
+
+        fixture.componentRef.setInput("sinceDays", 30);
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(component.entries()).toEqual([]);
+        expect(logError).toHaveBeenCalledWith(expect.any(String), queryError);
+      } finally {
+        logError.mockRestore();
         vi.useRealTimers();
       }
     });

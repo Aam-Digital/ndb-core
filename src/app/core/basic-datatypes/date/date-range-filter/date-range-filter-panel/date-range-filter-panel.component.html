@@ -11,6 +11,18 @@
     >
     </mat-calendar>
     <div class="panel">
+      @if (!showAllOption) {
+        <button
+          class="button"
+          mat-button
+          color="primary"
+          [disabled]="!canSaveWithoutEnd()"
+          (click)="saveWithoutEndDate()"
+          i18n
+        >
+          Save without end date
+        </button>
+      }
       <button
         class="button"
         mat-button
@@ -33,9 +45,10 @@
           (mouseleave)="unselectRange()"
           (click)="selectRangeAndClose('all')"
           [class.selected-option]="selectedOptionValues().length === 0"
-          i18n
         >
-          All
+          <ng-container i18n="date range|Option to not limit the dates"
+            >All</ng-container
+          >
         </button>
       }
       @for (

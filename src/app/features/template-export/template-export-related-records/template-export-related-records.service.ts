@@ -63,7 +63,7 @@ interface NestedRecord {
  * so that they can be used in placeholders of the template file.
  *
  * (Records that the exported record itself links to are resolved by the
- * {@link EntityRelationResolverService} without any configuration.)
+ * {@link EntityRelationResolverService}, as many levels deep as {@link TemplateExport.linkedRecordsLevels} sets.)
  */
 @Injectable({
   providedIn: "root",
@@ -80,7 +80,7 @@ export class TemplateExportRelatedRecordsService {
    * Load the related records configured for the template, for each of the given records.
    *
    * Related records are plain copies with their own entity-reference fields resolved
-   * one level deep (like the exported record itself), excluding archived records
+   * one level deep (whatever {@link TemplateExport.linkedRecordsLevels} is set to), excluding archived records
    * (unless the config sets `includeArchived`) and sorted by their display text.
    *
    * @param template The template, with the configs of the related records to load

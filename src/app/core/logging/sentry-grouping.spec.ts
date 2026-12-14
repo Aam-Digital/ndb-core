@@ -2,12 +2,13 @@ import type * as Sentry from "@sentry/angular";
 import { LoggedError, NamedError } from "./reported-errors";
 import { processSentryEvent } from "./sentry-event-processing";
 import { resetReportedEvents } from "./report-once";
-import { normalizeErrorValue } from "./sentry-grouping";
+import { normalizeErrorValue, truncateTag } from "./sentry-grouping";
 import { ServerError } from "#src/app/utils/backend-errors";
 import { databaseError } from "../database/pouchdb/database-exception";
 import { RegistryLookupError } from "#src/app/core/config/registry/dynamic-registry";
 import { HttpErrorResponse } from "@angular/common/http";
 import { toTypedHttpError } from "#src/app/utils/typed-http-error.interceptor";
+import { EntitySaveError } from "#src/app/core/common-components/entity-form/entity-save-error";
 import {
   brokenIndexedDb,
   processError,
@@ -40,6 +41,12 @@ describe("normalizeErrorValue", () => {
     expect(normalizeErrorValue(value)).toBe(expected);
   });
 });
+
+/** What `main.ts` reports when the app could not start. */
+const bootstrapError = (cause: Error) =>
+  new NamedError("AppBootstrapError", "Application Bootstrap failed", {
+    cause,
+  });
 
 describe("processSentryEvent", () => {
   setUpPageLoad();
@@ -97,15 +104,7 @@ describe("processSentryEvent", () => {
       },
       {
         case: "a named error caused by a network failure, in an issue of its own",
-        error: new NamedError(
-          "AppBootstrapError",
-          "Application Bootstrap failed",
-          {
-            cause: new TypeError(
-              "Failed to fetch dynamically imported module: https://example.org/chunk-A1.js",
-            ),
-          },
-        ),
+        error: bootstrapError(new TypeError("Failed to fetch")),
         fingerprint: [
           "AppBootstrapError",
           "application bootstrap failed",
@@ -179,6 +178,103 @@ describe("processSentryEvent", () => {
         expect(event.fingerprint).toEqual(fingerprint);
         expect(title(event)).toBe(expected);
         expect(event.tags?.reported_by).toBe(reportedBy);
+      },
+    );
+
+    it.each([
+      ["Safari", new TypeError("Importing a module script failed.")],
+      [
+        "Chrome",
+        new TypeError(
+          "Failed to fetch dynamically imported module: https://example.org/chunk-A1B2.js",
+        ),
+      ],
+      [
+        "Firefox",
+        new TypeError(
+          "error loading dynamically imported module: https://example.org/chunk-A1B2.js",
+        ),
+      ],
+      // a stale chunk after a deployment, answered with the HTML page instead
+      [
+        "Safari, served as HTML",
+        new TypeError("'text/html' is not a valid JavaScript MIME type."),
+      ],
+      [
+        "Chrome, served as HTML",
+        new TypeError(
+          'Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html". Strict MIME type checking is enforced for module scripts per HTML spec.',
+        ),
+      ],
+      [
+        "Firefox, served as HTML",
+        new TypeError(
+          "Loading module from \u201chttps://example.org/chunk-A1B2.js\u201d was blocked because of a disallowed MIME type (\u201ctext/html\u201d).",
+        ),
+      ],
+      // the polyfills script did not load, so main fails on the first `$localize`
+      ["polyfills missing", new ReferenceError("$localize is not defined")],
+      [
+        "polyfills missing, Safari",
+        new ReferenceError("Can't find variable: $localize"),
+      ],
+    ])(
+      "should group every bootstrap failure because the app code did not load into one issue (%s)",
+      (_, cause) => {
+        const event = processError(bootstrapError(cause), withStack);
+
+        expect(event.fingerprint).toEqual([
+          "AppBootstrapError",
+          "app-code-load-failed",
+        ]);
+        expect(title(event)).toBe(
+          "AppBootstrapError: Application code could not be loaded",
+        );
+        expect(event.tags.code_load_error).toBe(
+          truncateTag(`${cause.name}: ${normalizeErrorValue(cause.message)}`),
+        );
+        expect(event.extra.originalError).toBe(cause.message);
+      },
+    );
+
+    it.each([
+      [
+        "a bug at startup",
+        bootstrapError(new TypeError("x is undefined")),
+        [
+          "AppBootstrapError",
+          "application bootstrap failed",
+          "TypeError",
+          "x is undefined",
+        ],
+      ],
+      [
+        "an undefined variable other than `$localize` at startup",
+        bootstrapError(new ReferenceError("foo is not defined")),
+        [
+          "AppBootstrapError",
+          "application bootstrap failed",
+          "ReferenceError",
+          "foo is not defined",
+        ],
+      ],
+      [
+        "a missing `$localize` after startup",
+        new LoggedError(
+          "Could not render",
+          new ReferenceError("$localize is not defined"),
+        ),
+        [
+          "Error",
+          "could not render",
+          "ReferenceError",
+          "$localize is not defined",
+        ],
+      ],
+    ])(
+      "should keep %s out of the issue of app code that did not load",
+      (_, error, fingerprint) => {
+        expect(processError(error, withStack).fingerprint).toEqual(fingerprint);
       },
     );
 
@@ -298,6 +394,63 @@ describe("processSentryEvent", () => {
       expect(event.fingerprint).toEqual([
         "config refers to <n> unknown fields",
       ]);
+    });
+
+    it("should group a warning with an attached stack by its message, titled by the message", () => {
+      // like AAM-DIGITAL-7CG, 7CM, 7DJ: `Logging.warn(message, context)` from different call paths
+      const warningFrom = (frames: { function: string }[]) => {
+        const message = "Ignoring an invalid locale.";
+        // what Sentry builds for `captureMessage` with `attachStacktrace`
+        return processSentryEvent(
+          {
+            message,
+            exception: {
+              values: [
+                {
+                  value: message,
+                  stacktrace: { frames },
+                  mechanism: { type: "generic", synthetic: true },
+                },
+              ],
+            },
+          } as Sentry.ErrorEvent,
+          { originalException: message, syntheticException: new Error() },
+        );
+      };
+
+      const onStartup = warningFrom([{ function: "applyDefaultLanguage" }]);
+      resetReportedEvents(); // the next page load
+      const onSwitch = warningFrom([{ function: "switchLocale" }]);
+
+      for (const event of [onStartup, onSwitch]) {
+        expect(event.fingerprint).toEqual(["ignoring an invalid locale"]);
+        // without the synthetic exception, Sentry titles the event by its message
+        expect(event.exception).toBeUndefined();
+        expect(event.message).toBe("Ignoring an invalid locale.");
+      }
+      expect(
+        (onSwitch as { stacktrace?: Sentry.Exception["stacktrace"] })
+          .stacktrace,
+      ).toEqual({ frames: [{ function: "switchLocale" }] });
+    });
+
+    it("should group a failed save of any entity type by its root cause", () => {
+      const cause = () => new TypeError("x is undefined");
+      const [child, note] = ["Child", "Note"].map((entityType) =>
+        processError(new EntitySaveError(entityType, cause()), withStack),
+      );
+
+      expect(child.fingerprint).toEqual([
+        "EntitySaveError",
+        "could not save the record",
+        "TypeError",
+        "x is undefined",
+      ]);
+      expect(note.fingerprint).toEqual(child.fingerprint);
+      expect(title(note)).toBe(
+        "EntitySaveError: Could not save the record (caused by TypeError: x is undefined)",
+      );
+      expect(note.extra.entityType).toBe("Note");
     });
   });
 });

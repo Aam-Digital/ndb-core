@@ -59,9 +59,8 @@
     type="button"
     (click)="create()"
     [disabled]="form.invalid || saving()"
-    i18n="Button label"
   >
-    Create
+    <ng-container i18n="Button label">Create</ng-container>
   </button>
   <button mat-button mat-dialog-close i18n="Button label">Cancel</button>
 </mat-dialog-actions>

@@ -1,5 +1,4 @@
 import { inject, Injectable } from "@angular/core";
-import { AbstractControl } from "@angular/forms";
 import {
   EntitySchemaField,
   PLACEHOLDERS,
@@ -48,23 +47,18 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
     };
   }
 
-  override setDefaultValue(
-    targetFormControl: AbstractControl<any, any>,
+  override async getDefaultValue(
+    record: Entity,
     fieldConfig: EntitySchemaField,
-  ) {
+  ): Promise<unknown> {
     const config: DefaultValueConfigDynamic = fieldConfig.defaultValue.config;
 
-    let value = this.getPlaceholderValue(config.value);
-
+    const value = this.getPlaceholderValue(config.value);
     if (!value) {
-      return;
+      return undefined;
     }
 
-    if (fieldConfig.isArray && !Array.isArray(value)) {
-      targetFormControl.setValue([value]);
-    } else {
-      targetFormControl.setValue(value);
-    }
+    return fieldConfig.isArray ? asArray(value) : value;
   }
 
   /**

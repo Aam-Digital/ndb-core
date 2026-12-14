@@ -1,6 +1,7 @@
 import {
   isTranslatableText,
   mergeTranslatableValues,
+  pickForLocale,
   RawConfig,
   resolveTranslatableConfig,
   resolveTranslatableText,
@@ -50,6 +51,13 @@ describe("multi-lingual-config", () => {
     it("rejects a map whose keys are not in the configured locales", () => {
       expect(isTranslatableText({ es: "Nombre" }, LOCALES)).toBe(false);
     });
+  });
+
+  it("picks no text for a locale that is not a string, instead of throwing", () => {
+    const map = { de: "Hallo", "en-US": "Hello" };
+    const malformedLocale = { id: "de" } as unknown as string;
+
+    expect(pickForLocale(map, malformedLocale)).toBeUndefined();
   });
 
   describe("resolveTranslatableText", () => {

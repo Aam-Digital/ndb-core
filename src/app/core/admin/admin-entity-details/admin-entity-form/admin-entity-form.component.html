@@ -54,6 +54,12 @@
                     mat-menu-item
                     type="button"
                     (click)="editGroupDisplayCondition(i)"
+                    [matTooltip]="
+                      group.displayCondition
+                        ? displayConditionOnTooltip
+                        : displayConditionOffTooltip
+                    "
+                    matTooltipPosition="after"
                   >
                     <app-fa-dynamic-icon
                       icon="filter"
@@ -80,9 +86,9 @@
                       class="standard-icon-with-text"
                     ></app-fa-dynamic-icon>
                     @if (group.fullWidth) {
-                      <span i18n="field group option">Display as column</span>
+                      <span i18n>Display as column</span>
                     } @else {
-                      <span i18n="field group option">Display full width</span>
+                      <span i18n>Display full width</span>
                     }
                   </button>
                 </mat-menu>

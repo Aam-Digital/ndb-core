@@ -48,6 +48,8 @@ export class DisplayImgComponent {
         this.fileService
           .loadFile(entity, imgProperty)
           .pipe(map((res) => Object.values(res)[0] as string)),
+        // a failed upload ends without a value: handled like a missing file
+        { defaultValue: "" },
       );
     },
   });

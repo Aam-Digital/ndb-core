@@ -1,11 +1,4 @@
 @use "mixins/entity-form";
-@use "variables/sizes";
-
-.form-rows {
-  display: flex;
-  flex-direction: column;
-  gap: sizes.$large;
-}
 
 .grid-layout {
   @include entity-form.grid;
@@ -15,11 +8,14 @@
   @include entity-form.cell;
 }
 
-.full-width mat-form-field {
-  max-width: none;
+/* a field group configured as `fullWidth` spans the whole row of the grid, the other groups keep their column widths */
+.grid-layout > .full-width-group {
+  grid-column: 1 / -1;
 }
 
-/* a field group configured as `fullWidth` is a row of its own, spanning the whole form */
-.full-width-row mat-form-field {
-  max-width: none;
+.full-width,
+.full-width-group {
+  mat-form-field {
+    max-width: none;
+  }
 }

@@ -1,6 +1,8 @@
+import { ErrorHandler } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideMarkdown } from "ngx-markdown";
+import { Mock } from "vitest";
 import {
   ConfirmationDialogComponent,
   ConfirmationDialogConfig,
@@ -9,13 +11,19 @@ import {
 
 describe("ConfirmationDialogComponent", () => {
   let fixture: ComponentFixture<ConfirmationDialogComponent>;
+  let dialogRef: { close: Mock };
+  let errorHandler: { handleError: Mock };
 
   async function createComponent(data: Partial<ConfirmationDialogConfig>) {
+    dialogRef = { close: vi.fn() };
+    errorHandler = { handleError: vi.fn() };
     TestBed.configureTestingModule({
       imports: [ConfirmationDialogComponent],
       providers: [
         provideMarkdown(),
-        { provide: MatDialogRef, useValue: { close: () => undefined } },
+        { provide: MatDialogRef, useValue: dialogRef },
+        // errors thrown in template event handlers are reported here
+        { provide: ErrorHandler, useValue: errorHandler },
         {
           provide: MAT_DIALOG_DATA,
           useValue: {
@@ -57,6 +65,17 @@ This cannot be reverted.`,
       "IMPORTANT: Are you sure?",
     );
     expect(content.textContent).not.toContain("**");
+  });
+
+  it("closes with the button's dialogResult when the button has no click handler", async () => {
+    await createComponent({
+      buttons: [{ text: "Continue", dialogResult: "continue" }],
+    });
+
+    fixture.nativeElement.querySelector("[mat-dialog-actions] button").click();
+
+    expect(errorHandler.handleError).not.toHaveBeenCalled();
+    expect(dialogRef.close).toHaveBeenCalledWith("continue");
   });
 
   describe("with a required confirmation keyword", () => {

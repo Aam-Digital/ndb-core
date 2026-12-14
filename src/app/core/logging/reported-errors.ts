@@ -40,3 +40,9 @@ export class LoggedError extends Error {
     this.name = "Error";
   }
 }
+
+/**
+ * The name of the error `main.ts` reports when the app could not start, with the
+ * failure as its `cause`; remote monitoring groups some causes by it.
+ */
+export const APP_BOOTSTRAP_ERROR = "AppBootstrapError";

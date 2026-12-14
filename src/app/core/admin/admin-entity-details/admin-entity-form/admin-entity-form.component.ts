@@ -292,7 +292,7 @@ export class AdminEntityFormComponent {
     );
     const unusedFields = Array.from(entityType.schema.entries())
       .filter(([key]) => !usedFields.some((x) => x.id === key))
-      .filter(([key, value]) => !value.isInternalField && value.label) // no technical, internal fields and must have label
+      .filter(([key, value]) => !value.internalField && value.label) // no technical, internal fields and must have label
       // a label edited on this page can still be a translation map, which has no `localeCompare`
       .sort(([aId, a], [bId, b]) =>
         (resolveLocaleText(a.label) ?? "").localeCompare(
@@ -584,6 +584,8 @@ export class AdminEntityFormComponent {
 
   protected readonly fullWidthOffTooltip = $localize`Display this field group across the whole width of the form, e.g. for long text fields.`;
   protected readonly fullWidthOnTooltip = $localize`Display this field group as a column next to other field groups again, instead of across the whole width of the form.`;
+  protected readonly displayConditionOffTooltip = $localize`Only show this field group in forms if the record currently matches a condition, based on the values of other fields.`;
+  protected readonly displayConditionOnTooltip = $localize`Condition configured: this field group is only shown while the record matches it.`;
 
   /** Switch whether the group spans the whole width of the form instead of being one of its columns. */
   toggleGroupFullWidth(i: number) {

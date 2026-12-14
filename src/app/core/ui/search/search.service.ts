@@ -9,6 +9,12 @@ import { EMPTY, from } from "rxjs";
 import { catchError, concatMap } from "rxjs/operators";
 
 /**
+ * Splits a text into the words of the search index: at whitespace and punctuation,
+ * so that e.g. "(DRN)" or "Jean-Pierre" can be found by "drn" or "pierre".
+ */
+const SEARCH_TOKEN_SEPARATOR = /[\s/.:,;!?()[\]{}<>"'“”‘’«»-]+/;
+
+/**
  * This service handles to logic for global searches across all entities
  */
 @Injectable({
@@ -75,7 +81,7 @@ export class SearchService {
 
   private getSearchIndexDesignDoc() {
     let searchIndex = `(doc) => {\n`;
-    searchIndex += `const splitTokens = (value) => value.toLowerCase().split(/[\\s/.:,]+/).filter((val) => !!val)\n`;
+    searchIndex += `const splitTokens = (value) => value.toLowerCase().split(${SEARCH_TOKEN_SEPARATOR}).filter((val) => !!val)\n`;
     // A plain object (e.g. a translation map) is indexed with the texts of all its languages.
     // Primitives and arrays (which have a length) keep being indexed through toString().
     // This function also runs in CouchDB's JavaScript engine: no Object.values or other newer APIs.
@@ -146,7 +152,7 @@ export class SearchService {
   /**
    * Converts a search value into lowercase tokens used for indexing and matching.
    * Supports primitive values, arrays and the string values of plain objects (e.g. translation maps);
-   * splits tokens by whitespace, "/", ":", ".", and ",".
+   * splits tokens by whitespace and punctuation (see {@link SEARCH_TOKEN_SEPARATOR}).
    */
   private tokenizeSearchTerm(value: unknown): string[] {
     if (value === null || value === undefined) {
@@ -171,7 +177,7 @@ export class SearchService {
     return value
       .toString()
       .toLowerCase()
-      .split(/[\s/.:,]+/)
+      .split(SEARCH_TOKEN_SEPARATOR)
       .filter((token) => token.length > 0);
   }
 

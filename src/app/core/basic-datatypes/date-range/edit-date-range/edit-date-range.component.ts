@@ -234,7 +234,10 @@ export class EditDateRangeComponent
       });
   }
 
-  /** The dates of a selection in the panel: "no date", the index of a predefined range, or two picked dates. */
+  /**
+   * The dates of a selection in the panel: "no date", the index of a predefined range,
+   * or two picked dates, of which the end is empty for a period that is still ongoing.
+   */
   private toDates(
     [first, second]: string[],
     rangeOptions: DateRangeOption[],
@@ -257,9 +260,9 @@ function startOfDay(date: Date): Date {
   return moment(date).startOf("day").toDate();
 }
 
-/** a date as "YYYY-MM-DD" (as the panel returns the picked dates), in local time */
-function fromDateString(value: string): Date {
-  return moment(value, "YYYY-MM-DD").toDate();
+/** a date as "YYYY-MM-DD" (as the panel returns the picked dates), in local time; empty for a missing date */
+function fromDateString(value: string): Date | null {
+  return value ? moment(value, "YYYY-MM-DD").toDate() : null;
 }
 
 function isSameDate(a?: Date | null, b?: Date | null): boolean {

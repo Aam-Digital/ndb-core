@@ -246,6 +246,11 @@ describe("EditDateRangeComponent", () => {
       },
     ],
     [
+      "a start date without an end date",
+      { selectedOptionValues: ["2026-04-01", ""] },
+      { start: new Date(2026, 3, 1) },
+    ],
+    [
       "'no date defined'",
       { selectedOptionValues: [EMPTY_FILTER_OPTION_KEY] },
       null,
