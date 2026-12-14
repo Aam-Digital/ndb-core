@@ -52,7 +52,8 @@ commit the file after pushing.
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
 GitHub. When pushing, they become `raw.githubusercontent.com` URLs of this repository at `--ref` (default `master`):
 **commit and push the images to GitHub first**. To push a new draft from a branch before it is merged, pass
-`--ref <commit SHA>` of a commit of the pull request: it stays reachable after the branch is deleted. Pushing an
+`--ref <commit SHA>` of a commit of the pull request: it stays reachable after the branch is deleted. Each image URL
+gets a version of the file (`?v=`), so a retaken screenshot changes the article too. Pushing an
 existing article changes it in the Help Center right away, so leave changes to published articles to the
 [push from `master`](#publishing-from-master).
 HTML `<img>` tags and reference-style images are not supported.
@@ -129,6 +130,10 @@ review of the pull request is the review before publishing.
 - It never uses `--force`. An article edited in Chatwoot since the last sync is not pushed, and the job fails after
   pushing the others (`push --skip-problems`): pull the article, merge the edits in a pull request, and the next
   run pushes it.
+- Rename an article folder only after its sync state is merged: a run fails while that branch has an id that no
+  file has. To discard the branch instead (e.g. its articles were deleted in Chatwoot on purpose), delete it; the
+  next run then creates the articles of files without an id again. To remove an article, delete its folder here
+  and the article in Chatwoot.
 - A failed or cancelled run is caught up by the next one, which pushes all articles not in sync. To run it without
   a change, use "Run workflow" in the Actions tab.
 - It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
