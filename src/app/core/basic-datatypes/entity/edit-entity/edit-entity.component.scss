@@ -8,5 +8,22 @@
 }
 
 .ineligible-icon {
+  flex-shrink: 0;
   color: colors.$warn;
+}
+
+// keep the warning icon and the record on one line (also in a narrow field)
+// and cut off a long record name with "…" instead of wrapping it
+.entity-option {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+
+  app-entity-block {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
