@@ -129,6 +129,7 @@ A feature usually goes through them in this order: use cases, prototype, plan, t
 | `review-pull-request`    | Review a pull request                                          |
 | `refactor-clean-code`    | Simplify existing code for readability ("Clean Code")          |
 | `translate-base-configs` | Translate the base configs of a use case into another language |
+| `help-center-articles`   | Write, update, translate and publish Help Center articles      |
 
 Set up once: open Claude Code in this repository and trust the folder, and log in to the GitHub CLI
 (`gh auth login`). `design-prototype` needs the Artifact tool (log in with your Claude account) and view access

@@ -23,7 +23,10 @@ npm run cli -- migrate run --help
 | `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply) |
 | `statistics`                     | Print entity and user counts per org                               |
 | `credentials merge <file>`       | Merge a server-collected credentials.json in                       |
-| `help-center push <file>`        | Create or update a Help Center article in Chatwoot                 |
+| `help-center status`             | Compare the Help Center articles with Chatwoot                     |
+| `help-center pull [articles...]` | Write the Help Center articles from Chatwoot into the repository   |
+| `help-center push <paths...>`    | Create or update Help Center articles in Chatwoot                  |
+| `help-center labels <locale> …`  | Look up the exact UI texts of the app in a language                |
 
 The `statistics` command requires Keycloak credentials (see below).
 It supports `--format csv` for spreadsheet export — use `npm run --silent` to suppress npm's script header when redirecting to a file:
@@ -34,34 +37,13 @@ npm run --silent cli -- statistics --format csv > stats.csv
 
 ## Help Center articles (Chatwoot)
 
-The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article:
-`<article>/<locale>.md` (e.g. `change-log/en.md`, `change-log/de.md`) plus the images of the article in the same folder
-(screenshots of a translation get the locale as suffix, e.g. `screenshot.de.png`).
-A translation is linked to the English article of its folder in Chatwoot, so push `en.md` first.
-
-Each file starts with front matter:
-
-```markdown
----
-title: Viewing the change history of records (Change Log)
-category: general
-status: draft
-description: Short summary shown in the article list
----
-```
-
-`category` is the slug of a Chatwoot category of the portal. After the first push, the command writes the
-`id` and `slug` Chatwoot assigned into the front matter, so later pushes update the same article
-(the app links to articles by that slug, so it must not change).
+The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article.
+How to write, translate and sync them, and how the commands work: [`doc/help-center/README.md`](../doc/help-center/README.md).
 
 ```bash
-npm run cli -- help-center push doc/help-center/change-log/en.md
+npm run cli -- help-center status
+npm run cli -- help-center push doc/help-center/change-log
 ```
-
-Images are referenced with relative paths (`![Alt](screenshot.png)`), so the file previews on GitHub.
-On push, they are replaced with `raw.githubusercontent.com` URLs of the repository at `--ref` (default: `master`),
-so they have to be committed and pushed there first; the command warns if an image is not on GitHub yet.
-To try an article from a branch, pass `--ref <branch>`.
 
 Settings, in the shell or `cli/.env`:
 
