@@ -117,8 +117,10 @@ export function appLabels(source: Messages, translated: Messages): Label[] {
  */
 export function searchLabels(query: string, labels: Label[]): Label[] {
   const wanted = normalizeLabel(query).toLowerCase();
-  const rank = (label: string) =>
-    label === wanted ? 0 : label.startsWith(wanted) ? 1 : 2;
+  const rank = (label: string) => {
+    if (label === wanted) return 0;
+    return label.startsWith(wanted) ? 1 : 2;
+  };
   const unique = new Map<string, Label>();
   for (const label of labels) {
     if (label.label.toLowerCase().includes(wanted)) {
@@ -164,10 +166,11 @@ export function loadSourceMessages(refresh = false): Messages {
     console.log(
       "Extracting the app's UI texts (ng extract-i18n), this takes a minute or two ...",
     );
+    // the Angular CLI of the repository, run by this Node (no lookup on the PATH)
     execFileSync(
-      "npx",
+      process.execPath,
       [
-        "ng",
+        join(REPO_ROOT, "node_modules", "@angular", "cli", "bin", "ng.js"),
         "extract-i18n",
         "--format",
         "json",
@@ -177,7 +180,7 @@ export function loadSourceMessages(refresh = false): Messages {
       {
         cwd: REPO_ROOT,
         stdio: ["ignore", "ignore", "inherit"],
-        shell: process.platform === "win32",
+        env: { ...process.env, NG_CLI_ANALYTICS: "false" },
       },
     );
   }

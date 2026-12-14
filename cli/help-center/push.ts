@@ -180,33 +180,47 @@ export async function planPush(
       local: syncHash({ ...input, categoryId: input.category_id }),
       remote: remote && remoteSyncHash(remote),
     });
-    if (state === "deleted") {
-      problems.push(
-        `article ${frontMatter.id} was deleted in Chatwoot: remove id, slug and syncHash from the file to create it again`,
-      );
-    }
-    if ((state === "remote changes" || state === "conflict") && !force) {
-      problems.push(
-        "it was edited in Chatwoot since the last sync: pull it first " +
-          "(or push --force to overwrite those edits)",
-      );
-    }
+    problems.push(...syncProblems(state, frontMatter.id, force));
 
     plans.push({
       article,
       input,
       images,
-      action: !remote
-        ? "create"
-        : isUnchanged(input, remote)
-          ? "unchanged"
-          : "update",
+      action: pushAction(input, remote),
       state,
       problems,
       remote,
     });
   }
   return plans;
+}
+
+/** reasons not to push an article in this state */
+function syncProblems(
+  state: SyncState,
+  id: number | undefined,
+  force: boolean | undefined,
+): string[] {
+  if (state === "deleted") {
+    return [
+      `article ${id} was deleted in Chatwoot: remove id, slug and syncHash from the file to create it again`,
+    ];
+  }
+  if ((state === "remote changes" || state === "conflict") && !force) {
+    return [
+      "it was edited in Chatwoot since the last sync: pull it first " +
+        "(or push --force to overwrite those edits)",
+    ];
+  }
+  return [];
+}
+
+function pushAction(
+  input: ArticleInput,
+  remote: ChatwootArticle | undefined,
+): PushPlan["action"] {
+  if (!remote) return "create";
+  return isUnchanged(input, remote) ? "unchanged" : "update";
 }
 
 /** exactly the same in Chatwoot, image URLs included */

@@ -49,49 +49,58 @@ export async function pull(
     (a, b) =>
       Number(!!a.associated_article_id) - Number(!!b.associated_article_id),
   );
-  const counts = { created: 0, updated: 0, unchanged: 0, skipped: 0 };
+  const counts: Record<PullResult, number> = {
+    created: 0,
+    updated: 0,
+    unchanged: 0,
+    skipped: 0,
+  };
 
   for (const article of ordered) {
     const path = articlePath(article, localPaths);
     localPaths.set(article.id, path);
     if (only?.length && !matches(only, article, path)) continue;
-
-    const rel = relative(REPO_ROOT, path);
-    if (article.draft_content) {
-      console.warn(
-        `⚠ ${rel}: the article has unsaved edits in the Chatwoot editor, which are not pulled`,
-      );
-    }
-    const existing = existsSync(path) ? await readArticle(path) : undefined;
-    if (existing && !force) {
-      const skipReason = await reasonToKeep(existing, article, categories);
-      if (skipReason === "unchanged") {
-        counts.unchanged++;
-        continue;
-      }
-      if (skipReason) {
-        console.warn(`⚠ ${rel} ${skipReason}: skipped (--force to overwrite)`);
-        counts.skipped++;
-        continue;
-      }
-    }
-
-    const text = serializeArticle(await toArticleFile(article, path));
-    const before = existing ? await readFile(path, "utf8") : undefined;
-    if (text === before) {
-      counts.unchanged++;
-    } else {
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, text, "utf8");
-      console.log(`${existing ? "updated" : "created"}: ${rel}`);
-      counts[existing ? "updated" : "created"]++;
-    }
+    counts[await pullArticle(article, path, categories, force)]++;
   }
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   console.log(
     `Pulled ${total} articles: ${counts.created} created, ${counts.updated} updated, ` +
       `${counts.unchanged} unchanged, ${counts.skipped} skipped`,
   );
+}
+
+type PullResult = "created" | "updated" | "unchanged" | "skipped";
+
+/** Write one article from Chatwoot into its file, unless the file has changes of its own. */
+async function pullArticle(
+  article: ChatwootArticle,
+  path: string,
+  categories: (locale: string) => Promise<ChatwootCategory[]>,
+  force: boolean | undefined,
+): Promise<PullResult> {
+  const rel = relative(REPO_ROOT, path);
+  if (article.draft_content) {
+    console.warn(
+      `⚠ ${rel}: the article has unsaved edits in the Chatwoot editor, which are not pulled`,
+    );
+  }
+  const existing = existsSync(path) ? await readArticle(path) : undefined;
+  if (existing && !force) {
+    const skipReason = await reasonToKeep(existing, article, categories);
+    if (skipReason === "unchanged") return "unchanged";
+    if (skipReason) {
+      console.warn(`⚠ ${rel} ${skipReason}: skipped (--force to overwrite)`);
+      return "skipped";
+    }
+  }
+
+  const text = serializeArticle(await toArticleFile(article, path));
+  if (existing && text === (await readFile(path, "utf8"))) return "unchanged";
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, text, "utf8");
+  const result = existing ? "updated" : "created";
+  console.log(`${result}: ${rel}`);
+  return result;
 }
 
 /**

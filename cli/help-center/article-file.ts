@@ -93,7 +93,7 @@ function formatValue(value: string | number): string {
   const needsQuotes =
     text !== text.trim() ||
     text.includes("\n") ||
-    /^[-?:,[\]{}#&*!|>'"%@`]|: | #/.test(text);
+    /(?:^[-?:,[\]{}#&*!|>'"%@`])|: | #/.test(text);
   return needsQuotes ? JSON.stringify(text) : text;
 }
 

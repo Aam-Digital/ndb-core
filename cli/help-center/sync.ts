@@ -85,7 +85,8 @@ export function folderNameFromSlug(slug: string): string {
       .replace(/^\d+-/, "")
       .replace(/-[0-9a-f]{8}$/, "")
       .replace(/[^a-z0-9-]+/gi, "-")
-      .replace(/^-+|-+$/g, "")
+      .replace(/-{2,}/g, "-")
+      .replace(/^-|-$/g, "")
       .toLowerCase() || "article"
   );
 }
