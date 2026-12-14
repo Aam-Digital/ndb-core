@@ -1,6 +1,7 @@
 name: Help Center Push
-# Pushes the Help Center articles changed on master to Chatwoot (help.aam-digital.com), with their images loaded
-# from this commit, then opens a pull request with the sync state that the CLI writes into their front matter.
+# Pushes the Help Center articles of master that are not in sync with Chatwoot (help.aam-digital.com), with their
+# images loaded from that commit, then keeps a pull request up to date with the sync state that the CLI writes into
+# their front matter. Each run pushes every article not in sync, so a failed or cancelled run is caught up by the next.
 # Needs the secret CHATWOOT_API_TOKEN and the variable CHATWOOT_ACCOUNT_ID. See doc/help-center/README.md.
 
 on:
@@ -9,6 +10,7 @@ on:
       - master
     paths:
       - "doc/help-center/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,82 +21,80 @@ concurrency:
 
 env:
   SYNC_BRANCH: help-center/sync-state
-  SYNC_TITLE: "chore(help-center): save sync state"
 
 jobs:
   push:
-    # the merged sync state pull request changes only the front matter the CLI wrote: nothing to push
-    if: "!startsWith(github.event.head_commit.message, 'chore(help-center): save sync state')"
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the sync state branch
       pull-requests: write # open its pull request
     steps:
+      # the latest master, also for a re-run of an older run; no token stored for the npm install scripts
       - name: Checkout repository files
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-
-      - name: Find the changed article folders
-        id: changed
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          folders=""
-          for dir in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- doc/help-center | cut -d/ -f1-3 | sort -u); do
-            # skip deleted folders, files of the tooling and folders like _style that are no articles
-            case "$(basename "$dir")" in _*) continue ;; esac
-            if compgen -G "$dir/*.md" > /dev/null; then folders="$folders $dir"; fi
-          done
-          echo "Changed articles:$folders"
-          echo "folders=$folders" >> "$GITHUB_OUTPUT"
+          ref: master
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
-        if: steps.changed.outputs.folders != ''
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - if: steps.changed.outputs.folders != ''
-        run: npm ci --no-progress
+      - run: npm ci --no-progress
 
       # ids of new articles not merged yet: without them, a push would create these articles again
-      - name: Start from the sync state not merged yet
-        if: steps.changed.outputs.folders != ''
+      - name: Find the sync state not merged yet
+        id: state
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch origin "$SYNC_BRANCH"; then git merge --no-edit FETCH_HEAD; fi
+          code=0
+          git ls-remote --exit-code --heads origin "$SYNC_BRANCH" > /dev/null || code=$?
+          if [ "$code" = 0 ]; then
+            git fetch --depth=1 origin "+refs/heads/$SYNC_BRANCH:refs/remotes/origin/$SYNC_BRANCH"
+            echo "ref=origin/$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = 2 ]; then
+            echo "No sync state to restore"
+          else
+            exit "$code"
+          fi
 
       - name: Push the articles to Chatwoot
-        if: steps.changed.outputs.folders != ''
+        id: push
         env:
           CHATWOOT_API_TOKEN: ${{ secrets.CHATWOOT_API_TOKEN }}
           CHATWOOT_ACCOUNT_ID: ${{ vars.CHATWOOT_ACCOUNT_ID }}
-          FOLDERS: ${{ steps.changed.outputs.folders }}
-        # never --force: an article edited in Chatwoot fails this job, to be pulled into the repository first
+          STATE_REF: ${{ steps.state.outputs.ref }}
+        # never --force: an article edited in Chatwoot is not pushed (and fails the job) until it is pulled
         run: |
-          # shellcheck disable=SC2086 # one argument per folder
-          npm run cli -- help-center push $FOLDERS --ref "$GITHUB_SHA" --yes
+          args=()
+          if [ -n "$STATE_REF" ]; then args+=(--state-from "$STATE_REF"); fi
+          npm run cli -- help-center push doc/help-center --ref "$(git rev-parse HEAD)" --yes --skip-problems "${args[@]}"
 
-      - name: Open a pull request with the sync state
-        if: steps.changed.outputs.folders != ''
+      # also after a failed push: the articles pushed before the failure have their new ids
+      - name: Save the sync state in a pull request
+        if: ${{ !cancelled() && steps.state.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATE_REF: ${{ steps.state.outputs.ref }}
+          PUSHED: ${{ steps.push.outcome == 'success' }}
         run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add doc/help-center
-          if ! git diff --cached --quiet; then
-            git commit -m "$SYNC_TITLE of ${GITHUB_SHA::7}"
-          fi
-          if [ -z "$(git log --oneline "origin/master..HEAD" -- doc/help-center)" ]; then
+          if git diff --cached --quiet; then
             echo "No sync state to save"
+            # after a complete push (which restored the sync state first), master holds all of it:
+            # the branch and its pull request are obsolete
+            if [ "$PUSHED" = true ] && [ -n "$STATE_REF" ]; then git push "$remote" --delete "$SYNC_BRANCH"; fi
             exit 0
           fi
-          git push origin "HEAD:refs/heads/$SYNC_BRANCH"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "chore(help-center): save sync state"
+          git push --force "$remote" "HEAD:refs/heads/$SYNC_BRANCH"
           if [ -z "$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr create --head "$SYNC_BRANCH" --base master --title "$SYNC_TITLE" --body "$(cat <<'EOF'
+            gh pr create --head "$SYNC_BRANCH" --base master --title "chore(help-center): save sync state" --body "$(cat <<'EOF'
           The ids and sync state that the Help Center CLI wrote into the front matter of the articles it pushed
-          to Chatwoot (`help-center-push.yml`). Merge it soon: until then, each push starts from this branch.
+          to Chatwoot (`help-center-push.yml`). Merge it soon: until then, each run restores the ids from this branch.
+          Each run replaces this branch with the latest master and the sync state.
 
           Opened with the workflow token, so the checks do not run on it: an admin merges it without them.
           EOF

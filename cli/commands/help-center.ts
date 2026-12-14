@@ -9,7 +9,9 @@ import { pull } from "../help-center/pull.js";
 import {
   executePush,
   expandArticlePaths,
+  holdBackTranslations,
   planPush,
+  restoreSyncState,
 } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
 import { printLabels } from "../help-center/labels-command.js";
@@ -37,15 +39,35 @@ export function registerHelpCenterCommand(program: Command): void {
       "overwrite articles edited in Chatwoot since the last sync",
     )
     .option("-y, --yes", "push without asking for confirmation")
+    .option(
+      "--skip-problems",
+      "push the articles without problems, then fail for the others",
+    )
+    .option(
+      "--state-from <ref>",
+      "first copy the id, slug and syncHash of the files at this git ref (sync state not merged yet)",
+    )
     .action(
       run(
         async (
           paths: string[],
-          opts: { ref: string; force?: boolean; yes?: boolean },
+          opts: {
+            ref: string;
+            force?: boolean;
+            yes?: boolean;
+            skipProblems?: boolean;
+            stateFrom?: string;
+          },
         ) => {
           const client = createClient();
           const files = await expandArticlePaths(paths);
+          if (opts.stateFrom) {
+            for (const file of await restoreSyncState(files, opts.stateFrom)) {
+              console.log(`restored sync state: ${relative(REPO_ROOT, file)}`);
+            }
+          }
           const plans = await planPush(client, files, opts);
+          holdBackTranslations(plans);
 
           for (const { article, input, images, action, problems } of plans) {
             const rel = relative(REPO_ROOT, article.path);
@@ -55,22 +77,28 @@ export function registerHelpCenterCommand(program: Command): void {
             );
             problems.forEach((problem) => console.warn(`  ⚠ ${problem}`));
           }
-          if (plans.some((plan) => plan.problems.length)) {
+          const blocked = plans.filter((plan) => plan.problems.length);
+          if (blocked.length && !opts.skipProblems) {
             throw new Error("Nothing pushed: fix the problems above first.");
           }
-          if (plans.every((plan) => plan.action === "unchanged")) {
-            await executePush(client, plans);
-            console.log("Everything is up to date.");
-            return;
-          }
-          if (
-            !opts.yes &&
-            !(await askConfirmation("Push to Chatwoot? [y/N]"))
+          const pushable = plans.filter((plan) => !plan.problems.length);
+          if (pushable.every((plan) => plan.action === "unchanged")) {
+            await executePush(client, pushable);
+            console.log("Nothing else to push.");
+          } else if (
+            opts.yes ||
+            (await askConfirmation("Push to Chatwoot? [y/N]"))
           ) {
+            await executePush(client, pushable);
+          } else {
             console.log("Cancelled.");
             return;
           }
-          await executePush(client, plans);
+          if (blocked.length) {
+            throw new Error(
+              `Not pushed: ${blocked.length} article(s), see the problems above.`,
+            );
+          }
         },
       ),
     );

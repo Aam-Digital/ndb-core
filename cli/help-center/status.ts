@@ -3,7 +3,6 @@ import { listArticleFiles } from "./article-file.js";
 import type { ChatwootClient } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
 import { type PushPlan, planPush } from "./push.js";
-import { imageRefs } from "./sync.js";
 
 /**
  * Compare the articles in the repository with Chatwoot:
@@ -38,14 +37,14 @@ export async function status(
   }
 }
 
-function describe(plan: PushPlan, ref: string): string {
-  switch (plan.state) {
+function describe({ state, action }: PushPlan, ref: string): string {
+  switch (state) {
     case "new":
       return "new, not in Chatwoot yet (push)";
     case "deleted":
       return "deleted in Chatwoot";
     case "in sync":
-      return plan.action === "unchanged" || pinnedToCommit(plan)
+      return action === "unchanged"
         ? "in sync"
         : `in sync, but its images load from another branch than ${ref} or its link to the original differs (push)`;
     case "local changes":
@@ -55,16 +54,4 @@ function describe(plan: PushPlan, ref: string): string {
     case "conflict":
       return "changed here and in Chatwoot (pull --force to take Chatwoot's version, push --force to keep this one)";
   }
-}
-
-/**
- * Whether an article in sync differs only in loading its images from a commit
- * (as the push from master does), which stays reachable, unlike a branch.
- */
-function pinnedToCommit({ input, remote }: PushPlan): boolean {
-  const sameLink =
-    (input.associated_article_id ?? null) ===
-    (remote?.associated_article_id ?? null);
-  const refs = [...imageRefs(remote?.content ?? "")];
-  return sameLink && refs.every((ref) => /^[0-9a-f]{40}$/.test(ref));
 }

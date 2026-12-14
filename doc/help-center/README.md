@@ -52,7 +52,7 @@ commit the file after pushing.
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
 GitHub. When pushing, they become `raw.githubusercontent.com` URLs of this repository at `--ref` (default `master`):
 **commit and push the images to GitHub first**. To push a new draft from a branch before it is merged, pass
-`--ref <commit SHA>` of a commit pushed to GitHub: it stays reachable after the branch is deleted. Pushing an
+`--ref <commit SHA>` of a commit of the pull request: it stays reachable after the branch is deleted. Pushing an
 existing article changes it in the Help Center right away, so leave changes to published articles to the
 [push from `master`](#publishing-from-master).
 HTML `<img>` tags and reference-style images are not supported.
@@ -86,7 +86,7 @@ file and the article in Chatwoot with it, so it knows where the article changed 
 | -------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
 | new, not in Chatwoot yet               | creates it                                                  | -                                                     |
 | in sync                                | -                                                           | -                                                     |
-| in sync, but the images are loaded ... | updates the image URLs to `--ref`                           | -                                                     |
+| in sync, but the images are loaded ... | updates the image URLs to `--ref` (not those from a commit) | -                                                     |
 | changes to push                        | updates it                                                  | keeps the file (`--force` overwrites your changes)    |
 | edited in Chatwoot since the last sync | refuses (`--force` overwrites those edits)                  | updates the file                                      |
 | changed here and in Chatwoot           | refuses (`--force` overwrites those edits)                  | keeps the file (`--force` overwrites your changes)    |
@@ -118,15 +118,19 @@ request as the code, where possible.
 ### Publishing from master
 
 When a change to `doc/help-center/` is merged, the workflow
-[`help-center-push.yml`](../../.github/workflows/help-center-push.yml) pushes the changed article folders to Chatwoot,
-with the images loaded from that commit. Whatever `status` the files have then goes live: the review of the pull
-request is the review before publishing.
+[`help-center-push.yml`](../../.github/workflows/help-center-push.yml) pushes every article of `master` that is not
+in sync with Chatwoot, with the images loaded from that commit. Whatever `status` the files have then goes live: the
+review of the pull request is the review before publishing.
 
-- The workflow opens a pull request `chore(help-center): save sync state` with the `id`, `slug` and `syncHash`
-  the CLI wrote. Merge it soon: until then, each run starts from it, so that new articles are not created twice.
-  It is opened with the workflow token, so the checks do not run on it: an admin merges it without them.
-- It never uses `--force`. If an article was edited in Chatwoot since the last sync, nothing is pushed and the job
-  fails: pull the article, merge the edits in a pull request, and the next run pushes them.
+- It keeps a pull request `chore(help-center): save sync state` up to date with the `id`, `slug` and `syncHash` the
+  CLI wrote. Merge it soon: until then, each run restores them from its branch (`push --state-from`), so that new
+  articles are not created twice. It is opened with the workflow token, so the checks do not run on it: an admin
+  merges it without them.
+- It never uses `--force`. An article edited in Chatwoot since the last sync is not pushed, and the job fails after
+  pushing the others (`push --skip-problems`): pull the article, merge the edits in a pull request, and the next
+  run pushes it.
+- A failed or cancelled run is caught up by the next one, which pushes all articles not in sync. To run it without
+  a change, use "Run workflow" in the Actions tab.
 - It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
   variable `CHATWOOT_ACCOUNT_ID`, and "Allow GitHub Actions to create and approve pull requests" in the settings.
 

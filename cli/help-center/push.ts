@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -8,6 +9,7 @@ import {
   githubRawBaseUrl,
   type ImageReference,
   listArticleFiles,
+  parseArticle,
   readArticle,
   resolveImages,
   writeArticle,
@@ -19,7 +21,13 @@ import type {
   ChatwootClient,
 } from "./chatwoot-client.js";
 import { DEFAULT_LOCALE, REPO_ROOT } from "./paths.js";
-import { remoteSyncHash, syncHash, type SyncState, syncState } from "./sync.js";
+import {
+  imageRefs,
+  remoteSyncHash,
+  syncHash,
+  type SyncState,
+  syncState,
+} from "./sync.js";
 
 export interface PushOptions {
   /** git branch or commit on GitHub that the images are loaded from */
@@ -134,6 +142,51 @@ export async function articleInput(
   return { input, images, problems };
 }
 
+/**
+ * Copy the sync state (`id`, `slug`, `syncHash`) of the article files at a git ref into these files,
+ * where it is of the same article. The push from master uses it for the sync state not merged yet,
+ * so that it does not create articles again. Returns the files changed.
+ */
+export async function restoreSyncState(
+  files: string[],
+  ref: string,
+): Promise<string[]> {
+  // fails for an unknown ref, rather than restoring nothing
+  execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], {
+    cwd: REPO_ROOT,
+  });
+  const restored: string[] = [];
+  for (const path of files) {
+    const text = gitShow(ref, relative(REPO_ROOT, path).split("\\").join("/"));
+    if (text === undefined) continue;
+    const saved = parseArticle(path, text).frontMatter;
+    const article = await readArticle(path);
+    const { id, syncHash } = article.frontMatter;
+    if (!saved.id || (id && id !== saved.id) || syncHash === saved.syncHash) {
+      continue;
+    }
+    article.frontMatter.id = saved.id;
+    article.frontMatter.slug = saved.slug;
+    article.frontMatter.syncHash = saved.syncHash;
+    await writeArticle(article);
+    restored.push(path);
+  }
+  return restored;
+}
+
+/** a file at a git ref, or undefined if it is not there */
+function gitShow(ref: string, path: string): string | undefined {
+  try {
+    return execFileSync("git", ["show", `${ref}:${path}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 /** What pushing each file would do, without changing anything. */
 export async function planPush(
   client: ChatwootClient,
@@ -221,12 +274,36 @@ async function planArticle(
     article,
     input,
     images,
-    action: pushAction(input, remote),
+    action:
+      state === "in sync" && pinnedToCommit(input, remote)
+        ? "unchanged"
+        : pushAction(input, remote),
     state,
     problems,
     remote,
     original,
   };
+}
+
+/**
+ * Hold back the translations of an original that is not pushed for a problem,
+ * which would otherwise be pushed without their link to it.
+ */
+export function holdBackTranslations(plans: PushPlan[]): void {
+  const blocked = new Set(
+    plans
+      .filter((p) => p.article.locale === DEFAULT_LOCALE && p.problems.length)
+      .map((p) => dirname(p.article.path)),
+  );
+  for (const plan of plans) {
+    if (
+      plan.article.locale !== DEFAULT_LOCALE &&
+      blocked.has(dirname(plan.article.path)) &&
+      !plan.problems.length
+    ) {
+      plan.problems.push(`${DEFAULT_LOCALE}.md of this folder is not pushed`);
+    }
+  }
 }
 
 /** reasons not to push an article in this state */
@@ -255,6 +332,22 @@ function pushAction(
 ): PushPlan["action"] {
   if (!remote) return "create";
   return isUnchanged(input, remote) ? "unchanged" : "update";
+}
+
+/**
+ * Whether an article in sync loads its images from a commit (as the push from master does)
+ * with the same link to the original: no need to point them to another ref,
+ * as a commit stays reachable, unlike a branch.
+ */
+function pinnedToCommit(
+  input: ArticleInput,
+  remote: ChatwootArticle | undefined,
+): boolean {
+  const sameLink =
+    (input.associated_article_id ?? null) ===
+    (remote?.associated_article_id ?? null);
+  const refs = [...imageRefs(remote?.content ?? "")];
+  return sameLink && refs.every((ref) => /^[0-9a-f]{40}$/.test(ref));
 }
 
 /** exactly the same in Chatwoot, image URLs and the link to the original included */

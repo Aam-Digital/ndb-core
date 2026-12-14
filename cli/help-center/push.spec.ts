@@ -1,5 +1,4 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -9,8 +8,9 @@ import type {
   ChatwootCategory,
   ChatwootClient,
 } from "./chatwoot-client";
+import { HELP_CENTER_DIR } from "./paths";
 import { reasonToKeep } from "./pull";
-import { articleInput, planPush } from "./push";
+import { articleInput, holdBackTranslations, planPush } from "./push";
 import { syncHash } from "./sync";
 
 const CATEGORY: ChatwootCategory = {
@@ -51,7 +51,8 @@ describe("help center sync between files and Chatwoot", () => {
   let folder: string;
 
   beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), "help-center-"));
+    // in doc/help-center, as image URLs depend on that ("_": not an article folder)
+    folder = await mkdtemp(join(HELP_CENTER_DIR, "_spec-"));
   });
   afterEach(() => rm(folder, { recursive: true }));
 
@@ -117,6 +118,42 @@ describe("help center sync between files and Chatwoot", () => {
 
     expect(enPlan.state).not.toBe("deleted");
     expect(enPlan.problems).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a commit, which stays reachable",
+      "0123456789abcdef0123456789abcdef01234567",
+      "unchanged",
+    ],
+    ["a branch, which may be deleted", "feature/x", "update"],
+  ])(
+    "moves the images of an article in sync to the ref only if they load from %s",
+    async (_, remoteRef, action) => {
+      const en = await articleFile("en", "id: 10", "![Dialog](dialog.png)");
+      const { input } = await articleInput(
+        await readArticle(en),
+        [CATEGORY],
+        remoteRef,
+      );
+      const remote = chatwootArticle({ content: input.content });
+
+      const [enPlan] = await plan(fakeClient([remote]), [en]);
+
+      expect(enPlan.state).toBe("in sync");
+      expect(enPlan.action).toBe(action);
+    },
+  );
+
+  it("holds back a translation whose original is not pushed for a problem", async () => {
+    const en = await articleFile("en", "id: 10");
+    const de = await articleFile("de", "");
+
+    // article 10 was deleted in Chatwoot
+    const plans = await plan(fakeClient([]), [en, de]);
+    holdBackTranslations(plans);
+
+    expect(plans[1].problems).toEqual(["en.md of this folder is not pushed"]);
   });
 
   it.each([
