@@ -27,7 +27,7 @@ import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.s
 import { DialogCloseComponent } from "../../../../core/common-components/dialog-close/dialog-close.component";
 import {
   DefaultValueConfigInheritedField,
-  linksOnlySameType,
+  canCopyToNewRecords,
 } from "../../inherited-field-config";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
 import { EntityFieldSelectComponent } from "#src/app/core/entity/entity-field-select/entity-field-select.component";
@@ -184,13 +184,10 @@ export class AutomatedFieldMappingComponent {
       !!this.value?.sourceReferenceEntity && !!data.currentField?.isArray;
     this.addToExisting.set(this.value?.aggregation === "add");
 
-    this.isCopyToNewRecordsAvailable =
-      this.value?.sourceReferenceEntity ===
-        data.currentEntityType.ENTITY_TYPE &&
-      linksOnlySameType(
-        data.currentEntityType,
-        this.value.sourceReferenceField,
-      );
+    this.isCopyToNewRecordsAvailable = canCopyToNewRecords(
+      this.value,
+      data.currentEntityType,
+    );
     this.copyToNewRecords.set(!!this.value?.copyToNewRecords);
   }
 

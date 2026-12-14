@@ -98,7 +98,7 @@ export function isCollectingFromLinkedRecords(
  * Whether the reference field of records of the given type links only to records of that same type
  * (e.g. the parent action of an action).
  */
-export function linksOnlySameType(
+function linksOnlySameType(
   entityType: EntityConstructor,
   referenceFieldId: string | undefined,
 ): boolean {
@@ -106,6 +106,21 @@ export function linksOnlySameType(
     entityType.schema.get(referenceFieldId)?.additional,
   );
   return linkedTypes.length === 1 && linkedTypes[0] === entityType.ENTITY_TYPE;
+}
+
+/**
+ * Whether new records of the given type can start with the value of their parent through this automation rule:
+ * the related records are of the same type, and the reference field links only that type
+ * (so the parent has this same field to copy).
+ */
+export function canCopyToNewRecords(
+  rule: DefaultValueConfigInheritedField | undefined,
+  entityType: EntityConstructor,
+): boolean {
+  return (
+    rule?.sourceReferenceEntity === entityType.ENTITY_TYPE &&
+    linksOnlySameType(entityType, rule.sourceReferenceField)
+  );
 }
 
 /**
@@ -122,11 +137,7 @@ export function getRuleForNewRecord(
     return rule;
   }
 
-  if (
-    rule?.copyToNewRecords &&
-    rule.sourceReferenceEntity === entityType.ENTITY_TYPE &&
-    linksOnlySameType(entityType, rule.sourceReferenceField)
-  ) {
+  if (rule?.copyToNewRecords && canCopyToNewRecords(rule, entityType)) {
     // the parent is of the same type, so its value of this same field is copied;
     // the rule's source field and value mapping define the update from the sub-records instead
     return {
