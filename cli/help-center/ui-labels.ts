@@ -21,7 +21,9 @@ import { fileURLToPath } from "node:url";
  */
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CACHE_DIR = join(REPO_ROOT, "node_modules", ".cache", "help-center");
+/** relative to REPO_ROOT, as it is passed on a command line (a path with spaces breaks it on Windows) */
+const CACHE_DIR_NAME = join("node_modules", ".cache", "help-center");
+const CACHE_DIR = join(REPO_ROOT, CACHE_DIR_NAME);
 const TRANSLATIONS_URL =
   "https://raw.githubusercontent.com/Aam-Digital/ndb-core/gh-pages/locale/latest";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -31,6 +33,18 @@ type Messages = Record<string, string>;
 
 /** The source locale of the app: its texts are the English labels themselves. */
 export const SOURCE_LOCALE = "en";
+
+/** the locale id the app uses for an article locale, if different */
+export const APP_LOCALES: Record<string, string> = { en: "en-US" };
+
+/** the article locale for a locale as the app or a writer may give it, e.g. "en-US" → "en", "DE" → "de" */
+export function articleLocale(locale: string): string {
+  const normalized = locale.replace(/^[a-z]{2}/i, (lang) => lang.toLowerCase());
+  return (
+    Object.entries(APP_LOCALES).find(([, app]) => app === normalized)?.[0] ??
+    normalized
+  );
+}
 
 /** a placeholder in a message, e.g. `{$INTERPOLATION}` */
 const PLACEHOLDER = /\{\$[^}]*\}/g;
@@ -54,9 +68,10 @@ export function normalizeLabel(text: string): string {
 }
 
 /**
- * All translations of a label, given the source and translated messages.
+ * All texts the app shows for a label, given the source and translated messages.
  * Messages with exactly this text win; only without one, a message that adds a placeholder
  * before or after the text counts (e.g. "Created by" for "Created by {$user}").
+ * An untranslated message shows the English text, as the app does.
  */
 export function findTranslations(
   label: string,
@@ -67,8 +82,7 @@ export function findTranslations(
   const exact = new Set<string>();
   const partial = new Set<string>();
   for (const [id, text] of Object.entries(source)) {
-    const translation = translated[id];
-    if (!translation) continue;
+    const translation = translated[id] || text;
     if (collapse(text) === wanted) {
       exact.add(collapse(translation));
     } else if (withoutOuterPlaceholders(text) === wanted) {
@@ -79,25 +93,40 @@ export function findTranslations(
   return [...(exact.size ? exact : partial)];
 }
 
-/** Labels whose source text contains `query` (case-insensitive), with their translation. */
-export function searchLabels(
-  query: string,
-  source: Messages,
-  translated: Messages | undefined,
-): { label: string; translation?: string }[] {
+/** A UI text with what the app shows for it in a language. */
+export interface Label {
+  label: string;
+  /** undefined if not translated: the app shows the English text */
+  translation?: string;
+  /** "app", or the base config (use case) that defines it, e.g. "config: education" */
+  origin: string;
+}
+
+/** The app's texts as labels, placeholders left out. */
+export function appLabels(source: Messages, translated: Messages): Label[] {
+  return Object.entries(source).map(([id, text]) => ({
+    label: normalizeLabel(text),
+    translation: translated[id] ? normalizeLabel(translated[id]) : undefined,
+    origin: "app",
+  }));
+}
+
+/**
+ * Labels containing `query` (case-insensitive), without duplicates:
+ * exact matches first, then those starting with it.
+ */
+export function searchLabels(query: string, labels: Label[]): Label[] {
   const wanted = normalizeLabel(query).toLowerCase();
-  const results = new Map<string, Set<string>>();
-  for (const [id, text] of Object.entries(source)) {
-    const label = normalizeLabel(text);
-    if (!label.toLowerCase().includes(wanted)) continue;
-    const translations = results.get(label) ?? new Set<string>();
-    if (translated?.[id]) translations.add(normalizeLabel(translated[id]));
-    results.set(label, translations);
+  const rank = (label: string) =>
+    label === wanted ? 0 : label.startsWith(wanted) ? 1 : 2;
+  const unique = new Map<string, Label>();
+  for (const label of labels) {
+    if (label.label.toLowerCase().includes(wanted)) {
+      unique.set(JSON.stringify(label), label);
+    }
   }
-  return [...results].flatMap(([label, translations]) =>
-    translations.size
-      ? [...translations].map((translation) => ({ label, translation }))
-      : [{ label }],
+  return [...unique.values()].sort(
+    (a, b) => rank(a.label.toLowerCase()) - rank(b.label.toLowerCase()),
   );
 }
 
@@ -132,10 +161,19 @@ export function loadSourceMessages(refresh = false): Messages {
     !existsSync(path) ||
     sourcesChangedSince(statSync(path).mtimeMs)
   ) {
-    console.log("Extracting the app's UI texts (ng extract-i18n) ...");
+    console.log(
+      "Extracting the app's UI texts (ng extract-i18n), this takes a minute or two ...",
+    );
     execFileSync(
       "npx",
-      ["ng", "extract-i18n", "--format", "json", "--output-path", CACHE_DIR],
+      [
+        "ng",
+        "extract-i18n",
+        "--format",
+        "json",
+        "--output-path",
+        CACHE_DIR_NAME,
+      ],
       {
         cwd: REPO_ROOT,
         stdio: ["ignore", "ignore", "inherit"],
@@ -154,14 +192,24 @@ export async function loadTranslatedMessages(
   const path = join(CACHE_DIR, `messages.${locale}.json`);
   if (!isFresh(path, refresh)) {
     const url = `${TRANSLATIONS_URL}/messages.${locale}.json`;
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(
-        `No published translations for "${locale}" (${response.status} ${url})`,
+    const response = await fetch(url).catch((e: Error) => e);
+    if (response instanceof Error || !response.ok) {
+      const reason =
+        response instanceof Error
+          ? `${response.message}, offline?`
+          : response.status;
+      if (!existsSync(path)) {
+        throw new Error(
+          `Could not load the "${locale}" translations (${reason}: ${url})`,
+        );
+      }
+      console.warn(
+        `⚠ Could not update the "${locale}" translations (${reason}): using the ones downloaded before`,
       );
+    } else {
+      mkdirSync(CACHE_DIR, { recursive: true });
+      writeFileSync(path, await response.text(), "utf8");
     }
-    mkdirSync(CACHE_DIR, { recursive: true });
-    writeFileSync(path, await response.text(), "utf8");
   }
   const json = JSON.parse(readFileSync(path, "utf8"));
   return (json.translations ?? json) as Messages;
@@ -174,11 +222,10 @@ export async function loadTranslatedMessages(
 export async function createLabelLookup(
   locale: string,
 ): Promise<(english: string) => string> {
-  if (locale === SOURCE_LOCALE) {
-    return (english) => english;
-  }
   const source = loadSourceMessages();
-  const translated = await loadTranslatedMessages(locale);
+  // for English too: catches a text that is not exactly the one in the app
+  const translated =
+    locale === SOURCE_LOCALE ? {} : await loadTranslatedMessages(locale);
   return (english) => {
     const [translation, ...others] = findTranslations(
       english,
@@ -200,38 +247,45 @@ export async function createLabelLookup(
   };
 }
 
-/** A label of a base config with its translation, e.g. a menu entry or field label. */
-export interface ConfigLabel {
-  label: string;
-  translation: string;
-  /** the base config (use case) that defines it, e.g. "education" */
-  useCase: string;
-}
-
 const BASE_CONFIGS_DIR = join(REPO_ROOT, "src", "assets", "base-configs");
 
 /**
- * The labels the base configs translate into `locale` (objects like `{ "en-US": ..., "de": ... }`).
- * Which of them the app shows depends on the use case the demo or system was set up with.
+ * Labels of a base config translated into `locale` (objects like `{ "en-US": ..., "de": ... }`),
+ * e.g. menu entries and field labels.
  */
-export function loadConfigLabels(locale: string): ConfigLabel[] {
-  const labels: ConfigLabel[] = [];
-  const visit = (value: unknown, useCase: string) => {
+export function collectConfigLabels(
+  config: unknown,
+  locale: string,
+  useCase: string,
+): Label[] {
+  const appLocale = APP_LOCALES[locale] ?? locale;
+  const labels: Label[] = [];
+  const visit = (value: unknown) => {
     if (Array.isArray(value)) {
-      value.forEach((item) => visit(item, useCase));
+      value.forEach(visit);
     } else if (value && typeof value === "object") {
       const record = value as Record<string, unknown>;
-      const [english, translation] = [record["en-US"], record[locale]];
+      const [english, translation] = [record["en-US"], record[appLocale]];
       if (typeof english === "string" && typeof translation === "string") {
         labels.push({
           label: collapse(english),
           translation: collapse(translation),
-          useCase,
+          origin: `config: ${useCase}`,
         });
       }
-      Object.values(record).forEach((item) => visit(item, useCase));
+      Object.values(record).forEach(visit);
     }
   };
+  visit(config);
+  return labels;
+}
+
+/**
+ * The labels all base configs translate into `locale`.
+ * Which of them the app shows depends on the use case the demo or system was set up with.
+ */
+export function loadConfigLabels(locale: string): Label[] {
+  const labels: Label[] = [];
   for (const useCase of readdirSync(BASE_CONFIGS_DIR, {
     withFileTypes: true,
   })) {
@@ -241,7 +295,7 @@ export function loadConfigLabels(locale: string): ConfigLabel[] {
       const json: unknown = JSON.parse(
         readFileSync(join(BASE_CONFIGS_DIR, useCase.name, file), "utf8"),
       );
-      visit(json, useCase.name);
+      labels.push(...collectConfigLabels(json, locale, useCase.name));
     }
   }
   return labels;

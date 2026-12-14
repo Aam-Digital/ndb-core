@@ -14,6 +14,7 @@ import { expect, loadApp, Page, test as e2eTest } from "#e2e/fixtures.js";
 import {
   createLabelLookup,
   loadTranslatedMessages,
+  APP_LOCALES,
   SOURCE_LOCALE,
 } from "../../../cli/help-center/ui-labels.js";
 
@@ -36,9 +37,6 @@ interface HelpCenterFixtures {
   /** Save a screenshot of the page as `<name>.png` (or `<name>.<locale>.png`) next to the article. */
   saveScreenshot: (name: string) => Promise<void>;
 }
-
-/** the locale id the app uses, if different from the article's */
-const APP_LOCALES: Record<string, string> = { en: "en-US" };
 
 export const test = e2eTest.extend<
   Pick<HelpCenterFixtures, "saveScreenshot"> & { languageSetup: void },

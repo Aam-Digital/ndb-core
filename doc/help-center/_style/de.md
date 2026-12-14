@@ -14,7 +14,9 @@ aufgenommen (`<name>.de.png`).
   `npm run cli -- help-center labels de "<englischer Text>"`.
   Einträge, die aus der Konfiguration kommen (Menüs, Felder), sind in vielen Systemen nicht
   übersetzt: dann den angezeigten Text verwenden, z. B. **Admin** > **Admin Overview**.
-- **Begriffe** (wie in der App):
+- **„Gut zu wissen:“** für die Zeile mit Hinweisen nach den Schritten.
+- **Begriffe** im Fließtext (wie meist in der App; UI-Texte in Fettschrift trotzdem genau so,
+  wie der `labels`-Befehl sie zeigt, auch wenn sie davon abweichen):
 
   | Englisch        | Deutsch            |
   | --------------- | ------------------ |

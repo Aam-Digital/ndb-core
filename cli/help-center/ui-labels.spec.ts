@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { findTranslations, searchLabels } from "./ui-labels";
+import {
+  appLabels,
+  articleLocale,
+  collectConfigLabels,
+  findTranslations,
+  searchLabels,
+} from "./ui-labels";
 
 describe("UI label lookup", () => {
   const source = {
@@ -10,6 +16,8 @@ describe("UI label lookup", () => {
     d: "Record",
     e: "Created by {$PH}",
     f: "Created {$DATE} by {$PH}",
+    g: "Untranslated",
+    h: "{$PH} Untranslated",
   };
   const translated = {
     a: "Änderungsprotokoll anzeigen",
@@ -18,6 +26,7 @@ describe("UI label lookup", () => {
     d: "Aufzeichnung",
     e: "Erstellt von {$PH}",
     f: "Erstellt am {$DATE} von {$PH}",
+    h: "{$PH} Unübersetzt",
   };
 
   it.each([
@@ -28,13 +37,59 @@ describe("UI label lookup", () => {
     ["Created by", ["Erstellt von"]],
     ["Created", []],
     ["Unknown text", []],
+    // the app shows the English text, even if a message with a placeholder is translated
+    ["Untranslated", ["Untranslated"]],
   ])("translates %s", (label, expected) => {
     expect(findTranslations(label, source, translated)).toEqual(expected);
   });
 
-  it("lists matching labels without translation when the language has none", () => {
-    expect(searchLabels("change", source, undefined)).toEqual([
-      { label: "View change log" },
+  it("lists matching labels once, those starting with the text first", () => {
+    const labels = [
+      ...appLabels(source, translated),
+      { label: "Created by", translation: "Erstellt von", origin: "app" },
+    ];
+
+    // the duplicate of "Created by {$PH}" is listed once
+    expect(searchLabels("created", labels).map((l) => l.translation)).toEqual([
+      "Erstellt von",
+      "Erstellt am von",
+    ]);
+    expect(searchLabels("record", labels)).toEqual([
+      { label: "Record", translation: "Datensatz", origin: "app" },
+      { label: "Record", translation: "Aufzeichnung", origin: "app" },
+    ]);
+  });
+
+  it.each([
+    ["en-US", "en"],
+    ["DE", "de"],
+    ["pt_BR", "pt_BR"],
+  ])("takes %s as the locale %s", (input, locale) => {
+    expect(articleLocale(input)).toBe(locale);
+  });
+
+  it("collects the translated labels of a base config, also nested in lists", () => {
+    const config = {
+      "view:child": {
+        title: { "en-US": "Children", de: "Schüler:innen" },
+        columns: [
+          { label: { "en-US": " Date of\n birth", de: "Geburtsdatum" } },
+        ],
+        hint: { "en-US": "Only in English" },
+      },
+    };
+
+    expect(collectConfigLabels(config, "de", "education")).toEqual([
+      {
+        label: "Children",
+        translation: "Schüler:innen",
+        origin: "config: education",
+      },
+      {
+        label: "Date of birth",
+        translation: "Geburtsdatum",
+        origin: "config: education",
+      },
     ]);
   });
 });
