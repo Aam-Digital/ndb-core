@@ -22,10 +22,16 @@ export interface ChatwootArticle {
   id: number;
   slug: string;
   title: string;
-  status: string;
+  description?: string | null;
+  status: "draft" | "published" | "archived";
   locale: string;
   content: string;
-  updated_at?: string | number;
+  position?: number | null;
+  category?: { id: number; slug: string; name: string } | null;
+  /** for a translation: the article in the portal's default locale */
+  associated_article_id?: number | null;
+  /** unpublished edits made in the Chatwoot editor */
+  draft_content?: string | null;
 }
 
 export interface ArticleInput {
@@ -35,6 +41,7 @@ export interface ArticleInput {
   category_id: number;
   locale: string;
   status?: string;
+  position?: number;
   /** required when creating: the Chatwoot user shown as author */
   author_id?: number;
   /** for a translation: the id of the article in the default locale */
@@ -73,6 +80,19 @@ export class ChatwootClient {
       "GET",
       `/categories?locale=${encodeURIComponent(locale)}`,
     );
+  }
+
+  /** all articles of the portal, in all locales */
+  async listArticles(): Promise<ChatwootArticle[]> {
+    const articles: ChatwootArticle[] = [];
+    for (let page = 1; ; page++) {
+      const batch = await this.request<ChatwootArticle[]>(
+        "GET",
+        `/articles?page=${page}`,
+      );
+      if (batch.length === 0) return articles;
+      articles.push(...batch);
+    }
   }
 
   async getArticle(id: number): Promise<ChatwootArticle> {

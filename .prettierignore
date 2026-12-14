@@ -1,2 +1,4 @@
 package.json
 src/firebase-messaging-sw.js
+# Help Center articles are kept exactly as Chatwoot stores them (see doc/help-center/README.md)
+doc/help-center/**/*.md

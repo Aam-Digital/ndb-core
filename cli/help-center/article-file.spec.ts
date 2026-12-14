@@ -34,6 +34,21 @@ Intro text.
     expect(reparsed.body).toBe(article.body);
   });
 
+  it.each([
+    "Viewing changes: the Change Log",
+    '"Quoted" title',
+    "# not a comment",
+    "- not a list",
+    "trailing space ",
+  ])("reads back the written value %j unchanged", (title) => {
+    const article = parseArticle("en.md", text);
+    article.frontMatter.title = title;
+
+    expect(
+      parseArticle("en.md", serializeArticle(article)).frontMatter.title,
+    ).toBe(title);
+  });
+
   it("rejects a file without category", () => {
     expect(() => parseArticle("en.md", "---\ntitle: X\n---\nBody")).toThrow(
       'needs "category"',

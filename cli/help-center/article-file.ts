@@ -1,9 +1,9 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { basename, dirname } from "node:path";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 
 /**
  * Front matter of a help center article file.
- * `id` and `slug` are set by Chatwoot and written back after the first push.
+ * `id`, `slug` and `syncHash` are set by the CLI after a push or pull.
  */
 export interface ArticleFrontMatter {
   title: string;
@@ -11,9 +11,18 @@ export interface ArticleFrontMatter {
   category: string;
   status?: "draft" | "published" | "archived";
   description?: string;
+  /** order within the category */
+  position?: number;
+  /** Chatwoot id of the article */
   id?: number;
+  /** Chatwoot slug, part of the article's URL (the app links to some articles) */
   slug?: string;
+  /** fingerprint of the article in Chatwoot at the last sync, to detect edits made there */
+  syncHash?: string;
 }
+
+/** e.g. `en.md`, `de.md`, `pt-BR.md` */
+const ARTICLE_FILE = /^[a-z]{2}(-[A-Z]{2})?\.md$/;
 
 export interface ArticleFile {
   path: string;
@@ -43,7 +52,7 @@ export function parseArticle(path: string, text: string): ArticleFile {
       throw new Error(`${path}: invalid front matter line "${line}"`);
     }
     const key = line.slice(0, separator).trim();
-    values[key] = unquote(line.slice(separator + 1).trim());
+    values[key] = parseValue(line.slice(separator + 1).trim());
   }
 
   for (const required of ["title", "category"]) {
@@ -60,22 +69,36 @@ export function parseArticle(path: string, text: string): ArticleFile {
       category: values.category,
       status: values.status as ArticleFrontMatter["status"],
       description: values.description,
+      position: values.position ? Number(values.position) : undefined,
       id: values.id ? Number(values.id) : undefined,
       slug: values.slug,
+      syncHash: values.syncHash,
     },
     body: text.slice(match[0].length),
   };
 }
 
-function unquote(value: string): string {
-  const quoted = /^(["'])(.*)\1$/.exec(value);
-  return quoted ? quoted[2] : value;
+/** a value as YAML writes it: plain, "double-quoted" (JSON escapes) or 'single-quoted' */
+function parseValue(value: string): string {
+  if (value.startsWith('"')) {
+    return JSON.parse(value) as string;
+  }
+  const singleQuoted = /^'(.*)'$/.exec(value);
+  return singleQuoted ? singleQuoted[1].replaceAll("''", "'") : value;
+}
+
+/** quote a value that YAML would not read back as the same plain string */
+function formatValue(value: string | number): string {
+  const text = String(value).replace(/\s*\n\s*/g, " ");
+  const needsQuotes =
+    text !== text.trim() || /^[-?:,[\]{}#&*!|>'"%@`]|: | #/.test(text);
+  return needsQuotes ? JSON.stringify(text) : text;
 }
 
 export function serializeArticle(article: ArticleFile): string {
   const lines = Object.entries(article.frontMatter)
     .filter(([, value]) => value !== undefined && value !== "")
-    .map(([key, value]) => `${key}: ${value}`);
+    .map(([key, value]) => `${key}: ${formatValue(value as string | number)}`);
   return `---\n${lines.join("\n")}\n---\n${article.body}`;
 }
 
@@ -85,6 +108,22 @@ export async function readArticle(path: string): Promise<ArticleFile> {
 
 export async function writeArticle(article: ArticleFile): Promise<void> {
   await writeFile(article.path, serializeArticle(article), "utf8");
+}
+
+/**
+ * The article files in `root`: one folder per article,
+ * one `<locale>.md` per language (folders starting with `_` are tooling).
+ */
+export async function listArticleFiles(root: string): Promise<string[]> {
+  const folders = await readdir(root, { withFileTypes: true }).catch(() => []);
+  const files: string[] = [];
+  for (const folder of folders) {
+    if (!folder.isDirectory() || folder.name.startsWith("_")) continue;
+    for (const file of await readdir(join(root, folder.name))) {
+      if (ARTICLE_FILE.test(file)) files.push(join(root, folder.name, file));
+    }
+  }
+  return files.sort();
 }
 
 /** A Markdown image with a relative path, e.g. `![Alt](screenshot.png)` */
