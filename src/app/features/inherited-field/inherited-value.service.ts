@@ -258,7 +258,9 @@ export class InheritedValueService extends DefaultValueStrategy {
       .flatMap((entity) =>
         [...entity.getSchema().entries()]
           .map(([id, field]) => ({ id, ...field }))
-          .filter(isInheritingFromParent)
+          .filter((field) =>
+            getRuleForNewRecord(field, entity.getConstructor()),
+          )
           .map((field) => this.inheritIntoEmptyField(entity, field, loaded)),
       );
     // the parents of all records are loaded at the same time, not one record after another
@@ -274,8 +276,8 @@ export class InheritedValueService extends DefaultValueStrategy {
     field: EntitySchemaField,
     loaded: Map<string, Promise<unknown>>,
   ): Promise<void> {
-    const config: DefaultValueConfigInheritedField = field.defaultValue.config;
-    const parentIds = toParentIds(entity[config.sourceReferenceField]);
+    const rule = getRuleForNewRecord(field, entity.getConstructor());
+    const parentIds = toParentIds(entity[rule.sourceReferenceField]);
     if (parentIds.length === 0 || !isEmptyValue(entity[field.id])) return;
 
     const key = [entity.getType(), field.id, ...parentIds].join("|");

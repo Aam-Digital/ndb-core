@@ -44,7 +44,7 @@ import { ConfirmationDialogService } from "../../common-components/confirmation-
 import { OkButton } from "../../common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
 import { InMemoryDataSource } from "#src/app/core/common-components/entities-table/data-source/in-memory-data-source";
 import { Sort } from "@angular/material/sort";
-import { isInheritingFromParent } from "#src/app/features/inherited-field/inherited-field-config";
+import { getRuleForNewRecord } from "#src/app/features/inherited-field/inherited-field-config";
 import { isEmptyValue } from "#src/app/utils/is-empty-value";
 
 @Component({
@@ -206,15 +206,18 @@ export class ImportReviewDataComponent implements OnChanges {
       .allRecords()
       .filter((record) => record.isNew);
     return [...(this.entityConstructor?.schema.entries() ?? [])]
-      .filter(
-        ([fieldId, field]) =>
-          isInheritingFromParent(field) &&
-          mappedFields.includes(
-            field.defaultValue.config.sourceReferenceField,
-          ) &&
+      .filter(([fieldId, field]) => {
+        const rule = getRuleForNewRecord(
+          { id: fieldId, ...field },
+          this.entityConstructor,
+        );
+        return (
+          !!rule &&
+          mappedFields.includes(rule.sourceReferenceField) &&
           !mappedFields.includes(fieldId) &&
-          newRecords.some((record) => !isEmptyValue(record[fieldId])),
-      )
+          newRecords.some((record) => !isEmptyValue(record[fieldId]))
+        );
+      })
       .map(([fieldId]) => fieldId);
   }
 

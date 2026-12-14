@@ -45,6 +45,27 @@ class InheritingChild extends Entity {
   region: string;
 }
 
+@DatabaseEntity("CopyingAction")
+class CopyingAction extends Entity {
+  @DatabaseField({ dataType: "entity", additional: "CopyingAction" })
+  parentAction: string;
+
+  @DatabaseField({
+    isArray: true,
+    defaultValue: {
+      mode: "inherited-field",
+      config: {
+        sourceReferenceEntity: "CopyingAction",
+        sourceReferenceField: "parentAction",
+        sourceValueField: "schools",
+        aggregation: "add",
+        copyToNewRecords: true,
+      },
+    },
+  })
+  schools: string[];
+}
+
 describe("InheritedValueService", () => {
   let service: InheritedValueService;
   let defaultValueService: DefaultValueService;
@@ -1413,6 +1434,20 @@ describe("InheritedValueService", () => {
       await service.inheritIntoNewRecords([child]);
 
       expect(child.region).toBe(expected);
+    });
+
+    it("copies the parent's value into a new record for a copy rule", async () => {
+      const parent = Object.assign(new CopyingAction("parent"), {
+        schools: ["s1", "s2"],
+      });
+      mockEntityMapperService.load.mockResolvedValue(parent);
+      const subAction = Object.assign(new CopyingAction(), {
+        parentAction: parent.getId(),
+      });
+
+      await service.inheritIntoNewRecords([subAction]);
+
+      expect(subAction.schools).toEqual(["s1", "s2"]);
     });
 
     it("loads the parents shared by many records once", async () => {
