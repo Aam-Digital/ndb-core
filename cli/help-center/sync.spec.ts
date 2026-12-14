@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   folderNameFromTitle,
+  imageRefs,
   localizeImages,
   syncHash,
   syncState,
@@ -27,6 +28,17 @@ describe("help center sync", () => {
     expect(syncHash({ ...fields, status: "published" })).not.toBe(
       syncHash(fields),
     );
+  });
+
+  it("finds the git refs of this repository's images only", () => {
+    const content = [
+      "![](https://raw.githubusercontent.com/Aam-Digital/ndb-core/feature/x/doc/help-center/a/b.png)",
+      "![](https://raw.githubusercontent.com/Aam-Digital/ndb-core/abc123/doc/help-center/a/c.png)",
+      "![](https://raw.githubusercontent.com/Aam-Digital/ndb-core/abc123/doc/help-center/a/d.png)",
+      "![](https://example.com/master/doc/help-center/a/e.png)",
+    ].join("\n");
+
+    expect([...imageRefs(content)]).toEqual(["feature/x", "abc123"]);
   });
 
   it("treats loading the images from another branch as no edit", () => {

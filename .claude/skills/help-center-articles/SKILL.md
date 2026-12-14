@@ -15,8 +15,9 @@ commands and how a sync works are described there and not repeated here. The wri
 **Ask before anything leaves the repository.** `push` changes the live Help Center (an existing
 article right away, also a published one) and publishing makes an article visible to every user:
 show the plan the command prints and ask before confirming it. New articles go to Chatwoot as
-`draft`; set `status: published` only when the person says so. Push changes to published articles
-only after the pull request is merged (see the README on `--ref`).
+`draft`; set `status: published` only when the person says so. Changes to published articles are
+pushed by CI when the pull request is merged (see "Publishing from master" in the README): merging
+publishes what the files say, so the pull request must show the intended `status`.
 Pushing to git and opening a pull request follow the usual rules of the repository.
 
 ## Pick the task
@@ -77,7 +78,7 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
 
 - [ ] The article follows `_style/general.md` and the language file; UI texts were looked up.
 - [ ] `npm run cli -- help-center status` shows the expected state (no surprise "edited in Chatwoot").
-- [ ] New images are committed; to push from a branch, the branch is on GitHub and `--ref <branch>` is used.
+- [ ] New images are committed; to push from a branch, the commit is on GitHub and `--ref <commit SHA>` is used.
 - [ ] After a push, the CLI wrote `id`, `slug` and `syncHash` into the file: commit that change.
 - [ ] `npx eslint 'doc/help-center/**/*.ts'` and `npx tsc -p e2e` pass for a new or changed script.
 

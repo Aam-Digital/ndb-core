@@ -52,9 +52,9 @@ commit the file after pushing.
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
 GitHub. When pushing, they become `raw.githubusercontent.com` URLs of this repository at `--ref` (default `master`):
 **commit and push the images to GitHub first**. To push a new draft from a branch before it is merged, pass
-`--ref <branch>`, and push again without it right after the merge, before the branch is deleted (its images are
-gone then); `status` lists those articles. Pushing an existing article changes it in the Help Center right away,
-so push changes to published articles only after the merge.
+`--ref <commit SHA>` of a commit pushed to GitHub: it stays reachable after the branch is deleted. Pushing an
+existing article changes it in the Help Center right away, so leave changes to published articles to the
+[push from `master`](#publishing-from-master).
 HTML `<img>` tags and reference-style images are not supported.
 
 ## Commands
@@ -107,13 +107,28 @@ the images are loaded from GitHub from then on.
 2. **Write or edit the English article** following [the writing rules](_style/general.md) and [English](_style/en.md).
 3. **Take the screenshots** with a script (see below), or add images by hand.
 4. **Review it as a pull request**, like code. Commit the images and push the branch.
-5. **Push a new article** to Chatwoot as a draft, to check it in the Chatwoot editor:
-   `npm run cli -- help-center push doc/help-center/<article> --ref <branch>`. Commit the front matter the CLI wrote.
-6. **After merging,** push without `--ref` (changes to existing articles only now), so the images are loaded from
-   `master`. Publish an article by setting `status: published` (or in Chatwoot, then pull).
+5. **Optionally push a new article** to Chatwoot as a draft before merging, to check it in the Chatwoot editor:
+   `npm run cli -- help-center push doc/help-center/<article> --ref <commit SHA>`. Commit the front matter the CLI wrote.
+6. **Merge:** CI pushes the changed articles to Chatwoot (see below). Publish an article by setting
+   `status: published` in the pull request (or in Chatwoot, then pull).
 
 For a change in the app that makes an article outdated, update the article and its screenshots in the same pull
 request as the code, where possible.
+
+### Publishing from master
+
+When a change to `doc/help-center/` is merged, the workflow
+[`help-center-push.yml`](../../.github/workflows/help-center-push.yml) pushes the changed article folders to Chatwoot,
+with the images loaded from that commit. Whatever `status` the files have then goes live: the review of the pull
+request is the review before publishing.
+
+- The workflow opens a pull request `chore(help-center): save sync state` with the `id`, `slug` and `syncHash`
+  the CLI wrote. Merge it soon: until then, each run starts from it, so that new articles are not created twice.
+  It is opened with the workflow token, so the checks do not run on it: an admin merges it without them.
+- It never uses `--force`. If an article was edited in Chatwoot since the last sync, nothing is pushed and the job
+  fails: pull the article, merge the edits in a pull request, and the next run pushes them.
+- It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
+  variable `CHATWOOT_ACCOUNT_ID`, and "Allow GitHub Actions to create and approve pull requests" in the settings.
 
 ### Translations
 

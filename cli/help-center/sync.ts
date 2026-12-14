@@ -28,6 +28,19 @@ function withoutImageRef(content: string): string {
     .join(OWN_REPO);
 }
 
+/** The git refs from which an article loads images of this repository's help center. */
+export function imageRefs(content: string): Set<string> {
+  return new Set(
+    content
+      .split(OWN_REPO)
+      .slice(1)
+      .map((part) =>
+        IMAGE_REF.exec(part)?.[0].replace(/\/doc\/help-center\/$/, ""),
+      )
+      .filter((ref): ref is string => !!ref),
+  );
+}
+
 /**
  * Fingerprint of an article's synced fields.
  * Stored in the front matter at each push and pull, to tell at the next sync
