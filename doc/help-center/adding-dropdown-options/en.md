@@ -36,4 +36,3 @@ You can simply copy a list of options from a text file or spreadsheet and paste 
 
    ![](image-4.png)
 
-![]()

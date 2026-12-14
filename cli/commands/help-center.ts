@@ -7,6 +7,7 @@ import {
 import { REPO_ROOT } from "../help-center/paths.js";
 import { pull } from "../help-center/pull.js";
 import {
+  categoryLookup,
   executePush,
   expandArticlePaths,
   holdBackTranslations,
@@ -62,7 +63,11 @@ export function registerHelpCenterCommand(program: Command): void {
           const client = createClient();
           const files = await expandArticlePaths(paths);
           if (opts.stateFrom) {
-            for (const file of await restoreSyncState(files, opts.stateFrom)) {
+            for (const file of await restoreSyncState(
+              files,
+              opts.stateFrom,
+              categoryLookup(client),
+            )) {
               console.log(`restored sync state: ${relative(REPO_ROOT, file)}`);
             }
           }

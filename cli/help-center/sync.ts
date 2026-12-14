@@ -145,7 +145,11 @@ export async function localizeImages(
       ? OWN_IMAGE.exec(url.slice(OWN_REPO.length))
       : null;
     if (own && own[1] === folder) {
-      replacements.set(url, own[2] + (own[3] ?? ""));
+      // the version that push adds to the URL is not part of the file
+      const query = new URLSearchParams(own[3] ?? "");
+      query.delete("v");
+      const rest = query.toString();
+      replacements.set(url, own[2] + (rest ? `?${rest}` : ""));
     } else if (!own) {
       // keep options like Chatwoot's `?cw_image_width=300px` on the local path
       const query = new URL(url).search;

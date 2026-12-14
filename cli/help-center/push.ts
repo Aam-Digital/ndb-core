@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import {
@@ -20,7 +21,7 @@ import type {
   ChatwootCategory,
   ChatwootClient,
 } from "./chatwoot-client.js";
-import { DEFAULT_LOCALE, REPO_ROOT } from "./paths.js";
+import { DEFAULT_LOCALE, HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
 import {
   imageRefs,
   remoteSyncHash,
@@ -112,6 +113,7 @@ export async function articleInput(
   const { body, images } = resolveImages(
     article.body,
     githubRawBaseUrl(relative(REPO_ROOT, article.path), ref),
+    (localPath) => imageVersion(join(dirname(article.path), localPath)),
   );
   for (const image of findUnsupportedImages(body)) {
     problems.push(
@@ -142,36 +144,97 @@ export async function articleInput(
   return { input, images, problems };
 }
 
+/** a short hash of an image file's content, or undefined if it is missing */
+function imageVersion(path: string): string | undefined {
+  const file = path.split("?")[0];
+  if (!existsSync(file)) return undefined;
+  return createHash("sha256")
+    .update(new Uint8Array(readFileSync(file)))
+    .digest("hex")
+    .slice(0, 8);
+}
+
 /**
  * Copy the sync state (`id`, `slug`, `syncHash`) of the article files at a git ref into these files,
  * where it is of the same article. The push from master uses it for the sync state not merged yet,
  * so that it does not create articles again. Returns the files changed.
+ * - a missing id is always restored;
+ * - a `syncHash` only if the file has exactly the content synced there, as a later pull may have saved a newer one.
+ * Fails if an article there is in no file here (e.g. a renamed folder), which would be created again.
  */
 export async function restoreSyncState(
   files: string[],
   ref: string,
+  categories: (locale: string) => Promise<ChatwootCategory[]>,
 ): Promise<string[]> {
-  // fails for an unknown ref, rather than restoring nothing
-  execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], {
-    cwd: REPO_ROOT,
-  });
+  const saved = savedArticles(ref);
   const restored: string[] = [];
   for (const path of files) {
-    const text = gitShow(ref, relative(REPO_ROOT, path).split("\\").join("/"));
-    if (text === undefined) continue;
-    const saved = parseArticle(path, text).frontMatter;
+    const state = saved.get(relative(REPO_ROOT, path).split("\\").join("/"));
     const article = await readArticle(path);
-    const { id, syncHash } = article.frontMatter;
-    if (!saved.id || (id && id !== saved.id) || syncHash === saved.syncHash) {
-      continue;
+    const { frontMatter } = article;
+    if (!state?.id || (frontMatter.id && frontMatter.id !== state.id)) continue;
+    if (frontMatter.syncHash === state.syncHash) continue;
+    if (frontMatter.id && state.syncHash) {
+      const { input } = await articleInput(
+        article,
+        await categories(article.locale),
+        ref,
+      );
+      if (
+        syncHash({ ...input, categoryId: input.category_id }) !== state.syncHash
+      ) {
+        continue;
+      }
     }
-    article.frontMatter.id = saved.id;
-    article.frontMatter.slug = saved.slug;
-    article.frontMatter.syncHash = saved.syncHash;
+    frontMatter.id = state.id;
+    frontMatter.slug = state.slug;
+    frontMatter.syncHash = state.syncHash;
     await writeArticle(article);
     restored.push(path);
   }
+
+  const ids = new Set(
+    (
+      await Promise.all(
+        (await listArticleFiles(HELP_CENTER_DIR)).map(readArticle),
+      )
+    ).map((a) => a.frontMatter.id),
+  );
+  const lost = [...saved].filter(([, state]) => state.id && !ids.has(state.id));
+  if (lost.length) {
+    throw new Error(
+      `the sync state at ${ref} has articles that no file here has: ` +
+        lost.map(([path, state]) => `${state.id} (${path})`).join(", ") +
+        ". Copy their id, slug and syncHash into the moved files, or delete that branch to discard them.",
+    );
+  }
   return restored;
+}
+
+/** the front matter of the article files at a git ref, by path; fails for an unknown ref */
+function savedArticles(ref: string): Map<string, ArticleFile["frontMatter"]> {
+  const folder = relative(REPO_ROOT, HELP_CENTER_DIR).split("\\").join("/");
+  const paths = execFileSync(
+    "git",
+    ["ls-tree", "-r", "--name-only", `${ref}^{commit}`, "--", folder],
+    { cwd: REPO_ROOT, encoding: "utf8" },
+  )
+    .split("\n")
+    .filter((path) => {
+      const [article, file] = path.slice(folder.length + 1).split("/");
+      return (
+        !article?.startsWith("_") &&
+        ARTICLE_FILE.test(file ?? "") &&
+        path.split("/").length === folder.split("/").length + 2
+      );
+    });
+  return new Map(
+    paths.map((path) => [
+      path,
+      parseArticle(path, gitShow(ref, path) ?? "").frontMatter,
+    ]),
+  );
 }
 
 /** a file at a git ref, or undefined if it is not there */
@@ -299,6 +362,7 @@ export function holdBackTranslations(plans: PushPlan[]): void {
     if (
       plan.article.locale !== DEFAULT_LOCALE &&
       blocked.has(dirname(plan.article.path)) &&
+      plan.action !== "unchanged" &&
       !plan.problems.length
     ) {
       plan.problems.push(`${DEFAULT_LOCALE}.md of this folder is not pushed`);

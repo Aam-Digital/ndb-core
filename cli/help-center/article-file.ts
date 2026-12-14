@@ -157,17 +157,23 @@ export interface ImageReference {
  * Replaces relative image paths with absolute URLs under `baseUrl`,
  * so the file previews locally and on GitHub but the published article
  * loads the images from where they are hosted.
+ * @param version a version of the image file, added to its URL (`?v=`),
+ *        so that a changed image changes the article
  */
 export function resolveImages(
   body: string,
   baseUrl: string,
+  version: (localPath: string) => string | undefined = () => undefined,
 ): { body: string; images: ImageReference[] } {
   const images: ImageReference[] = [];
   const base = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
   const resolved = body.replace(
     RELATIVE_IMAGE,
     (_match, alt: string, localPath: string, title: string | undefined) => {
-      const url = new URL(localPath, base).href;
+      const resolvedUrl = new URL(localPath, base);
+      const v = version(localPath);
+      if (v) resolvedUrl.searchParams.set("v", v);
+      const url = resolvedUrl.href;
       images.push({ localPath, url });
       return `![${alt}](${url}${title ?? ""})`;
     },

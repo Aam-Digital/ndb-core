@@ -145,6 +145,28 @@ describe("help center sync between files and Chatwoot", () => {
     },
   );
 
+  it("pushes an article again when only a screenshot was retaken", async () => {
+    const body = "![Dialog](dialog.png)";
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    await writeFile(join(folder, "dialog.png"), "old screenshot");
+    const en = await articleFile("en", "id: 10", body);
+    const { input } = await articleInput(
+      await readArticle(en),
+      [CATEGORY],
+      commit,
+    );
+    await articleFile("en", `id: 10\nsyncHash: ${await savedHash(en)}`, body);
+    await writeFile(join(folder, "dialog.png"), "new screenshot");
+
+    const [enPlan] = await plan(
+      fakeClient([chatwootArticle({ content: input.content })]),
+      [en],
+    );
+
+    expect(enPlan.state).toBe("local changes");
+    expect(enPlan.action).toBe("update");
+  });
+
   it("holds back a translation whose original is not pushed for a problem", async () => {
     const en = await articleFile("en", "id: 10");
     const de = await articleFile("de", "");

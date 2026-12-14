@@ -27,7 +27,7 @@ To configure the dashboard widgets, open the dashboard. In the right-hand corner
 
 ![](image-1.png)
 
-![]()In the configuration screen, you can customize individual widgets to modify the information displayed and add new widgets.
+In the configuration screen, you can customize individual widgets to modify the information displayed and add new widgets.
 
 ![](image-2.png)
 
@@ -39,7 +39,7 @@ Click on the drag and drop button (the blue six dots) to move any widget around 
 
 ![](image-3.png)
 
-## ![]()**Delete a Widget:**
+## **Delete a Widget:**
 
 You can easily clean up your dashboard by clicking the **X** in the top right corner of any widget you wish to remove.
 
@@ -85,8 +85,6 @@ We are now taking an example of configuring the widget: Counting the number of r
 
   ![](image-10.png)
 
-![]()
-
 This will help in breaking down the data by selecting the fields with which you want to group the data.
 
 In this example. We have selected the Entity as Child; we can break down the data further based on the gender and the mother tongue of the child.
@@ -106,7 +104,7 @@ To configure a shortcut:
   ![](image-12.png)
 
 * Click “Configure Widget”, a dialogue box opens. Here you can edit the label of the shortcut:  
-  ![](image-13.png)![]()
+  ![](image-13.png)
 
 * You can configure the link to access the shortcut you want.
 
@@ -120,7 +118,7 @@ To configure a shortcut:
 
 * Paste this suffix in the field “Link” in the widget to create your required shortcut. 
 
-  ![](image-15.png)![]()
+  ![](image-15.png)
 
 * Click on Save, and your new shortcut will be available in the dashboard. 
 

@@ -70,7 +70,7 @@ describe("help center sync", () => {
     const hosted =
       "https://app.chatwoot.com/rails/active_storage/blobs/redirect/abc/image.png";
     const content = [
-      `![Dialog](${own})`,
+      `![Dialog](${own}?v=1a2b3c4d)`,
       `![In a subfolder](${own.replace("change-log/", "change-log/img/")})`,
       `![](${hosted}?cw_image_width=300px "Title")`,
       `![again](${hosted}?cw_image_width=300px)`,

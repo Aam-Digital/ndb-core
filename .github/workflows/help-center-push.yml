@@ -70,9 +70,9 @@ jobs:
           if [ -n "$STATE_REF" ]; then args+=(--state-from "$STATE_REF"); fi
           npm run cli -- help-center push doc/help-center --ref "$(git rev-parse HEAD)" --yes --skip-problems "${args[@]}"
 
-      # also after a failed push: the articles pushed before the failure have their new ids
+      # also after a failed or cancelled push: the articles pushed before have their new ids
       - name: Save the sync state in a pull request
-        if: ${{ !cancelled() && steps.state.outcome == 'success' }}
+        if: ${{ always() && steps.state.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STATE_REF: ${{ steps.state.outputs.ref }}
@@ -84,7 +84,7 @@ jobs:
             echo "No sync state to save"
             # after a complete push (which restored the sync state first), master holds all of it:
             # the branch and its pull request are obsolete
-            if [ "$PUSHED" = true ] && [ -n "$STATE_REF" ]; then git push "$remote" --delete "$SYNC_BRANCH"; fi
+            if [ "$PUSHED" = true ] && [ -n "$STATE_REF" ]; then git push "$remote" --delete "$SYNC_BRANCH" || echo "already deleted"; fi
             exit 0
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
