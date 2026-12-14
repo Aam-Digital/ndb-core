@@ -3,15 +3,19 @@ import "tsx/esm";
 // eslint-disable-next-line no-restricted-imports
 import { defineConfig } from "@playwright/test";
 
-// loaded after tsx is registered, which resolves the `.js` import to the `.ts` file
+// loaded after tsx is registered, which resolves the `.js` imports to the `.ts` files
 const { default: baseConfig } = await import("../../playwright.config.js");
+const { AVAILABLE_LOCALE_IDS } =
+  await import("../../src/app/core/language/available-locales.js");
+const { articleLocale } = await import("../../cli/help-center/ui-labels.js");
 
 /**
  * Takes the screenshots of the Help Center articles (<article>/screenshots.ts in this folder),
  * once per language. Not part of the e2e test run, see README.md#screenshots.
  * Paths are relative to this folder.
  */
-const LOCALES = ["en", "de", "fr", "es", "ar"];
+// every language of the app, as article locale (e.g. "en-US" → "en")
+const LOCALES = AVAILABLE_LOCALE_IDS.map(articleLocale);
 
 // `articleLocale`: option of doc/help-center/_tooling/screenshot-test.ts
 export default defineConfig<{ articleLocale: string }>({

@@ -128,8 +128,8 @@ request as the code, where possible.
 When the English article changes, update its translations in the same way: `git diff` of `en.md` shows what to change.
 
 A new language needs a locale of that name in the Chatwoot portal, its categories there, and a style guide
-`_style/<locale>.md` (write it before the first translation). For screenshots, the app has to be translated into it:
-add the locale to `LOCALES` in [`playwright.config.ts`](playwright.config.ts).
+`_style/<locale>.md` (write it before the first translation). Screenshots are taken in every language of the app
+(`AVAILABLE_LOCALES` in `src/app/core/language/available-locales.ts`).
 
 ## Screenshots
 
