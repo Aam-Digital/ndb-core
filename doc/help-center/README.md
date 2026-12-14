@@ -17,10 +17,12 @@ doc/help-center/
     screenshots.ts              script that takes the screenshots (optional)
   _style/                       writing rules: general.md, and one file per language
   _tooling/                     shared code of the screenshot scripts
+  tsconfig.json                 for the screenshot scripts (part of the e2e project)
 ```
 
-Folders starting with `_` are no articles. A translation is linked to the `en.md` of its folder in Chatwoot.
-File names are the Chatwoot locale (`en`, `de`, `fr`, `pt_BR`).
+Folders starting with `_` are not articles. A translation is linked to the `en.md` of its folder in Chatwoot;
+a folder without `en.md` holds an article that exists only in that language (to link it as a translation, move it
+into the folder of the English article and push it). File names are the Chatwoot locale (`en`, `de`, `fr`, `pt_BR`).
 
 Each article file starts with front matter:
 
@@ -38,21 +40,26 @@ syncHash: 63f17e909367
 ```
 
 - `title` and `category` (the slug of a Chatwoot category of that locale, e.g. `general`) are required.
-- `status` is `draft`, `published` or `archived`, `position` the order within the category.
-  Left out, they keep their value in Chatwoot (`draft` for a new article).
+- `status` is `draft`, `published` or `archived`, `position` the order within the category (per language).
+  A new article without them is created as `draft` at the end of the category.
+- `description` is the summary in the list of articles; removing it clears it in Chatwoot.
 - `id`, `slug` and `syncHash` are written by the CLI: do not edit them. The app links to some articles by slug.
+
+After each push, the CLI writes what Chatwoot stored into the front matter (also `status` and `position`):
+commit the file after pushing.
 
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
 GitHub. When pushing, they become `raw.githubusercontent.com` URLs of this repository at `--ref` (default `master`):
-**commit and push the images to GitHub first**, the CLI refuses to push an article whose images are not there yet.
-To publish from a branch before it is merged, pass `--ref <branch>` and push again with the default after the merge
-(`status` lists those articles).
+**commit and push the images to GitHub first**. To push a new draft from a branch before it is merged, pass
+`--ref <branch>`, and push again without it right after the merge, before the branch is deleted (its images are
+gone then); `status` lists those articles. Pushing an existing article changes it in the Help Center right away,
+so push changes to published articles only after the merge.
 HTML `<img>` tags and reference-style images are not supported.
 
 ## Commands
 
-Set `CHATWOOT_API_TOKEN` (Chatwoot: Profile Settings > Access Token) and `CHATWOOT_ACCOUNT_ID` in the shell or in
-`cli/.env`, see the [CLI README](../../cli/README.md#help-center-articles-chatwoot).
+`status`, `pull` and `push` need `CHATWOOT_API_TOKEN` (Chatwoot: Profile Settings > Access Token) and
+`CHATWOOT_ACCOUNT_ID` in the shell or in `cli/.env`, see the [CLI README](../../cli/README.md#help-center-articles-chatwoot).
 
 | Command                                                         | What it does                                                         |
 | --------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -62,52 +69,66 @@ Set `CHATWOOT_API_TOKEN` (Chatwoot: Profile Settings > Access Token) and `CHATWO
 | `npm run cli -- help-center labels <locale> <texts...>`         | The exact UI texts in a language, for an English text (`--search`)   |
 | `npm run help-center:screenshots -- [--project=de] [<article>]` | Take the screenshots of the articles again                           |
 
+`push` shows what it would do and asks first; it pushes nothing while any of the given articles has a problem
+(images not on GitHub, unknown category, edited in Chatwoot, deleted there).
+
+The first run of `labels` and of the screenshots extracts the UI texts of the app (`ng extract-i18n`, a minute or two)
+and downloads the translations of the app from GitHub. Both are cached in `node_modules/.cache/help-center` (the texts
+until the code changes, the translations for a day); `labels --refresh` loads them again.
+
 ### How a sync works
 
 At each push and pull, the CLI stores a fingerprint of the article in `syncHash`. At the next sync it compares the
 file and the article in Chatwoot with it, so it knows where the article changed since:
 
-| `status` shows                         | push                                                        | pull                                  |
-| -------------------------------------- | ----------------------------------------------------------- | ------------------------------------- |
-| new, not in Chatwoot yet               | creates it                                                  | -                                     |
-| changes to push                        | updates it                                                  | keeps the file                        |
-| edited in Chatwoot since the last sync | refuses (`--force` overwrites)                              | updates the file                      |
-| changed here and in Chatwoot           | refuses (`--force` overwrites)                              | keeps the file (`--force` overwrites) |
-| deleted in Chatwoot                    | refuses: remove `id`, `slug`, `syncHash` to create it again | -                                     |
+| `status` shows                         | push                                                        | pull                                                  |
+| -------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| new, not in Chatwoot yet               | creates it                                                  | -                                                     |
+| in sync                                | -                                                           | -                                                     |
+| in sync, but the images are loaded ... | updates the image URLs to `--ref`                           | -                                                     |
+| changes to push                        | updates it                                                  | keeps the file (`--force` overwrites your changes)    |
+| edited in Chatwoot since the last sync | refuses (`--force` overwrites those edits)                  | updates the file                                      |
+| changed here and in Chatwoot           | refuses (`--force` overwrites those edits)                  | keeps the file (`--force` overwrites your changes)    |
+| deleted in Chatwoot                    | refuses: remove `id`, `slug`, `syncHash` to create it again | -                                                     |
+| only in Chatwoot                       | -                                                           | creates the file (in a new folder, or the original's) |
 
 So edits made in the Chatwoot editor are not lost: pull them, commit, and edit on from there.
-Changes only saved as unpublished draft in the Chatwoot editor are not part of the API and not pulled (pull warns).
+Edits not saved in the Chatwoot editor yet are not pulled; `status` and `pull` mark those articles.
 Articles pulled with images hosted in Chatwoot get these images downloaded into their folder; push them once, so
 the images are loaded from GitHub from then on.
 
 ## Writing and updating articles
 
-1. **Check for changes made in Chatwoot:** `status`, and `pull` if there are any.
+1. **Check for changes made in Chatwoot:** `npm run cli -- help-center status`, and `pull` if there are any.
 2. **Write or edit the English article** following [the writing rules](_style/general.md) and [English](_style/en.md).
 3. **Take the screenshots** with a script (see below), or add images by hand.
 4. **Review it as a pull request**, like code. Commit the images and push the branch.
-5. **Push the article** to Chatwoot, as a draft first: `push doc/help-center/<article> --ref <branch>`,
-   and check it in the Chatwoot editor. Publish it by setting `status: published` (or in Chatwoot, then pull).
-6. **After merging,** push again without `--ref`, so the images are loaded from `master`.
+5. **Push a new article** to Chatwoot as a draft, to check it in the Chatwoot editor:
+   `npm run cli -- help-center push doc/help-center/<article> --ref <branch>`. Commit the front matter the CLI wrote.
+6. **After merging,** push without `--ref` (changes to existing articles only now), so the images are loaded from
+   `master`. Publish an article by setting `status: published` (or in Chatwoot, then pull).
 
 For a change in the app that makes an article outdated, update the article and its screenshots in the same pull
 request as the code, where possible.
 
 ### Translations
 
-1. Copy `en.md` to `<locale>.md` in the same folder and remove `id`, `slug` and `syncHash`.
+1. Copy `en.md` to `<locale>.md` in the same folder and remove `id`, `slug`, `syncHash`, `status` and `position`
+   (so the translation starts as a draft, at the end of its category).
 2. Translate it following [the writing rules](_style/general.md) and those of the language (e.g. [German](_style/de.md)).
    Write UI texts exactly as the app shows them in that language: `npm run cli -- help-center labels de "View change log"`.
    It looks them up in the app's translations and in the base configs; texts of the config (menus, fields) depend on
    the system, so a system may show them in English.
-3. Take the screenshots in that language: `npm run help-center:screenshots -- --project=de change-log`.
+3. Take the screenshots in that language: `npm run help-center:screenshots -- --project=de change-log`,
+   and change the image references to these (`name.de.png`). Without a script, take them by hand in the demo,
+   switched to that language.
 4. Push `en.md` first (or together), then the translation, which is linked to it.
 
 When the English article changes, update its translations in the same way: `git diff` of `en.md` shows what to change.
 
 A new language needs a locale of that name in the Chatwoot portal, its categories there, and a style guide
-`_style/<locale>.md`. For screenshots, the app has to be translated into it (`LOCALES` in
-[`playwright.help-center.config.ts`](../../playwright.help-center.config.ts)).
+`_style/<locale>.md` (write it before the first translation). For screenshots, the app has to be translated into it:
+add the locale to `LOCALES` in [`playwright.help-center.config.ts`](../../playwright.help-center.config.ts).
 
 ## Screenshots
 
@@ -121,7 +142,8 @@ npm run help-center:screenshots                                  # all articles,
 npm run help-center:screenshots -- --project=de change-log       # one article in German
 ```
 
-Start the app first (`npm run start`), the screenshots are taken from `http://localhost:4200`. Review the new images in the git diff before
+The app has to run on `http://localhost:4200` first: a served build as for the [e2e tests](../../e2e/README.md), or
+the dev server (`npm run start`), which is fine for screenshots. Review the new images in the git diff before
 committing them. See [change-log/screenshots.ts](change-log/screenshots.ts) for an example. The fixtures of
 [`_tooling/screenshot-test.ts`](_tooling/screenshot-test.ts) (import it first in the script):
 

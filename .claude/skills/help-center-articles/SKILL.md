@@ -12,9 +12,11 @@ The articles live in `doc/help-center/<article>/<locale>.md`, with their images 
 commands and how a sync works are described there and not repeated here. The writing rules are in
 `doc/help-center/_style/` (`general.md` and one file per language).
 
-**Ask before anything leaves the repository.** `push` changes the live Help Center and publishing
-makes an article visible to every user: show the plan the command prints and ask before confirming
-it. New articles go to Chatwoot as `draft`; set `status: published` only when the person says so.
+**Ask before anything leaves the repository.** `push` changes the live Help Center (an existing
+article right away, also a published one) and publishing makes an article visible to every user:
+show the plan the command prints and ask before confirming it. New articles go to Chatwoot as
+`draft`; set `status: published` only when the person says so. Push changes to published articles
+only after the pull request is merged (see the README on `--ref`).
 Pushing to git and opening a pull request follow the usual rules of the repository.
 
 ## Pick the task
@@ -24,11 +26,17 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
    Check `doc/help-center/*/en.md` for an existing article to extend instead (`grep -ril`).
    Write `doc/help-center/<topic>/en.md` per `_style/general.md` and `_style/en.md`, with
    `category` set to a Chatwoot category slug (`general` if unsure) and no `id`/`slug`/`syncHash`.
-2. **Article outdated by a code change.** Update the text and run its `screenshots.ts` again. If the
-   change is in the same branch, update the article in the same pull request.
-3. **Translation.** See "Translations" in the README: copy `en.md`, remove the sync fields, translate
-   per `_style/<locale>.md`, then take the screenshots in that language. When `en.md` changed, apply
-   the `git diff` of it to each translation instead of translating everything again.
+2. **Article outdated by a code change.** Update the text and run its `screenshots.ts` again. Most
+   older articles have hand-made images (`image-1.png`) and no script: write a script for the
+   screenshots you need to replace (see below), or, if that is too much for the change, tell the
+   person which images are outdated. If the code change is in the same branch, update the article
+   in the same pull request.
+3. **Translation.** See "Translations" in the README: copy `en.md`, remove `id`, `slug`, `syncHash`,
+   `status` and `position`, translate per `_style/<locale>.md`, then take the screenshots in that
+   language and point the images to them. No `_style/<locale>.md` yet: write it with the person first
+   (formality, inclusive language, terms), using the app's own translations as a reference.
+   When `en.md` changed, apply the `git diff` of it to each translation instead of translating
+   everything again.
 4. **Sync with Chatwoot.** `status` first. `pull` what was edited in Chatwoot and commit it before
    editing; push after review. For "changed here and in Chatwoot", compare both versions with the
    person and merge them by hand: never `--force` without asking.
@@ -36,7 +44,8 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
 ## UI texts
 
 - Every UI text in an article is written exactly as the app shows it in that language, in bold.
-  Look it up instead of translating it yourself, also in English (it checks the exact spelling):
+  Look it up instead of translating it yourself, also in English (it checks the exact spelling).
+  The first run takes a minute or two (it extracts the app's texts): use a long command timeout.
 
   ```bash
   npm run cli -- help-center labels de "View change log" "Save"
@@ -56,7 +65,8 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
   dates before the fixed demo date 2025-01-23), `navigateTo()` by route, `label()` for every text of
   the app, `saveScreenshot()` once the content is visible. Stub server-only features with
   `page.route()`, as `e2e/audit-backend-stub.ts` does.
-- Run it with the app started (`npm run start`, wait for it to compile):
+- Run it with the app running on port 4200 (start `npm run start` in the background and wait for it
+  to compile) and a long command timeout:
   `npm run help-center:screenshots -- --project=en <article>` (and `--project=de` etc.).
 - **Look at every new image** with the Read tool before using it: does it show what the text says,
   in the right language, without loading spinners, error messages or real data? Fix the script if not.
@@ -73,7 +83,9 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
 
 ## In a cloud session
 
-- Chatwoot: the API token is a network secret of the environment for `app.chatwoot.com`, sent in the
-  header `api_access_token`, never a file or environment variable. Then set `CHATWOOT_API_TOKEN` to
-  any dummy value, and `CHATWOOT_ACCOUNT_ID`. Node needs `NODE_USE_ENV_PROXY=1` to use the proxy.
+- Chatwoot: the real API token never goes into a file, an environment variable or the chat. The
+  person saves it as a network secret of the environment for `app.chatwoot.com`, sent in the header
+  `api_access_token` (in the environment settings, or through the credential form if offered). The
+  proxy adds it to each request, so set `CHATWOOT_API_TOKEN` to any dummy value, and set
+  `CHATWOOT_ACCOUNT_ID`. Node needs `NODE_USE_ENV_PROXY=1` to use the proxy.
 - Screenshots: set `CHROMIUM_EXECUTABLE_PATH` to the preinstalled browser if Playwright's own is missing.

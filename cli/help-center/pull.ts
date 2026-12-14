@@ -57,6 +57,11 @@ export async function pull(
     if (only?.length && !matches(only, article, path)) continue;
 
     const rel = relative(REPO_ROOT, path);
+    if (article.draft_content) {
+      console.warn(
+        `⚠ ${rel}: the article has unsaved edits in the Chatwoot editor, which are not pulled`,
+      );
+    }
     const existing = existsSync(path) ? await readArticle(path) : undefined;
     if (existing && !force) {
       const skipReason = await reasonToKeep(existing, article, categories);
@@ -80,11 +85,6 @@ export async function pull(
       await writeFile(path, text, "utf8");
       console.log(`${existing ? "updated" : "created"}: ${rel}`);
       counts[existing ? "updated" : "created"]++;
-    }
-    if (article.draft_content) {
-      console.warn(
-        `⚠ ${rel}: the article has unpublished edits in the Chatwoot editor, which are not pulled`,
-      );
     }
   }
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);

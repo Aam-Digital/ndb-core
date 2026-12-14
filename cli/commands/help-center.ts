@@ -81,7 +81,10 @@ export function registerHelpCenterCommand(program: Command): void {
       "Write the articles from Chatwoot into doc/help-center, with their images " +
         "(all, or only the given article folders or Chatwoot ids)",
     )
-    .option("--force", "overwrite article files with uncommitted changes")
+    .option(
+      "--force",
+      "overwrite article files with changes not pushed to Chatwoot yet",
+    )
     .action(
       run(async (articles: string[], opts: { force?: boolean }) => {
         await pull(createClient(), { only: articles, force: opts.force });

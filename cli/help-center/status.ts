@@ -19,8 +19,11 @@ export async function status(
     checkImages: false,
   });
   for (const plan of plans) {
+    const draft = plan.remote?.draft_content
+      ? " ⚠ with unsaved edits in the Chatwoot editor"
+      : "";
     console.log(
-      `${relative(REPO_ROOT, plan.article.path)}: ${describe(plan, ref)}`,
+      `${relative(REPO_ROOT, plan.article.path)}: ${describe(plan, ref)}${draft}`,
     );
   }
 

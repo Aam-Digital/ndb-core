@@ -149,7 +149,7 @@
       },
       {
         "title": "Write Help Center Articles",
-        "file": "../../doc/help-center/README.md"
+        "file": "../help-center/README.md"
       },
       {
         "title": "Display Dialogs and Notifications",

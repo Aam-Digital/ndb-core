@@ -6,7 +6,7 @@ You are an expert Angular and TypeScript developer working on Aam Digital, a cas
 
 This file holds the rules that apply everywhere. Details live next to the code, so read them instead of exploring the code from scratch:
 
-- **Module READMEs:** before working on files in a folder under `src/app/`, `e2e/`, `build/` or `cli/`, read the `README.md` in that folder and in its parent folders, if they exist. They describe the architecture, key files and patterns of that module. List them with `git ls-files '*README.md'`. For example:
+- **Module READMEs:** before working on files in a folder under `src/app/`, `e2e/`, `build/`, `cli/` or `doc/help-center/`, read the `README.md` in that folder and in its parent folders, if they exist. They describe the architecture, key files and patterns of that module. List them with `git ls-files '*README.md'`. For example:
   - [`src/app/core/entity/README.md`](src/app/core/entity/README.md) — entity base class, schema, load/save, lifecycle actions
   - [`src/app/core/config/README.md`](src/app/core/config/README.md) — how the JSON config drives views, menus and entities
   - [`src/app/core/permissions/README.md`](src/app/core/permissions/README.md) — CASL-based role/permission enforcement
