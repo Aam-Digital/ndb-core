@@ -722,6 +722,20 @@ describe("ConditionsEditorComponent", () => {
       expect(component.isNegated(0)).toBe(true);
     });
 
+    it("removes the compared field of a row when it is cleared, keeping the mode and the negation", () => {
+      component.conditions = {
+        $or: [{ _id: { $not: { $in: ["$current_user.projects"] } } }],
+      };
+      component.ngOnInit();
+      vi.spyOn(component.conditionsChange, "emit");
+
+      component.onReferencedFieldChange(0, undefined);
+
+      expect(component.rowReferences()[0]).toEqual({ mode: "user" });
+      expect(component.isNegated(0)).toBe(true);
+      expect(component.conditionsChange.emit).toHaveBeenCalledWith({});
+    });
+
     it("offers the user itself and the fields of the user profile types", () => {
       const [user, ...fields] = component.userFieldOptions();
 

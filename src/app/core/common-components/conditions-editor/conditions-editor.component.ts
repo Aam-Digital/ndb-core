@@ -359,14 +359,22 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
       ? referencedFieldId[0]
       : referencedFieldId;
     const row = this.rowAt(conditionIndex);
-    if (!row || !actualFieldId) return;
+    if (!row) return;
 
     const { condition, fieldKey } = row;
+    const mode = this.rowReferences()[conditionIndex]?.mode;
+    if (!actualFieldId) {
+      // the row keeps comparing with a field, which is not chosen anymore
+      this.referenceRows.set(condition, mode);
+      condition[fieldKey] = withSameNegation(condition[fieldKey], null);
+      this.commit();
+      return;
+    }
+
     const fieldConfig = this.fieldConfigOf(fieldKey);
     if (!fieldConfig) return;
 
-    const source =
-      this.rowReferences()[conditionIndex]?.mode === "user" ? "user" : "record";
+    const source = mode === "user" ? "user" : "record";
     const placeholder = createPlaceholder(source, actualFieldId);
     const referencedField =
       source === "user"

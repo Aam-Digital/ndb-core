@@ -166,12 +166,16 @@ export class ConfigValidationService {
         .filter((id) => id.startsWith(ENTITY_CONFIG_PREFIX))
         .map((id) => id.substring(ENTITY_CONFIG_PREFIX.length)),
     ]);
-    return [...types].filter(
-      (type) =>
-        (config[ENTITY_CONFIG_PREFIX + type] as EntityConfig)
-          ?.enableUserAccounts ??
-        (registry.has(type) && registry.get(type).enableUserAccounts),
-    );
+    return [...types].filter((type) => {
+      const entityConfig: EntityConfig | undefined =
+        config[ENTITY_CONFIG_PREFIX + type];
+      // a type new in the config takes the setting of the type it extends
+      const codeType = registry.has(type) ? type : entityConfig?.extends;
+      return (
+        entityConfig?.enableUserAccounts ??
+        (registry.has(codeType) && !!registry.get(codeType).enableUserAccounts)
+      );
+    });
   }
 
   private validateField(

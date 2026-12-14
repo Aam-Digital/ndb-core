@@ -657,7 +657,8 @@
                   "fieldGroups": [
                     {
                       "fields": [
-                        "name"
+                        "name",
+                        "center"
                       ]
                     },
                     {

@@ -3,6 +3,7 @@ import { ConfigValidationService } from "./config-validation.service";
 import { MockedTestingModule } from "../../../utils/mocked-testing.module";
 import { EntityAbility } from "../../permissions/ability/entity-ability";
 import { AlertService } from "../../alerts/alert.service";
+import { TestEntity } from "../../../utils/test-utils/TestEntity";
 
 describe("ConfigValidationService", () => {
   let service: ConfigValidationService;
@@ -205,9 +206,15 @@ describe("ConfigValidationService", () => {
   });
 
   describe("selectionCondition referring to the current user", () => {
+    const office = { office: { dataType: "string" } };
+
     /** check a link field whose selection filter compares with the given placeholder */
-    function validatePlaceholder(placeholder: string) {
+    function validatePlaceholder(
+      placeholder: string,
+      otherConfig: Record<string, any> = {},
+    ) {
       return service.validate({
+        ...otherConfig,
         "entity:Profile": {
           enableUserAccounts: true,
           attributes: { projects: { dataType: "entity", isArray: true } },
@@ -249,6 +256,42 @@ describe("ConfigValidationService", () => {
       ["a general field of every record", "$current_user.inactive"],
     ])("should accept a placeholder referring to %s", (_, placeholder) => {
       expect(validatePlaceholder(placeholder)).toEqual([]);
+    });
+
+    describe("with several user profile types", () => {
+      beforeEach(() => (TestEntity.enableUserAccounts = true));
+      afterEach(() => delete TestEntity.enableUserAccounts);
+
+      it.each([
+        [
+          "only the second profile type has",
+          { "entity:Staff": { enableUserAccounts: true, attributes: office } },
+        ],
+        [
+          "only a new type extending a profile type has",
+          { "entity:Derived": { extends: "TestEntity", attributes: office } },
+        ],
+      ])("should accept a field that %s", (_, otherConfig) => {
+        expect(
+          validatePlaceholder("$current_user.office", otherConfig),
+        ).toEqual([]);
+      });
+
+      it("should report a field only a type has that disables user accounts", () => {
+        const problems = validatePlaceholder("$current_user.office", {
+          "entity:Derived": {
+            extends: "TestEntity",
+            enableUserAccounts: false,
+            attributes: office,
+          },
+        });
+
+        expect(problems).toEqual([
+          expect.objectContaining({
+            message: expect.stringContaining("office"),
+          }),
+        ]);
+      });
     });
   });
 
