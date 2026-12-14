@@ -35,6 +35,8 @@ export interface ArticleInput {
   category_id: number;
   locale: string;
   status?: string;
+  /** required when creating: the Chatwoot user shown as author */
+  author_id?: number;
 }
 
 export function chatwootConfigFromEnv(
@@ -58,6 +60,11 @@ export function chatwootConfigFromEnv(
 
 export class ChatwootClient {
   constructor(private readonly config: ChatwootConfig) {}
+
+  /** the Chatwoot user the token belongs to */
+  async getProfile(): Promise<{ id: number; name: string }> {
+    return this.request("GET", "/profile", undefined, false);
+  }
 
   async getCategories(locale: string): Promise<ChatwootCategory[]> {
     return this.request<ChatwootCategory[]>(
@@ -85,9 +92,12 @@ export class ChatwootClient {
     method: string,
     path: string,
     body?: unknown,
+    inPortal = true,
   ): Promise<T> {
     const { baseUrl, accountId, portalSlug, token } = this.config;
-    const url = `${baseUrl}/api/v1/accounts/${accountId}/portals/${portalSlug}${path}`;
+    const url = inPortal
+      ? `${baseUrl}/api/v1/accounts/${accountId}/portals/${portalSlug}${path}`
+      : `${baseUrl}/api/v1${path}`;
     const response = await fetch(url, {
       method,
       headers: {

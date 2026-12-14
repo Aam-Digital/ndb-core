@@ -3,6 +3,8 @@ title: Viewing the change history of records (Change Log)
 category: general
 status: draft
 description: See who created, edited or deleted a record, and find deleted records.
+id: 111827
+slug: 1797263648-viewing-the-change-history-of-records-change-log-2dae9faf
 ---
 
 Aam Digital can keep a **Change Log** of your records: who created, edited or deleted a record, when, and which values changed. You can view the history of a single record, and administrators can browse all changes, which also helps to find a deleted record.

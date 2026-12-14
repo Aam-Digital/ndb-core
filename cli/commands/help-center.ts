@@ -94,7 +94,10 @@ async function push(
 
   const result = frontMatter.id
     ? await client.updateArticle(frontMatter.id, input)
-    : await client.createArticle(input);
+    : await client.createArticle({
+        ...input,
+        author_id: (await client.getProfile()).id,
+      });
 
   if (result.id !== frontMatter.id || result.slug !== frontMatter.slug) {
     article.frontMatter = { ...frontMatter, id: result.id, slug: result.slug };
