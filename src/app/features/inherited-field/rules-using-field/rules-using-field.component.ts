@@ -3,7 +3,7 @@ import { RouterLink } from "@angular/router";
 import { MatTooltip } from "@angular/material/tooltip";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
-import { EntityFieldLabelComponent } from "#src/app/core/entity/entity-field-label/entity-field-label.component";
+import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { EntityTypeLabelPipe } from "#src/app/core/common-components/entity-type-label/entity-type-label.pipe";
 import { getRulesWithSource } from "../inherited-field-rules";
@@ -17,7 +17,7 @@ import { getRulesWithSource } from "../inherited-field-rules";
   imports: [
     RouterLink,
     MatTooltip,
-    EntityFieldLabelComponent,
+    EntityFieldLabelPipe,
     FaDynamicIconComponent,
     EntityTypeLabelPipe,
   ],

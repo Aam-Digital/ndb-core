@@ -18,9 +18,9 @@ types inherits the value they share.
 
 ## Where the rules are shown
 
-| Place                                   | Source field                                                                                                                                                          | Target field                                                                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Admin field dialog (Advanced Options)   | "Passes its value on to": the target fields, with a link to their entity type's admin page (opened in a new tab, as that page does not guard against unsaved changes) | the rule itself (Default Value)                                                                                            |
+| Place                                   | Source field                                                                                                                                                          | Target field                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Admin field dialog (Advanced Options)   | "Passes its value on to": the target fields, with a link to their entity type's admin page (opened in a new tab, as that page does not guard against unsaved changes) | the rule itself (Default Value)                                                                                                 |
 | Form of a saved record (field's button) | ⬆ re-runs the rules of this field for all its related records, whether the field was changed or not                                                                   | ⬇ shows where the value comes from, replaced by a warning icon if it differs from the source; a click resets an inherited value |
 
 The ⬆ button shows for inherit rules without looking up the records that link to the record (that would cost a database

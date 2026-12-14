@@ -11,10 +11,7 @@
             i18n-matTooltip
           >
             {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
-            <app-entity-field-label
-              [field]="r.fieldId"
-              [entityType]="r.entityType"
-            ></app-entity-field-label>
+            {{ r.fieldId | entityFieldLabel: r.entityType }}
             <app-fa-dynamic-icon
               icon="arrow-up-right-from-square"
               class="standard-icon-with-text link-icon mirror-in-rtl"
@@ -23,20 +20,15 @@
           <div class="field-hint">
             @if (r.kind === "inherit") {
               <span i18n
-                >to the records that link here in their field
-                "<app-entity-field-label
-                  [field]="r.rule.sourceReferenceField"
-                  [entityType]="r.entityType"
-                ></app-entity-field-label
-                >"</span
+                >to the records that link here in their field "{{
+                  r.rule.sourceReferenceField | entityFieldLabel: r.entityType
+                }}"</span
               >
             } @else {
               <span i18n
-                >to the records linked in the field "<app-entity-field-label
-                  [field]="r.rule.sourceReferenceField"
-                  [entityType]="entityType()"
-                ></app-entity-field-label
-                >"</span
+                >to the records linked in the field "{{
+                  r.rule.sourceReferenceField | entityFieldLabel: entityType()
+                }}"</span
               >
             }
           </div>
