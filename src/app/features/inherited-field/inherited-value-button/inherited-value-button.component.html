@@ -23,11 +23,11 @@
       "
       (click)="defaultValueHint()?.syncFromParentField()"
     >
+      @let outOfSync =
+        !defaultValueHint()?.isInSync && !defaultValueHint()?.isEmpty;
       <app-fa-dynamic-icon
-        icon="circle-arrow-down"
-        [class.out-of-sync]="
-          !defaultValueHint()?.isInSync && !defaultValueHint()?.isEmpty
-        "
+        [icon]="outOfSync ? 'circle-exclamation' : 'circle-arrow-down'"
+        [class.out-of-sync]="outOfSync"
       ></app-fa-dynamic-icon>
     </button>
   </div>
