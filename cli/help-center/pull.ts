@@ -1,22 +1,32 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, extname, join, relative } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import {
   type ArticleFile,
   listArticleFiles,
   readArticle,
   serializeArticle,
 } from "./article-file.js";
-import type { ChatwootArticle, ChatwootClient } from "./chatwoot-client.js";
+import type {
+  ChatwootArticle,
+  ChatwootCategory,
+  ChatwootClient,
+} from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
-import { folderNameFromSlug, localizeImages, syncHash } from "./sync.js";
+import { articleInput, categoryLookup } from "./push.js";
+import {
+  folderNameFromSlug,
+  localizeImages,
+  remoteSyncHash,
+  syncHash,
+  syncState,
+} from "./sync.js";
 
 export interface PullOptions {
-  /** only these articles: folder names or Chatwoot ids (with their translations) */
+  /** only these articles: article folders (name or path), files or Chatwoot ids (with their translations) */
   only?: string[];
-  /** overwrite files with uncommitted changes */
+  /** overwrite files with changes that are not pushed yet */
   force?: boolean;
 }
 
@@ -24,6 +34,7 @@ export interface PullOptions {
  * Write the articles from Chatwoot into the repository, with their images.
  * Folders of articles already in the repository are kept, new ones are named after the slug.
  * Translations go into the folder of the article they translate.
+ * Files with changes that are not pushed yet are kept, unless forced.
  */
 export async function pull(
   client: ChatwootClient,
@@ -31,6 +42,7 @@ export async function pull(
 ): Promise<void> {
   const remote = await client.listArticles();
   const localPaths = await indexLocalArticles();
+  const categories = categoryLookup(client);
 
   // originals first, so their translations find the folder
   const ordered = [...remote].sort(
@@ -46,19 +58,17 @@ export async function pull(
 
     const rel = relative(REPO_ROOT, path);
     const existing = existsSync(path) ? await readArticle(path) : undefined;
-    if (existing?.frontMatter.id && existing.frontMatter.id !== article.id) {
-      console.warn(
-        `⚠ ${rel} holds article ${existing.frontMatter.id}, not ${article.id}: skipped`,
-      );
-      counts.skipped++;
-      continue;
-    }
-    if (existing && !force && hasUncommittedChanges(path)) {
-      console.warn(
-        `⚠ ${rel} has uncommitted changes: skipped (--force to overwrite)`,
-      );
-      counts.skipped++;
-      continue;
+    if (existing && !force) {
+      const skipReason = await reasonToKeep(existing, article, categories);
+      if (skipReason === "unchanged") {
+        counts.unchanged++;
+        continue;
+      }
+      if (skipReason) {
+        console.warn(`⚠ ${rel} ${skipReason}: skipped (--force to overwrite)`);
+        counts.skipped++;
+        continue;
+      }
     }
 
     const text = serializeArticle(await toArticleFile(article, path));
@@ -77,10 +87,49 @@ export async function pull(
       );
     }
   }
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   console.log(
-    `Pulled ${remote.length} articles: ${counts.created} created, ${counts.updated} updated, ` +
+    `Pulled ${total} articles: ${counts.created} created, ${counts.updated} updated, ` +
       `${counts.unchanged} unchanged, ${counts.skipped} skipped`,
   );
+}
+
+/**
+ * Why the file should not be overwritten with the article from Chatwoot:
+ * "unchanged" if there is nothing new in Chatwoot, a message if the file has changes of its own.
+ */
+async function reasonToKeep(
+  existing: ArticleFile,
+  remote: ChatwootArticle,
+  categories: (locale: string) => Promise<ChatwootCategory[]>,
+): Promise<string | undefined> {
+  if (existing.frontMatter.id !== remote.id) {
+    return existing.frontMatter.id
+      ? `holds article ${existing.frontMatter.id}, not ${remote.id}`
+      : `is not linked to article ${remote.id} in Chatwoot (no id)`;
+  }
+  // the ref makes no difference for the comparison
+  const { input } = await articleInput(
+    existing,
+    await categories(existing.locale),
+    "master",
+    remote,
+  );
+  const state = syncState({
+    id: remote.id,
+    saved: existing.frontMatter.syncHash,
+    local: syncHash({ ...input, categoryId: input.category_id }),
+    remote: remoteSyncHash(remote),
+  });
+  switch (state) {
+    case "remote changes":
+      return undefined;
+    case "conflict":
+      return "was changed here and in Chatwoot since the last sync";
+    default:
+      // in sync, or changes to push
+      return "unchanged";
+  }
 }
 
 /** Chatwoot id → path of the article files in the repository */
@@ -115,12 +164,13 @@ function matches(
   article: ChatwootArticle,
   path: string,
 ): boolean {
-  const folder = relative(HELP_CENTER_DIR, dirname(path));
+  const folder = dirname(path);
   return only.some(
     (filter) =>
-      filter === folder ||
       filter === String(article.id) ||
-      filter === String(article.associated_article_id),
+      filter === String(article.associated_article_id) ||
+      filter === relative(HELP_CENTER_DIR, folder) ||
+      [folder, path].includes(resolve(filter)),
   );
 }
 
@@ -150,10 +200,7 @@ async function toArticleFile(
       position: article.position ?? undefined,
       id: article.id,
       slug: article.slug,
-      syncHash: syncHash({
-        ...article,
-        categoryId: article.category?.id,
-      }),
+      syncHash: remoteSyncHash(article),
     },
     body: `\n${content.trim()}\n`,
   };
@@ -165,11 +212,14 @@ async function toArticleFile(
  */
 function imageDownloader(folderPath: string, suffix: string) {
   let known: Map<string, string> | undefined;
-  return async (url: string): Promise<string> => {
+  return async (url: string): Promise<string | undefined> => {
     known ??= await hashFolderImages(folderPath);
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Downloading ${url} failed: ${response.status}`);
+    const response = await fetch(url).catch((e: Error) => e);
+    if (response instanceof Error || !response.ok) {
+      const reason =
+        response instanceof Error ? response.message : response.status;
+      console.warn(`⚠ downloading ${url} failed (${reason}): kept the URL`);
+      return undefined;
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
     const hash = sha256(bytes);
@@ -219,12 +269,4 @@ async function hashFolderImages(
 
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
-}
-
-function hasUncommittedChanges(path: string): boolean {
-  const status = execFileSync("git", ["status", "--porcelain", "--", path], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-  });
-  return status.trim() !== "";
 }

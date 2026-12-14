@@ -6,7 +6,7 @@ description: Sehen Sie, wer einen Datensatz erstellt, bearbeitet oder gelöscht 
 position: 60
 id: 111828
 slug: 1797264034-anderungsverlauf-von-datensatzen-anzeigen-anderungsprotokoll-ef371ee7
-syncHash: e472aa254fd3
+syncHash: 54c85bce68bb
 ---
 
 Aam Digital kann ein **Änderungsprotokoll** Ihrer Datensätze führen: wer einen Datensatz erstellt, bearbeitet oder gelöscht hat, wann und welche Werte sich geändert haben. Sie können den Verlauf eines einzelnen Datensatzes ansehen, und Administrator:innen können alle Änderungen durchsuchen. Das hilft auch dabei, einen gelöschten Datensatz wiederzufinden.

@@ -2,8 +2,7 @@ import { relative } from "node:path";
 import { listArticleFiles } from "./article-file.js";
 import type { ChatwootClient } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
-import { planPush } from "./push.js";
-import { syncHash } from "./sync.js";
+import { type PushPlan, planPush } from "./push.js";
 
 /**
  * Compare the articles in the repository with Chatwoot:
@@ -19,28 +18,37 @@ export async function status(
     force: true,
     checkImages: false,
   });
-  const remote = await client.listArticles();
-  const localIds = new Set(plans.map((p) => p.article.frontMatter.id));
-
-  for (const { article, action, remote: current } of plans) {
-    const rel = relative(REPO_ROOT, article.path);
-    const editedInChatwoot =
-      current &&
-      article.frontMatter.syncHash !==
-        syncHash({ ...current, categoryId: current.category?.id });
-    const state =
-      action === "create"
-        ? "new, not in Chatwoot yet"
-        : action === "unchanged"
-          ? "in sync"
-          : editedInChatwoot
-            ? "edited in Chatwoot since the last sync (pull)"
-            : "changes to push";
-    console.log(`${rel}: ${state}`);
-  }
-  for (const article of remote.filter((a) => !localIds.has(a.id))) {
+  for (const plan of plans) {
     console.log(
-      `only in Chatwoot: article ${article.id} "${article.title}" [${article.locale}] (pull)`,
+      `${relative(REPO_ROOT, plan.article.path)}: ${describe(plan, ref)}`,
     );
+  }
+
+  const localIds = new Set(plans.map((p) => p.article.frontMatter.id));
+  for (const article of await client.listArticles()) {
+    if (!localIds.has(article.id)) {
+      console.log(
+        `only in Chatwoot: article ${article.id} "${article.title}" [${article.locale}] (pull)`,
+      );
+    }
+  }
+}
+
+function describe({ state, action }: PushPlan, ref: string): string {
+  switch (state) {
+    case "new":
+      return "new, not in Chatwoot yet (push)";
+    case "deleted":
+      return "deleted in Chatwoot";
+    case "in sync":
+      return action === "unchanged"
+        ? "in sync"
+        : `in sync, but the images are loaded from another branch than ${ref} (push)`;
+    case "local changes":
+      return "changes to push";
+    case "remote changes":
+      return "edited in Chatwoot since the last sync (pull)";
+    case "conflict":
+      return "changed here and in Chatwoot (pull --force to take Chatwoot's version, push --force to keep this one)";
   }
 }

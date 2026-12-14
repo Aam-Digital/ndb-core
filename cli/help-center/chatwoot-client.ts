@@ -84,19 +84,17 @@ export class ChatwootClient {
 
   /** all articles of the portal, in all locales */
   async listArticles(): Promise<ChatwootArticle[]> {
-    const articles: ChatwootArticle[] = [];
+    // by id: the pages are sorted by position, which many articles share,
+    // so an article can appear on two pages
+    const articles = new Map<number, ChatwootArticle>();
     for (let page = 1; ; page++) {
       const batch = await this.request<ChatwootArticle[]>(
         "GET",
         `/articles?page=${page}`,
       );
-      if (batch.length === 0) return articles;
-      articles.push(...batch);
+      if (batch.length === 0) return [...articles.values()];
+      batch.forEach((article) => articles.set(article.id, article));
     }
-  }
-
-  async getArticle(id: number): Promise<ChatwootArticle> {
-    return this.request<ChatwootArticle>("GET", `/articles/${id}`);
   }
 
   async createArticle(article: ArticleInput): Promise<ChatwootArticle> {
@@ -127,6 +125,11 @@ export class ChatwootClient {
         "Content-Type": "application/json",
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((e: Error) => {
+      const cause = e.cause as { code?: string; message?: string } | undefined;
+      throw new Error(
+        `Chatwoot ${method} ${path} failed: ${e.message} (${cause?.code ?? cause?.message ?? "no details"})`,
+      );
     });
     const text = await response.text();
     if (!response.ok) {

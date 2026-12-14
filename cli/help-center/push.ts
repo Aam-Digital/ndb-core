@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import {
+  ARTICLE_FILE,
   type ArticleFile,
+  findUnsupportedImages,
   githubRawBaseUrl,
   type ImageReference,
+  listArticleFiles,
   readArticle,
   resolveImages,
   writeArticle,
@@ -16,7 +19,7 @@ import type {
   ChatwootClient,
 } from "./chatwoot-client.js";
 import { DEFAULT_LOCALE, REPO_ROOT } from "./paths.js";
-import { syncHash } from "./sync.js";
+import { remoteSyncHash, syncHash, type SyncState, syncState } from "./sync.js";
 
 export interface PushOptions {
   /** git branch or commit on GitHub that the images are loaded from */
@@ -33,35 +36,100 @@ export interface PushPlan {
   input: ArticleInput;
   images: ImageReference[];
   action: "create" | "update" | "unchanged";
+  /** where the article changed since the last sync */
+  state: SyncState;
   /** reasons the push of this article would go wrong */
   problems: string[];
-  /** remote state, for updates */
+  /** the article in Chatwoot, if it is there */
   remote?: ChatwootArticle;
 }
 
 /**
- * Article files of the given files or folders, the default locale first in each folder:
- * a translation is linked to it, so it has to be created first.
+ * Article files of the given files or folders (an article folder, or a folder of article folders),
+ * the default locale first: a translation is linked to it, so it has to be created first.
  */
 export async function expandArticlePaths(paths: string[]): Promise<string[]> {
   const files: string[] = [];
   for (const path of paths.map((p) => resolve(p))) {
-    if ((await stat(path)).isDirectory()) {
-      const inFolder = (await readdir(path))
-        .filter((file) => /^[a-z]{2}(-[A-Z]{2})?\.md$/.test(file))
-        .sort((a, b) =>
-          a === `${DEFAULT_LOCALE}.md`
-            ? -1
-            : b === `${DEFAULT_LOCALE}.md`
-              ? 1
-              : a.localeCompare(b),
-        );
-      files.push(...inFolder.map((file) => join(path, file)));
-    } else {
+    if (!(await stat(path)).isDirectory()) {
       files.push(path);
+      continue;
     }
+    const inFolder = (await readdir(path)).filter((f) => ARTICLE_FILE.test(f));
+    files.push(
+      ...(inFolder.length
+        ? inFolder.map((file) => join(path, file))
+        : await listArticleFiles(path)),
+    );
   }
-  return files;
+  if (!files.length) {
+    throw new Error(`No article files (<locale>.md) in ${paths.join(", ")}`);
+  }
+  const isOriginal = (file: string) =>
+    basename(file) === `${DEFAULT_LOCALE}.md`;
+  return [...new Set(files)].sort(
+    (a, b) => Number(isOriginal(b)) - Number(isOriginal(a)),
+  );
+}
+
+/**
+ * Categories of each locale, loaded once.
+ */
+export function categoryLookup(client: ChatwootClient) {
+  const categories = new Map<string, Promise<ChatwootCategory[]>>();
+  return (locale: string): Promise<ChatwootCategory[]> => {
+    if (!categories.has(locale)) {
+      categories.set(locale, client.getCategories(locale));
+    }
+    return categories.get(locale)!;
+  };
+}
+
+/**
+ * The article of a file as it would be sent to Chatwoot.
+ * Fields missing in the front matter keep their value in Chatwoot.
+ */
+export async function articleInput(
+  article: ArticleFile,
+  categories: ChatwootCategory[],
+  ref: string,
+  remote?: ChatwootArticle,
+): Promise<{
+  input: ArticleInput;
+  images: ImageReference[];
+  problems: string[];
+}> {
+  const { frontMatter, locale } = article;
+  const problems: string[] = [];
+  const { body, images } = resolveImages(
+    article.body,
+    githubRawBaseUrl(relative(REPO_ROOT, article.path), ref),
+  );
+  for (const image of findUnsupportedImages(body)) {
+    problems.push(
+      `unsupported image syntax ${image}: use ![alt text](file.png) with a path relative to the article`,
+    );
+  }
+
+  const category = categories.find((c) => c.slug === frontMatter.category);
+  if (!category) {
+    problems.push(
+      `category "${frontMatter.category}" does not exist for "${locale}" ` +
+        `(available: ${categories.map((c) => c.slug).join(", ")})`,
+    );
+  }
+
+  const input: ArticleInput = {
+    title: frontMatter.title,
+    // sent even if empty, to clear a description removed from the file
+    description: frontMatter.description ?? "",
+    content: body.trim(),
+    category_id: category?.id,
+    locale,
+    status: frontMatter.status ?? remote?.status ?? "draft",
+    position: frontMatter.position ?? remote?.position ?? undefined,
+  };
+  return { input, images, problems };
 }
 
 /** What pushing each file would do, without changing anything. */
@@ -70,73 +138,87 @@ export async function planPush(
   files: string[],
   { ref, force, checkImages = true }: PushOptions,
 ): Promise<PushPlan[]> {
-  const categories = new Map<string, ChatwootCategory[]>();
-  const plans: PushPlan[] = [];
-  for (const file of files) {
-    const article = await readArticle(file);
-    const { frontMatter, locale } = article;
-    const problems: string[] = [];
+  const categories = categoryLookup(client);
+  const remoteById = new Map(
+    (await client.listArticles()).map((a) => [a.id, a]),
+  );
+  const articles = await Promise.all(files.map((file) => readArticle(file)));
+  const pushedOriginals = new Set(
+    articles
+      .filter((a) => a.locale === DEFAULT_LOCALE)
+      .map((a) => dirname(a.path)),
+  );
 
-    const { body, images } = resolveImages(
-      article.body,
-      githubRawBaseUrl(relative(REPO_ROOT, article.path), ref),
+  const plans: PushPlan[] = [];
+  for (const article of articles) {
+    const { frontMatter } = article;
+    const remote = frontMatter.id ? remoteById.get(frontMatter.id) : undefined;
+    const { input, images, problems } = await articleInput(
+      article,
+      await categories(article.locale),
+      ref,
+      remote,
     );
     if (checkImages) {
       problems.push(...(await findImageProblems(article.path, images)));
     }
 
-    if (!categories.has(locale)) {
-      categories.set(locale, await client.getCategories(locale));
-    }
-    const category = categories
-      .get(locale)
-      .find((c) => c.slug === frontMatter.category);
-    if (!category) {
+    const original = await originalOf(article);
+    if (
+      original &&
+      !original.frontMatter.id &&
+      !pushedOriginals.has(dirname(article.path))
+    ) {
       problems.push(
-        `category "${frontMatter.category}" does not exist for "${locale}" ` +
-          `(available: ${categories
-            .get(locale)
-            .map((c) => c.slug)
-            .join(", ")})`,
+        `push ${DEFAULT_LOCALE}.md first (or together with it): the translation is linked to it`,
       );
     }
 
-    const input: ArticleInput = {
-      title: frontMatter.title,
-      description: frontMatter.description,
-      content: body.trim(),
-      category_id: category?.id,
-      locale,
-      status: frontMatter.status ?? "draft",
-      position: frontMatter.position,
-    };
-
-    let action: PushPlan["action"] = "create";
-    let remote: ChatwootArticle | undefined;
-    if (frontMatter.id) {
-      remote = await client.getArticle(frontMatter.id);
-      const remoteHash = syncHash({
-        ...remote,
-        categoryId: remote.category?.id,
-      });
-      action =
-        remoteHash === syncHash({ ...input, categoryId: input.category_id })
-          ? "unchanged"
-          : "update";
-      if (
-        action === "update" &&
-        remoteHash !== frontMatter.syncHash &&
-        !force
-      ) {
-        problems.push(
-          "it was edited in Chatwoot since the last sync: pull it first " +
-            "(or push --force to overwrite those edits)",
-        );
-      }
+    const state = syncState({
+      id: frontMatter.id,
+      saved: frontMatter.syncHash,
+      local: syncHash({ ...input, categoryId: input.category_id }),
+      remote: remote && remoteSyncHash(remote),
+    });
+    if (state === "deleted") {
+      problems.push(
+        `article ${frontMatter.id} was deleted in Chatwoot: remove id, slug and syncHash from the file to create it again`,
+      );
     }
-    plans.push({ article, input, images, action, problems, remote });
+    if ((state === "remote changes" || state === "conflict") && !force) {
+      problems.push(
+        "it was edited in Chatwoot since the last sync: pull it first " +
+          "(or push --force to overwrite those edits)",
+      );
+    }
+
+    plans.push({
+      article,
+      input,
+      images,
+      action: !remote
+        ? "create"
+        : isUnchanged(input, remote)
+          ? "unchanged"
+          : "update",
+      state,
+      problems,
+      remote,
+    });
   }
   return plans;
+}
+
+/** exactly the same in Chatwoot, image URLs included */
+function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
+  return (
+    remote.title === input.title &&
+    (remote.description ?? "") === input.description &&
+    (remote.content ?? "").trim() === input.content &&
+    remote.status === input.status &&
+    remote.category?.id === input.category_id &&
+    (remote.position ?? undefined) === input.position
+  );
 }
 
 /** Create or update the article of each plan, and save the sync state in its file. */
@@ -149,20 +231,20 @@ export async function executePush(
     const rel = relative(REPO_ROOT, article.path);
     if (action === "unchanged") {
       // the same in Chatwoot already: just record that state, if not yet done
-      if (
-        article.frontMatter.syncHash !==
-        syncHash({ ...remote, categoryId: remote.category?.id })
-      ) {
-        await saveSyncState(article, remote);
+      if (article.frontMatter.syncHash !== remoteSyncHash(remote!)) {
+        await saveSyncState(article, remote!);
       }
       continue;
     }
 
-    const associated = await originalArticleId(article);
-    const data = { ...input, associated_article_id: associated };
+    const original = await originalOf(article);
+    const data = {
+      ...input,
+      associated_article_id: original?.frontMatter.id,
+    };
     let result: ChatwootArticle;
     if (action === "update") {
-      result = await client.updateArticle(article.frontMatter.id, data);
+      result = await client.updateArticle(article.frontMatter.id!, data);
     } else {
       authorId ??= (await client.getProfile()).id;
       result = await client.createArticle({ ...data, author_id: authorId });
@@ -174,42 +256,35 @@ export async function executePush(
   }
 }
 
+/** write what Chatwoot stored (e.g. the position it assigned) into the front matter */
 async function saveSyncState(
   article: ArticleFile,
   remote: ChatwootArticle,
 ): Promise<void> {
   article.frontMatter = {
     ...article.frontMatter,
+    title: remote.title,
+    category: remote.category?.slug ?? article.frontMatter.category,
+    status: remote.status,
+    description: remote.description ?? undefined,
+    position: remote.position ?? undefined,
     id: remote.id,
     slug: remote.slug,
-    syncHash: syncHash({ ...remote, categoryId: remote.category?.id }),
+    syncHash: remoteSyncHash(remote),
   };
   await writeArticle(article);
 }
 
-/** the file of the default locale in the article's folder, if this is a translation */
-function originalFile(article: ArticleFile): string | undefined {
+/**
+ * The article of the default locale in the same folder, which a translation is linked to.
+ * Read at push time, as it may have been created earlier in the same push.
+ */
+async function originalOf(
+  article: ArticleFile,
+): Promise<ArticleFile | undefined> {
   if (article.locale === DEFAULT_LOCALE) return undefined;
   const path = join(dirname(article.path), `${DEFAULT_LOCALE}.md`);
-  return existsSync(path) ? path : undefined;
-}
-
-/**
- * A translation is linked to the article of the default locale in its folder.
- * Read at push time, as that article may have been created earlier in the same push.
- */
-async function originalArticleId(
-  article: ArticleFile,
-): Promise<number | undefined> {
-  const path = originalFile(article);
-  if (!path) return undefined;
-  const { frontMatter } = await readArticle(path);
-  if (!frontMatter.id) {
-    throw new Error(
-      `${relative(REPO_ROOT, path)} has to be pushed before its translation ${relative(REPO_ROOT, article.path)}`,
-    );
-  }
-  return frontMatter.id;
+  return existsSync(path) ? readArticle(path) : undefined;
 }
 
 /**
@@ -220,19 +295,17 @@ async function findImageProblems(
   articlePath: string,
   images: ImageReference[],
 ): Promise<string[]> {
-  const problems: string[] = [];
-  for (const image of images) {
-    const file = image.localPath.split("?")[0];
-    if (!existsSync(join(dirname(articlePath), file))) {
-      problems.push(`image ${file} does not exist`);
-      continue;
-    }
-    const response = await fetch(image.url, { method: "HEAD" });
-    if (!response.ok) {
-      problems.push(
-        `image ${file} is not on GitHub at this ref yet (${response.status}): commit and push it first`,
-      );
-    }
-  }
-  return problems;
+  const problems = await Promise.all(
+    images.map(async (image) => {
+      const file = image.localPath.split("?")[0];
+      if (!existsSync(join(dirname(articlePath), file))) {
+        return `image ${file} does not exist`;
+      }
+      const response = await fetch(image.url, { method: "HEAD" });
+      return response.ok
+        ? undefined
+        : `image ${file} is not on GitHub at this ref yet (${response.status}): commit and push it first`;
+    }),
+  );
+  return problems.filter((p): p is string => !!p);
 }

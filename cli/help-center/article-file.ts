@@ -21,8 +21,8 @@ export interface ArticleFrontMatter {
   syncHash?: string;
 }
 
-/** e.g. `en.md`, `de.md`, `pt-BR.md` */
-const ARTICLE_FILE = /^[a-z]{2}(-[A-Z]{2})?\.md$/;
+/** e.g. `en.md`, `de.md`, `pt_BR.md` (named like the Chatwoot locale) */
+export const ARTICLE_FILE = /^[a-z]{2}([-_][A-Z]{2})?\.md$/;
 
 export interface ArticleFile {
   path: string;
@@ -89,9 +89,11 @@ function parseValue(value: string): string {
 
 /** quote a value that YAML would not read back as the same plain string */
 function formatValue(value: string | number): string {
-  const text = String(value).replace(/\s*\n\s*/g, " ");
+  const text = String(value);
   const needsQuotes =
-    text !== text.trim() || /^[-?:,[\]{}#&*!|>'"%@`]|: | #/.test(text);
+    text !== text.trim() ||
+    text.includes("\n") ||
+    /^[-?:,[\]{}#&*!|>'"%@`]|: | #/.test(text);
   return needsQuotes ? JSON.stringify(text) : text;
 }
 
@@ -129,6 +131,20 @@ export async function listArticleFiles(root: string): Promise<string[]> {
 /** A Markdown image with a relative path, e.g. `![Alt](screenshot.png)` */
 const RELATIVE_IMAGE =
   /!\[([^\]]*)\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+)(\s+"[^"]*")?\)/gi;
+
+/**
+ * Images that resolveImages() does not handle, written as HTML, as a reference
+ * (`![alt][ref]`) or in another form the pattern above does not match.
+ */
+export function findUnsupportedImages(resolvedBody: string): string[] {
+  const unsupported = [
+    ...resolvedBody.matchAll(
+      /!\[[^\]]*\](?:\((?!https?:\/\/)[^)]*\)|\[[^\]]*\])/g,
+    ),
+    ...resolvedBody.matchAll(/<img\b[^>]*\bsrc=["']?(?!https?:\/\/)[^>]*>/gi),
+  ];
+  return unsupported.map(([match]) => match);
+}
 
 export interface ImageReference {
   /** path as written in the Markdown, relative to the article file */

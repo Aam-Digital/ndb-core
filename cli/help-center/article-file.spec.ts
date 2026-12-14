@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  findUnsupportedImages,
   githubRawBaseUrl,
   parseArticle,
   resolveImages,
@@ -40,6 +41,7 @@ Intro text.
     "# not a comment",
     "- not a list",
     "trailing space ",
+    "two\nlines",
   ])("reads back the written value %j unchanged", (title) => {
     const article = parseArticle("en.md", text);
     article.frontMatter.title = title;
@@ -75,5 +77,18 @@ describe("resolveImages", () => {
     ["[a link](other.md)", "[a link](other.md)"],
   ])("resolves %s", (markdown, expected) => {
     expect(resolveImages(markdown, base).body).toBe(expected);
+  });
+
+  it("reports images it cannot resolve", () => {
+    const { body } = resolveImages(
+      '![ok](a.png) ![](<b c.png>) ![ref][1] <img src="d.png">',
+      base,
+    );
+
+    expect(findUnsupportedImages(body)).toEqual([
+      "![](<b c.png>)",
+      "![ref][1]",
+      '<img src="d.png">',
+    ]);
   });
 });
