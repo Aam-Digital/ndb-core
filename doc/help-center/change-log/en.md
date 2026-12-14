@@ -17,6 +17,8 @@ Aam Digital can keep a **Change Log** of your records: who created, edited or de
 2. Click **⋮** (**More actions**) in the top corner of the record.
 3. Select **View change log**.
 
+![Change Log dialog of a record with one change expanded](change-log-record-dialog.png)
+
 The dialog shows who **Created** the record and who **Last updated** it, and below a list of changes, newest first. Each entry shows the action (**Created**, **Updated** or **Deleted**), who made it and when. Click an entry to see each changed **Field** with its value **Before** and **After**.
 
 Good to know:

@@ -15,6 +15,9 @@ import {
 } from "../help-center/chatwoot-client.js";
 import { askConfirmation } from "../lib/prompt.js";
 
+/** the portal's default locale: other locales are linked to its article as translations */
+const DEFAULT_LOCALE = "en";
+
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export function registerHelpCenterCommand(program: Command): void {
@@ -74,11 +77,15 @@ async function push(
     category_id: category.id,
     locale,
     status: frontMatter.status ?? "draft",
+    associated_article_id: await originalArticleId(article.path, locale),
   };
 
   console.log(
     `${frontMatter.id ? `Update article ${frontMatter.id}` : "Create new article"}: ` +
-      `"${input.title}" [${locale}, ${category.name}, ${input.status}]`,
+      `"${input.title}" [${locale}, ${category.name}, ${input.status}]` +
+      (input.associated_article_id
+        ? `, translation of article ${input.associated_article_id}`
+        : ""),
   );
   for (const image of images) {
     console.log(`  image: ${image.url}`);
@@ -105,6 +112,27 @@ async function push(
     console.log(`Saved Chatwoot id and slug in ${relative(REPO_ROOT, file)}`);
   }
   console.log(`Done: article ${result.id} (${result.slug}), ${result.status}`);
+}
+
+/**
+ * A translation is linked to the article of the default locale in the same folder,
+ * which therefore has to be pushed first.
+ */
+async function originalArticleId(
+  articlePath: string,
+  locale: string,
+): Promise<number | undefined> {
+  if (locale === DEFAULT_LOCALE) {
+    return undefined;
+  }
+  const originalPath = join(dirname(articlePath), `${DEFAULT_LOCALE}.md`);
+  const original = await readArticle(originalPath).catch(() => undefined);
+  if (!original?.frontMatter.id) {
+    throw new Error(
+      `${relative(REPO_ROOT, originalPath)} has to exist and be pushed before its translations`,
+    );
+  }
+  return original.frontMatter.id;
 }
 
 /**

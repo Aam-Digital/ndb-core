@@ -37,6 +37,8 @@ export interface ArticleInput {
   status?: string;
   /** required when creating: the Chatwoot user shown as author */
   author_id?: number;
+  /** for a translation: the id of the article in the default locale */
+  associated_article_id?: number;
 }
 
 export function chatwootConfigFromEnv(

@@ -35,7 +35,9 @@ npm run --silent cli -- statistics --format csv > stats.csv
 ## Help Center articles (Chatwoot)
 
 The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article:
-`<article>/<locale>.md` (e.g. `change-log/en.md`) plus the images of the article in the same folder.
+`<article>/<locale>.md` (e.g. `change-log/en.md`, `change-log/de.md`) plus the images of the article in the same folder
+(screenshots of a translation get the locale as suffix, e.g. `screenshot.de.png`).
+A translation is linked to the English article of its folder in Chatwoot, so push `en.md` first.
 
 Each file starts with front matter:
 
