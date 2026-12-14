@@ -12,22 +12,15 @@
           @if (option.type === "inherit") {
             <!-- inheritance: takes the value from the record linked in a field of this record -->
             <span i18n
-              >from
-              <span class="text-primary option-entity">{{
-                option.labelParts.entityName
-              }}</span>
-              linked in field "{{ option.labelParts.fieldName }}"</span
+              >from "{{ option.labelParts.entityName }}" linked in field "{{
+                option.labelParts.fieldName
+              }}"</span
             >
           } @else {
             <!-- automation: receives the value from the records linking to this record -->
             <span i18n
-              >from
-              <span class="text-primary option-entity">{{
-                option.labelParts.entityName
-              }}</span>
-              records that link here in their field "{{
-                option.labelParts.fieldName
-              }}"</span
+              >from "{{ option.labelParts.entityName }}" records that link here
+              in their field "{{ option.labelParts.fieldName }}"</span
             >
           }
         </div>

@@ -342,7 +342,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * @param rule The inheritance rule
    * @param options.loadedParents Further linked parents that are already loaded (not in parentIds)
    * @param options.changeSet Changes that are not saved yet, used instead of the saved records
-   * @param options.typeOfIdsWithoutPrefix The entity type of parent ids without type prefix (other ids are loaded as the type of their prefix)
    */
   public async loadCommonValue(
     parentIds: string[],
@@ -350,17 +349,9 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     options: {
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
-      typeOfIdsWithoutPrefix?: string;
     } = {},
   ): Promise<CommonValueOfParents> {
-    const prefixedIds = options.typeOfIdsWithoutPrefix
-      ? parentIds.map((id) =>
-          String(id).includes(":")
-            ? id
-            : Entity.createPrefixedId(options.typeOfIdsWithoutPrefix, id),
-        )
-      : parentIds;
-    const loaded = await this.loadEntitiesByIds(undefined, prefixedIds);
+    const loaded = await this.loadEntitiesByIds(undefined, parentIds);
     // without all linked parents available, no shared value can be determined
     if (loaded.length !== parentIds.length) {
       return { noCommonValue: "unavailable" };

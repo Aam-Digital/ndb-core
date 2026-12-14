@@ -1697,19 +1697,6 @@ describe("AutomatedFieldUpdateConfigService", () => {
       await service.applyRulesToDependentEntities(school, schoolBefore);
     }
 
-    it("loads a linked parent whose id has no type prefix as the type of the link field", async () => {
-      const other = createSchool("primary");
-      entityMapper.addAll([other]);
-      const idWithoutPrefix = other.getId().replace("School:", "");
-
-      await saveSchoolCategory([], "primary", "secondary", undefined, [
-        idWithoutPrefix,
-      ]);
-
-      expect(suggestionForGroup().newValue).toBe("primary");
-      expect(suggestionForGroup().noCommonValue).toBeUndefined();
-    });
-
     it.each([
       // other parents, changed parent, record before, suggested value, note, changed parent before
       [["primary", "primary"], "primary", "secondary", "primary", undefined],
