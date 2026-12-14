@@ -54,8 +54,8 @@ For an embedded list it matches records without entries or with at least one ent
 
 **Negation** (`$ne`, `$nin`) inside `$elemMatch` matches records with at least one entry not having the value.
 
-**Placeholders** in condition values are resolved before the condition is evaluated:
-`"$current_record.<fieldId>"` (in a `selectionCondition`) stands for a field of the record being edited,
+**Placeholders** in the values of a `selectionCondition` (and only there) are resolved before the condition is evaluated:
+`"$current_record.<fieldId>"` stands for a field of the record being edited,
 `"$current_user"` for the logged-in user's profile record and `"$current_user.<fieldId>"` for one of its fields,
 see `DynamicPlaceholderValueService.resolveConditionPlaceholders`. A row referencing an empty field
 (or the user without a linked profile) is left out.

@@ -83,7 +83,7 @@ export function isConditionPlaceholder(value: unknown): value is string {
  * (`_id` for the user's profile record itself), or for the current record also a path through a link field
  * to a field of the linked record(s), e.g. `parentAction.locations`.
  */
-export function placeholderFieldId(placeholder: string): string {
+export function conditionPlaceholderFieldId(placeholder: string): string {
   if (placeholder === PLACEHOLDERS.CURRENT_USER) {
     return "_id";
   }
@@ -92,8 +92,8 @@ export function placeholderFieldId(placeholder: string): string {
     : placeholder.substring(PLACEHOLDERS.CURRENT_USER.length + 1);
 }
 
-/** the placeholder standing for the given field of the source record (see {@link placeholderFieldId}) */
-export function createPlaceholder(
+/** the placeholder standing for the given field of the source record (see {@link conditionPlaceholderFieldId}) */
+export function createConditionPlaceholder(
   source: PlaceholderSource,
   fieldId: string,
 ): string {
@@ -105,7 +105,7 @@ export function createPlaceholder(
     : `${PLACEHOLDERS.CURRENT_USER}.${fieldId}`;
 }
 
-/** what a placeholder refers to (see {@link placeholderFieldId}) */
+/** what a placeholder refers to (see {@link conditionPlaceholderFieldId}) */
 export interface PlaceholderReference {
   /** the placeholder itself, e.g. `"$current_record.parentAction.locations"` */
   placeholder: string;
@@ -120,8 +120,10 @@ export interface PlaceholderReference {
 }
 
 /** what a placeholder refers to, with the path of a `$current_record` placeholder split at the first "." */
-export function parsePlaceholder(placeholder: string): PlaceholderReference {
-  const path = placeholderFieldId(placeholder);
+export function parseConditionPlaceholder(
+  placeholder: string,
+): PlaceholderReference {
+  const path = conditionPlaceholderFieldId(placeholder);
   if (!placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)) {
     return { placeholder, source: "user", fieldId: path };
   }
@@ -142,7 +144,7 @@ export function getPlaceholderReferences(
   source?: PlaceholderSource,
 ): PlaceholderReference[] {
   if (isConditionPlaceholder(condition)) {
-    const reference = parsePlaceholder(condition);
+    const reference = parseConditionPlaceholder(condition);
     return !source || reference.source === source ? [reference] : [];
   }
   if (condition && typeof condition === "object") {

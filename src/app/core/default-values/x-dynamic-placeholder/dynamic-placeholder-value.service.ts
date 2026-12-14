@@ -11,7 +11,7 @@ import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import {
   DataFilter,
   isConditionPlaceholder,
-  parsePlaceholder,
+  parseConditionPlaceholder,
   PlaceholderReference,
 } from "../../filter/filters/filters";
 import {
@@ -215,7 +215,7 @@ function resolveConditionList(
 /** the value with its placeholders resolved (`UNRESOLVED` if one of them references an empty field) */
 function resolveValue(value: unknown, getValue: FieldValueGetter): unknown {
   if (isConditionPlaceholder(value)) {
-    const fieldValue = getValue(parsePlaceholder(value));
+    const fieldValue = getValue(parseConditionPlaceholder(value));
     return isEmptyValue(fieldValue) ? UNRESOLVED : fieldValue;
   }
   if (Array.isArray(value)) {

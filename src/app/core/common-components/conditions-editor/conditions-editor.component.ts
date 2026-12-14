@@ -45,12 +45,12 @@ import {
 } from "./conditions-combinator";
 import { fieldOptions, FilterService } from "../../filter/filter.service";
 import {
-  createPlaceholder,
+  createConditionPlaceholder,
   DataFilter,
   isConditionPlaceholder,
-  parsePlaceholder,
+  parseConditionPlaceholder,
   PlaceholderSource,
-  placeholderFieldId,
+  conditionPlaceholderFieldId,
 } from "../../filter/filters/filters";
 import { asArray } from "app/utils/asArray";
 import { isEqual } from "lodash-es";
@@ -323,8 +323,8 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     const placeholder = values.find(isConditionPlaceholder);
     if (placeholder) {
       return {
-        mode: parsePlaceholder(placeholder).source,
-        referencedField: placeholderFieldId(placeholder),
+        mode: parseConditionPlaceholder(placeholder).source,
+        referencedField: conditionPlaceholderFieldId(placeholder),
       };
     }
     return { mode: this.referenceRows.get(condition) ?? "value" };
@@ -375,7 +375,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     if (!fieldConfig) return;
 
     const source = mode === "user" ? "user" : "record";
-    const placeholder = createPlaceholder(source, actualFieldId);
+    const placeholder = createConditionPlaceholder(source, actualFieldId);
     const referencedField =
       source === "user"
         ? this.userFieldOptions().find(({ id }) => id === actualFieldId)
