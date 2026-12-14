@@ -17,6 +17,7 @@ doc/help-center/
     screenshots.ts              script that takes the screenshots (optional)
   _style/                       writing rules: general.md, and one file per language
   _tooling/                     shared code of the screenshot scripts
+  playwright.config.ts          runs the screenshot scripts
   tsconfig.json                 for the screenshot scripts (part of the e2e project)
 ```
 
@@ -128,14 +129,14 @@ When the English article changes, update its translations in the same way: `git 
 
 A new language needs a locale of that name in the Chatwoot portal, its categories there, and a style guide
 `_style/<locale>.md` (write it before the first translation). For screenshots, the app has to be translated into it:
-add the locale to `LOCALES` in [`playwright.help-center.config.ts`](../../playwright.help-center.config.ts).
+add the locale to `LOCALES` in [`playwright.config.ts`](playwright.config.ts).
 
 ## Screenshots
 
 A `screenshots.ts` script in the article folder takes the screenshots of the article: it starts the demo of the app
 with the data it needs, opens the screens and saves them next to the article, once per language of the article
 (it skips languages without a `<locale>.md`). It is a Playwright test, run with
-[`playwright.help-center.config.ts`](../../playwright.help-center.config.ts), apart from the e2e tests:
+[`playwright.config.ts`](playwright.config.ts), apart from the e2e tests:
 
 ```bash
 npm run help-center:screenshots                                  # all articles, all languages

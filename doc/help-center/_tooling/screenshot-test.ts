@@ -3,7 +3,7 @@
  * See doc/help-center/README.md#screenshots
  *
  * Each script runs once per language (Playwright project, see
- * playwright.help-center.config.ts), in the app switched to that language,
+ * doc/help-center/playwright.config.ts), in the app switched to that language,
  * and saves its screenshots next to the article: `<name>.png` for English,
  * `<name>.<locale>.png` for other languages.
  * A language is skipped if the article has no `<locale>.md` in its folder.
