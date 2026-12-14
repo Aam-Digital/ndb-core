@@ -16,7 +16,7 @@ import type {
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
 import { articleInput, categoryLookup } from "./push.js";
 import {
-  folderNameFromSlug,
+  folderNameFromTitle,
   localizeImages,
   remoteSyncHash,
   syncHash,
@@ -176,7 +176,7 @@ function articlePath(
     : undefined;
   if (original) return join(dirname(original), `${article.locale}.md`);
 
-  let folder = join(HELP_CENTER_DIR, folderNameFromSlug(article.slug));
+  let folder = join(HELP_CENTER_DIR, folderNameFromTitle(article.title));
   if (existsSync(folder)) folder += `-${article.id}`;
   return join(folder, `${article.locale}.md`);
 }

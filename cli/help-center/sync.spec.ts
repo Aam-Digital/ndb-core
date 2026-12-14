@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  folderNameFromSlug,
+  folderNameFromTitle,
   localizeImages,
   syncHash,
   syncState,
@@ -9,14 +9,12 @@ import {
 
 describe("help center sync", () => {
   it.each([
-    ["1741946553-archiving-a-record", "archiving-a-record"],
-    [
-      "1797263648-viewing-the-change-history-of-records-change-log-2dae9faf",
-      "viewing-the-change-history-of-records-change-log",
-    ],
-    ["1726341005-integration-with-tola_data", "integration-with-tola-data"],
-  ])("names the folder of %s", (slug, folder) => {
-    expect(folderNameFromSlug(slug)).toBe(folder);
+    ["Adding dropdown options ", "adding-dropdown-options"],
+    ["Änderungsverlauf von Datensätzen", "anderungsverlauf-von-datensatzen"],
+    ['"Public Forms" & Reports (.csv)', "public-forms-reports-csv"],
+    ["???", "article"],
+  ])("names the folder of %j", (title, folder) => {
+    expect(folderNameFromTitle(title)).toBe(folder);
   });
 
   it("ignores differences that do not change the article", () => {

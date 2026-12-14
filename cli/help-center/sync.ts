@@ -79,18 +79,17 @@ export function syncState({
 }
 
 /**
- * Folder name for an article, from its Chatwoot slug without the timestamp
- * prefix and hash suffix Chatwoot adds: `1741946553-archiving-a-record` → `archiving-a-record`.
+ * The folder name for an article pulled from Chatwoot: its title as a slug.
+ * Not the Chatwoot slug, which keeps the title of the first draft ("1726303879-adding").
  */
-export function folderNameFromSlug(slug: string): string {
+export function folderNameFromTitle(title: string): string {
   return (
-    slug
-      .replace(/^\d+-/, "")
-      .replace(/-[0-9a-f]{8}$/, "")
-      .replace(/[^a-z0-9-]+/gi, "-")
-      .replace(/-{2,}/g, "-")
-      .replace(/^-|-$/g, "")
-      .toLowerCase() || "article"
+    title
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "article"
   );
 }
 
