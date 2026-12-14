@@ -5,9 +5,8 @@
   angulartics2On="click"
   [angularticsCategory]="entity()?.getType()"
   angularticsAction="form_popup_save"
-  i18n="Form save button"
 >
-  Save
+  <ng-container i18n="Form save button">Save</ng-container>
 </button>
 
 @if (viewContext?.isDialog) {
@@ -17,9 +16,8 @@
     angulartics2On="click"
     [angularticsCategory]="entity()?.getType()"
     angularticsAction="form_popup_cancel"
-    i18n="Form cancel button"
   >
-    Cancel
+    <ng-container i18n="Form cancel button">Cancel</ng-container>
   </button>
 }
 

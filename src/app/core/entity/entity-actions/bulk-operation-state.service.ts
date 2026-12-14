@@ -112,7 +112,7 @@ export class BulkOperationStateService implements OnDestroy {
    */
   private updateProgressDialog() {
     this.progressDialogMessage.set(
-      $localize`:Bulk edit progress message:Updated ${this.processedUpdateCount} of ${this.expectedUpdateCount} records...`,
+      $localize`:Bulk edit progress message:Records updated: ${this.processedUpdateCount} of ${this.expectedUpdateCount}...`,
     );
   }
 

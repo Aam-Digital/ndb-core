@@ -70,9 +70,8 @@
     (click)="onSave()"
     [disabled]="widgetConfigInvalid()"
     cdkFocusInitial
-    i18n
   >
-    Apply
+    <ng-container i18n>Apply</ng-container>
   </button>
   <button mat-button (click)="onCancel()" i18n>Cancel</button>
 </mat-dialog-actions>
