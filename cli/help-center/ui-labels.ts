@@ -7,8 +7,13 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import {
+  isTranslatableText,
+  pickForLocale,
+} from "../../src/app/core/config/multi-lingual-config.js";
+import { AVAILABLE_LOCALE_IDS } from "../../src/app/core/language/available-locales.js";
+import { GITHUB_RAW_URL, REPO_ROOT } from "./paths.js";
 
 /**
  * Exact UI labels of the app in other languages, to write translated articles
@@ -20,12 +25,10 @@ import { fileURLToPath } from "node:url";
  * app's code changes, the translations for a day.
  */
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 /** relative to REPO_ROOT, as it is passed on a command line (a path with spaces breaks it on Windows) */
 const CACHE_DIR_NAME = join("node_modules", ".cache", "help-center");
 const CACHE_DIR = join(REPO_ROOT, CACHE_DIR_NAME);
-const TRANSLATIONS_URL =
-  "https://raw.githubusercontent.com/Aam-Digital/ndb-core/gh-pages/locale/latest";
+const TRANSLATIONS_URL = `${GITHUB_RAW_URL}/gh-pages/locale/latest`;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** id → message, as in Angular's JSON translation format */
@@ -252,9 +255,20 @@ export async function createLabelLookup(
 
 const BASE_CONFIGS_DIR = join(REPO_ROOT, "src", "assets", "base-configs");
 
+/** config properties that hold a text shown to users (as in `multi-lingual-config.ts`) */
+const TEXT_PROPERTIES = new Set([
+  "label",
+  "labelShort",
+  "labelPlural",
+  "description",
+  "title",
+  "header",
+]);
+
 /**
- * Labels of a base config translated into `locale` (objects like `{ "en-US": ..., "de": ... }`),
- * e.g. menu entries and field labels.
+ * The texts of a base config with what the app shows for them in `locale`, e.g. menu entries
+ * and field labels. A plain text, or a translation without this language, is shown in English
+ * (`translation` undefined). Some `title`s hold a field id: they show up like a label.
  */
 export function collectConfigLabels(
   config: unknown,
@@ -262,21 +276,31 @@ export function collectConfigLabels(
   useCase: string,
 ): Label[] {
   const appLocale = APP_LOCALES[locale] ?? locale;
+  const origin = `config: ${useCase}`;
   const labels: Label[] = [];
+  const add = (text: unknown) => {
+    if (typeof text === "string" && text.trim()) {
+      labels.push({ label: collapse(text), translation: undefined, origin });
+    } else if (isTranslatableText(text, AVAILABLE_LOCALE_IDS)) {
+      const english = pickForLocale(text, APP_LOCALES[SOURCE_LOCALE]);
+      const translation = pickForLocale(text, appLocale);
+      if (english) {
+        labels.push({
+          label: collapse(english),
+          translation: translation && collapse(translation),
+          origin,
+        });
+      }
+    }
+  };
   const visit = (value: unknown) => {
     if (Array.isArray(value)) {
       value.forEach(visit);
     } else if (value && typeof value === "object") {
-      const record = value as Record<string, unknown>;
-      const [english, translation] = [record["en-US"], record[appLocale]];
-      if (typeof english === "string" && typeof translation === "string") {
-        labels.push({
-          label: collapse(english),
-          translation: collapse(translation),
-          origin: `config: ${useCase}`,
-        });
+      for (const [key, item] of Object.entries(value)) {
+        if (TEXT_PROPERTIES.has(key)) add(item);
+        visit(item);
       }
-      Object.values(record).forEach(visit);
     }
   };
   visit(config);

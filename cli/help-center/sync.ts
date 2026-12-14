@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 import type { ChatwootArticle } from "./chatwoot-client.js";
+import { GITHUB_RAW_URL } from "./paths.js";
+
+/** GITHUB_RAW_URL as a regex part */
+const OWN_REPO = GITHUB_RAW_URL.replaceAll(/[./]/g, String.raw`\$&`);
 
 /** The fields of an article that a sync compares, as Chatwoot stores them. */
 export interface SyncedFields {
@@ -12,8 +16,7 @@ export interface SyncedFields {
 }
 
 /** the git ref in URLs of this repository's help center images */
-const IMAGE_REF =
-  /(raw\.githubusercontent\.com\/Aam-Digital\/ndb-core\/).+?(\/doc\/help-center\/)/g;
+const IMAGE_REF = new RegExp(`(${OWN_REPO}/).+?(/doc/help-center/)`, "g");
 
 /**
  * Fingerprint of an article's synced fields.
@@ -94,9 +97,13 @@ export function folderNameFromSlug(slug: string): string {
 /** A Markdown image with an absolute URL: `![alt](https://... "title")` */
 const ABSOLUTE_IMAGE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(\s+"[^"]*")?\)/g;
 
-/** An image of this repository's help center, loaded from GitHub at any ref */
-const OWN_IMAGE =
-  /^https:\/\/raw\.githubusercontent\.com\/Aam-Digital\/ndb-core\/.+\/doc\/help-center\/([^/]+)\/([^/?#]+)(\?[^#]*)?$/;
+/**
+ * An image of this repository's help center, loaded from GitHub at any ref:
+ * groups are the article folder, the path within it and the query.
+ */
+const OWN_IMAGE = new RegExp(
+  `^${OWN_REPO}/.+/doc/help-center/([^/]+)/([^?#]+)(\\?[^#]*)?$`,
+);
 
 /**
  * Replace absolute image URLs in an article from Chatwoot with paths relative to its folder:

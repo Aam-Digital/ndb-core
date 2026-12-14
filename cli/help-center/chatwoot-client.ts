@@ -67,6 +67,16 @@ export function chatwootConfigFromEnv(
   };
 }
 
+/** a request Chatwoot answered with an error status */
+export class ChatwootError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 export class ChatwootClient {
   constructor(private readonly config: ChatwootConfig) {}
 
@@ -94,6 +104,16 @@ export class ChatwootClient {
       );
       if (batch.length === 0) return [...articles.values()];
       batch.forEach((article) => articles.set(article.id, article));
+    }
+  }
+
+  /** one article, or undefined if it does not exist (any more) */
+  async getArticle(id: number): Promise<ChatwootArticle | undefined> {
+    try {
+      return await this.request<ChatwootArticle>("GET", `/articles/${id}`);
+    } catch (e) {
+      if (e instanceof ChatwootError && e.status === 404) return undefined;
+      throw e;
     }
   }
 
@@ -133,8 +153,9 @@ export class ChatwootClient {
     });
     const text = await response.text();
     if (!response.ok) {
-      throw new Error(
+      throw new ChatwootError(
         `Chatwoot ${method} ${path} failed: ${response.status} ${text}`,
+        response.status,
       );
     }
     const json = JSON.parse(text);

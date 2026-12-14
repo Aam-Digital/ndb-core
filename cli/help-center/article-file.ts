@@ -1,5 +1,6 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { GITHUB_RAW_URL } from "./paths.js";
 
 /**
  * Front matter of a help center article file.
@@ -7,8 +8,8 @@ import { basename, dirname, join } from "node:path";
  */
 export interface ArticleFrontMatter {
   title: string;
-  /** slug of the Chatwoot category, e.g. "general" */
-  category: string;
+  /** slug of the Chatwoot category, e.g. "general" (required to push) */
+  category?: string;
   status?: "draft" | "published" | "archived";
   description?: string;
   /** order within the category */
@@ -55,10 +56,9 @@ export function parseArticle(path: string, text: string): ArticleFile {
     values[key] = parseValue(line.slice(separator + 1).trim());
   }
 
-  for (const required of ["title", "category"]) {
-    if (!values[required]) {
-      throw new Error(`${path}: front matter needs "${required}"`);
-    }
+  // a missing category is reported when pushing, so the file can still be pulled and compared
+  if (!values.title) {
+    throw new Error(`${path}: front matter needs "title"`);
   }
 
   return {
@@ -184,5 +184,5 @@ export function githubRawBaseUrl(
   ref: string,
 ): string {
   const folder = dirname(repoRelativePath).split("\\").join("/");
-  return `https://raw.githubusercontent.com/Aam-Digital/ndb-core/${ref}/${folder}/`;
+  return `${GITHUB_RAW_URL}/${ref}/${folder}/`;
 }

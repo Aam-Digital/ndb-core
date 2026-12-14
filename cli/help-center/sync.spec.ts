@@ -61,6 +61,7 @@ describe("help center sync", () => {
       "https://app.chatwoot.com/rails/active_storage/blobs/redirect/abc/image.png";
     const content = [
       `![Dialog](${own})`,
+      `![In a subfolder](${own.replace("change-log/", "change-log/img/")})`,
       `![](${hosted}?cw_image_width=300px "Title")`,
       `![again](${hosted}?cw_image_width=300px)`,
       `![Other](${otherFolder})`,
@@ -72,6 +73,7 @@ describe("help center sync", () => {
     expect(result).toBe(
       [
         "![Dialog](dialog.de.png)",
+        "![In a subfolder](img/dialog.de.png)",
         '![](image-1.png?cw_image_width=300px "Title")',
         "![again](image-1.png?cw_image_width=300px)",
         `![Other](${otherFolder})`,

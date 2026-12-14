@@ -65,8 +65,8 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
   dates before the fixed demo date 2025-01-23), `navigateTo()` by route, `label()` for every text of
   the app, `saveScreenshot()` once the content is visible. Stub server-only features with
   `page.route()`, as `e2e/audit-backend-stub.ts` does.
-- Run it with the app running on port 4200 (start `npm run start` in the background and wait for it
-  to compile) and a long command timeout:
+- Run it with a build of the app served on port 4200, as `e2e/README.md` describes (start the server
+  in the background), and a long command timeout:
   `npm run help-center:screenshots -- --project=en <article>` (and `--project=de` etc.).
 - **Look at every new image** with the Read tool before using it: does it show what the text says,
   in the right language, without loading spinners, error messages or real data? Fix the script if not.

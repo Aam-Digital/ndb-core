@@ -31,10 +31,12 @@ export async function printLabels(
     ? {}
     : await loadTranslatedMessages(locale, refresh);
   const configLabels = loadConfigLabels(locale);
-  const show = (text: string | undefined, english: string) =>
-    text === undefined || (!isSource && text === english)
+  const show = (text: string | undefined, english: string) => {
+    if (isSource) return `"${shorten(text ?? english)}"`;
+    return text === undefined || text === english
       ? `"${english}" (as in English)`
       : `"${shorten(text)}"`;
+  };
 
   for (const text of texts) {
     if (search) {

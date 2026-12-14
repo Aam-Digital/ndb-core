@@ -46,7 +46,7 @@ function describe({ state, action }: PushPlan, ref: string): string {
     case "in sync":
       return action === "unchanged"
         ? "in sync"
-        : `in sync, but the images are loaded from another branch than ${ref} (push)`;
+        : `in sync, but its images load from another branch than ${ref} or its link to the original differs (push)`;
     case "local changes":
       return "changes to push";
     case "remote changes":

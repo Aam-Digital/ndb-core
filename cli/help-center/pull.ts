@@ -85,11 +85,12 @@ async function pullArticle(
     );
   }
   const existing = existsSync(path) ? await readArticle(path) : undefined;
-  if (existing && !force) {
-    const skipReason = await reasonToKeep(existing, article, categories);
-    if (skipReason === "unchanged") return "unchanged";
-    if (skipReason) {
-      console.warn(`⚠ ${rel} ${skipReason}: skipped (--force to overwrite)`);
+  if (existing) {
+    const keep = await reasonToKeep(existing, article, categories, force);
+    if (keep === "unchanged") return "unchanged";
+    if (keep) {
+      const hint = keep.forceable ? " (--force to overwrite)" : "";
+      console.warn(`⚠ ${rel} ${keep.reason}: skipped${hint}`);
       return "skipped";
     }
   }
@@ -105,17 +106,29 @@ async function pullArticle(
 
 /**
  * Why the file should not be overwritten with the article from Chatwoot:
- * "unchanged" if there is nothing new in Chatwoot, a message if the file has changes of its own.
+ * "unchanged" if there is nothing new in Chatwoot, a reason if the file has changes of its own
+ * (`forceable`: --force overwrites them) or holds another article, undefined to overwrite it.
  */
-async function reasonToKeep(
+export async function reasonToKeep(
   existing: ArticleFile,
   remote: ChatwootArticle,
   categories: (locale: string) => Promise<ChatwootCategory[]>,
-): Promise<string | undefined> {
-  if (existing.frontMatter.id !== remote.id) {
-    return existing.frontMatter.id
-      ? `holds article ${existing.frontMatter.id}, not ${remote.id}`
-      : `is not linked to article ${remote.id} in Chatwoot (no id)`;
+  force = false,
+): Promise<{ reason: string; forceable: boolean } | "unchanged" | undefined> {
+  const { id } = existing.frontMatter;
+  if (id && id !== remote.id) {
+    // e.g. two translations into the same language: they would overwrite each other
+    return {
+      reason: `holds article ${id}, not ${remote.id}`,
+      forceable: false,
+    };
+  }
+  if (force) return undefined;
+  if (!id) {
+    return {
+      reason: `is not linked to article ${remote.id} in Chatwoot (no id)`,
+      forceable: true,
+    };
   }
   // the ref makes no difference for the comparison
   const { input } = await articleInput(
@@ -125,20 +138,20 @@ async function reasonToKeep(
     remote,
   );
   const state = syncState({
-    id: remote.id,
+    id,
     saved: existing.frontMatter.syncHash,
     local: syncHash({ ...input, categoryId: input.category_id }),
     remote: remoteSyncHash(remote),
   });
-  switch (state) {
-    case "remote changes":
-      return undefined;
-    case "conflict":
-      return "was changed here and in Chatwoot since the last sync";
-    default:
-      // in sync, or changes to push
-      return "unchanged";
+  if (state === "remote changes") return undefined;
+  if (state === "conflict") {
+    return {
+      reason: "was changed here and in Chatwoot since the last sync",
+      forceable: true,
+    };
   }
+  // in sync, or changes to push
+  return "unchanged";
 }
 
 /** Chatwoot id → path of the article files in the repository */
@@ -203,7 +216,7 @@ async function toArticleFile(
     locale: article.locale,
     frontMatter: {
       title: article.title,
-      category: article.category?.slug ?? "",
+      category: article.category?.slug,
       status: article.status,
       description: article.description ?? undefined,
       position: article.position ?? undefined,

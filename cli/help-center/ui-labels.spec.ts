@@ -68,28 +68,31 @@ describe("UI label lookup", () => {
     expect(articleLocale(input)).toBe(locale);
   });
 
-  it("collects the translated labels of a base config, also nested in lists", () => {
+  it("collects the texts of a base config with what the app shows in a language", () => {
     const config = {
       "view:child": {
         title: { "en-US": "Children", de: "Schüler:innen" },
         columns: [
           { label: { "en-US": " Date of\n birth", de: "Geburtsdatum" } },
+          // shown in English: a plain text, or no translation into this language
+          { label: "Phone" },
+          { label: { "en-US": "Only in English", fr: "Seulement" } },
         ],
-        hint: { "en-US": "Only in English" },
+        // not a text property
+        id: { "en-US": "Not a label", de: "Kein Label" },
       },
     };
 
-    expect(collectConfigLabels(config, "de", "education")).toEqual([
-      {
-        label: "Children",
-        translation: "Schüler:innen",
-        origin: "config: education",
-      },
-      {
-        label: "Date of birth",
-        translation: "Geburtsdatum",
-        origin: "config: education",
-      },
+    expect(
+      collectConfigLabels(config, "de", "education").map((l) => [
+        l.label,
+        l.translation,
+      ]),
+    ).toEqual([
+      ["Children", "Schüler:innen"],
+      ["Date of birth", "Geburtsdatum"],
+      ["Phone", undefined],
+      ["Only in English", undefined],
     ]);
   });
 });

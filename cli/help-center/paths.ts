@@ -7,6 +7,10 @@ export const REPO_ROOT = resolve(
   "..",
 );
 
+/** files of this repository on GitHub, followed by `/<ref>/<path>` */
+export const GITHUB_RAW_URL =
+  "https://raw.githubusercontent.com/Aam-Digital/ndb-core";
+
 /** where the articles are kept: one folder per article */
 export const HELP_CENTER_DIR = join(REPO_ROOT, "doc", "help-center");
 

@@ -94,6 +94,9 @@ file and the article in Chatwoot with it, so it knows where the article changed 
 | only in Chatwoot                       | -                                                           | creates the file (in a new folder, or the original's) |
 
 So edits made in the Chatwoot editor are not lost: pull them, commit, and edit on from there.
+`pull --force` never overwrites a file that holds another article (another `id`), and `push` refuses a file whose
+`id` belongs to an article in another language or is used by another file (e.g. a translation copied with the
+`id` of the original).
 Edits not saved in the Chatwoot editor yet are not pulled; `status` and `pull` mark those articles.
 Articles pulled with images hosted in Chatwoot get these images downloaded into their folder; push them once, so
 the images are loaded from GitHub from then on.
@@ -143,8 +146,8 @@ npm run help-center:screenshots                                  # all articles,
 npm run help-center:screenshots -- --project=de change-log       # one article in German
 ```
 
-The app has to run on `http://localhost:4200` first: a served build as for the [e2e tests](../../e2e/README.md), or
-the dev server (`npm run start`), which is fine for screenshots. Review the new images in the git diff before
+The app has to run on `http://localhost:4200` first: serve a build, as described for the
+[e2e tests](../../e2e/README.md) (not the `npm start` dev server). Review the new images in the git diff before
 committing them. See [change-log/screenshots.ts](change-log/screenshots.ts) for an example. The fixtures of
 [`_tooling/screenshot-test.ts`](_tooling/screenshot-test.ts) (import it first in the script):
 

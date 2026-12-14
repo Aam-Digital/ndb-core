@@ -51,9 +51,12 @@ Intro text.
     ).toBe(title);
   });
 
-  it("rejects a file without category", () => {
-    expect(() => parseArticle("en.md", "---\ntitle: X\n---\nBody")).toThrow(
-      'needs "category"',
+  it("reads a file without category, which only a push requires", () => {
+    expect(
+      parseArticle("en.md", "---\ntitle: X\n---\nBody").frontMatter.category,
+    ).toBeUndefined();
+    expect(() => parseArticle("en.md", "---\ncategory: x\n---\n")).toThrow(
+      'needs "title"',
     );
   });
 });

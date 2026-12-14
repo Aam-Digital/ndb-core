@@ -113,9 +113,11 @@ export async function articleInput(
 
   const category = categories.find((c) => c.slug === frontMatter.category);
   if (!category) {
+    const available = `(available for "${locale}": ${categories.map((c) => c.slug).join(", ")})`;
     problems.push(
-      `category "${frontMatter.category}" does not exist for "${locale}" ` +
-        `(available: ${categories.map((c) => c.slug).join(", ")})`,
+      frontMatter.category
+        ? `category "${frontMatter.category}" does not exist ${available}`
+        : `set a category in the front matter ${available}`,
     );
   }
 
@@ -151,48 +153,80 @@ export async function planPush(
 
   const plans: PushPlan[] = [];
   for (const article of articles) {
-    const { frontMatter } = article;
-    const remote = frontMatter.id ? remoteById.get(frontMatter.id) : undefined;
-    const { input, images, problems } = await articleInput(
+    const { id } = article.frontMatter;
+    // a missing article may just have been left out of the paged list: ask for it
+    const remote = id
+      ? (remoteById.get(id) ?? (await client.getArticle(id)))
+      : undefined;
+    const plan = await planArticle(
       article,
-      await categories(article.locale),
-      ref,
       remote,
+      await categories(article.locale),
+      { ref, force, checkImages },
     );
-    if (checkImages) {
-      problems.push(...(await findImageProblems(article.path, images)));
-    }
-
-    const original = await originalOf(article);
     if (
-      original &&
-      !original.frontMatter.id &&
+      plan.original &&
+      !plan.original.frontMatter.id &&
       !pushedOriginals.has(dirname(article.path))
     ) {
-      problems.push(
+      plan.problems.push(
         `push ${DEFAULT_LOCALE}.md first (or together with it): the translation is linked to it`,
       );
     }
-
-    const state = syncState({
-      id: frontMatter.id,
-      saved: frontMatter.syncHash,
-      local: syncHash({ ...input, categoryId: input.category_id }),
-      remote: remote && remoteSyncHash(remote),
-    });
-    problems.push(...syncProblems(state, frontMatter.id, force));
-
-    plans.push({
-      article,
-      input,
-      images,
-      action: pushAction(input, remote),
-      state,
-      problems,
-      remote,
-    });
+    if (
+      id &&
+      articles.some((other) => other !== article && other.frontMatter.id === id)
+    ) {
+      plan.problems.push(`another file has the same id ${id}`);
+    }
+    plans.push(plan);
   }
   return plans;
+}
+
+async function planArticle(
+  article: ArticleFile,
+  remote: ChatwootArticle | undefined,
+  categories: ChatwootCategory[],
+  { ref, force, checkImages = true }: PushOptions,
+): Promise<PushPlan & { original?: ArticleFile }> {
+  const { frontMatter } = article;
+  const { input, images, problems } = await articleInput(
+    article,
+    categories,
+    ref,
+    remote,
+  );
+  if (checkImages) {
+    problems.push(...(await findImageProblems(article.path, images)));
+  }
+  const original = await originalOf(article);
+  input.associated_article_id = original?.frontMatter.id;
+
+  if (remote && remote.locale !== article.locale) {
+    problems.push(
+      `id ${remote.id} belongs to the "${remote.locale}" article "${remote.title}": ` +
+        "remove id, slug and syncHash if the file was copied from it",
+    );
+  }
+  const state = syncState({
+    id: frontMatter.id,
+    saved: frontMatter.syncHash,
+    local: syncHash({ ...input, categoryId: input.category_id }),
+    remote: remote && remoteSyncHash(remote),
+  });
+  problems.push(...syncProblems(state, frontMatter.id, force));
+
+  return {
+    article,
+    input,
+    images,
+    action: pushAction(input, remote),
+    state,
+    problems,
+    remote,
+    original,
+  };
 }
 
 /** reasons not to push an article in this state */
@@ -223,9 +257,10 @@ function pushAction(
   return isUnchanged(input, remote) ? "unchanged" : "update";
 }
 
-/** exactly the same in Chatwoot, image URLs included */
+/** exactly the same in Chatwoot, image URLs and the link to the original included */
 function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
   const remoteFields = [
+    remote.associated_article_id ?? undefined,
     remote.title,
     remote.description ?? "",
     (remote.content ?? "").trim(),
@@ -234,6 +269,7 @@ function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
     remote.position ?? undefined,
   ];
   const inputFields = [
+    input.associated_article_id,
     input.title,
     input.description,
     input.content,
@@ -324,7 +360,12 @@ async function findImageProblems(
       if (!existsSync(join(dirname(articlePath), file))) {
         return `image ${file} does not exist`;
       }
-      const response = await fetch(image.url, { method: "HEAD" });
+      const response = await fetch(image.url, { method: "HEAD" }).catch(
+        (e: Error) => e,
+      );
+      if (response instanceof Error) {
+        return `image ${file} could not be checked on GitHub (${response.message}, offline?)`;
+      }
       return response.ok
         ? undefined
         : `image ${file} is not on GitHub at this ref yet (${response.status}): commit and push it first`;
