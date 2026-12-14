@@ -199,3 +199,50 @@ export async function createLabelLookup(
     return translation;
   };
 }
+
+/** A label of a base config with its translation, e.g. a menu entry or field label. */
+export interface ConfigLabel {
+  label: string;
+  translation: string;
+  /** the base config (use case) that defines it, e.g. "education" */
+  useCase: string;
+}
+
+const BASE_CONFIGS_DIR = join(REPO_ROOT, "src", "assets", "base-configs");
+
+/**
+ * The labels the base configs translate into `locale` (objects like `{ "en-US": ..., "de": ... }`).
+ * Which of them the app shows depends on the use case the demo or system was set up with.
+ */
+export function loadConfigLabels(locale: string): ConfigLabel[] {
+  const labels: ConfigLabel[] = [];
+  const visit = (value: unknown, useCase: string) => {
+    if (Array.isArray(value)) {
+      value.forEach((item) => visit(item, useCase));
+    } else if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      const [english, translation] = [record["en-US"], record[locale]];
+      if (typeof english === "string" && typeof translation === "string") {
+        labels.push({
+          label: collapse(english),
+          translation: collapse(translation),
+          useCase,
+        });
+      }
+      Object.values(record).forEach((item) => visit(item, useCase));
+    }
+  };
+  for (const useCase of readdirSync(BASE_CONFIGS_DIR, {
+    withFileTypes: true,
+  })) {
+    if (!useCase.isDirectory()) continue;
+    for (const file of readdirSync(join(BASE_CONFIGS_DIR, useCase.name))) {
+      if (!file.endsWith(".json")) continue;
+      const json: unknown = JSON.parse(
+        readFileSync(join(BASE_CONFIGS_DIR, useCase.name, file), "utf8"),
+      );
+      visit(json, useCase.name);
+    }
+  }
+  return labels;
+}

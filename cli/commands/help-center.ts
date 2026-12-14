@@ -12,6 +12,7 @@ import {
   planPush,
 } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
+import { printLabels } from "../help-center/labels-command.js";
 import { askConfirmation } from "../lib/prompt.js";
 
 /** Help Center articles in doc/help-center, see doc/help-center/README.md */
@@ -99,6 +100,29 @@ export function registerHelpCenterCommand(program: Command): void {
       run(async (opts: { ref: string }) => {
         await status(createClient(), opts.ref);
       }),
+    );
+
+  helpCenter
+    .command("labels <locale> <texts...>")
+    .description(
+      "Look up the exact UI labels in a language, given their English text " +
+        '(e.g. labels de "View change log" "Children"), from the app\'s translations and the base configs',
+    )
+    .option("--search", "list all labels containing the texts")
+    .option(
+      "--refresh",
+      "extract the app's texts and download its translations again",
+    )
+    .action(
+      run(
+        async (
+          locale: string,
+          texts: string[],
+          opts: { search?: boolean; refresh?: boolean },
+        ) => {
+          await printLabels(locale, texts, opts);
+        },
+      ),
     );
 }
 
