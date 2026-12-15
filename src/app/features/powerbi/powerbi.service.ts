@@ -163,8 +163,6 @@ export function powerBiErrorMessage(err: unknown): string {
       return backendMessage
         ? $localize`Power BI did not start the update: ${backendMessage}`
         : $localize`Power BI did not start the update.`;
-    case 502:
-      return $localize`Power BI could not be reached. Please try again later.`;
     default:
       return backendMessage
         ? $localize`Something went wrong: ${backendMessage}`
