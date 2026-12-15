@@ -61,3 +61,11 @@ reviewers keep finding on top of that.
     or `translateX()`. Also check that direction-dependent icons (arrows, chevrons)
     carry `.mirror-in-rtl`, and that a `stylelint-disable` for `csstools/use-logical`
     gives a reason. See [RTL languages](src/app/core/language/README.md#right-to-left-rtl-languages).
+18. **New style that a global class already covers.** A new SCSS rule (or a custom class
+    in a component `.scss`) that repeats what a class in `src/styles/globals/` already
+    does, e.g. `display: flex` (`flex-row`, `flex-column`, `flex-grow`, `flex-wrap`),
+    ellipsis overflow (`truncate-text`), margins and gaps (`margin-*`, `gap-*`). Grep
+    `src/styles/globals/` for each new declaration. The template should carry the global
+    classes, and the component `.scss` only what no global class gives (e.g.
+    `min-width: 0` for a flex child). See the
+    [UX guidelines](doc/compodoc_sources/concepts/ux-guidelines.md#styling).
