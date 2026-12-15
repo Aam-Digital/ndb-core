@@ -54,6 +54,7 @@ describe("CouchdbFileService", () => {
   let receiveUpdates: Mock;
   const attachmentUrlPrefix = `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}-attachments`;
   let mockNavigator;
+  let mockDb: { ensureSynced: Mock };
   let registeredEntityForTest = false;
 
   beforeEach(() => {
@@ -82,7 +83,7 @@ describe("CouchdbFileService", () => {
       entityRegistry.add("Entity", Entity as any);
       registeredEntityForTest = true;
     }
-    let mockDb = {
+    mockDb = {
       ensureSynced: vi.fn(),
     };
     mockDb.ensureSynced.mockResolvedValue(undefined);
@@ -181,6 +182,52 @@ describe("CouchdbFileService", () => {
       vi.useRealTimers();
     }
   });
+
+  it("should not touch the server before the local changes are synchronized", async () => {
+    mockServer(false);
+    let failSync!: (err: Error) => void;
+    mockDb.ensureSynced.mockReturnValue(
+      new Promise<void>((_resolve, reject) => {
+        failSync = reject;
+      }),
+    );
+
+    const result = firstValueFrom(service.removeAllFiles(new Entity("testId")));
+    const rejected = expect(result).rejects.toThrow("sync failed");
+    await Promise.resolve();
+
+    expect(mockDb.ensureSynced).toHaveBeenCalled();
+    expect(mockHttp.get).not.toHaveBeenCalled();
+    expect(mockHttp.delete).not.toHaveBeenCalled();
+
+    failSync(new Error("sync failed"));
+    await rejected;
+
+    expect(mockHttp.get).not.toHaveBeenCalled();
+    expect(mockHttp.delete).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [HttpStatusCode.Forbidden],
+    [HttpStatusCode.InternalServerError],
+    [0],
+  ])(
+    "should keep the files and rethrow if checking the record fails with status %s",
+    async (status) => {
+      const error = new HttpErrorResponse({ status });
+      mockHttp.get.mockImplementation((url: string) =>
+        url.startsWith(attachmentUrlPrefix)
+          ? of({ _rev: "test_rev" })
+          : throwError(() => error),
+      );
+
+      await expect(
+        firstValueFrom(service.removeAllFiles(new Entity("testId"))),
+      ).rejects.toBe(error);
+
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+    },
+  );
 
   it("should watch record types whose only attachment field is a photo", () => {
     // "photo" is a datatype extending "file", so comparing dataType names misses it
