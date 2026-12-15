@@ -335,7 +335,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:162</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:199</a></code>
 </div>
                         </td>
                     </tr>
@@ -420,7 +420,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:166</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:203</a></code>
 </div>
                         </td>
                     </tr>
@@ -525,7 +525,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:142</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:143</a></code>
 </div>
                         </td>
                     </tr>
@@ -598,7 +598,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:115</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:116</a></code>
 </div>
                         </td>
                     </tr>
@@ -683,7 +683,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:39</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:40</a></code>
 </div>
                         </td>
                     </tr>
@@ -782,7 +782,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:187</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:192</a></code>
 </div>
                         </td>
                     </tr>
@@ -867,7 +867,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:124</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:129</a></code>
 </div>
                         </td>
                     </tr>
@@ -1272,7 +1272,7 @@ import {
   shareReplay,
   tap,
 } from &quot;rxjs/operators&quot;;
-import { EMPTY, from, Observable, of, throwError } from &quot;rxjs&quot;;
+import { defer, EMPTY, from, Observable, of, throwError } from &quot;rxjs&quot;;
 import { Entity } from &quot;#src/app/core/entity/model/entity&quot;;
 import { FileService } from &quot;./file.service&quot;;
 import { Logging } from &quot;#src/app/core/logging/logging.service&quot;;
@@ -1283,6 +1283,7 @@ import { NAVIGATOR_TOKEN } from &quot;#src/app/utils/di-tokens&quot;;
 import { NotAvailableOfflineError } from &quot;#src/app/core/session/not-available-offline.error&quot;;
 import { DatabaseResolverService } from &quot;#src/app/core/database/database-resolver.service&quot;;
 import { SyncedPouchDatabase } from &quot;#src/app/core/database/pouchdb/synced-pouch-database&quot;;
+import { failedHttpResponse } from &quot;#src/app/utils/failed-http-response&quot;;
 
 /**
  * Stores the files in the CouchDB.
@@ -1409,18 +1410,54 @@ export class CouchdbFileService extends FileService {
 
   private runAllFilesRemoval(entity: Entity) {
     const attachmentPath &#x3D; &#x60;${this.attachmentsUrl}/${entity.getId()}&#x60;;
-    return this.httpClient.get&lt;{ _rev: string }&gt;(attachmentPath).pipe(
-      concatMap(({ _rev }) &#x3D;&gt;
-        this.httpClient.delete(&#x60;${attachmentPath}?rev&#x3D;${_rev}&#x60;),
-      ),
+    // deferred: the sync must only start when this job&#x27;s turn in the queue comes
+    return defer(() &#x3D;&gt; this.ensureDocIsSynced()).pipe(
+      concatMap(() &#x3D;&gt; this.isDeletedOnServer(entity)),
+      concatMap((deleted) &#x3D;&gt; {
+        if (!deleted) {
+          Logging.debug(
+            &quot;keeping files: record still exists on the server&quot;,
+            entity.getId(),
+          );
+          return of({ ok: true });
+        }
+        return this.httpClient
+          .get&lt;{ _rev: string }&gt;(attachmentPath)
+          .pipe(
+            concatMap(({ _rev }) &#x3D;&gt;
+              this.httpClient.delete(&#x60;${attachmentPath}?rev&#x3D;${_rev}&#x60;),
+            ),
+          );
+      }),
       catchError((err) &#x3D;&gt; {
-        if (err.status &#x3D;&#x3D;&#x3D; HttpStatusCode.NotFound) {
+        if (failedHttpResponse(err)?.status &#x3D;&#x3D;&#x3D; HttpStatusCode.NotFound) {
           return of({ ok: true });
         } else {
           throw err;
         }
       }),
     );
+  }
+
+  /**
+   * A &quot;remove&quot; update of the local database is not always a deletion on the server
+   * (e.g. a local purge of records the user may no longer read).
+   * Deleting the files then would destroy them although their record still exists.
+   */
+  private isDeletedOnServer(entity: Entity): Observable&lt;boolean&gt; {
+    return this.httpClient
+      .get(
+        &#x60;${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/${entity.getId()}&#x60;,
+      )
+      .pipe(
+        map(() &#x3D;&gt; false),
+        catchError((err) &#x3D;&gt; {
+          if (failedHttpResponse(err)?.status &#x3D;&#x3D;&#x3D; HttpStatusCode.NotFound) {
+            return of(true);
+          }
+          throw err;
+        }),
+      );
   }
 
   protected override getShowFileUrl(entity: Entity, property: string): string {

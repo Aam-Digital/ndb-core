@@ -346,8 +346,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="166"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:166</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="171"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:171</a></div>
                         </td>
                     </tr>
 
@@ -429,8 +429,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="173"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:173</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="178"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:178</a></div>
                         </td>
                     </tr>
 
@@ -512,15 +512,19 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="117"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:117</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="122"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:122</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>Removes all files linked with an entity</p>
+                        <div class="io-description"><p>Removes all files linked with an entity that has been deleted.</p>
+<p>Called for every &quot;remove&quot; update of the local database, which is not always a
+deletion on the server (e.g. a local purge of records the user may no longer read):
+implementations storing files on a server must only delete them once the server
+confirms the deletion of the record.</p>
 </div>
 
                             <div class="io-description">
@@ -673,8 +677,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="187"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:187</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="192"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:192</a></div>
                         </td>
                     </tr>
 
@@ -752,8 +756,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="124"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:124</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="129"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:129</a></div>
                         </td>
                     </tr>
 
@@ -842,8 +846,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="181"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:181</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="186"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:186</a></div>
                         </td>
                     </tr>
 
@@ -1310,7 +1314,12 @@ export abstract class FileService {
   abstract removeFile(entity: Entity, property: string): Observable&lt;any&gt;;
 
   /**
-   * Removes all files linked with an entity
+   * Removes all files linked with an entity that has been deleted.
+   *
+   * Called for every &quot;remove&quot; update of the local database, which is not always a
+   * deletion on the server (e.g. a local purge of records the user may no longer read):
+   * implementations storing files on a server must only delete them once the server
+   * confirms the deletion of the record.
    * @param entity
    */
   abstract removeAllFiles(entity: Entity): Observable&lt;any&gt;;
