@@ -185,7 +185,7 @@ test("Collect the embedded entries of sub-records in their parent record", async
   await entriesDialog.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(schoolDocsInDialog).toContainText("1 entry");
+  await expect(schoolDocsInDialog).toContainText("Entries: 1");
   await updateDialog
     .getByRole("button", { name: "Update related records", exact: true })
     .click();
@@ -205,7 +205,7 @@ test("Collect the embedded entries of sub-records in their parent record", async
     .getByRole("button", { name: "Save", exact: true })
     .click();
 
-  await expect(schoolDocsInDialog).toContainText("2 entries");
+  await expect(schoolDocsInDialog).toContainText("Entries: 2");
   await updateDialog
     .getByRole("button", { name: "Update related records", exact: true })
     .click();

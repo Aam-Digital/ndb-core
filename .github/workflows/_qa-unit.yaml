@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint:styles
       - run: npx tsc -p .
       - run: npx tsc -p e2e
+      - run: npm run check-i18n-duplicates
 
   test-unit:
     runs-on: ubuntu-latest
