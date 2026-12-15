@@ -8,6 +8,7 @@ import {
 } from "@angular/material/snack-bar";
 import { ConfirmationDialogService } from "../../common-components/confirmation-dialog/confirmation-dialog.service";
 import { Entity } from "../model/entity";
+import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { NEVER, Observable, of, Subject } from "rxjs";
 import { Router } from "@angular/router";
 import { CoreTestingModule } from "../../../utils/core-testing.module";
@@ -455,4 +456,22 @@ describe("EntityActionsService", () => {
       severalTestEntities[2],
     );
   });
+
+  it.each([
+    ["deleted", 1, 'Test Entity record "Anna" deleted'],
+    ["archived", 1, 'Test Entity record "Anna" archived'],
+    ["reactivated", 3, "3 Test Entity records reactivated"],
+    ["edited", 3, "3 Test Entity records edited"],
+  ] as const)(
+    "confirms %s for %i record(s) with one complete message per action",
+    (action, count, expected) => {
+      const entities = Array.from({ length: count }, () =>
+        TestEntity.create("Anna"),
+      );
+
+      expect(
+        service.generateMessageForConfirmationWithUndo(entities, action),
+      ).toBe(expected);
+    },
+  );
 });

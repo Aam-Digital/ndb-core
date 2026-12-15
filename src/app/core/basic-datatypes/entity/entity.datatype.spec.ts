@@ -62,6 +62,25 @@ describe("Schema data type: entity", () => {
       expect(result).toEqual(["Alice"]);
     });
 
+    it("should export <not_found> without loading for an id that has no type, neither as prefix nor from the field", async () => {
+      const schemaField: EntitySchemaField = {
+        id: "relatedEntity",
+        dataType: "entity",
+        label: "Related Entity",
+      };
+      const readableColumn = datatype
+        .getExportColumns(schemaField)
+        .find((column) => column.keySuffix === "_readable");
+
+      const result = await readableColumn.resolveValue(
+        "old-login",
+        schemaField,
+      );
+
+      expect(result).toEqual(["<not_found>"]);
+      expect(mockEntityMapper.load).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["load resolves to nothing", () => Promise.resolve(undefined)],
       [

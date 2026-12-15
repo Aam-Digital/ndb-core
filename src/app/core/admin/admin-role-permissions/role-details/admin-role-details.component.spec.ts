@@ -35,23 +35,26 @@ describe("AdminRoleDetailsComponent", () => {
     mockRolePermissions.deleteRole.mockResolvedValue(undefined);
     mockRolePermissions.canManageRoles.mockReturnValue(true);
     canManagePermissions$.next(true);
-    mockRolePermissions.loadRoles.mockResolvedValue([
-      {
-        name: "user_app",
-        isVirtual: false,
-        isProtected: false,
-        description: "Social workers",
-        rules: [{ subject: "Child", action: "read" }],
-      },
-      { name: "volunteer", isVirtual: false, isProtected: false },
-      {
-        name: "account_manager",
-        isVirtual: false,
-        isProtected: true,
-        description: "Technical role",
-        rules: [],
-      },
-    ]);
+    mockRolePermissions.loadRoles.mockResolvedValue({
+      authServerUnavailable: false,
+      roles: [
+        {
+          name: "user_app",
+          isVirtual: false,
+          isProtected: false,
+          description: "Social workers",
+          rules: [{ subject: "Child", action: "read" }],
+        },
+        { name: "volunteer", isVirtual: false, isProtected: false },
+        {
+          name: "account_manager",
+          isVirtual: false,
+          isProtected: true,
+          description: "Technical role",
+          rules: [],
+        },
+      ],
+    });
 
     await TestBed.configureTestingModule({
       imports: [AdminRoleDetailsComponent],
@@ -100,9 +103,10 @@ describe("AdminRoleDetailsComponent", () => {
   });
 
   it("shows fallback hint for a role without any configured rules", async () => {
-    mockRolePermissions.loadRoles.mockResolvedValue([
-      { name: "volunteer", isVirtual: false },
-    ]);
+    mockRolePermissions.loadRoles.mockResolvedValue({
+      authServerUnavailable: false,
+      roles: [{ name: "volunteer", isVirtual: false }],
+    });
     component.roleName.set("volunteer");
     await component.loadRole();
     fixture.detectChanges();
@@ -113,10 +117,13 @@ describe("AdminRoleDetailsComponent", () => {
   });
 
   it("inherits the _default rules for a normal role", async () => {
-    mockRolePermissions.loadRoles.mockResolvedValue([
-      { name: "_default", isVirtual: true, rules: defaultRules },
-      { name: "user_app", isVirtual: false, rules: [] },
-    ]);
+    mockRolePermissions.loadRoles.mockResolvedValue({
+      authServerUnavailable: false,
+      roles: [
+        { name: "_default", isVirtual: true, rules: defaultRules },
+        { name: "user_app", isVirtual: false, rules: [] },
+      ],
+    });
     component.roleName.set("user_app");
     await component.loadRole();
 
@@ -128,10 +135,13 @@ describe("AdminRoleDetailsComponent", () => {
     async (roleName) => {
       // _public applies to visitors who are not logged in and therefore never
       // receive the _default rules, and _default cannot inherit from itself
-      mockRolePermissions.loadRoles.mockResolvedValue([
-        { name: "_default", isVirtual: true, rules: defaultRules },
-        { name: "_public", isVirtual: true, rules: [] },
-      ]);
+      mockRolePermissions.loadRoles.mockResolvedValue({
+        authServerUnavailable: false,
+        roles: [
+          { name: "_default", isVirtual: true, rules: defaultRules },
+          { name: "_public", isVirtual: true, rules: [] },
+        ],
+      });
       component.roleName.set(roleName);
       await component.loadRole();
 

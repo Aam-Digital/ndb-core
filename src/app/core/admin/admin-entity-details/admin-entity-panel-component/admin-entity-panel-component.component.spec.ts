@@ -137,6 +137,15 @@ describe("AdminEntityPanelComponentComponent", () => {
       });
     }
 
+    it("does not count links inside internal fields", () => {
+      EmbedColumnsPanelTest.schema.set("contactPersons", {
+        ...EmbedColumnsPanelTest.schema.get("contactPersons"),
+        internalField: "visible",
+      });
+
+      expect(component.embeddedFieldColumns()).toEqual([]);
+    });
+
     it("updates the offered columns when the schema of the related type is edited", () => {
       expect(component.embeddedFieldColumns().map((c) => c.id)).toEqual([
         "contactPersons.role",

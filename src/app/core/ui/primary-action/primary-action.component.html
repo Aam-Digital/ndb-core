@@ -15,7 +15,17 @@
     <!-- accessible name of the icon-only button -->
     <span class="visually-hidden">
       @if (config.actionType === "createEntity" && entityConstructor?.label) {
-        <ng-container i18n>Add new {{ entityConstructor.label }}</ng-container>
+        <ng-container
+          i18n="
+            Accessible name of the floating button to create a record. The
+            placeholder is an entity type name (e.g. Note) and may have any
+            grammatical gender.
+          "
+          >Add
+          {{
+            entityConstructor.label // i18n(ph="ENTITY_TYPE")
+          }}</ng-container
+        >
       } @else {
         <ng-container i18n>Quick action</ng-container>
       }

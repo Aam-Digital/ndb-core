@@ -460,11 +460,16 @@ describe("AutomatedFieldUpdateComponent", () => {
       return trigger;
     }
 
-    function change(before: unknown, after: unknown, isArray: boolean) {
+    function change(
+      before: unknown,
+      after: unknown,
+      isArray: boolean,
+      isRemoved = false,
+    ) {
       fieldConfigs["center"] = { id: "center", isArray };
       initDialog(
         [{ ...affected(FIRST, ["a"], 1), sourceFieldId: "center" }],
-        [centerChange("trigger", before, after)],
+        [{ ...centerChange("trigger", before, after), removed: isRemoved }],
       );
       const { isChanged, removed, added } = component
         .groups()[0]
@@ -507,6 +512,14 @@ describe("AutomatedFieldUpdateComponent", () => {
         expect(result.added).toEqual(expectedAdded);
       },
     );
+
+    it("should show all values of a removed record as removed", () => {
+      // a removed record is given with its last state as before and after
+      const result = change([A, B], [A, B], true, true);
+
+      expect(result.removed).toEqual(["a", "b"]);
+      expect(result.added).toBeUndefined();
+    });
 
     it("should show the change of each changed record that the affected records are reached from", () => {
       fieldConfigs["center"] = { id: "center" };

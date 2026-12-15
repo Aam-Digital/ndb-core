@@ -17,6 +17,7 @@ import {
 } from "@angular/material/dialog";
 import { MatMenuModule } from "@angular/material/menu";
 import { AlertService } from "#src/app/core/alerts/alert.service";
+import { errorMessageForUser } from "#src/app/core/common-components/entity-form/entity-save-error";
 import { ConfirmationDialogService } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog.service";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
@@ -321,7 +322,7 @@ export class SchemaEmbedArrayEntryDialogComponent {
       return true;
     } catch (err) {
       // e.g. validation errors of the whole property are not visible in this popup's fields, so always show an alert
-      this.alertService.addDanger(err.message);
+      this.alertService.addDanger(errorMessageForUser(err));
       return false;
     }
   }

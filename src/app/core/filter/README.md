@@ -89,7 +89,9 @@ The engine compares with `extendedCompare`, so that a `Date` matches a day strin
 - `../entity/entity-mapper/entity-relations.service.ts` (`referenceConditions`) — "the record links to this record",
   in every shape the link may be stored in, also inside the entries of an embedded field;
   used by related entities and the delete / anonymize cascades
-- `filters/*Filter.ts` — the filter types offered in lists (dropdown, entity, date, boolean, prebuilt)
+- `filters/*Filter.ts` — the filter types offered in lists (dropdown, entity, date, boolean, prebuilt);
+  an entity filter offers the records of the types the field allows, plus the other ids the loaded records link to
+  (records of other types by their name, ids no record is loaded for as they are)
 - `filter.service.ts` — the in-memory engine; the fields a condition can be set on (also the properties of embedded fields)
   and the stored form of a condition on such a field (`editorRowToCondition`), used by the conditions editor;
   and `alignEntityWithFilter` to pre-fill a new record so that it matches a condition

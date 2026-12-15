@@ -353,7 +353,7 @@ export function fieldOptions(
   fields: [string, EntitySchemaField][],
 ): FormFieldConfig[] {
   return fields
-    .filter(([, field]) => !field.isInternalField && !!field.label)
+    .filter(([, field]) => !field.internalField && !!field.label)
     .map(([id, field]) => ({
       ...field,
       id,

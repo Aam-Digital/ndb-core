@@ -80,7 +80,10 @@
         "columnGroups": {
           "groups": [
             {
-              "name": "Standard",
+              "name": {
+                "en-US": "Standard",
+                "ar": "قياسي"
+              },
               "columns": [
                 "date",
                 "subject",
@@ -90,7 +93,10 @@
               ]
             },
             {
-              "name": "Mobile",
+              "name": {
+                "en-US": "Mobile",
+                "ar": "الجوال"
+              },
               "columns": [
                 "date",
                 "subject",
@@ -477,7 +483,10 @@
         "columnGroups": {
           "groups": [
             {
-              "name": "Basic Info",
+              "name": {
+                "en-US": "Basic Info",
+                "ar": "معلومات أساسية"
+              },
               "columns": [
                 "name"
               ]

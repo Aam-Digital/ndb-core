@@ -34,6 +34,7 @@ import {
   ConfigurableEnumFilter,
 } from "../filters/configurableEnumFilter";
 import { EntityFilter } from "../filters/entityFilter";
+import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import { DynamicPlaceholderValueService } from "app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service";
 import { todoDueStatusFilter } from "../../../features/todos/add-default-todo-views";
 import { EmailDatatype } from "../../basic-datatypes/string/email.datatype";
@@ -166,7 +167,8 @@ export class FilterGeneratorService {
         filter = new StringFilter(filterConfig.id, label);
       } else if (
         // type: entity reference (a field can allow referencing several entity types at once,
-        // in which case `additional` is an array rather than a single type name)
+        // in which case `additional` is an array rather than a single type name, or any type, naming none)
+        type === EntityDatatype.dataType ||
         this.entities.has(filterConfig.type) ||
         asArray(schema.additional).some((t) => this.entities.has(t))
       ) {
@@ -178,10 +180,18 @@ export class FilterGeneratorService {
             entityTypes.map((t) => this.entityMapperService.loadType(t)),
           )
         ).flat();
+        const otherLinks = await this.loadOtherLinks(
+          filterEntities,
+          entityTypes,
+          data,
+          filterConfig.id,
+          embedded,
+        );
         const entityFilter = new EntityFilter(
           filterConfig.id,
           label,
-          filterEntities,
+          [...filterEntities, ...otherLinks.records],
+          otherLinks.unknownIds,
         );
         filter = entityFilter;
         const isArrayField = !embedded && schema.isArray === true;
@@ -337,6 +347,49 @@ export class FilterGeneratorService {
         : []
       : [rawValue];
     return items.map((item) => item?.[embedded.innerProp]);
+  }
+
+  /**
+   * The links in the data that point to none of the offered records, so that a filter can offer them as well:
+   * records of other types than the field allows (e.g. any account type in `created.by`), loaded to show their name,
+   * and ids no record is loaded for (e.g. `PublicForm:…`, or a deleted record), shown as they are.
+   */
+  private async loadOtherLinks<T extends Entity>(
+    offeredRecords: Entity[],
+    offeredTypes: string[],
+    data: T[],
+    fieldId: string,
+    embedded?: EmbeddedFieldRef,
+  ): Promise<{ records: Entity[]; unknownIds: string[] }> {
+    const offeredIds = new Set(offeredRecords.map((record) => record.getId()));
+    const otherIds = [
+      ...new Set(
+        (data ?? []).flatMap((e) => this.getFieldValues(e, fieldId, embedded)),
+      ),
+    ].filter(
+      (id): id is string =>
+        typeof id === "string" && id !== "" && !offeredIds.has(id),
+    );
+    const records = await Promise.all(
+      otherIds.map((id) => this.loadRecordOfOtherType(id, offeredTypes)),
+    );
+    return {
+      records: records.filter((record) => !!record),
+      unknownIds: otherIds.filter((_, i) => !records[i]),
+    };
+  }
+
+  /** The record with the id, if it is of an existing type other than the already loaded ones. */
+  private async loadRecordOfOtherType(
+    id: string,
+    loadedTypes: string[],
+  ): Promise<Entity | undefined> {
+    const type = Entity.extractTypeFromId(id);
+    if (!this.entities.has(type) || loadedTypes.includes(type)) {
+      return undefined;
+    }
+    // a record that cannot be loaded is still offered, by its id
+    return this.entityMapperService.load(type, id).catch(() => undefined);
   }
 
   /**

@@ -166,6 +166,12 @@ export class HierarchyDataSource<
 
   override readonly usesPagination = computed(() => !this.activeField());
 
+  /** The parent field is shown as the tree, so it is no column, but the export keeps it. */
+  override readonly extraExportFieldIds = computed(() => {
+    const field = this.activeField();
+    return field ? [field] : [];
+  });
+
   /** the row options by record id: a live update replaces the record object, the row keeps its options */
   private readonly rowOptionsById: Signal<ReadonlyMap<string, RowOptions>> =
     computed(() => {

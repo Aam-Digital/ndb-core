@@ -334,7 +334,12 @@
         "columnGroups": {
           "groups": [
             {
-              "name": "Standard",
+              "name": {
+                "en-US": "Standard",
+                "de": "Standard",
+                "fr": "Standard",
+                "es": "Estándar"
+              },
               "columns": [
                 "date",
                 "subject",
@@ -787,7 +792,12 @@
                 }
               },
               {
-                "title": "Tasks",
+                "title": {
+                  "en-US": "Tasks",
+                  "de": "Aufgaben",
+                  "fr": "Tâches",
+                  "es": "Tareas"
+                },
                 "component": "TodosRelatedToEntity",
                 "config": {
                   "entityType": "Todo",
@@ -1202,7 +1212,12 @@
             "fr": "ID de l'étudiante",
             "es": "ID de estudiante"
           },
-          "labelShort": "ID",
+          "labelShort": {
+            "en-US": "ID",
+            "de": "ID",
+            "fr": "ID",
+            "es": "ID"
+          },
           "description": {
             "en-US": "A unique ID for internal use of the organization",
             "de": "Eine eindeutige Kennnummer für die interne Nutzung",
@@ -1834,12 +1849,22 @@
           "anonymize": "retain-anonymized"
         },
         "hindi": {
-          "label": "Hindi",
+          "label": {
+            "en-US": "Hindi",
+            "de": "Hindi",
+            "fr": "Hindi",
+            "es": "Hindi"
+          },
           "dataType": "configurable-enum",
           "additional": "reading-levels"
         },
         "bengali": {
-          "label": "Bengali",
+          "label": {
+            "en-US": "Bengali",
+            "de": "Bengalisch",
+            "fr": "Bengali",
+            "es": "Bengalí"
+          },
           "dataType": "configurable-enum",
           "additional": "reading-levels"
         },

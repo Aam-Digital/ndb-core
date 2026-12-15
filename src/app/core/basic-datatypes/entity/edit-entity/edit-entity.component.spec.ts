@@ -273,7 +273,7 @@ describe("EditEntityComponent", () => {
     expect(component.availableEntitiesResource.value().length).toEqual(3);
   });
 
-  it("should update matchingInactive count when autocomplete filter changes", async () => {
+  it("counts only the inactive records containing the searched text", async () => {
     const testEntities = [
       TestEntity.create("AB"),
       TestEntity.create("AC"),
@@ -289,11 +289,11 @@ describe("EditEntityComponent", () => {
     );
     expect(component.currentlyMatchingInactive()).toBe(3);
 
-    component.recalculateMatchingInactive((o) => o["name"].startsWith("A"));
-    await vi.waitFor(() =>
-      expect(component.currentlyMatchingInactive()).toBe(2),
-    );
+    component.searchText.set("a");
     expect(component.currentlyMatchingInactive()).toBe(2);
+
+    component.searchText.set("");
+    expect(component.currentlyMatchingInactive()).toBe(3);
   });
 
   it("should show selected entities of type that is not configured", async () => {
@@ -428,12 +428,14 @@ describe("EditEntityComponent", () => {
       selectionCondition: DataFilter<any>,
       recordValues: Record<string, unknown> = {},
       entityType: string | string[] = TestEntity.ENTITY_TYPE,
+      fieldConfig: Partial<FormFieldConfig> = {},
     ) {
       changeRecord(recordValues);
       fixture.componentRef.setInput("formFieldConfig", {
         id: "testProperty",
         additional: entityType,
         validators: { selectionCondition },
+        ...fieldConfig,
       });
       fixture.detectChanges();
     }
@@ -470,9 +472,7 @@ describe("EditEntityComponent", () => {
     async function expectOfferedNames(expected: string[]) {
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(
-          sortedNames(component.availableEntitiesResource.value()),
-        ).toEqual(expected);
+        expect(sortedNames(component.options())).toEqual(expected);
       });
     }
 
@@ -769,6 +769,113 @@ describe("EditEntityComponent", () => {
       await expectOfferedNames(["Aba", "Abc"]);
       expect(component.currentlyMatchingInactive()).toBe(2);
       expect(component.currentlyMatchingIneligible()).toBe(1);
+    });
+
+    function searchInput() {
+      return component.autocompleteComponent.inputElement()!._elementRef
+        .nativeElement as HTMLInputElement;
+    }
+
+    /** the user clicks into the field, which opens the dropdown to search the options */
+    async function openDropdown() {
+      searchInput().focus();
+      component.autocompleteComponent.onContainerClick(new MouseEvent("click"));
+      component.autocompleteComponent.autocomplete()!.openPanel();
+      fixture.detectChanges();
+      // the dropdown writes the reset search text into the input asynchronously
+      await fixture.whenStable();
+    }
+
+    /** the user types into the search input of the open dropdown */
+    function typeSearchText(text: string) {
+      const input = searchInput();
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+      fixture.detectChanges();
+    }
+
+    it.each([
+      // Bcd and Aba do not match the condition, Abd is inactive
+      ["not matching the condition", "bcd", ["Abc", "Bcd"], 0, 0],
+      ["inactive", "ABD", ["Abc", "Abd"], 0, 0],
+      ["only part of its name", "Ab", ["Abc"], 1, 1],
+    ])(
+      "offers a record named exactly like the searched text even if it is %s",
+      async (
+        _,
+        searchText,
+        expectedNames,
+        expectedInactiveCount,
+        expectedIneligibleCount,
+      ) => {
+        test1Entities[2].inactive = true;
+        editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+        await expectOfferedNames(["Abc"]);
+        await openDropdown();
+
+        typeSearchText(searchText);
+
+        await expectOfferedNames(expectedNames);
+        // the toggles only count the records matching the text that they would still add
+        expect(component.currentlyMatchingInactive()).toBe(
+          expectedInactiveCount,
+        );
+        expect(component.currentlyMatchingIneligible()).toBe(
+          expectedIneligibleCount,
+        );
+      },
+    );
+
+    it("still offers the record named like the searched text after closing and reopening a multi-select dropdown", async () => {
+      editRecordWithCondition(
+        { other: { $in: ["BERLIN"] } },
+        {},
+        TestEntity.ENTITY_TYPE,
+        { isArray: true },
+      );
+      await expectOfferedNames(["Abc", "Abd"]);
+      await openDropdown();
+      typeSearchText("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+
+      searchInput().dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          keyCode: 27,
+          bubbles: true,
+        }),
+      );
+      fixture.detectChanges();
+      expect(component.autocompleteComponent.autocomplete()!.panelOpen).toBe(
+        false,
+      );
+      await openDropdown();
+
+      expect(searchInput().value).toBe("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+      expect(component.autocompleteComponent.showAddOption()).toBe(false);
+    });
+
+    it("stops offering the record named like the searched text when the text is cleared", async () => {
+      editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+      await openDropdown();
+      typeSearchText("Bcd");
+      await expectOfferedNames(["Abc", "Abd", "Bcd"]);
+
+      typeSearchText("");
+
+      await expectOfferedNames(["Abc", "Abd"]);
+    });
+
+    it("keeps the options unchanged while the searched text names a record that is offered anyway", async () => {
+      editRecordWithCondition({ other: { $in: ["BERLIN"] } });
+      await expectOfferedNames(["Abc", "Abd"]);
+      const options = component.options();
+      await openDropdown();
+
+      typeSearchText("Abc");
+
+      expect(component.options()).toBe(options);
     });
 
     it("does not count selected records, which are shown anyway", async () => {

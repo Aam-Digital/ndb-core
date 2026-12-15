@@ -41,15 +41,9 @@
       (click)="showDisabled.set(!showDisabled())"
     >
       @if (showDisabled()) {
-        <span i18n>{disabledCount, plural,
-          =1 {Hide 1 disabled language}
-          other {Hide {{ disabledCount }} disabled languages}
-        }</span>
+        <span i18n>Hide disabled languages ({{ disabledCount }})</span>
       } @else {
-        <span i18n>{disabledCount, plural,
-          =1 {Show 1 disabled language}
-          other {Show {{ disabledCount }} disabled languages}
-        }</span>
+        <span i18n>Show disabled languages ({{ disabledCount }})</span>
       }
     </button>
   }

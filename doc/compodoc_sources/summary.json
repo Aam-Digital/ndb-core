@@ -98,6 +98,10 @@
       {
         "title": "Hierarchy of Records",
         "file": "../../src/app/features/hierarchy/README.md"
+      },
+      {
+        "title": "Inherited Fields and Value Automation",
+        "file": "../../src/app/features/inherited-field/README.md"
       }
     ]
   },

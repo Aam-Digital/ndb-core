@@ -22,6 +22,8 @@ import { ViewTitleComponent } from "../../common-components/view-title/view-titl
 import { LOCAL_STORAGE_TOKEN } from "../../../utils/di-tokens";
 import { resolveLocaleConfig } from "../../language/active-locale";
 import { SetupWizardService } from "./setup-wizard.service";
+import { AlertService } from "../../alerts/alert.service";
+import { Logging } from "../../logging/logging.service";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +48,7 @@ import { SetupWizardService } from "./setup-wizard.service";
 export class SetupWizardComponent implements OnInit {
   private readonly localStorage = inject(LOCAL_STORAGE_TOKEN);
   private readonly setupWizardService = inject(SetupWizardService);
+  private readonly alertService = inject(AlertService);
   private dialogRef = inject<MatDialogRef<any>>(MatDialogRef, {
     optional: true,
   });
@@ -94,7 +97,16 @@ export class SetupWizardComponent implements OnInit {
   }
 
   async finishWizard() {
-    await this.setupWizardService.markAsFinished();
+    try {
+      await this.setupWizardService.markAsFinished();
+    } catch (err) {
+      // logged at debug only if the user is simply not permitted to save the config
+      Logging.warn("Failed to mark the setup wizard as finished", err);
+      this.alertService.addWarning(
+        $localize`The setup wizard could not be marked as finished. You may not have permission to change the system configuration.`,
+      );
+      return;
+    }
     this.dialogRef?.close();
   }
 }

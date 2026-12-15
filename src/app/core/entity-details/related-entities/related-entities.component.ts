@@ -25,7 +25,7 @@ import { EntityRegistry } from "../../entity/database-entity.decorator";
 import { LoaderMethod } from "../../entity/entity-special-loader/entity-special-loader.service";
 import { Entity, EntityConstructor } from "../../entity/model/entity";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
-import { resolveEmbeddedField } from "../../entity/schema/embedded-schema-field.util";
+import { toEmbeddedFieldColumn } from "./display-related-embedded-field/embedded-field-column";
 import { FilterService } from "../../filter/filter.service";
 import {
   combineFilterConditions,
@@ -238,51 +238,30 @@ export class RelatedEntitiesComponent<E extends Entity> {
 
   /**
    * A column id referencing a property inside an embedded field (e.g. "contactPersons.role")
-   * shows that property of the embedded entries that link the record to the current entity,
-   * through the {@link DisplayRelatedEmbeddedFieldComponent}.
+   * shows that property of the embedded entries that link the record to the current entity.
    */
   private toRelatedEmbeddedFieldColumn(
     column: FormFieldConfig,
   ): FormFieldConfig {
     const entityCtr = this.entityCtr();
-    if (!entityCtr || column.viewComponent) {
+    if (!entityCtr) {
       return column;
     }
-    const ref = resolveEmbeddedField(
-      this.entitySchemaService,
-      entityCtr,
-      column.id,
-    );
-    if (!ref) {
-      return column;
-    }
-    const innerField = this.entitySchemaService.addSchemaToFormField(
-      { id: ref.innerProp },
-      ref.innerSchema,
-    );
+    const outerProp = column.id?.split(".")[0];
     // only the entries linking the entity through the property that selects the records
     const linkProps = [this.relationProperty()]
       .flat()
       .map((property) => property.split(".", 2))
-      .filter(
-        ([outerProp, innerProp]) => outerProp === ref.outerProp && innerProp,
-      )
-      .map(([, innerProp]) => innerProp);
-    return {
-      label: innerField.label,
-      labelShort: innerField.labelShort,
-      description: innerField.description,
-      ...column,
-      viewComponent: "DisplayRelatedEmbeddedField",
-      // the value is not a property of the record, so the table cannot sort by it
-      noSorting: true,
-      additional: {
-        ...(typeof column.additional === "object" ? column.additional : {}),
-        outerProp: ref.outerProp,
+      .filter(([outer, inner]) => outer === outerProp && inner)
+      .map(([, inner]) => inner);
+    return (
+      toEmbeddedFieldColumn(
+        this.entitySchemaService,
+        entityCtr,
+        column,
         linkProps,
-        innerField,
-      },
-    };
+      ) ?? column
+    );
   }
 
   createNewRecordFactory() {
