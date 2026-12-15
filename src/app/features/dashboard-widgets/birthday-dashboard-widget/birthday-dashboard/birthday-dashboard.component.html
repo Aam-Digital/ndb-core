@@ -9,8 +9,10 @@
     <table mat-table>
       <!-- Table header only for assistive technologies like screen readers -->
       <tr class="visually-hidden">
-        <th scope="col" i18n="Column header for the name of a participant">
-          Name
+        <th scope="col">
+          <ng-container i18n="Column header for the name of a participant"
+            >Name</ng-container
+          >
         </th>
         <th scope="col" i18n="Column header for the date of anniversary">
           Date of "anniversary"

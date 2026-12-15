@@ -290,7 +290,7 @@ describe("ConfigureTranslationsPopupComponent", () => {
 
       const labels = () => fixture.nativeElement.textContent;
       expect(labels()).not.toContain("(disabled)");
-      expect(findToggle().textContent).toContain("Show 1 disabled language");
+      expect(findToggle().textContent).toContain("Show disabled languages (1)");
 
       // saving without expanding keeps the hidden translation
       component.onSave();
@@ -301,7 +301,7 @@ describe("ConfigureTranslationsPopupComponent", () => {
       findToggle().click();
       fixture.detectChanges();
       expect(labels()).toContain("(disabled)");
-      expect(findToggle().textContent).toContain("Hide 1 disabled language");
+      expect(findToggle().textContent).toContain("Hide disabled languages (1)");
 
       findToggle().click();
       fixture.detectChanges();

@@ -45,9 +45,10 @@
           (mouseleave)="unselectRange()"
           (click)="selectRangeAndClose('all')"
           [class.selected-option]="selectedOptionValues().length === 0"
-          i18n
         >
-          All
+          <ng-container i18n="date range|Option to not limit the dates"
+            >All</ng-container
+          >
         </button>
       }
       @for (
