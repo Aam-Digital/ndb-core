@@ -10,14 +10,7 @@ import {
   HttpStatusCode,
 } from "@angular/common/http";
 import { MatDialog } from "@angular/material/dialog";
-import {
-  BehaviorSubject,
-  EMPTY,
-  firstValueFrom,
-  of,
-  Subject,
-  throwError,
-} from "rxjs";
+import { BehaviorSubject, firstValueFrom, of, Subject, throwError } from "rxjs";
 import { ShowFileComponent } from "./show-file/show-file.component";
 import { Entity } from "../../core/entity/model/entity";
 import { EntityMapperService } from "../../core/entity/entity-mapper/entity-mapper.service";
@@ -138,16 +131,55 @@ describe("CouchdbFileService", () => {
     }
   });
 
-  it("should delete the files of a deleted record", async () => {
-    mockHttp.get.mockReturnValue(of({ _rev: "test_rev" }));
+  /** let the server answer whether the record still exists, and the rev of its attachments document */
+  function mockServer(recordExists: boolean, attachmentsRev = "test_rev") {
+    const notFound = () =>
+      throwError(
+        () => new HttpErrorResponse({ status: HttpStatusCode.NotFound }),
+      );
+    mockHttp.get.mockImplementation((url: string) => {
+      if (url.startsWith(attachmentUrlPrefix)) {
+        return of({ _rev: attachmentsRev });
+      }
+      return recordExists ? of({ _id: "x" }) : notFound();
+    });
     mockHttp.delete.mockReturnValue(of({ ok: true }));
+  }
 
-    updates.next({ entity: new Entity("testId"), type: "remove" });
-    await Promise.resolve();
+  it("should delete the files of a record deleted on the server", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(false);
 
-    expect(mockHttp.delete).toHaveBeenCalledWith(
-      expect.stringContaining(`${attachmentUrlPrefix}/Entity:testId`),
-    );
+      updates.next({ entity: new Entity("testId"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
+      );
+      expect(mockHttp.delete).toHaveBeenCalledWith(
+        `${attachmentUrlPrefix}/Entity:testId?rev=test_rev`,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should keep the files of a record that still exists on the server (e.g. only purged locally)", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(true);
+
+      updates.next({ entity: new Entity("testId"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
+      );
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("should watch record types whose only attachment field is a photo", () => {
@@ -408,27 +440,6 @@ describe("CouchdbFileService", () => {
     return expect(
       firstValueFrom(service.removeAllFiles(new Entity("testId"))),
     ).resolves.toEqual({ ok: true });
-  });
-
-  it("should delete files document if a entity is deleted", async () => {
-    vi.useFakeTimers();
-    try {
-      const entity = new Entity();
-      mockHttp.get.mockReturnValue(of({ _rev: "someRev" }));
-      mockHttp.delete.mockReturnValue(EMPTY);
-
-      updates.next({ entity, type: "remove" });
-      await vi.advanceTimersByTimeAsync(0);
-
-      expect(mockHttp.get).toHaveBeenCalledWith(
-        expect.stringContaining(entity.getId()),
-      );
-      expect(mockHttp.delete).toHaveBeenCalledWith(
-        expect.stringContaining(`/${entity.getId()}?rev=someRev`),
-      );
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("should not fail if to-be-removed file reference could not be found", () => {
