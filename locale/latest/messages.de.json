@@ -614,8 +614,6 @@
   "9135593508528332150": "Alle importierten Daten verknüpfen mit: ",
   "3438523043140289820": "für Datensatz",
   "4457142953029193050": " Keine besonderen Aktionen für das Importieren von {$INTERPOLATION} Daten verfügbar. ",
-  "4993042205844584733": "Importierte {$PH} mit einer/m {$PH_1} verknüpfen",
-  "7678944712217496016": "Verknüpfte {$PH} für diese/n {$PH_1} importieren",
   "573566258842168651": "Datensatz A",
   "4897885629388573037": "Datensatz B",
   "24319118991166802": "Vorschau",
@@ -1864,9 +1862,7 @@
   "3659803062975873743": "Laden Sie ein speziell vorbereitetes Dokument hoch, das Platzhalter enthält, die bei der Erstellung einer Datei (als PDF oder im Format der Vorlage) durch die tatsächlichen Daten aus einem bestimmten Datensatz ersetzt werden.",
   "5893899007401617437": "Der Dateiname für die bei Verwendung dieser Vorlage erstellte Datei. Sie können hier dieselben Platzhalter verwenden wie in der Vorlagendatei selbst (z. B. „my-report_{d.name}_{c.user.name}“). Die Dateiendung wird automatisch festgelegt.",
   "7605174044231991132": "Konfigurieren Sie Vorlagen (als .docx-Dateien), um PDF-Dateien oder bearbeitbare Dokumente zu erstellen, die mit dynamischen Daten aus Ihren Datensätzen gefüllt sind.",
-  "470480785950764343": "Der Auswahlfilter („selectionCondition“) bezieht sich auf „{$placeholder}“, der mehrere verknüpfte Datensätze umfasst. Da nur Felder eines direkt verknüpften Datensatzes verwendet werden können, wird diese Bedingung ignoriert.",
   "700815869420579813": "Der Auswahlfilter („selectionCondition“) bezieht sich auf „{$placeholder}“, aber „{$field}“ ist kein Feld, das mit Datensätzen verknüpft ist. Diese Bedingung wird ignoriert.",
-  "7926258967431794423": "Der Auswahlfilter („selectionCondition“) bezieht sich auf „{$placeholder}“, doch die in „{$field}“ verknüpften Datensätze verfügen nicht über das Feld „{$linkedField}“. Diese Bedingung wird ignoriert.",
   "3808129100004809462": "Bearbeiten Sie die Einstellungen des in diesem Abschnitt angezeigten Feldes.",
   "6421067924167807524": " Feld „{$INTERPOLATION}“ konfigurieren ",
   "3715899597872818096": " Das in diesem Abschnitt angezeigte Feld „{$INTERPOLATION}“ existiert nicht. ",
@@ -2025,5 +2021,13 @@
   "1862870672525181436": " Dateien generiert: {$INTERPOLATION} von {$INTERPOLATION} ",
   "8763760984816476471": " Dateien generiert: {$INTERPOLATION} von {$INTERPOLATION_1} ",
   "8808439168445495463": "Schulklasse",
-  "7686955204733532706": "Coaching-Kurs"
+  "7686955204733532706": "Coaching-Kurs",
+  "6970830724108058952": "Import related {$SOURCE_TYPE} records for this {$TARGET_TYPE} record",
+  "7687331391015813190": "{$TARGET_TYPE} record",
+  "3511307977971007723": "(through {$RELATIONSHIP})",
+  "4663816978740379910": "The selection filter (\"selectionCondition\") refers to \"{$placeholder}\", which goes into a further record or embedded field. Only direct fields of the record it refers to can be used, so this condition is ignored.",
+  "1198082901054407840": "The selection filter (\"selectionCondition\") refers to \"{$placeholder}\", but the records it refers to have no field \"{$field}\". This condition is ignored.",
+  "7852053353398842825": "Field of the current user",
+  "2622890386637919176": "a field of the current user",
+  "4541616597621740938": "The user itself"
 }

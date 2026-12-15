@@ -614,8 +614,6 @@
   "9135593508528332150": "Lier toutes les données importées à: ",
   "3438523043140289820": "pour l'enregistrement",
   "4457142953029193050": " Aucune action d'importation spéciale n'est disponible pour l'importation d'enregistrements «{$INTERPOLATION}». ",
-  "4993042205844584733": "Lier les {$PH} importées à l'{$PH_1}",
-  "7678944712217496016": "Importer des {$PH} liés à cette {$PH_1}",
   "573566258842168651": "Enregistrement A",
   "4897885629388573037": "Enregistrement B",
   "24319118991166802": "Aperçu de la fusion",
@@ -1864,9 +1862,7 @@
   "3659803062975873743": "Téléchargez un document spécialement préparé contenant des espaces réservés, qui seront remplacés par les données réelles issues d'un enregistrement spécifique lors de la génération d'un fichier (au format PDF ou selon le format du modèle).",
   "5893899007401617437": "Nom du fichier généré lors de l'utilisation de ce modèle. Vous pouvez utiliser ici les mêmes variables que dans le fichier de modèle lui-même (par exemple : « my-report_{d.name}_{c.user.name} »). L'extension du fichier est définie automatiquement.",
   "7605174044231991132": "Configurez des modèles (au format .docx) pour générer des fichiers PDF ou des documents modifiables contenant des données dynamiques issues de vos dossiers.",
-  "470480785950764343": "Le filtre de sélection (« selectionCondition ») fait référence à « {$placeholder} », qui porte sur plusieurs enregistrements liés. Seuls les champs d'un enregistrement directement lié peuvent être utilisés ; cette condition est donc ignorée.",
   "700815869420579813": "Le filtre de sélection (« selectionCondition ») fait référence à « {$placeholder} », mais « {$field} » n'est pas un champ lié à des enregistrements. Cette condition est ignorée.",
-  "7926258967431794423": "Le filtre de sélection (« selectionCondition ») fait référence à « {$placeholder}», mais les enregistrements liés dans « {$field} » ne possèdent pas de champ « {$linkedField} ». Cette condition est ignorée.",
   "3808129100004809462": "Modifiez les paramètres du champ affiché dans cette section.",
   "6421067924167807524": " Configurer le champ « {$INTERPOLATION} » ",
   "3715899597872818096": " Le champ « {$INTERPOLATION} » affiché dans cette section n'existe pas. ",
@@ -2025,5 +2021,13 @@
   "1862870672525181436": " Fichiers générés : {$INTERPOLATION} sur {$INTERPOLATION} ",
   "8763760984816476471": " Fichiers générés : {$INTERPOLATION} sur {$INTERPOLATION_1} ",
   "8808439168445495463": "Classe scolaire",
-  "7686955204733532706": "Cours de coaching"
+  "7686955204733532706": "Cours de coaching",
+  "6970830724108058952": "Import related {$SOURCE_TYPE} records for this {$TARGET_TYPE} record",
+  "7687331391015813190": "{$TARGET_TYPE} record",
+  "3511307977971007723": "(through {$RELATIONSHIP})",
+  "4663816978740379910": "The selection filter (\"selectionCondition\") refers to \"{$placeholder}\", which goes into a further record or embedded field. Only direct fields of the record it refers to can be used, so this condition is ignored.",
+  "1198082901054407840": "The selection filter (\"selectionCondition\") refers to \"{$placeholder}\", but the records it refers to have no field \"{$field}\". This condition is ignored.",
+  "7852053353398842825": "Field of the current user",
+  "2622890386637919176": "a field of the current user",
+  "4541616597621740938": "The user itself"
 }
