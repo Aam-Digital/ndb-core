@@ -32,6 +32,14 @@ export interface ChatwootArticle {
   associated_article_id?: number | null;
   /** unpublished edits made in the Chatwoot editor */
   draft_content?: string | null;
+  meta?: ArticleMeta | null;
+}
+
+/** SEO fields of an article; the sync keeps its own tags in `tags` (see sync.ts) */
+export interface ArticleMeta {
+  title?: string;
+  description?: string;
+  tags?: string[];
 }
 
 export interface ArticleInput {
@@ -46,6 +54,7 @@ export interface ArticleInput {
   author_id?: number;
   /** for a translation: the id of the article in the default locale */
   associated_article_id?: number;
+  meta?: ArticleMeta;
 }
 
 export function chatwootConfigFromEnv(
@@ -123,7 +132,7 @@ export class ChatwootClient {
 
   async updateArticle(
     id: number,
-    article: ArticleInput,
+    article: Partial<ArticleInput>,
   ): Promise<ChatwootArticle> {
     return this.request<ChatwootArticle>("PATCH", `/articles/${id}`, article);
   }

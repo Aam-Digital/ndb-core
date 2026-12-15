@@ -5,7 +5,6 @@ status: published
 description: Sehen Sie, wer einen Datensatz erstellt, bearbeitet oder gelöscht hat, und finden Sie gelöschte Datensätze.
 position: 60
 id: 111828
-slug: 1797264034-anderungsverlauf-von-datensatzen-anzeigen-anderungsprotokoll-ef371ee7
 syncHash: 54c85bce68bb
 ---
 

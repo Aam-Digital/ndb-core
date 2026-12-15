@@ -4,7 +4,7 @@ import { GITHUB_RAW_URL } from "./paths.js";
 
 /**
  * Front matter of a help center article file.
- * `id`, `slug` and `syncHash` are set by the CLI after a push or pull.
+ * `id` and `syncHash` are written by pull.
  */
 export interface ArticleFrontMatter {
   title: string;
@@ -14,11 +14,9 @@ export interface ArticleFrontMatter {
   description?: string;
   /** order within the category */
   position?: number;
-  /** Chatwoot id of the article */
+  /** Chatwoot id of the article, written by pull (an article pushed without it is found by its tag) */
   id?: number;
-  /** Chatwoot slug, part of the article's URL (the app links to some articles) */
-  slug?: string;
-  /** fingerprint of the article in Chatwoot at the last sync, to detect edits made there */
+  /** fingerprint of the article in Chatwoot when it was pulled, written by pull, to detect edits made there since */
   syncHash?: string;
 }
 
@@ -71,7 +69,6 @@ export function parseArticle(path: string, text: string): ArticleFile {
       description: values.description,
       position: values.position ? Number(values.position) : undefined,
       id: values.id ? Number(values.id) : undefined,
-      slug: values.slug,
       syncHash: values.syncHash,
     },
     body: text.slice(match[0].length),

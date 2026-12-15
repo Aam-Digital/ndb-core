@@ -4,7 +4,6 @@ category: general
 status: published
 position: 170
 id: 42310
-slug: 1782889956-analyzing-data-through-advanced-reports
 syncHash: d9d700209f42
 ---
 

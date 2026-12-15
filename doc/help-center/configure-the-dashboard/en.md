@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 100
 id: 7860
-slug: 1756979061-customize-the-dashboard
 syncHash: 343b200f93f8
 ---
 

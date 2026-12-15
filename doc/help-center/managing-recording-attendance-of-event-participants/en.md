@@ -4,7 +4,6 @@ category: general
 status: published
 position: 70
 id: 2240
-slug: 1730371580-managing-recording-attendance-of-event-participants
 syncHash: 0427b62de10e
 ---
 

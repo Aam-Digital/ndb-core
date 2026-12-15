@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 40
 id: 2159
-slug: 1726480259-adding-a-new-field-to-a-profile-form
 syncHash: 70accf263130
 ---
 

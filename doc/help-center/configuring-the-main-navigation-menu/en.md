@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 130
 id: 11590
-slug: 1764930369-configuring-the-main-navigation-menu
 syncHash: 3793293e2db6
 ---
 

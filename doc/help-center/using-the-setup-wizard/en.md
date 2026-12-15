@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 140
 id: 13193
-slug: 1768908920-using-the-setup-wizard
 syncHash: abcc61b90536
 ---
 

@@ -13,7 +13,7 @@ export async function status(
   ref: string,
 ): Promise<void> {
   const files = await listArticleFiles(HELP_CENTER_DIR);
-  const plans = await planPush(client, files, {
+  const { plans, orphans } = await planPush(client, files, {
     ref,
     force: true,
     checkImages: false,
@@ -27,9 +27,16 @@ export async function status(
     );
   }
 
-  const localIds = new Set(plans.map((p) => p.article.frontMatter.id));
+  const orphanIds = new Set(orphans.map((o) => o.id));
+  for (const orphan of orphans) {
+    console.log(
+      `without a file: article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from a file ` +
+        "that no longer exists (add its id to the renamed file, or delete the article in Chatwoot)",
+    );
+  }
+  const localIds = new Set(plans.map((p) => p.remote?.id));
   for (const article of await client.listArticles()) {
-    if (!localIds.has(article.id)) {
+    if (!localIds.has(article.id) && !orphanIds.has(article.id)) {
       console.log(
         `only in Chatwoot: article ${article.id} "${article.title}" [${article.locale}] (pull)`,
       );
@@ -46,7 +53,7 @@ function describe({ state, action }: PushPlan, ref: string): string {
     case "in sync":
       return action === "unchanged"
         ? "in sync"
-        : `in sync, but its images load from another branch than ${ref} or its link to the original differs (push)`;
+        : `in sync, but its images load from another branch than ${ref}, its link to the original or its sync tags differ (push)`;
     case "local changes":
       return "changes to push";
     case "remote changes":

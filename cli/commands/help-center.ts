@@ -7,12 +7,10 @@ import {
 import { REPO_ROOT } from "../help-center/paths.js";
 import { pull } from "../help-center/pull.js";
 import {
-  categoryLookup,
   executePush,
   expandArticlePaths,
   holdBackTranslations,
   planPush,
-  restoreSyncState,
 } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
 import { printLabels } from "../help-center/labels-command.js";
@@ -44,10 +42,6 @@ export function registerHelpCenterCommand(program: Command): void {
       "--skip-problems",
       "push the articles without problems, then fail for the others",
     )
-    .option(
-      "--state-from <ref>",
-      "first copy the id, slug and syncHash of the files at this git ref (sync state not merged yet)",
-    )
     .action(
       run(
         async (
@@ -57,21 +51,11 @@ export function registerHelpCenterCommand(program: Command): void {
             force?: boolean;
             yes?: boolean;
             skipProblems?: boolean;
-            stateFrom?: string;
           },
         ) => {
           const client = createClient();
           const files = await expandArticlePaths(paths);
-          if (opts.stateFrom) {
-            for (const file of await restoreSyncState(
-              files,
-              opts.stateFrom,
-              categoryLookup(client),
-            )) {
-              console.log(`restored sync state: ${relative(REPO_ROOT, file)}`);
-            }
-          }
-          const plans = await planPush(client, files, opts);
+          const { plans, orphans } = await planPush(client, files, opts);
           holdBackTranslations(plans);
 
           for (const { article, input, images, action, problems } of plans) {
@@ -81,6 +65,12 @@ export function registerHelpCenterCommand(program: Command): void {
                 (images.length ? `, ${images.length} image(s)` : ""),
             );
             problems.forEach((problem) => console.warn(`  ⚠ ${problem}`));
+          }
+          for (const orphan of orphans) {
+            console.warn(
+              `⚠ article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from a file that no longer exists: ` +
+                "add its id to the renamed file, or delete the article in Chatwoot",
+            );
           }
           const blocked = plans.filter((plan) => plan.problems.length);
           if (blocked.length && !opts.skipProblems) {
@@ -99,9 +89,9 @@ export function registerHelpCenterCommand(program: Command): void {
             console.log("Cancelled.");
             return;
           }
-          if (blocked.length) {
+          if (blocked.length || orphans.length) {
             throw new Error(
-              `Not pushed: ${blocked.length} article(s), see the problems above.`,
+              `Not pushed: ${blocked.length} article(s); articles without a file: ${orphans.length}. See the warnings above.`,
             );
           }
         },

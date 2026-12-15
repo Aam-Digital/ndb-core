@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 60
 id: 2272
-slug: 1731573756-user-trainings
 syncHash: 017436a950dc
 ---
 

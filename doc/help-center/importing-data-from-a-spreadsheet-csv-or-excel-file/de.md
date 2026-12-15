@@ -4,7 +4,6 @@ category: general
 status: published
 position: 40
 id: 40447
-slug: 1782220558-importieren-von-daten-aus-einer-tabellenkalkulation-csv_-oder-excel_datei
 syncHash: af3464f6d260
 ---
 

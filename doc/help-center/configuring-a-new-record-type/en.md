@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 120
 id: 10281
-slug: 1760700765-configuring-a-new-record-type
 syncHash: e59077c317de
 ---
 

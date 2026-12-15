@@ -4,7 +4,6 @@ category: general
 status: published
 position: 120
 id: 7606
-slug: 1755785188-install-the-app
 syncHash: 6e9b1c476f6d
 ---
 

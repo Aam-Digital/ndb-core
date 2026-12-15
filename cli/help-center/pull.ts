@@ -14,13 +14,14 @@ import type {
   ChatwootClient,
 } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
-import { articleInput, categoryLookup } from "./push.js";
+import { articleInput, categoryLookup, localSyncHash } from "./push.js";
 import {
+  articleSource,
   folderNameFromTitle,
   localizeImages,
   remoteSyncHash,
-  syncHash,
   syncState,
+  syncTags,
 } from "./sync.js";
 
 export interface PullOptions {
@@ -32,7 +33,8 @@ export interface PullOptions {
 
 /**
  * Write the articles from Chatwoot into the repository, with their images.
- * Folders of articles already in the repository are kept, new ones are named after the slug.
+ * Files of articles already in the repository (by id, or by the file the article was pushed from) are kept,
+ * new ones go into a folder named after the title.
  * Translations go into the folder of the article they translate.
  * Files with changes that are not pushed yet are kept, unless forced.
  */
@@ -41,7 +43,7 @@ export async function pull(
   { only, force }: PullOptions = {},
 ): Promise<void> {
   const remote = await client.listArticles();
-  const localPaths = await indexLocalArticles();
+  const localPaths = await indexLocalArticles(remote);
   const categories = categoryLookup(client);
 
   // originals first, so their translations find the folder
@@ -115,7 +117,7 @@ export async function reasonToKeep(
   categories: (locale: string) => Promise<ChatwootCategory[]>,
   force = false,
 ): Promise<{ reason: string; forceable: boolean } | "unchanged" | undefined> {
-  const { id } = existing.frontMatter;
+  const { id, syncHash } = existing.frontMatter;
   if (id && id !== remote.id) {
     // e.g. two translations into the same language: they would overwrite each other
     return {
@@ -123,8 +125,11 @@ export async function reasonToKeep(
       forceable: false,
     };
   }
+  // a file without id is this article only if the article was pushed from it
+  const pushedFromHere =
+    syncTags(remote.meta).source === articleSource(existing.path);
   if (force) return undefined;
-  if (!id) {
+  if (!id && !pushedFromHere) {
     return {
       reason: `is not linked to article ${remote.id} in Chatwoot (no id)`,
       forceable: true,
@@ -138,9 +143,9 @@ export async function reasonToKeep(
     remote,
   );
   const state = syncState({
-    id,
-    saved: existing.frontMatter.syncHash,
-    local: syncHash({ ...input, categoryId: input.category_id }),
+    id: remote.id,
+    saved: [syncTags(remote.meta).hash, syncHash],
+    local: localSyncHash(input),
     remote: remoteSyncHash(remote),
   });
   if (state === "remote changes") return undefined;
@@ -154,10 +159,21 @@ export async function reasonToKeep(
   return "unchanged";
 }
 
-/** Chatwoot id → path of the article files in the repository */
-async function indexLocalArticles(): Promise<Map<number, string>> {
+/**
+ * Chatwoot id → path of the article files in the repository:
+ * by the id in their front matter, or as the file an article was pushed from.
+ */
+async function indexLocalArticles(
+  remote: ChatwootArticle[],
+): Promise<Map<number, string>> {
   const index = new Map<number, string>();
-  for (const file of await listArticleFiles(HELP_CENTER_DIR)) {
+  const files = await listArticleFiles(HELP_CENTER_DIR);
+  const bySource = new Map(files.map((file) => [articleSource(file), file]));
+  for (const article of remote) {
+    const file = bySource.get(syncTags(article.meta).source ?? "");
+    if (file) index.set(article.id, file);
+  }
+  for (const file of files) {
     const { frontMatter } = await readArticle(file);
     if (frontMatter.id) index.set(frontMatter.id, file);
   }
@@ -221,7 +237,6 @@ async function toArticleFile(
       description: article.description ?? undefined,
       position: article.position ?? undefined,
       id: article.id,
-      slug: article.slug,
       syncHash: remoteSyncHash(article),
     },
     body: `\n${content.trim()}\n`,

@@ -4,7 +4,6 @@ category: general
 status: published
 position: 20
 id: 25789
-slug: 1774956855-technische-infos-zurucksetzen-der-app
 syncHash: d3e93eb7ced8
 ---
 

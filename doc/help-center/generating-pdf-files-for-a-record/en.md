@@ -4,7 +4,6 @@ category: general
 status: published
 position: 150
 id: 9267
-slug: 1757688473-generating-pdf-files-for-a-record
 syncHash: e31149852342
 ---
 

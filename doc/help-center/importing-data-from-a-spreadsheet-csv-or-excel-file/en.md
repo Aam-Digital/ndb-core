@@ -4,7 +4,6 @@ category: general
 status: published
 position: 60
 id: 2239
-slug: 1730371253-importing-data-from-a-spreadsheet-csv-file
 syncHash: 330593b0acb1
 ---
 

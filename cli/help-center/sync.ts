@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import type { ChatwootArticle } from "./chatwoot-client.js";
-import { GITHUB_RAW_URL } from "./paths.js";
+import { relative } from "node:path";
+import type { ArticleMeta, ChatwootArticle } from "./chatwoot-client.js";
+import { GITHUB_RAW_URL, HELP_CENTER_DIR } from "./paths.js";
 
 /** URLs of this repository's files start with this, followed by the git ref */
 const OWN_REPO = `${GITHUB_RAW_URL}/`;
@@ -43,8 +44,8 @@ export function imageRefs(content: string): Set<string> {
 
 /**
  * Fingerprint of an article's synced fields.
- * Stored in the front matter at each push and pull, to tell at the next sync
- * whether the article changed in the repository, in Chatwoot, or in both.
+ * Push stores it in a tag of the article in Chatwoot, pull in the front matter,
+ * to tell at the next sync whether the article changed in the repository, in Chatwoot, or in both.
  * The git ref of image URLs is left out: loading the images from another branch is no edit.
  */
 export function syncHash(fields: SyncedFields): string {
@@ -78,7 +79,8 @@ export type SyncState =
 
 /**
  * Where an article changed since the last sync, from the fingerprints of
- * the last sync (front matter), the article file and the article in Chatwoot.
+ * the article file, the article in Chatwoot and the versions both had at a sync:
+ * the last push (tag in Chatwoot) and the last pull (front matter).
  */
 export function syncState({
   id,
@@ -86,19 +88,61 @@ export function syncState({
   local,
   remote,
 }: {
-  /** Chatwoot id in the front matter */
+  /** Chatwoot id of the article, if it was in Chatwoot */
   id?: number;
-  saved?: string;
+  saved: (string | undefined)[];
   local: string;
-  /** undefined if the article is not in Chatwoot */
+  /** undefined if the article is not in Chatwoot (any more) */
   remote?: string;
 }): SyncState {
   if (!id) return "new";
   if (remote === undefined) return "deleted";
   if (local === remote) return "in sync";
-  if (remote === saved) return "local changes";
-  if (local === saved) return "remote changes";
+  if (saved.includes(remote)) return "local changes";
+  if (saved.includes(local)) return "remote changes";
   return "conflict";
+}
+
+/**
+ * The tags that push sets on an article in Chatwoot (`meta.tags`, only in the page's HTML head):
+ * `src:<folder>/<locale>`, its file, so that an article created by CI is found without an id in the file,
+ * and `sync:<fingerprint>` of what was pushed, to detect edits made in Chatwoot since.
+ */
+const SOURCE_TAG = "src:";
+const SYNC_TAG = "sync:";
+
+/** the source tag value of an article file: `change-log/en` */
+export function articleSource(path: string): string {
+  return relative(HELP_CENTER_DIR, path)
+    .split("\\")
+    .join("/")
+    .replace(/\.md$/, "");
+}
+
+/** the sync tags of an article in Chatwoot */
+export function syncTags(meta: ArticleMeta | null | undefined): {
+  source?: string;
+  hash?: string;
+} {
+  const tags = meta?.tags ?? [];
+  const value = (prefix: string) =>
+    tags.find((tag) => tag.startsWith(prefix))?.slice(prefix.length);
+  return { source: value(SOURCE_TAG), hash: value(SYNC_TAG) };
+}
+
+/** the meta of an article with these sync tags, keeping its other fields and tags */
+export function withSyncTags(
+  meta: ArticleMeta | null | undefined,
+  source: string,
+  hash: string,
+): ArticleMeta {
+  const others = (meta?.tags ?? []).filter(
+    (tag) => !tag.startsWith(SOURCE_TAG) && !tag.startsWith(SYNC_TAG),
+  );
+  return {
+    ...meta,
+    tags: [...others, `${SOURCE_TAG}${source}`, `${SYNC_TAG}${hash}`],
+  };
 }
 
 /**

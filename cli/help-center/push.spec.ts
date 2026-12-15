@@ -4,14 +4,21 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { readArticle } from "./article-file";
 import type {
+  ArticleInput,
   ChatwootArticle,
   ChatwootCategory,
   ChatwootClient,
 } from "./chatwoot-client";
 import { HELP_CENTER_DIR } from "./paths";
 import { reasonToKeep } from "./pull";
-import { articleInput, holdBackTranslations, planPush } from "./push";
-import { syncHash } from "./sync";
+import {
+  articleInput,
+  executePush,
+  holdBackTranslations,
+  localSyncHash,
+  planPush,
+} from "./push";
+import { articleSource, remoteSyncHash, syncTags, withSyncTags } from "./sync";
 
 const CATEGORY: ChatwootCategory = {
   id: 1,
@@ -19,6 +26,7 @@ const CATEGORY: ChatwootCategory = {
   name: "General",
   locale: "en",
 };
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 function chatwootArticle(
   overrides: Partial<ChatwootArticle> = {},
@@ -38,20 +46,54 @@ function chatwootArticle(
   } as ChatwootArticle;
 }
 
-/** a client that knows these articles, `listed` of them in the paged list */
-function fakeClient(articles: ChatwootArticle[], listed = articles) {
+/** the article as push left it: tagged with its file and its fingerprint (by default: of itself) */
+function pushedFrom(
+  path: string,
+  article: ChatwootArticle,
+  hash = remoteSyncHash(article),
+): ChatwootArticle {
   return {
+    ...article,
+    meta: withSyncTags(article.meta, articleSource(path), hash),
+  };
+}
+
+/**
+ * A client that knows these articles (`listed` of them in the paged list),
+ * and stores what is created or updated like Chatwoot (assigning a position).
+ */
+function fakeClient(articles: ChatwootArticle[], listed = articles) {
+  const stored = new Map(articles.map((a) => [a.id, a]));
+  const store = (id: number, input: Partial<ArticleInput>) => {
+    const { category_id, ...fields } = input;
+    const article = {
+      ...chatwootArticle({ id, position: undefined }),
+      ...stored.get(id),
+      ...fields,
+      ...(category_id ? { category: CATEGORY } : {}),
+    } as ChatwootArticle;
+    article.position ??= 7;
+    stored.set(id, article);
+    return article;
+  };
+  let nextId = 100;
+  return {
+    stored,
     listArticles: async () => listed,
     getArticle: async (id: number) => articles.find((a) => a.id === id),
     getCategories: async () => [CATEGORY],
-  } as unknown as ChatwootClient;
+    getProfile: async () => ({ id: 1, name: "Bot" }),
+    createArticle: async (input: ArticleInput) => store(nextId++, input),
+    updateArticle: async (id: number, input: Partial<ArticleInput>) =>
+      store(id, input),
+  };
 }
 
 describe("help center sync between files and Chatwoot", () => {
   let folder: string;
 
   beforeEach(async () => {
-    // in doc/help-center, as image URLs depend on that ("_": not an article folder)
+    // in doc/help-center, as image URLs and sources depend on that ("_": not an article folder)
     folder = await mkdtemp(join(HELP_CENTER_DIR, "_spec-"));
   });
   afterEach(() => rm(folder, { recursive: true }));
@@ -60,36 +102,37 @@ describe("help center sync between files and Chatwoot", () => {
     locale: string,
     frontMatter: string,
     body = "Text",
+    header = "title: Original\ncategory: general\nstatus: draft\nposition: 10",
   ): Promise<string> {
     const path = join(folder, `${locale}.md`);
-    await writeFile(
-      path,
-      `---\ntitle: Original\ncategory: general\nstatus: draft\nposition: 10\n${frontMatter}\n---\n${body}\n`,
-    );
+    await writeFile(path, `---\n${header}\n${frontMatter}\n---\n${body}\n`);
     return path;
   }
 
-  /** the fingerprint of an unedited file, as the last sync saved it */
-  async function savedHash(path: string): Promise<string> {
+  /** the fingerprint of the article as the file would push it */
+  async function localHash(path: string, ref = "master"): Promise<string> {
     const { input } = await articleInput(
       await readArticle(path),
       [CATEGORY],
-      "master",
+      ref,
     );
-    return syncHash({ ...input, categoryId: input.category_id });
+    return localSyncHash(input);
   }
 
-  async function plan(client: ChatwootClient, files: string[]) {
-    return planPush(client, files, { ref: "master", checkImages: false });
+  async function plan(client: ReturnType<typeof fakeClient>, files: string[]) {
+    return planPush(client as unknown as ChatwootClient, files, {
+      ref: "master",
+      checkImages: false,
+    });
   }
 
   it("refuses to push a translation that was copied with the id of the original", async () => {
     const en = await articleFile("en", "id: 10");
     const de = await articleFile("de", "id: 10");
 
-    const [, dePlan] = await plan(fakeClient([chatwootArticle()]), [en, de]);
+    const { plans } = await plan(fakeClient([chatwootArticle()]), [en, de]);
 
-    expect(dePlan.problems).toEqual(
+    expect(plans[1].problems).toEqual(
       expect.arrayContaining([
         expect.stringContaining('belongs to the "en" article'),
         "another file has the same id 10",
@@ -100,32 +143,39 @@ describe("help center sync between files and Chatwoot", () => {
   it("links a translation to its original, even with no other change", async () => {
     const en = await articleFile("en", "id: 10");
     const de = await articleFile("de", "id: 11");
-    const remoteDe = chatwootArticle({ id: 11, locale: "de" });
+    const remoteDe = pushedFrom(de, chatwootArticle({ id: 11, locale: "de" }));
 
-    const [, dePlan] = await plan(fakeClient([chatwootArticle(), remoteDe]), [
-      en,
-      de,
-    ]);
+    const { plans } = await plan(
+      fakeClient([pushedFrom(en, chatwootArticle()), remoteDe]),
+      [en, de],
+    );
 
-    expect(dePlan.action).toBe("update");
-    expect(dePlan.input.associated_article_id).toBe(10);
+    expect(plans[1].action).toBe("update");
+    expect(plans[1].input.associated_article_id).toBe(10);
+  });
+
+  it("finds an article pushed from a file without id by its source tag", async () => {
+    const en = await articleFile("en", "");
+
+    const { plans } = await plan(
+      fakeClient([pushedFrom(en, chatwootArticle())]),
+      [en],
+    );
+
+    expect(plans[0]).toMatchObject({ state: "in sync", action: "unchanged" });
   });
 
   it("does not take an article left out of the paged list for deleted", async () => {
     const en = await articleFile("en", "id: 10");
 
-    const [enPlan] = await plan(fakeClient([chatwootArticle()], []), [en]);
+    const { plans } = await plan(fakeClient([chatwootArticle()], []), [en]);
 
-    expect(enPlan.state).not.toBe("deleted");
-    expect(enPlan.problems).toEqual([]);
+    expect(plans[0].state).not.toBe("deleted");
+    expect(plans[0].problems).toEqual([]);
   });
 
   it.each([
-    [
-      "a commit, which stays reachable",
-      "0123456789abcdef0123456789abcdef01234567",
-      "unchanged",
-    ],
+    ["a commit, which stays reachable", COMMIT, "unchanged"],
     ["a branch, which may be deleted", "feature/x", "update"],
   ])(
     "moves the images of an article in sync to the ref only if they load from %s",
@@ -136,35 +186,68 @@ describe("help center sync between files and Chatwoot", () => {
         [CATEGORY],
         remoteRef,
       );
-      const remote = chatwootArticle({ content: input.content });
+      const remote = pushedFrom(
+        en,
+        chatwootArticle({ content: input.content }),
+      );
 
-      const [enPlan] = await plan(fakeClient([remote]), [en]);
+      const { plans } = await plan(fakeClient([remote]), [en]);
 
-      expect(enPlan.state).toBe("in sync");
-      expect(enPlan.action).toBe(action);
+      expect(plans[0].state).toBe("in sync");
+      expect(plans[0].action).toBe(action);
     },
   );
 
   it("pushes an article again when only a screenshot was retaken", async () => {
     const body = "![Dialog](dialog.png)";
-    const commit = "0123456789abcdef0123456789abcdef01234567";
     await writeFile(join(folder, "dialog.png"), "old screenshot");
     const en = await articleFile("en", "id: 10", body);
     const { input } = await articleInput(
       await readArticle(en),
       [CATEGORY],
-      commit,
+      COMMIT,
     );
-    await articleFile("en", `id: 10\nsyncHash: ${await savedHash(en)}`, body);
+    const remote = pushedFrom(en, chatwootArticle({ content: input.content }));
     await writeFile(join(folder, "dialog.png"), "new screenshot");
 
-    const [enPlan] = await plan(
-      fakeClient([chatwootArticle({ content: input.content })]),
-      [en],
-    );
+    const { plans } = await plan(fakeClient([remote]), [en]);
 
-    expect(enPlan.state).toBe("local changes");
-    expect(enPlan.action).toBe("update");
+    expect(plans[0]).toMatchObject({
+      state: "local changes",
+      action: "update",
+    });
+  });
+
+  it("refuses to push over edits made in Chatwoot since the last push or pull", async () => {
+    const en = await articleFile("en", "id: 10", "Edited here");
+    const pushed = pushedFrom(
+      en,
+      chatwootArticle({ content: "Edited in Chatwoot" }),
+      await localHash(await articleFile("en", "id: 10")),
+    );
+    await articleFile("en", "id: 10", "Edited here");
+
+    const { plans } = await plan(fakeClient([pushed]), [en]);
+
+    expect(plans[0].state).toBe("conflict");
+    expect(plans[0].problems).toEqual([
+      expect.stringContaining("edited in Chatwoot since the last sync"),
+    ]);
+  });
+
+  it("does not create an article while one of its language was pushed from a file that is gone", async () => {
+    const en = await articleFile("en", "");
+    const orphan = chatwootArticle({
+      meta: withSyncTags(undefined, "renamed-folder/en", "abc"),
+    });
+
+    const { plans, orphans } = await plan(fakeClient([orphan]), [en]);
+
+    expect(orphans).toEqual([orphan]);
+    expect(plans[0].action).toBe("create");
+    expect(plans[0].problems).toEqual([
+      expect.stringContaining('add "id: 10"'),
+    ]);
   });
 
   it("holds back a translation whose original is not pushed for a problem", async () => {
@@ -172,10 +255,36 @@ describe("help center sync between files and Chatwoot", () => {
     const de = await articleFile("de", "");
 
     // article 10 was deleted in Chatwoot
-    const plans = await plan(fakeClient([]), [en, de]);
+    const { plans } = await plan(fakeClient([]), [en, de]);
     holdBackTranslations(plans);
 
     expect(plans[1].problems).toEqual(["en.md of this folder is not pushed"]);
+  });
+
+  it("creates an original with its translation linked, both tagged as Chatwoot stored them", async () => {
+    const header = "title: Original\ncategory: general";
+    const en = await articleFile("en", "", "Text", header);
+    const de = await articleFile("de", "", "Text", header);
+    const client = fakeClient([]);
+
+    const { plans } = await plan(client, [en, de]);
+    await executePush(client as unknown as ChatwootClient, plans);
+
+    const [created, translation] = [...client.stored.values()];
+    expect(translation.associated_article_id).toBe(created.id);
+    for (const [article, path] of [
+      [created, en],
+      [translation, de],
+    ] as const) {
+      // Chatwoot assigned a position, which the tag includes
+      expect(syncTags(article.meta)).toEqual({
+        source: articleSource(path),
+        hash: remoteSyncHash(article),
+      });
+    }
+    // the next push finds both by their tags, with nothing to do
+    const next = await plan(fakeClient([...client.stored.values()]), [en, de]);
+    expect(next.plans.map((p) => p.action)).toEqual(["unchanged", "unchanged"]);
   });
 
   it.each([
@@ -200,18 +309,28 @@ describe("help center sync between files and Chatwoot", () => {
     },
   );
 
-  it("pull takes edits made in Chatwoot, but keeps a file changed on both sides", async () => {
-    const synced = await articleFile("en", "id: 10");
-    const hash = await savedHash(synced);
-    const remote = chatwootArticle({ content: "Edited in Chatwoot" });
-    const keep = async (body: string) => {
-      const path = await articleFile("en", `id: 10\nsyncHash: ${hash}`, body);
-      return reasonToKeep(await readArticle(path), remote, async () => [
-        CATEGORY,
-      ]);
-    };
+  it.each([
+    ["the last pull (front matter)", true],
+    ["the last push (tag in Chatwoot)", false],
+  ])(
+    "pull takes edits made in Chatwoot since %s, but keeps a file changed on both sides",
+    async (_, pulled) => {
+      const hash = await localHash(await articleFile("en", "id: 10"));
+      const edited = chatwootArticle({ content: "Edited in Chatwoot" });
+      const keep = async (body: string) => {
+        const path = await articleFile(
+          "en",
+          pulled ? `id: 10\nsyncHash: ${hash}` : "",
+          body,
+        );
+        const remote = pulled ? edited : pushedFrom(path, edited, hash);
+        return reasonToKeep(await readArticle(path), remote, async () => [
+          CATEGORY,
+        ]);
+      };
 
-    expect(await keep("Text")).toBeUndefined();
-    expect(await keep("Edited here")).toMatchObject({ forceable: true });
-  });
+      expect(await keep("Text")).toBeUndefined();
+      expect(await keep("Edited here")).toMatchObject({ forceable: true });
+    },
+  );
 });

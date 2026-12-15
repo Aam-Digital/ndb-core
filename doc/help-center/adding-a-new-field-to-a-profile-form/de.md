@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 20
 id: 65046
-slug: 1787906007-hinzufugen-eines-neuen-feldes-zu-einem-profilformular
 syncHash: bb1569dcd8d0
 ---
 

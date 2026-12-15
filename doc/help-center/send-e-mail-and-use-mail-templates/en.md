@@ -4,7 +4,6 @@ category: general
 status: published
 position: 140
 id: 7838
-slug: 1756720692-send-e_mail-and-use-mail-templates
 syncHash: ff40316f6f94
 ---
 

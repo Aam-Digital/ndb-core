@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 80
 id: 5904
-slug: 1748945618-automated-updates-to-a-field-based-on-the-linked-entity
 syncHash: 73a508e2d95b
 ---
 

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 40
 id: 72639
-slug: 1789972936-konfigurieren-eines-neuen-datentyps
 syncHash: 5513ca3590c2
 ---
 

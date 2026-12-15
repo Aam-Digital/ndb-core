@@ -51,13 +51,15 @@ describe("help center sync", () => {
   });
 
   it.each([
-    [{ local: "A" }, "new"],
-    [{ id: 1, saved: "A", local: "A" }, "deleted"],
-    [{ id: 1, saved: "A", local: "B", remote: "B" }, "in sync"],
-    [{ id: 1, saved: "A", local: "B", remote: "A" }, "local changes"],
-    [{ id: 1, saved: "A", local: "A", remote: "B" }, "remote changes"],
-    [{ id: 1, saved: "A", local: "B", remote: "C" }, "conflict"],
-    [{ id: 1, local: "B", remote: "C" }, "conflict"],
+    // saved: the fingerprints of the last push (tag in Chatwoot) and pull (front matter)
+    [{ saved: [], local: "A" }, "new"],
+    [{ id: 1, saved: ["A"], local: "A" }, "deleted"],
+    [{ id: 1, saved: ["A"], local: "B", remote: "B" }, "in sync"],
+    [{ id: 1, saved: ["A", "P"], local: "B", remote: "A" }, "local changes"],
+    [{ id: 1, saved: ["A", "P"], local: "B", remote: "P" }, "local changes"],
+    [{ id: 1, saved: ["A", "P"], local: "P", remote: "B" }, "remote changes"],
+    [{ id: 1, saved: ["A", "P"], local: "B", remote: "C" }, "conflict"],
+    [{ id: 1, saved: [undefined], local: "B", remote: "C" }, "conflict"],
   ])("compares %j as %s", (hashes, state) => {
     expect(syncState(hashes)).toBe(state);
   });

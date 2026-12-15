@@ -4,7 +4,6 @@ category: general
 status: published
 position: 160
 id: 12377
-slug: 1766053978-get-notifications-about-new-or-changed-records
 syncHash: 2fd38e3e0568
 ---
 

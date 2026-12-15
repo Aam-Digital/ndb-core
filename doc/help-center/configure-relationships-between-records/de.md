@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 30
 id: 66222
-slug: 1788332700-beziehungen-zwischen-datensatzen-konfigurieren
 syncHash: 6c794d32c33c
 ---
 

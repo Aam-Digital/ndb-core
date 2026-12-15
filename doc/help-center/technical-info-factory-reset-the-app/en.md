@@ -4,7 +4,6 @@ category: general
 status: published
 position: 100
 id: 3355
-slug: 1742305271-factory-reset-the-app
 syncHash: 94d614ada005
 ---
 

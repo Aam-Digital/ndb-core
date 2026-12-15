@@ -5,7 +5,6 @@ status: draft
 description: See who created, edited or deleted a record, and find deleted records.
 position: 180
 id: 111827
-slug: 1797263648-viewing-the-change-history-of-records-change-log-2dae9faf
 syncHash: 63f17e909367
 ---
 
