@@ -61,7 +61,7 @@
             <mat-form-field>
               <mat-label i18n>Key</mat-label>
               <input matInput formControlName="key" autocomplete="off" />
-              @if (hasDuplicateKey(i)) {
+              @if (group.controls.key.hasError("duplicate")) {
                 <mat-error i18n>This key is used twice.</mat-error>
               } @else if (group.controls.key.hasError("pattern")) {
                 <mat-error i18n

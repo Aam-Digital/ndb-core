@@ -82,7 +82,23 @@ describe("PowerBiSettingsDialogComponent", () => {
 
     component.addDashboard({ ...dashboard, name: "Copy" });
 
-    expect(component.hasDuplicateKey(1)).toBe(true);
+    const keyControls = component.form.controls.dashboards.controls.map(
+      (group) => group.controls.key,
+    );
+    expect(keyControls[1].hasError("duplicate")).toBe(true);
+    expect(component.canSave).toBe(false);
+
+    keyControls[1].setValue("other");
+
+    expect(keyControls[1].hasError("duplicate")).toBe(false);
+    expect(component.canSave).toBe(true);
+  });
+
+  it("does not accept a secret that is only spaces", async () => {
+    await render({ clientSecretConfigured: false });
+
+    component.form.controls.clientSecret.setValue("   ");
+
     expect(component.canSave).toBe(false);
   });
 

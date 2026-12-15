@@ -1,4 +1,5 @@
 import { Component, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
   FormArray,
@@ -34,6 +35,7 @@ function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
       validators: [
         ...required,
         Validators.pattern(POWERBI_DASHBOARD_KEY_PATTERN),
+        uniqueKey,
       ],
     }),
     name: new FormControl(dashboard?.name ?? "", {
@@ -57,16 +59,18 @@ function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
 
 type DashboardGroup = ReturnType<typeof createDashboardGroup>;
 
-/** The keys have to be unique (the backend rejects duplicates). */
-function isDuplicateKey(groups: DashboardGroup[], index: number): boolean {
+/**
+ * The keys have to be unique (the backend rejects duplicates): the later one of two equal keys is invalid.
+ * It depends on its siblings, so the component validates all keys again whenever the dashboards change.
+ */
+function uniqueKey(control: AbstractControl): ValidationErrors | null {
+  const groups =
+    (control.parent?.parent as FormArray<DashboardGroup> | null)?.controls ??
+    [];
   const keys = groups.map((group) => group.controls.key.value);
-  return keys.indexOf(keys[index]) !== index;
-}
-
-function uniqueKeys(array: AbstractControl): ValidationErrors | null {
-  const groups = (array as FormArray<DashboardGroup>).controls;
-  return groups.some((_, i) => isDuplicateKey(groups, i))
-    ? { duplicateKey: true }
+  const index = groups.findIndex((group) => group.controls.key === control);
+  return index >= 0 && keys.indexOf(keys[index]) !== index
+    ? { duplicate: true }
     : null;
 }
 
@@ -107,8 +111,12 @@ export class PowerBiSettingsDialogComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
     }),
-    clientSecret: new FormControl("", { nonNullable: true }),
-    dashboards: new FormArray<DashboardGroup>([], uniqueKeys),
+    clientSecret: new FormControl("", {
+      nonNullable: true,
+      // blank keeps the stored secret, so only a non-empty but blank value is a mistake
+      validators: [Validators.pattern(/\S/)],
+    }),
+    dashboards: new FormArray<DashboardGroup>([]),
   });
 
   readonly loading = signal(true);
@@ -117,6 +125,13 @@ export class PowerBiSettingsDialogComponent {
   readonly secretConfigured = signal(false);
 
   constructor() {
+    this.form.controls.dashboards.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() =>
+        this.form.controls.dashboards.controls.forEach((group) =>
+          group.controls.key.updateValueAndValidity({ emitEvent: false }),
+        ),
+      );
     void this.load();
   }
 
@@ -150,10 +165,6 @@ export class PowerBiSettingsDialogComponent {
     this.form.controls.dashboards.removeAt(index);
   }
 
-  hasDuplicateKey(index: number): boolean {
-    return isDuplicateKey(this.form.controls.dashboards.controls, index);
-  }
-
   get canSave(): boolean {
     return this.form.valid && !this.saving();
   }
@@ -171,7 +182,7 @@ export class PowerBiSettingsDialogComponent {
       await this.powerBiService.saveSettings({
         tenantId: tenantId.trim(),
         clientId: clientId.trim(),
-        clientSecret: clientSecret || undefined,
+        clientSecret: clientSecret.trim() || undefined,
         dashboards: dashboards.map((d) => ({
           ...d,
           name: d.name.trim(),
