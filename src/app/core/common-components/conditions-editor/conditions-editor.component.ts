@@ -157,10 +157,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
   readonly userFieldOptions = computed<FormFieldConfig[]>(() => {
     if (!this.currentRecordType()) return [];
 
-    const profileTypes = this.entityRegistry
-      .getEntityTypes()
-      .map(({ value }) => value)
-      .filter((type) => type.enableUserAccounts);
+    const profileTypes = this.entityRegistry.getUserAccountTypes();
     // a field that several profile types have is taken from the first of them
     const fields = new Map<string, EntitySchemaField>();
     for (const type of profileTypes) {
