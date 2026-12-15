@@ -16,7 +16,7 @@
   >
     <ng-template let-item>
       @if (!item.isHidden) {
-        <span class="entity-option">
+        <span class="entity-option flex-row align-center">
           @if (ineligibleIds().has(item.getId())) {
             <app-fa-dynamic-icon
               class="ineligible-icon input-tooltip-icon margin-end-small"
@@ -26,6 +26,7 @@
             ></app-fa-dynamic-icon>
           }
           <app-entity-block
+            class="truncate-text"
             [entity]="item"
             [linkDisabled]="enabled()"
           ></app-entity-block>
