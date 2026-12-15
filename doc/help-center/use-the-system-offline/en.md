@@ -4,7 +4,6 @@ category: general
 status: published
 position: 130
 id: 7651
-syncHash: 89768dbabff6
 ---
 
 Aam Digital is fully usable offline - both on mobile phones and desktop computers. All information and (almost all) functionality is available without an internet connection after you have logged into your system at least once on a device. We have designed Aam Digital as "offline first", specifically for the challenging environments of social projects across the world, where internet may be slow, unstable or not covering certain areas.

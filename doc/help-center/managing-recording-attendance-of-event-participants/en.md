@@ -4,7 +4,6 @@ category: general
 status: published
 position: 70
 id: 2240
-syncHash: 0427b62de10e
 ---
 
 Use the Attendance feature to record who attends each session of your programs. Over time, the data helps you track participation and identify students who may need extra support.

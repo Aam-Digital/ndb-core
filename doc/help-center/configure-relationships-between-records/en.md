@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 110
 id: 9184
-syncHash: 911f2e2b85f2
 ---
 
 The power of a case management system is in the custom structures to put details into relation: Link your participants to the partners, activities, survey responses and tasks that you need to manage. This allows you to design a 360° view of your cases. And it builds a powerful database of all data that you can analyse in many ways.

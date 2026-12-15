@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 10
 id: 37828
-syncHash: a4553a6a4caa
 ---
 
 Die Aam Digital Fallmanagement-Plattform ist im Kern dafür entwickelt, dass Sie als Team alle relevanten Daten verwalten können. Wir sind primär kein Tool für Datenerhebung oder Umfragen. Sie können jedoch externen Personen, die kein Nutzerkonto für Ihr System haben, erlauben, neue Daten einzureichen – zum Beispiel, indem Sie Teilnehmer sich selbst registrieren lassen, sodass Sie Kontaktdaten nicht aus anderen Formularen manuell in Ihre Datenbank übertragen müssen. Dafür sind „Öffentliche Formulare“ gedacht. Der Link zu einem öffentlichen Formular kann mit jeder Person geteilt werden. Sie kann die Felder ausfüllen und die eingereichten Daten erzeugen direkt einen neuen Eintrag in Ihrem Aam Digital System.

@@ -132,8 +132,6 @@ review of the pull request is the review before publishing.
   run pushes it.
 - A failed or cancelled run is caught up by the next one, which pushes all articles not in sync. To run it without
   a change, use "Run workflow" in the Actions tab.
-- Its first run updates the articles pulled before this workflow existed: it tags them, and points the images of
-  those loading them from `master` to the commit.
 - It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
   variable `CHATWOOT_ACCOUNT_ID`. It writes nothing into the repository.
 

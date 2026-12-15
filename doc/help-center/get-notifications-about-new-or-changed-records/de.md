@@ -4,7 +4,6 @@ category: general
 status: published
 position: 30
 id: 38320
-syncHash: 1fcad609fdb1
 ---
 
 Wenn Sie im Team arbeiten oder öffentliche[ ](https://chatwoot.help/hc/aam-digital/articles/1738849087-creating-a-public-form-for-external-users)Formulare nutzen, um Daten von externen Personen zu sammeln, kann es schwierig sein, den Überblick über alle Ihre Entwicklungen und Daten zu behalten. Die Benachrichtigungs-Funktion sendet Ihnen automatisch Push- oder E-Mail Nachrichten für bestimmte Ereignisse in Ihrem System. So werden Sie zum Beispiel benachrichtigt, wenn sich ein neuer Teilnehmender über ein Formular registriert hat oder wenn eine Kolleg:in Ihnen eine Aufgabe zuweist. Sie können die Regeln für solche Benachrichtigungen vollständig anpassen.

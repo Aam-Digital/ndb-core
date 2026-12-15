@@ -4,7 +4,6 @@ category: general
 status: published
 position: 60
 id: 2239
-syncHash: 330593b0acb1
 ---
 
 Aam Digital provides a visual user interface to help you import data from other formats using either CSV(.csv) or Excel (.xlsx, .xls) file formats. Any spreadsheet (Google Sheets, etc.) can be saved or exported in these formats and then imported to Aam Digital. The app then guides your through the process of mapping data into the correct fields.

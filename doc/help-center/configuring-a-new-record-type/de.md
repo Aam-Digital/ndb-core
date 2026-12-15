@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 40
 id: 72639
-syncHash: 5513ca3590c2
 ---
 
 Aam Digital kann vollständig angepasst und konfiguriert werden, um den Anforderungen Ihrer Organisation gerecht zu werden. Sie können dem System neue Datensatz-Typen hinzufügen. Ein „Datensatztyp“ ist eine Datenstruktur, die die Informationen für eine bestimmte Art von Daten definiert, beispielsweise die Informationen zu Familien, Veranstaltungen oder ähnlichem. Jeder Datensatztyp hat sein eigenes Profil an Feldern — zum Beispiel enthält der Datensatztyp „Kind“ Angaben wie Name, Alter und Geburtsdatum des Kindes; ein anderer Datensatztyp „Schule“ könnte Felder wie die Adresse und Telefonnummer der Schule enthalten.

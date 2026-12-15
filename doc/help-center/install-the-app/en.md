@@ -4,7 +4,6 @@ category: general
 status: published
 position: 120
 id: 7606
-syncHash: 6e9b1c476f6d
 ---
 
 Aam Digital works well on large computer screens and also on smartphones. You only need a modern web browser. We recommend *Chrome* for the best compatibility.

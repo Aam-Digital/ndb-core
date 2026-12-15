@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 100
 id: 7860
-syncHash: 343b200f93f8
 ---
 
 Our dashboard is designed with your workflow in mind, giving you instant access to essential information whenever you need it! This view gives an overview at a quick glance of the things that require your attention. For example, you can identify urgent tasks or navigate to common pages through shortcut links.

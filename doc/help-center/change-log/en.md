@@ -5,7 +5,6 @@ status: draft
 description: See who created, edited or deleted a record, and find deleted records.
 position: 180
 id: 111827
-syncHash: 63f17e909367
 ---
 
 Aam Digital can keep a **Change Log** of your records: who created, edited or deleted a record, when, and which values changed. You can view the history of a single record, and administrators can browse all changes, which also helps to find a deleted record.

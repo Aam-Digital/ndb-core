@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 10
 id: 2145
-syncHash: 5acbcdd17088
 ---
 
 Aam Digital offers a configurable access control system to limit user permissions. Users can be assigned one or more roles that can limit permissions on various levels:

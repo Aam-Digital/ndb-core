@@ -4,7 +4,6 @@ category: general
 status: published
 position: 140
 id: 7838
-syncHash: ff40316f6f94
 ---
 
 You can use Aam Digital to store contact details as well as any interactions with your participants, partners and colleagues in one place. This way, the latest information is available to everybody in the team, even offline without an internet connection. If you communicate with participants or partners by e-mail, the *Mail Feature* is designed to make it easier to send e-mails and documenting them in the case.

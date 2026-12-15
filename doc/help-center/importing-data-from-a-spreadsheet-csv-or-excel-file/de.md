@@ -4,7 +4,6 @@ category: general
 status: published
 position: 40
 id: 40447
-syncHash: af3464f6d260
 ---
 
 Aam Digital bietet eine visuelle Benutzeroberfläche, die Ihnen hilft, Daten aus anderen Formaten zu importieren – entweder als CSV (.csv) oder Excel (.xlsx, .xls) Dateiformat. Jede Tabellenkalkulation (Google Sheets, etc.) kann in diesen Formaten gespeichert oder exportiert und anschließend in Aam Digital importiert werden. Die App führt Sie dann durch den Prozess, die Daten den richtigen Feldern zuzuordnen.

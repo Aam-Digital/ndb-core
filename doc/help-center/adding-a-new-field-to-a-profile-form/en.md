@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 40
 id: 2159
-syncHash: 70accf263130
 ---
 
 *Aam Digital is extremely customizable and you can easily change the fields and data structures of your record types (e.g. add an additional phone number field to the  "student" profile - or change anything else around this). You can even create as many new "record types" as you need to manage your specific project (e.g. adding "school", "village" or other lists of related records with their own profiles).*

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 30
 id: 66222
-syncHash: 6c794d32c33c
 ---
 
 Die Stärke eines Informationsmanagementsystems liegt in den individuellen Strukturen, um Details miteinander in Beziehung zu setzen: Verknüpfen Sie Ihre Teilnehmenden mit den Partnern, Aktivitäten, Umfrageantworten und Aufgaben, die Sie verwalten müssen. Dadurch können Sie eine 360°-Sicht auf Ihre Fälle gestalten. Außerdem entsteht so eine leistungsstarke Datenbank aller Daten, die Sie auf vielfältige Weise analysieren können.

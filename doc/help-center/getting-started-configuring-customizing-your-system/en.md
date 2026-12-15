@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 50
 id: 2271
-syncHash: 664e1dfc967f
 ---
 
 *Aam Digital* is very flexible and you can customize the structures and views to exactly fit your project's needs. This article gives a general overview of the steps to customize your system - both the "technical" tasks and the processes we recommend for your internal planning and change management.

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 20
 id: 65046
-syncHash: bb1569dcd8d0
 ---
 
 *Aam Digital ist äußerst anpassbar und Sie können die Felder und Datenstrukturen Ihrer Datensatztypen ganz einfach ändern (z.B. ein zusätzliches Telefonnummernfeld zum "Schüler"-Profil hinzufügen - oder alles andere daran anpassen). Sie können sogar beliebig viele neue "Datensatztypen" erstellen, um Ihr spezielles Projekt zu verwalten (z.B. "Schule", "Dorf" oder andere Listen von verwandten Datensätzen mit eigenen Profilen hinzufügen).*

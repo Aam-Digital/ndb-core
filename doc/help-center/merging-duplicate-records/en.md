@@ -4,7 +4,6 @@ category: general
 status: published
 position: 110
 id: 5618
-syncHash: bec5f19ed4ee
 ---
 
 In certain situations you or your team mates may inadvertently record the same thing (e.g. a participant, organisation, note, task, etc.) multiple times, resulting in data duplication. This can make it challenging for users to track both records. To address this issue, Aam Digital offers a feature to merge two records, helping to eliminate duplicates and combine records that may contain partial information. This ensures that the data stored in the system is accurate.

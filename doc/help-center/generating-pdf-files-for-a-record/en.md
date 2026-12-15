@@ -4,7 +4,6 @@ category: general
 status: published
 position: 150
 id: 9267
-syncHash: e31149852342
 ---
 
 Aam Digital enables you to generate custom PDF files tailored to specific requirements or formats. The “File Generation” feature let's you upload templates (Word documents) with placeholders to generate a PDF from them.

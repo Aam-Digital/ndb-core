@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 130
 id: 11590
-syncHash: 3793293e2db6
 ---
 
 You can rearrange the main menu on the left of your system according to your preferences:

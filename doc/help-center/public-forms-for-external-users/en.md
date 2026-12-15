@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 70
 id: 2955
-syncHash: e3106aa2b895
 ---
 
 The Aam Digital case management platform at its core is designed for you as a team to manage all relevant data. We are not primarily a data collection or survey form tool. However, you can allow outside people, who do not have a user account for your system, to submit new data - for example, letting participants self-register so that you don't have to type contact details from some other form into your database. This is what "Public Forms" are for. The link to a public form can be shared with anybody, they can fill the fields, and the submitted data directly creates a new record in your Aam Digital system.

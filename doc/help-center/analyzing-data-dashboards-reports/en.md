@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 90
 id: 5912
-syncHash: 605fd0f24bb2
 ---
 
 As you document more and more of your work digitally, you are building a detailed database for your project that allows you to monitor, evaluate and coordinate your work. Aam Digital has two modules to help you analyze:

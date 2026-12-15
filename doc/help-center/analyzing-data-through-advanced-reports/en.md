@@ -4,7 +4,6 @@ category: general
 status: published
 position: 170
 id: 42310
-syncHash: d9d700209f42
 ---
 
 The data you manage in Aam Digital is available for analysis and download through "Reports". A report is a database query that filters, calculates and connects any kind of data for you. This allows you to generate a list combining details from different record types, e.g. a list showing participants including information about their attendance in activities as well as their response in a separate survey.

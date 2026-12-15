@@ -4,7 +4,6 @@ category: general
 status: published
 position: 160
 id: 12377
-syncHash: 2fd38e3e0568
 ---
 
 If you work in a team or use [public forms](https://chatwoot.help/hc/aam-digital/articles/1738849087-creating-a-public-form-for-external-users) to collect data from external people, it can be hard to keep track of all your cases and data. The "Notifications" feature automatically sends you a push notification for certain events in your Aam Digital system. For example, you can get notified whenever a new participant registered through a form; or whenever a colleague assigned a task to you. You can completely customize the rules for such notifications.

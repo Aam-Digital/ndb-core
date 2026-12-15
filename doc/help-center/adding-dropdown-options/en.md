@@ -4,7 +4,6 @@ category: general
 status: published
 position: 20
 id: 2144
-syncHash: 0d78af28342e
 ---
 
 ## Add a new dropdown option

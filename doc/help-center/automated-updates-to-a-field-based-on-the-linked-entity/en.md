@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 80
 id: 5904
-syncHash: 73a508e2d95b
 ---
 
 There may be situations where you need to update a field in one record based on changes in another record. For example, a participant's “status” field may have to be updated when the activity they are participating in is marked as completed. However, updating them manually, one by one, can be time-consuming and cumbersome. There is also the risk of forgetting to update some records, leading to inconsistent and inaccurate data.

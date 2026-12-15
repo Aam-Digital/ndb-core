@@ -4,7 +4,6 @@ category: general
 status: published
 position: 10
 id: 9183
-syncHash: c32501e19c9c
 ---
 
 Mit Aam Digital können Sie Kontaktdaten und Interaktionen zu Ihren Teilnehmer:innen, Partnern und Kolleg:innen zentral an einem Ort speichern. Auf diese Weise stehen die neuesten Informationen allen Teammitgliedern zur Verfügung, auch offline ohne Internetverbindung. Wenn Sie mit Teilnehmer:innen oder Partnern per E-Mail kommunizieren, erleichtert die Mail-Funktion das Versenden von E-Mails und deren Dokumentation im Fall.

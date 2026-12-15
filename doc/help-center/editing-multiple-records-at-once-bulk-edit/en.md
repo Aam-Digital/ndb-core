@@ -4,7 +4,6 @@ category: general
 status: published
 position: 80
 id: 2768
-syncHash: 94416f27a124
 ---
 
 1. From the list view, open the context menu (three dots at the top right)

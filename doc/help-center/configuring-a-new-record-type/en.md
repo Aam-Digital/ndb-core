@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 120
 id: 10281
-syncHash: e59077c317de
 ---
 
 Aam Digital can be fully customized and configured to meet your organisation's needs. You can add new record types to your system. A "Record Type" is a data structure that defines the information stored for a specific kind of record. Each record type has its own set of fields — for example, a record type “Child” will include details like the child’s name, age, and date of birth; another record type "School" could contain fields like school's address and phone number.

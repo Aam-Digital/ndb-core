@@ -4,7 +4,6 @@ category: general
 status: published
 position: 50
 id: 61504
-syncHash: 36707c108573
 ---
 
 Aam Digital ermöglicht es Ihnen, individuelle PDF-Dateien zu erstellen, die auf spezifische Anforderungen oder Formate zugeschnitten sind. Die Funktion „Dateigenerierung“ erlaubt es Ihnen, Vorlagen (Word-Dokumente) mit Platzhaltern hochzuladen, um daraus ein PDF zu generieren.

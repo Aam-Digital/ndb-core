@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 20
 id: 2146
-syncHash: 73b412db3b4a
 ---
 
 You can manage user accounts yourself within the Aam Digital application if your account has the required "account_manager" permission role. Below you can find instructions for the different user management tasks.

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 60
 id: 2272
-syncHash: 017436a950dc
 ---
 
 How can you prepare your team to use Aam Digital and get comfortable with the new software?

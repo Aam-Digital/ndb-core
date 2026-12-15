@@ -4,7 +4,6 @@ category: general
 status: published
 position: 20
 id: 25789
-syncHash: d3e93eb7ced8
 ---
 
 In seltenen Fällen kann es vorkommen, dass die App oder die Datenbank auf Ihrem lokalen Gerät in einem fehlerhaften Zustand hängen geblieben ist. In diesem Fall können Sie technische Details zum Status der App einsehen (und diese an Ihren technischen Systemadministrator weiterleiten).

@@ -4,7 +4,6 @@ category: general
 status: published
 position: 100
 id: 3355
-syncHash: 94d614ada005
 ---
 
 In very rare circumstances the app or database on your local device may have been stuck in a broken state. You can view technical details of the app's state (and share it with your technical system administrator) in this case.

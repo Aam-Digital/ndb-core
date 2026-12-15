@@ -4,7 +4,6 @@ category: general
 status: published
 position: 90
 id: 3327
-syncHash: 060137a5c833
 ---
 
 Sometimes you have data that you do not actively work with anymore but you still need to keep it for documentation or reporting. For this you can "archive" a record. This keeps the data, in case you need it again, but hides the record from all the lists and selection fields, so that you can focus on the records that are currently active.

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 140
 id: 13193
-syncHash: abcc61b90536
 ---
 
 The "Setup Wizard" guides you through initial steps of customizing and configuring your system.

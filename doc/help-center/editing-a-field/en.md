@@ -4,7 +4,6 @@ category: administration
 status: draft
 position: 160
 id: 110526
-syncHash: b8028e058d64
 ---
 
 * how to edit a field

@@ -4,7 +4,6 @@ category: administration
 status: published
 position: 30
 id: 2147
-syncHash: a864e951b875
 ---
 
 We collaborate closely with [TolaData](https://www.toladata.com/), a digital platform for organisations to track, manage and visualize results. If you need advanced dashboards or a complex "log frame" design of indicators and targets traditionally used in international NGOs, TolaData can be a great solution and integrates seamlessly with Aam Digital's field-level case management.
