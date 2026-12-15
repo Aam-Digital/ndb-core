@@ -13,12 +13,8 @@ import {
 } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatButtonModule } from "@angular/material/button";
-// default import, not `import * as L`: leaflet.markercluster is a side-effect plugin that adds
-// markerClusterGroup to leaflet's live CommonJS exports object. The esbuild application builder
-// synthesises a *copied* namespace object for `import * as`, so the plugin's additions would not
-// be visible on it and L.markerClusterGroup would be undefined at runtime.
 import L from "leaflet";
-import "leaflet.markercluster";
+import { MarkerClusterGroup } from "leaflet.markercluster";
 import { BehaviorSubject, Subject } from "rxjs";
 import { ConfigService } from "../../../core/config/config.service";
 import { MAP_CONFIG_KEY, MapConfig } from "../map-config";
@@ -73,7 +69,7 @@ export class MapComponent implements AfterViewInit {
   showPropertySelection = signal(false);
 
   private map: L.Map;
-  private markerClusterGroup: L.MarkerClusterGroup;
+  private markerClusterGroup: MarkerClusterGroup;
   private mapInitialized = false;
   private lastMapClickTimestamp = 0;
 
@@ -155,13 +151,15 @@ export class MapComponent implements AfterViewInit {
   }
 
   private initializeMap() {
-    this.markerClusterGroup = L.markerClusterGroup({
+    this.markerClusterGroup = new MarkerClusterGroup({
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
       zoomToBoundsOnClick: true,
       maxClusterRadius: 20,
     });
-    this.map.addLayer(this.markerClusterGroup);
+    // leaflet.markercluster's own types are written for Leaflet 2,
+    // so with the Leaflet 1.9 types the group is not seen as a Layer
+    this.map.addLayer(this.markerClusterGroup as unknown as L.Layer);
     this.mapInitialized = true;
     this.updateMarkers();
 
