@@ -9,15 +9,15 @@ const { AVAILABLE_LOCALE_IDS } =
   await import("../../src/app/core/language/available-locales.js");
 const { articleLocale } = await import("../../cli/help-center/ui-labels.js");
 
+// every language of the app, as article locale (e.g. "en-US" → "en")
+const LOCALES = AVAILABLE_LOCALE_IDS.map(articleLocale);
+
 /**
  * Takes the screenshots of the Help Center articles (<article>/screenshots.ts in this folder),
  * once per language. Not part of the e2e test run, see README.md#screenshots.
  * Paths are relative to this folder.
+ * `articleLocale`: option of doc/help-center/_tooling/screenshot-test.ts
  */
-// every language of the app, as article locale (e.g. "en-US" → "en")
-const LOCALES = AVAILABLE_LOCALE_IDS.map(articleLocale);
-
-// `articleLocale`: option of doc/help-center/_tooling/screenshot-test.ts
 export default defineConfig<{ articleLocale: string }>({
   ...baseConfig,
   testDir: ".",

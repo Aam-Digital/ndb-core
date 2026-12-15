@@ -13,7 +13,7 @@ import {
   pickForLocale,
 } from "../../src/app/core/config/multi-lingual-config.js";
 import { AVAILABLE_LOCALE_IDS } from "../../src/app/core/language/available-locales.js";
-import { GITHUB_RAW_URL, REPO_ROOT } from "./paths.js";
+import { DEFAULT_LOCALE, GITHUB_RAW_URL, REPO_ROOT } from "./paths.js";
 
 /**
  * Exact UI labels of the app in other languages, to write translated articles
@@ -34,11 +34,16 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** id → message, as in Angular's JSON translation format */
 type Messages = Record<string, string>;
 
-/** The source locale of the app: its texts are the English labels themselves. */
-export const SOURCE_LOCALE = "en";
+/** The source locale of the app: its texts are the English labels themselves (the articles' default locale). */
+export const SOURCE_LOCALE = DEFAULT_LOCALE;
 
 /** the locale id the app uses for an article locale, if different */
-export const APP_LOCALES: Record<string, string> = { en: "en-US" };
+const APP_LOCALES: Record<string, string> = { en: "en-US" };
+
+/** the locale id the app uses for an article locale, e.g. "en" → "en-US" */
+export function appLocale(articleLocale: string): string {
+  return APP_LOCALES[articleLocale] ?? articleLocale;
+}
 
 /** the article locale for a locale as the app or a writer may give it, e.g. "en-US" → "en", "DE" → "de" */
 export function articleLocale(locale: string): string {
@@ -275,15 +280,15 @@ export function collectConfigLabels(
   locale: string,
   useCase: string,
 ): Label[] {
-  const appLocale = APP_LOCALES[locale] ?? locale;
+  const configLocale = appLocale(locale);
   const origin = `config: ${useCase}`;
   const labels: Label[] = [];
   const add = (text: unknown) => {
     if (typeof text === "string" && text.trim()) {
       labels.push({ label: collapse(text), translation: undefined, origin });
     } else if (isTranslatableText(text, AVAILABLE_LOCALE_IDS)) {
-      const english = pickForLocale(text, APP_LOCALES[SOURCE_LOCALE]);
-      const translation = pickForLocale(text, appLocale);
+      const english = pickForLocale(text, appLocale(SOURCE_LOCALE));
+      const translation = pickForLocale(text, configLocale);
       if (english) {
         labels.push({
           label: collapse(english),

@@ -43,7 +43,7 @@ syncHash: 63f17e909367
 - `status` is `draft`, `published` or `archived`, `position` the order within the category (per language).
   A new article without them is created as `draft` at the end of the category.
 - `description` is the summary in the list of articles; removing it clears it in Chatwoot.
-- `id` and `syncHash` are written by `pull`: do not edit them. A new article has neither: push finds it in Chatwoot
+- `id` and `syncHash` are written by `pull`: do not edit them, except as described below. A new article has neither: push finds it in Chatwoot
   by the file it was pushed from (see [How a sync works](#how-a-sync-works)). Push writes nothing into the files.
 
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on

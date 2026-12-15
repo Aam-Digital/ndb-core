@@ -1,32 +1,27 @@
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import {
   type ArticleFile,
+  localizeImages,
   readArticle,
   serializeArticle,
 } from "./article-file.js";
-import type {
-  ChatwootArticle,
-  ChatwootCategory,
-  ChatwootClient,
-} from "./chatwoot-client.js";
+import type { ChatwootArticle, ChatwootClient } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
+import { articleInput, localSyncHash } from "./push.js";
 import {
-  articleInput,
+  type CategoryLookup,
   categoryLookup,
-  localSyncHash,
   orphanHint,
   readAllArticles,
   RemoteArticles,
-} from "./push.js";
+} from "./remote-articles.js";
 import {
   articleSource,
-  folderNameFromTitle,
-  localizeImages,
   remoteSyncHash,
   savedSyncHashes,
+  sha256,
   syncState,
   syncTags,
 } from "./sync.js";
@@ -75,7 +70,7 @@ export async function pull(
       !!article.associated_article_id &&
       orphans.has(article.associated_article_id);
     if (orphans.has(article.id) || orphanOriginal) {
-      if (!only?.length || matches(only, article, "")) {
+      if (!only?.length || matches(only, article)) {
         console.warn(
           orphans.has(article.id)
             ? `⚠ skipped ${orphanHint(article)}`
@@ -104,7 +99,7 @@ type PullResult = "created" | "updated" | "unchanged" | "skipped";
 async function pullArticle(
   article: ChatwootArticle,
   path: string,
-  categories: (locale: string) => Promise<ChatwootCategory[]>,
+  categories: CategoryLookup,
   force = false,
 ): Promise<PullResult> {
   const rel = relative(REPO_ROOT, path);
@@ -141,7 +136,7 @@ async function pullArticle(
 export async function reasonToKeep(
   existing: ArticleFile,
   remote: ChatwootArticle,
-  categories: (locale: string) => Promise<ChatwootCategory[]>,
+  categories: CategoryLookup,
   force = false,
 ): Promise<{ reason: string; forceable: boolean } | "unchanged" | undefined> {
   const { id, syncHash } = existing.frontMatter;
@@ -152,10 +147,10 @@ export async function reasonToKeep(
       forceable: false,
     };
   }
+  if (force) return undefined;
   // a file without id is this article only if the article was pushed from it
   const pushedFromHere =
     syncTags(remote.meta).source === articleSource(existing.path);
-  if (force) return undefined;
   if (!id && !pushedFromHere) {
     return {
       reason: `is not linked to article ${remote.id} in Chatwoot (no id)`,
@@ -203,19 +198,19 @@ function articlePath(
   return join(folder, `${article.locale}.md`);
 }
 
+/** whether the article is one of `only`: by id, or by folder or path if it has a file */
 function matches(
   only: string[],
   article: ChatwootArticle,
-  path: string,
+  path?: string,
 ): boolean {
-  const folder = path && dirname(path);
+  const ids = [article.id, article.associated_article_id].map(String);
   return only.some(
     (filter) =>
-      filter === String(article.id) ||
-      filter === String(article.associated_article_id) ||
+      ids.includes(filter) ||
       (!!path &&
-        (filter === relative(HELP_CENTER_DIR, folder) ||
-          [folder, path].includes(resolve(filter)))),
+        (filter === relative(HELP_CENTER_DIR, dirname(path)) ||
+          [dirname(path), path].includes(resolve(filter)))),
   );
 }
 
@@ -311,6 +306,17 @@ async function hashFolderImages(
   return hashes;
 }
 
-function sha256(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
+/**
+ * The folder name for an article pulled from Chatwoot: its title as a slug.
+ * Not the Chatwoot slug, which keeps the title of the first draft ("1726303879-adding").
+ */
+export function folderNameFromTitle(title: string): string {
+  return (
+    title
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "article"
+  );
 }

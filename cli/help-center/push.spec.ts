@@ -11,13 +11,7 @@ import type {
 } from "./chatwoot-client";
 import { HELP_CENTER_DIR } from "./paths";
 import { reasonToKeep } from "./pull";
-import {
-  articleInput,
-  executePush,
-  holdBackTranslations,
-  localSyncHash,
-  planPush,
-} from "./push";
+import { articleInput, executePush, localSyncHash, planPush } from "./push";
 import { articleSource, remoteSyncHash, syncTags, withSyncTags } from "./sync";
 
 const CATEGORY: ChatwootCategory = {
@@ -33,7 +27,6 @@ function chatwootArticle(
 ): ChatwootArticle {
   return {
     id: 10,
-    slug: "10-original",
     title: "Original",
     content: "Text",
     description: "",
@@ -333,7 +326,6 @@ describe("help center sync between files and Chatwoot", () => {
 
     // article 10 was deleted in Chatwoot
     const { plans } = await plan(fakeClient([]), [en, de]);
-    holdBackTranslations(plans);
 
     expect(plans[1].problems).toEqual(["en.md of this folder is not pushed"]);
   });

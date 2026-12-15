@@ -2,7 +2,6 @@ import {
   appLabels,
   articleLocale,
   findTranslations,
-  type Label,
   loadConfigLabels,
   loadSourceMessages,
   loadTranslatedMessages,
@@ -34,7 +33,7 @@ export async function printLabels(
   const show = (text: string | undefined, english: string) => {
     if (isSource) return `"${shorten(text ?? english)}"`;
     return text === undefined || text === english
-      ? `"${english}" (as in English)`
+      ? `"${shorten(english)}" (as in English)`
       : `"${shorten(text)}"`;
   };
 
@@ -48,21 +47,22 @@ export async function printLabels(
       console.log(
         found
           .map(
-            (l: Label) =>
-              `  "${shorten(l.label)}" → ${show(l.translation, shorten(l.label))} (${l.origin})`,
+            (l) =>
+              `  "${shorten(l.label)}" → ${show(l.translation, l.label)} (${l.origin})`,
           )
           .join("\n") || "  (nothing found)",
       );
       continue;
     }
 
+    const english = normalizeLabel(text);
     const results = [
       ...findTranslations(text, source, translated).map(
-        (t) => `${show(t, normalizeLabel(text))} (app)`,
+        (t) => `${show(t, english)} (app)`,
       ),
       ...new Set(
         configLabels
-          .filter((l) => l.label === normalizeLabel(text))
+          .filter((l) => l.label === english)
           .map((l) => `${show(l.translation, l.label)} (${l.origin})`),
       ),
     ];

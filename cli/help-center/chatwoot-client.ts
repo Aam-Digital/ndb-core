@@ -20,7 +20,6 @@ export interface ChatwootCategory {
 
 export interface ChatwootArticle {
   id: number;
-  slug: string;
   title: string;
   description?: string | null;
   status: "draft" | "published" | "archived";

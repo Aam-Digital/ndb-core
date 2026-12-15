@@ -15,8 +15,8 @@ commands and how a sync works are described there and not repeated here. The wri
 **Ask before anything leaves the repository.** `push` changes the live Help Center (an existing
 article right away, also a published one) and publishing makes an article visible to every user:
 show the plan the command prints and ask before confirming it. New articles go to Chatwoot as
-`draft`; set `status: published` only when the person says so. Changes to published articles are
-pushed by CI when the pull request is merged (see "Publishing from master" in the README): merging
+`draft`; set `status: published` only when the person says so. Changes to articles are pushed by
+CI when the pull request is merged (see "Publishing from master" in the README): merging
 publishes what the files say, so the pull request must show the intended `status`.
 Pushing to git and opening a pull request follow the usual rules of the repository.
 

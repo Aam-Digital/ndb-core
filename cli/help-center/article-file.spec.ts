@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   findUnsupportedImages,
   githubRawBaseUrl,
+  localizeImages,
   parseArticle,
   resolveImages,
   serializeArticle,
@@ -25,7 +26,7 @@ Intro text.
     expect(article.body).toBe("Intro text.\n");
   });
 
-  it("keeps the body unchanged when writing back the Chatwoot id", () => {
+  it("reads back the front matter and body that pull writes", () => {
     const article = parseArticle("en.md", text);
     article.frontMatter.id = 123;
 
@@ -93,5 +94,35 @@ describe("resolveImages", () => {
       "![ref][1]",
       '<img src="d.png">',
     ]);
+  });
+
+  it("makes images relative: own ones of this folder directly, others by downloading them once", async () => {
+    const own =
+      "https://raw.githubusercontent.com/Aam-Digital/ndb-core/feature/x/doc/help-center/change-log/dialog.de.png";
+    const otherFolder =
+      "https://raw.githubusercontent.com/Aam-Digital/ndb-core/master/doc/help-center/other/a.png";
+    const hosted =
+      "https://app.chatwoot.com/rails/active_storage/blobs/redirect/abc/image.png";
+    const content = [
+      `![Dialog](${own}?v=1a2b3c4d)`,
+      `![In a subfolder](${own.replace("change-log/", "change-log/img/")})`,
+      `![](${hosted}?cw_image_width=300px "Title")`,
+      `![again](${hosted}?cw_image_width=300px)`,
+      `![Other](${otherFolder})`,
+    ].join("\n");
+    const download = vi.fn().mockResolvedValue("image-1.png");
+
+    const result = await localizeImages(content, "change-log", download);
+
+    expect(result).toBe(
+      [
+        "![Dialog](dialog.de.png)",
+        "![In a subfolder](img/dialog.de.png)",
+        '![](image-1.png?cw_image_width=300px "Title")',
+        "![again](image-1.png?cw_image_width=300px)",
+        `![Other](${otherFolder})`,
+      ].join("\n"),
+    );
+    expect(download).toHaveBeenCalledExactlyOnceWith(hosted);
   });
 });

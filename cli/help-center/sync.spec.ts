@@ -1,14 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  folderNameFromTitle,
-  imageRefs,
-  localizeImages,
-  syncHash,
-  syncState,
-  syncTags,
-  withSyncTags,
-} from "./sync";
+import { imageRefs, syncHash, syncState, syncTags, withSyncTags } from "./sync";
+import { folderNameFromTitle } from "./pull";
 
 describe("help center sync", () => {
   it.each([
@@ -77,35 +70,5 @@ describe("help center sync", () => {
     [{ id: 1, saved: [undefined], local: "B", remote: "C" }, "conflict"],
   ])("compares %j as %s", (hashes, state) => {
     expect(syncState(hashes)).toBe(state);
-  });
-
-  it("makes images relative: own ones of this folder directly, others by downloading them once", async () => {
-    const own =
-      "https://raw.githubusercontent.com/Aam-Digital/ndb-core/feature/x/doc/help-center/change-log/dialog.de.png";
-    const otherFolder =
-      "https://raw.githubusercontent.com/Aam-Digital/ndb-core/master/doc/help-center/other/a.png";
-    const hosted =
-      "https://app.chatwoot.com/rails/active_storage/blobs/redirect/abc/image.png";
-    const content = [
-      `![Dialog](${own}?v=1a2b3c4d)`,
-      `![In a subfolder](${own.replace("change-log/", "change-log/img/")})`,
-      `![](${hosted}?cw_image_width=300px "Title")`,
-      `![again](${hosted}?cw_image_width=300px)`,
-      `![Other](${otherFolder})`,
-    ].join("\n");
-    const download = vi.fn().mockResolvedValue("image-1.png");
-
-    const result = await localizeImages(content, "change-log", download);
-
-    expect(result).toBe(
-      [
-        "![Dialog](dialog.de.png)",
-        "![In a subfolder](img/dialog.de.png)",
-        '![](image-1.png?cw_image_width=300px "Title")',
-        "![again](image-1.png?cw_image_width=300px)",
-        `![Other](${otherFolder})`,
-      ].join("\n"),
-    );
-    expect(download).toHaveBeenCalledExactlyOnceWith(hosted);
   });
 });

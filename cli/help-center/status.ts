@@ -2,7 +2,8 @@ import { relative } from "node:path";
 import { listArticleFiles } from "./article-file.js";
 import type { ChatwootClient } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
-import { orphanHint, type PushPlan, planPush } from "./push.js";
+import { type PushPlan, planPush } from "./push.js";
+import { orphanHint } from "./remote-articles.js";
 
 /**
  * Compare the articles in the repository with Chatwoot:

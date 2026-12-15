@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -18,12 +17,19 @@ import type {
   ChatwootCategory,
   ChatwootClient,
 } from "./chatwoot-client.js";
-import { DEFAULT_LOCALE, HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
+import { DEFAULT_LOCALE, REPO_ROOT } from "./paths.js";
+import {
+  categoryLookup,
+  orphanHint,
+  readAllArticles,
+  RemoteArticles,
+} from "./remote-articles.js";
 import {
   articleSource,
   imageRefs,
   remoteSyncHash,
   savedSyncHashes,
+  sha256,
   syncHash,
   type SyncState,
   syncState,
@@ -38,6 +44,49 @@ export interface PushOptions {
   force?: boolean;
   /** check that the images exist locally and on GitHub (default: true) */
   checkImages?: boolean;
+}
+
+/**
+ * Push the articles of the given files or folders to Chatwoot:
+ * print the plan, ask (unless `yes`), push, and fail for articles not pushed.
+ * With `skipProblems`, the articles without problems are pushed first.
+ */
+export async function push(
+  client: ChatwootClient,
+  paths: string[],
+  options: PushOptions & { yes?: boolean; skipProblems?: boolean },
+  confirm: (question: string) => Promise<boolean>,
+): Promise<void> {
+  const files = await expandArticlePaths(paths);
+  const { plans, orphans } = await planPush(client, files, options);
+
+  for (const { article, input, images, action, problems } of plans) {
+    console.log(
+      `${action}: ${relative(REPO_ROOT, article.path)} "${input.title}" [${input.status}]` +
+        (images.length ? `, ${images.length} image(s)` : ""),
+    );
+    problems.forEach((problem) => console.warn(`  ⚠ ${problem}`));
+  }
+  orphans.forEach((orphan) => console.warn(`⚠ ${orphanHint(orphan)}`));
+
+  const blocked = plans.filter((plan) => plan.problems.length);
+  if (blocked.length && !options.skipProblems) {
+    throw new Error("Nothing pushed: fix the problems above first.");
+  }
+  const pushable = plans.filter((plan) => !plan.problems.length);
+  if (pushable.every((plan) => plan.action === "unchanged")) {
+    console.log("Nothing else to push.");
+  } else if (options.yes || (await confirm("Push to Chatwoot? [y/N]"))) {
+    await executePush(client, pushable);
+  } else {
+    console.log("Cancelled.");
+    return;
+  }
+  if (blocked.length || orphans.length) {
+    throw new Error(
+      `Not pushed: ${blocked.length} article(s); articles without a file: ${orphans.length}. See the warnings above.`,
+    );
+  }
 }
 
 export interface PushPlan {
@@ -84,19 +133,6 @@ export async function expandArticlePaths(paths: string[]): Promise<string[]> {
 }
 
 /**
- * Categories of each locale, loaded once.
- */
-export function categoryLookup(client: ChatwootClient) {
-  const categories = new Map<string, Promise<ChatwootCategory[]>>();
-  return (locale: string): Promise<ChatwootCategory[]> => {
-    if (!categories.has(locale)) {
-      categories.set(locale, client.getCategories(locale));
-    }
-    return categories.get(locale)!;
-  };
-}
-
-/**
  * The article of a file as it would be sent to Chatwoot, without the sync tags.
  * Fields missing in the front matter keep their value in Chatwoot.
  */
@@ -115,7 +151,7 @@ export async function articleInput(
   const { body, images } = resolveImages(
     article.body,
     githubRawBaseUrl(relative(REPO_ROOT, article.path), ref),
-    (localPath) => imageVersion(join(dirname(article.path), localPath)),
+    (file) => imageVersion(join(dirname(article.path), file)),
   );
   for (const image of findUnsupportedImages(body)) {
     problems.push(
@@ -152,102 +188,16 @@ export function localSyncHash(input: ArticleInput): string {
 }
 
 /** a short hash of an image file's content, or undefined if it is missing */
-function imageVersion(path: string): string | undefined {
-  const file = path.split("?")[0];
+function imageVersion(file: string): string | undefined {
   if (!existsSync(file)) return undefined;
-  return createHash("sha256")
-    .update(new Uint8Array(readFileSync(file)))
-    .digest("hex")
-    .slice(0, 8);
-}
-
-/**
- * The articles in Chatwoot and the file each belongs to:
- * the file with its id in the front matter, else the file it was pushed from (source tag),
- * unless another file has its id.
- */
-export class RemoteArticles {
-  private readonly byId: Map<number, ChatwootArticle>;
-  private readonly bySource: Map<string, ChatwootArticle>;
-  private readonly claimedIds: Set<number>;
-
-  constructor(
-    readonly all: ChatwootArticle[],
-    /** all article files of the repository */
-    private readonly files: ArticleFile[],
-    private readonly client?: Pick<ChatwootClient, "getArticle">,
-  ) {
-    this.byId = new Map(all.map((a) => [a.id, a]));
-    this.bySource = new Map(
-      all.flatMap((a) => {
-        const { source } = syncTags(a.meta);
-        return source ? [[source, a]] : [];
-      }),
-    );
-    this.claimedIds = new Set(
-      files.flatMap((f) => (f.frontMatter.id ? [f.frontMatter.id] : [])),
-    );
-  }
-
-  /** the article of a file, if it is in Chatwoot */
-  async of(article: ArticleFile): Promise<ChatwootArticle | undefined> {
-    const { id } = article.frontMatter;
-    if (!id) return this.ofSource(article);
-    // a missing article may just have been left out of the paged list: ask for it
-    return this.byId.get(id) ?? (await this.client?.getArticle(id));
-  }
-
-  private ofSource(article: ArticleFile): ChatwootArticle | undefined {
-    const remote = this.bySource.get(articleSource(article.path));
-    return remote && !this.claimedIds.has(remote.id) ? remote : undefined;
-  }
-
-  /** the file of each article in Chatwoot that has one */
-  fileIndex(): Map<number, ArticleFile> {
-    const index = new Map<number, ArticleFile>();
-    for (const file of this.files) {
-      const remote = file.frontMatter.id
-        ? this.byId.get(file.frontMatter.id)
-        : this.ofSource(file);
-      if (remote) index.set(remote.id, file);
-    }
-    return index;
-  }
-
-  /**
-   * Articles pushed from a file (source tag) that no file belongs to:
-   * the folder was renamed or deleted, or the push was from a branch that is not merged.
-   */
-  orphans(): ChatwootArticle[] {
-    const index = this.fileIndex();
-    return this.all.filter(
-      (remote) => syncTags(remote.meta).source && !index.has(remote.id),
-    );
-  }
-}
-
-/** all article files in the repository */
-export async function readAllArticles(): Promise<ArticleFile[]> {
-  return Promise.all(
-    (await listArticleFiles(HELP_CENTER_DIR)).map((f) => readArticle(f)),
-  );
-}
-
-/** what to do about an article without a file */
-export function orphanHint(orphan: ChatwootArticle): string {
-  return (
-    `article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from ` +
-    `${syncTags(orphan.meta).source}.md, which is not in the repository: if its folder was renamed, ` +
-    `add "id: ${orphan.id}" to the renamed file; if it was pushed from a branch that is not merged, ` +
-    "merge it or delete the article in Chatwoot; else delete the article in Chatwoot"
-  );
+  return sha256(new Uint8Array(readFileSync(file))).slice(0, 8);
 }
 
 /** What pushing each file would do, without changing anything. */
 export async function planPush(
   client: ChatwootClient,
   files: string[],
-  { ref, force, checkImages = true }: PushOptions,
+  options: PushOptions,
 ): Promise<{ plans: PushPlan[]; orphans: ChatwootArticle[] }> {
   const categories = categoryLookup(client);
   const articles = await Promise.all(files.map((file) => readArticle(file)));
@@ -272,7 +222,7 @@ export async function planPush(
       remote,
       original?.remote,
       await categories(article.locale),
-      { ref, force, checkImages },
+      options,
     );
     if (original && !original.remote && !pushed.has(original.article.path)) {
       plan.problems.push(
@@ -296,6 +246,7 @@ export async function planPush(
     }
     plans.push(plan);
   }
+  holdBackTranslations(plans);
   return { plans, orphans };
 }
 
@@ -347,7 +298,7 @@ async function planArticle(
  * Hold back the translations of an original that is not pushed for a problem,
  * which would otherwise be pushed without their link to it.
  */
-export function holdBackTranslations(plans: PushPlan[]): void {
+function holdBackTranslations(plans: PushPlan[]): void {
   const blocked = new Set(
     plans
       .filter((p) => p.article.locale === DEFAULT_LOCALE && p.problems.length)
@@ -391,7 +342,10 @@ function pushAction(
   state: SyncState,
 ): PushPlan["action"] {
   if (!remote) return "create";
-  const pinned = state === "in sync" && pinnedToCommit(input, remote);
+  const sameLink =
+    (input.associated_article_id ?? null) ===
+    (remote.associated_article_id ?? null);
+  const pinned = state === "in sync" && sameLink && imagesFromCommit(remote);
   if (!pinned && !isUnchanged(input, remote)) return "update";
   const tagged =
     JSON.stringify(syncTags(remote.meta)) ===
@@ -400,16 +354,12 @@ function pushAction(
 }
 
 /**
- * Whether an article in sync loads its images from a commit (as the push from master does)
- * with the same link to the original: no need to point them to another ref,
- * as a commit stays reachable, unlike a branch.
+ * Whether an article loads its images from a commit (as the push from master does):
+ * no need to point them to another ref if it is in sync, as a commit stays reachable, unlike a branch.
  */
-function pinnedToCommit(input: ArticleInput, remote: ChatwootArticle): boolean {
-  const sameLink =
-    (input.associated_article_id ?? null) ===
-    (remote.associated_article_id ?? null);
+function imagesFromCommit(remote: ChatwootArticle): boolean {
   const refs = [...imageRefs(remote.content ?? "")];
-  return sameLink && refs.every((ref) => /^[0-9a-f]{40}$/.test(ref));
+  return refs.every((ref) => /^[0-9a-f]{40}$/.test(ref));
 }
 
 /** exactly the same in Chatwoot, image URLs and the link to the original included */
@@ -506,7 +456,7 @@ async function findImageProblems(
 ): Promise<string[]> {
   const problems = await Promise.all(
     images.map(async (image) => {
-      const file = image.localPath.split("?")[0];
+      const { file } = image;
       if (!existsSync(join(dirname(articlePath), file))) {
         return `image ${file} does not exist`;
       }

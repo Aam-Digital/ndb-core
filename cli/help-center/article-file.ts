@@ -1,11 +1,8 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { GITHUB_RAW_URL } from "./paths.js";
 
-/**
- * Front matter of a help center article file.
- * `id` and `syncHash` are written by pull.
- */
+/** Front matter of a help center article file. */
 export interface ArticleFrontMatter {
   title: string;
   /** slug of the Chatwoot category, e.g. "general" (required to push) */
@@ -105,10 +102,6 @@ export async function readArticle(path: string): Promise<ArticleFile> {
   return parseArticle(path, await readFile(path, "utf8"));
 }
 
-export async function writeArticle(article: ArticleFile): Promise<void> {
-  await writeFile(article.path, serializeArticle(article), "utf8");
-}
-
 /**
  * The article files in `root`: one folder per article,
  * one `<locale>.md` per language (folders starting with `_` are tooling).
@@ -146,6 +139,8 @@ export function findUnsupportedImages(resolvedBody: string): string[] {
 export interface ImageReference {
   /** path as written in the Markdown, relative to the article file */
   localPath: string;
+  /** the path of the image file: without options like `?cw_image_width=300px` */
+  file: string;
   /** absolute URL the published article uses */
   url: string;
 }
@@ -160,18 +155,19 @@ export interface ImageReference {
 export function resolveImages(
   body: string,
   baseUrl: string,
-  version: (localPath: string) => string | undefined = () => undefined,
+  version: (file: string) => string | undefined = () => undefined,
 ): { body: string; images: ImageReference[] } {
   const images: ImageReference[] = [];
   const base = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
   const resolved = body.replace(
     RELATIVE_IMAGE,
     (_match, alt: string, localPath: string, title: string | undefined) => {
+      const file = localPath.split("?")[0];
       const resolvedUrl = new URL(localPath, base);
-      const v = version(localPath);
+      const v = version(file);
       if (v) resolvedUrl.searchParams.set("v", v);
       const url = resolvedUrl.href;
-      images.push({ localPath, url });
+      images.push({ localPath, file, url });
       return `![${alt}](${url}${title ?? ""})`;
     },
   );
@@ -188,4 +184,55 @@ export function githubRawBaseUrl(
 ): string {
   const folder = dirname(repoRelativePath).split("\\").join("/");
   return `${GITHUB_RAW_URL}/${ref}/${folder}/`;
+}
+
+/** A Markdown image with an absolute URL: `![alt](https://... "title")` */
+const ABSOLUTE_IMAGE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(\s+"[^"]*")?\)/g;
+
+/**
+ * An image of this repository's help center, loaded from GitHub at any ref:
+ * groups are the article folder, the path within it and the query.
+ */
+const OWN_IMAGE = /^.+\/doc\/help-center\/([^/]+)\/([^?#]+)(\?[^#]*)?$/;
+
+/**
+ * Replace absolute image URLs in an article from Chatwoot with paths relative to its folder:
+ * images of this folder hosted on GitHub directly, others through `download`,
+ * which saves the image into the folder and returns its file name
+ * (or nothing, to keep the URL).
+ */
+export async function localizeImages(
+  content: string,
+  folder: string,
+  download: (url: string) => Promise<string | undefined>,
+): Promise<string> {
+  const replacements = new Map<string, string>();
+  const seen = new Set<string>();
+  for (const [, , url] of content.matchAll(ABSOLUTE_IMAGE)) {
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const own = url.startsWith(`${GITHUB_RAW_URL}/`)
+      ? OWN_IMAGE.exec(url.slice(GITHUB_RAW_URL.length + 1))
+      : null;
+    if (own && own[1] === folder) {
+      // the version that push adds to the URL is not part of the file
+      const query = new URLSearchParams(own[3] ?? "");
+      query.delete("v");
+      const rest = query.toString();
+      replacements.set(url, own[2] + (rest ? `?${rest}` : ""));
+    } else if (!own) {
+      // keep options like Chatwoot's `?cw_image_width=300px` on the local path
+      const query = new URL(url).search;
+      const options = query.includes("cw_image_") ? query : "";
+      const fileName = await download(url.replace(options, ""));
+      if (fileName) replacements.set(url, fileName + options);
+    }
+  }
+  return content.replace(
+    ABSOLUTE_IMAGE,
+    (match, alt: string, url: string, title: string | undefined) => {
+      const local = replacements.get(url);
+      return local ? `![${alt}](${local}${title ?? ""})` : match;
+    },
+  );
 }

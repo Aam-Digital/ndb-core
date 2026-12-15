@@ -9,11 +9,10 @@ import {
 } from "#e2e/audit-backend-stub.js";
 import { navigateTo } from "../_tooling/navigation.js";
 
-/**
- * The Change Log needs the audit database of the server, which the demo does not have.
- * These records stand in for it (as in e2e/tests/change-history.spec.ts).
- * The dates lie shortly before the fixed "today" of the e2e setup (2025-01-23).
- */
+// The Change Log needs the audit database of the server, which the demo does not have.
+// These records stand in for it (as in e2e/tests/change-history.spec.ts).
+// The dates lie shortly before the fixed "today" of the e2e setup (2025-01-23).
+
 /** ids of the users who made the changes */
 const ADMIN = "demo-admin";
 const PRIYA = "priya";

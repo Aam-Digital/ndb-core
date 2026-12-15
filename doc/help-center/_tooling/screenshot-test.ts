@@ -12,9 +12,13 @@ import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { expect, loadApp, Page, test as e2eTest } from "#e2e/fixtures.js";
 import {
+  DEFAULT_LOCALE,
+  localeSuffix,
+} from "../../../cli/help-center/paths.js";
+import {
+  appLocale,
   createLabelLookup,
   loadTranslatedMessages,
-  APP_LOCALES,
   SOURCE_LOCALE,
 } from "../../../cli/help-center/ui-labels.js";
 
@@ -42,7 +46,7 @@ export const test = e2eTest.extend<
   Pick<HelpCenterFixtures, "saveScreenshot"> & { languageSetup: void },
   HelpCenterOptions & Pick<HelpCenterFixtures, "label">
 >({
-  articleLocale: [SOURCE_LOCALE, { option: true, scope: "worker" }],
+  articleLocale: [DEFAULT_LOCALE, { option: true, scope: "worker" }],
 
   // a screenshot run documents the app, it does not test it
   allowedConsoleErrors: [[/./], { scope: "test" }],
@@ -63,10 +67,9 @@ export const test = e2eTest.extend<
         `no ${basename(articleFile)} for this article`,
       );
 
-      const appLocale = APP_LOCALES[articleLocale] ?? articleLocale;
       await page.addInitScript(
         (locale) => localStorage.setItem("locale", locale),
-        appLocale,
+        appLocale(articleLocale),
       );
       if (articleLocale !== SOURCE_LOCALE) {
         // serve the same translations that `label()` uses
@@ -84,7 +87,7 @@ export const test = e2eTest.extend<
   ],
 
   saveScreenshot: async ({ page, articleLocale }, use, testInfo) => {
-    const suffix = articleLocale === SOURCE_LOCALE ? "" : `.${articleLocale}`;
+    const suffix = localeSuffix(articleLocale);
     await use(async (name) => {
       // the caller waits for the content to show; this covers what loads after it
       await expect(page.locator("[aria-busy='true']")).toHaveCount(0);

@@ -1,21 +1,19 @@
 import type { Command } from "commander";
-import { relative } from "node:path";
 import {
   ChatwootClient,
   chatwootConfigFromEnv,
 } from "../help-center/chatwoot-client.js";
-import { REPO_ROOT } from "../help-center/paths.js";
+import { printLabels } from "../help-center/labels.js";
 import { pull } from "../help-center/pull.js";
-import {
-  executePush,
-  expandArticlePaths,
-  holdBackTranslations,
-  orphanHint,
-  planPush,
-} from "../help-center/push.js";
+import { push } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
-import { printLabels } from "../help-center/labels-command.js";
 import { askConfirmation } from "../lib/prompt.js";
+
+const REF_OPTION = [
+  "--ref <ref>",
+  "git branch or commit on GitHub the images are loaded from",
+  "master",
+] as const;
 
 /** Help Center articles in doc/help-center, see doc/help-center/README.md */
 export function registerHelpCenterCommand(program: Command): void {
@@ -29,11 +27,7 @@ export function registerHelpCenterCommand(program: Command): void {
       "Create or update the articles of Markdown files or article folders in Chatwoot " +
         "(e.g. doc/help-center/change-log or doc/help-center/change-log/de.md)",
     )
-    .option(
-      "--ref <ref>",
-      "git branch or commit on GitHub the images are loaded from",
-      "master",
-    )
+    .option(...REF_OPTION)
     .option(
       "--force",
       "overwrite articles edited in Chatwoot since the last sync",
@@ -54,44 +48,7 @@ export function registerHelpCenterCommand(program: Command): void {
             skipProblems?: boolean;
           },
         ) => {
-          const client = createClient();
-          const files = await expandArticlePaths(paths);
-          const { plans, orphans } = await planPush(client, files, opts);
-          holdBackTranslations(plans);
-
-          for (const { article, input, images, action, problems } of plans) {
-            const rel = relative(REPO_ROOT, article.path);
-            console.log(
-              `${action}: ${rel} "${input.title}" [${input.status}]` +
-                (images.length ? `, ${images.length} image(s)` : ""),
-            );
-            problems.forEach((problem) => console.warn(`  ⚠ ${problem}`));
-          }
-          for (const orphan of orphans) {
-            console.warn(`⚠ ${orphanHint(orphan)}`);
-          }
-          const blocked = plans.filter((plan) => plan.problems.length);
-          if (blocked.length && !opts.skipProblems) {
-            throw new Error("Nothing pushed: fix the problems above first.");
-          }
-          const pushable = plans.filter((plan) => !plan.problems.length);
-          if (pushable.every((plan) => plan.action === "unchanged")) {
-            await executePush(client, pushable);
-            console.log("Nothing else to push.");
-          } else if (
-            opts.yes ||
-            (await askConfirmation("Push to Chatwoot? [y/N]"))
-          ) {
-            await executePush(client, pushable);
-          } else {
-            console.log("Cancelled.");
-            return;
-          }
-          if (blocked.length || orphans.length) {
-            throw new Error(
-              `Not pushed: ${blocked.length} article(s); articles without a file: ${orphans.length}. See the warnings above.`,
-            );
-          }
+          await push(createClient(), paths, opts, askConfirmation);
         },
       ),
     );
@@ -115,11 +72,7 @@ export function registerHelpCenterCommand(program: Command): void {
   helpCenter
     .command("status")
     .description("Compare the articles in doc/help-center with Chatwoot")
-    .option(
-      "--ref <ref>",
-      "git branch or commit on GitHub the images are loaded from",
-      "master",
-    )
+    .option(...REF_OPTION)
     .action(
       run(async (opts: { ref: string }) => {
         await status(createClient(), opts.ref);
@@ -161,8 +114,8 @@ function run<Args extends unknown[]>(
   return async (...args) => {
     try {
       await action(...args);
-    } catch (e) {
-      console.error((e as Error).message);
+    } catch (e: unknown) {
+      console.error(e instanceof Error ? e.message : e);
       process.exit(1);
     }
   };
