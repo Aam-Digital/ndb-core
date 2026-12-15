@@ -4,7 +4,6 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import {
   type ArticleFile,
-  listArticleFiles,
   readArticle,
   serializeArticle,
 } from "./article-file.js";
@@ -14,12 +13,20 @@ import type {
   ChatwootClient,
 } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
-import { articleInput, categoryLookup, localSyncHash } from "./push.js";
+import {
+  articleInput,
+  categoryLookup,
+  localSyncHash,
+  orphanHint,
+  readAllArticles,
+  RemoteArticles,
+} from "./push.js";
 import {
   articleSource,
   folderNameFromTitle,
   localizeImages,
   remoteSyncHash,
+  savedSyncHashes,
   syncState,
   syncTags,
 } from "./sync.js";
@@ -43,7 +50,12 @@ export async function pull(
   { only, force }: PullOptions = {},
 ): Promise<void> {
   const remote = await client.listArticles();
-  const localPaths = await indexLocalArticles(remote);
+  const remotes = new RemoteArticles(remote, await readAllArticles());
+  const localPaths = new Map(
+    [...remotes.fileIndex()].map(([id, file]) => [id, file.path]),
+  );
+  // their file is not in the repository: pulling them would create a second folder
+  const orphans = new Set(remotes.orphans().map((o) => o.id));
   const categories = categoryLookup(client);
 
   // originals first, so their translations find the folder
@@ -59,6 +71,21 @@ export async function pull(
   };
 
   for (const article of ordered) {
+    const orphanOriginal =
+      !!article.associated_article_id &&
+      orphans.has(article.associated_article_id);
+    if (orphans.has(article.id) || orphanOriginal) {
+      if (!only?.length || matches(only, article, "")) {
+        console.warn(
+          orphans.has(article.id)
+            ? `⚠ skipped ${orphanHint(article)}`
+            : `⚠ skipped article ${article.id} "${article.title}": a translation of article ${article.associated_article_id}, which was skipped`,
+        );
+        counts.skipped++;
+      }
+      orphans.add(article.id);
+      continue;
+    }
     const path = articlePath(article, localPaths);
     localPaths.set(article.id, path);
     if (only?.length && !matches(only, article, path)) continue;
@@ -144,7 +171,7 @@ export async function reasonToKeep(
   );
   const state = syncState({
     id: remote.id,
-    saved: [syncTags(remote.meta).hash, syncHash],
+    saved: savedSyncHashes(syncTags(remote.meta), syncHash),
     local: localSyncHash(input),
     remote: remoteSyncHash(remote),
   });
@@ -157,27 +184,6 @@ export async function reasonToKeep(
   }
   // in sync, or changes to push
   return "unchanged";
-}
-
-/**
- * Chatwoot id → path of the article files in the repository:
- * by the id in their front matter, or as the file an article was pushed from.
- */
-async function indexLocalArticles(
-  remote: ChatwootArticle[],
-): Promise<Map<number, string>> {
-  const index = new Map<number, string>();
-  const files = await listArticleFiles(HELP_CENTER_DIR);
-  const bySource = new Map(files.map((file) => [articleSource(file), file]));
-  for (const article of remote) {
-    const file = bySource.get(syncTags(article.meta).source ?? "");
-    if (file) index.set(article.id, file);
-  }
-  for (const file of files) {
-    const { frontMatter } = await readArticle(file);
-    if (frontMatter.id) index.set(frontMatter.id, file);
-  }
-  return index;
 }
 
 function articlePath(
@@ -202,13 +208,14 @@ function matches(
   article: ChatwootArticle,
   path: string,
 ): boolean {
-  const folder = dirname(path);
+  const folder = path && dirname(path);
   return only.some(
     (filter) =>
       filter === String(article.id) ||
       filter === String(article.associated_article_id) ||
-      filter === relative(HELP_CENTER_DIR, folder) ||
-      [folder, path].includes(resolve(filter)),
+      (!!path &&
+        (filter === relative(HELP_CENTER_DIR, folder) ||
+          [folder, path].includes(resolve(filter)))),
   );
 }
 

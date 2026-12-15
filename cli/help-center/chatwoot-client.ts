@@ -101,18 +101,44 @@ export class ChatwootClient {
     );
   }
 
-  /** all articles of the portal, in all locales */
+  /**
+   * All articles of the portal, in all locales.
+   * Paging by position can skip an article when positions change while paging,
+   * so the list is checked against the count Chatwoot reports and loaded again if incomplete:
+   * a missing article would be created again by push.
+   */
   async listArticles(): Promise<ChatwootArticle[]> {
+    for (let attempt = 1; ; attempt++) {
+      const { articles, expected } = await this.listArticlePages();
+      if (expected === undefined || articles.length >= expected) {
+        return articles;
+      }
+      if (attempt === 3) {
+        throw new Error(
+          `Chatwoot listed ${articles.length} of ${expected} articles, try again later`,
+        );
+      }
+    }
+  }
+
+  private async listArticlePages(): Promise<{
+    articles: ChatwootArticle[];
+    expected?: number;
+  }> {
     // by id: the pages are sorted by position, which many articles share,
     // so an article can appear on two pages
     const articles = new Map<number, ChatwootArticle>();
+    let expected: number | undefined;
     for (let page = 1; ; page++) {
-      const batch = await this.request<ChatwootArticle[]>(
-        "GET",
-        `/articles?page=${page}`,
-      );
-      if (batch.length === 0) return [...articles.values()];
-      batch.forEach((article) => articles.set(article.id, article));
+      const json = await this.requestJson<{
+        payload: ChatwootArticle[];
+        meta?: { all_articles_count?: number };
+      }>("GET", `/articles?page=${page}`);
+      expected = json.meta?.all_articles_count ?? expected;
+      if (json.payload.length === 0) {
+        return { articles: [...articles.values()], expected };
+      }
+      json.payload.forEach((article) => articles.set(article.id, article));
     }
   }
 
@@ -143,6 +169,22 @@ export class ChatwootClient {
     body?: unknown,
     inPortal = true,
   ): Promise<T> {
+    const json = await this.requestJson<{ payload?: T } | T>(
+      method,
+      path,
+      body,
+      inPortal,
+    );
+    // Chatwoot wraps most responses in `{ payload: ... }`
+    return ((json as { payload?: T })?.payload ?? json) as T;
+  }
+
+  private async requestJson<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    inPortal = true,
+  ): Promise<T> {
     const { baseUrl, accountId, portalSlug, token } = this.config;
     const url = inPortal
       ? `${baseUrl}/api/v1/accounts/${accountId}/portals/${portalSlug}${path}`
@@ -167,8 +209,6 @@ export class ChatwootClient {
         response.status,
       );
     }
-    const json = JSON.parse(text);
-    // Chatwoot wraps most responses in `{ payload: ... }`
-    return (json?.payload ?? json) as T;
+    return JSON.parse(text) as T;
   }
 }

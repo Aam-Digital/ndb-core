@@ -6,6 +6,8 @@ import {
   localizeImages,
   syncHash,
   syncState,
+  syncTags,
+  withSyncTags,
 } from "./sync";
 
 describe("help center sync", () => {
@@ -28,6 +30,19 @@ describe("help center sync", () => {
     expect(syncHash({ ...fields, status: "published" })).not.toBe(
       syncHash(fields),
     );
+  });
+
+  it("replaces its own tags in an article's meta, keeping the other fields and tags", () => {
+    const meta = withSyncTags(
+      { title: "SEO", tags: ["faq", "src:old/en", "sync:old", "pulled:old"] },
+      { source: "new/en", hash: "abc" },
+    );
+
+    expect(meta).toEqual({
+      title: "SEO",
+      tags: ["faq", "src:new/en", "sync:abc"],
+    });
+    expect(syncTags(meta)).toEqual({ source: "new/en", hash: "abc" });
   });
 
   it("finds the git refs of this repository's images only", () => {

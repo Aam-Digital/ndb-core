@@ -10,6 +10,7 @@ import {
   executePush,
   expandArticlePaths,
   holdBackTranslations,
+  orphanHint,
   planPush,
 } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
@@ -67,10 +68,7 @@ export function registerHelpCenterCommand(program: Command): void {
             problems.forEach((problem) => console.warn(`  ⚠ ${problem}`));
           }
           for (const orphan of orphans) {
-            console.warn(
-              `⚠ article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from a file that no longer exists: ` +
-                "add its id to the renamed file, or delete the article in Chatwoot",
-            );
+            console.warn(`⚠ ${orphanHint(orphan)}`);
           }
           const blocked = plans.filter((plan) => plan.problems.length);
           if (blocked.length && !opts.skipProblems) {

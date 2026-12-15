@@ -2,7 +2,7 @@ import { relative } from "node:path";
 import { listArticleFiles } from "./article-file.js";
 import type { ChatwootClient } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
-import { type PushPlan, planPush } from "./push.js";
+import { orphanHint, type PushPlan, planPush } from "./push.js";
 
 /**
  * Compare the articles in the repository with Chatwoot:
@@ -29,10 +29,7 @@ export async function status(
 
   const orphanIds = new Set(orphans.map((o) => o.id));
   for (const orphan of orphans) {
-    console.log(
-      `without a file: article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from a file ` +
-        "that no longer exists (add its id to the renamed file, or delete the article in Chatwoot)",
-    );
+    console.log(`without a file: ${orphanHint(orphan)}`);
   }
   const localIds = new Set(plans.map((p) => p.remote?.id));
   for (const article of await client.listArticles()) {
@@ -53,7 +50,9 @@ function describe({ state, action }: PushPlan, ref: string): string {
     case "in sync":
       return action === "unchanged"
         ? "in sync"
-        : `in sync, but its images load from another branch than ${ref}, its link to the original or its sync tags differ (push)`;
+        : action === "retag"
+          ? "in sync, but its sync tags are not up to date (push)"
+          : `in sync, but its images load from another branch than ${ref} or its link to the original differs (push)`;
     case "local changes":
       return "changes to push";
     case "remote changes":

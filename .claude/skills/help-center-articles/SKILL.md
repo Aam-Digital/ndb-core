@@ -39,8 +39,9 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
    When `en.md` changed, apply the `git diff` of it to each translation instead of translating
    everything again.
 4. **Sync with Chatwoot.** `status` first. `pull` what was edited in Chatwoot and commit it before
-   editing; push after review. For "changed here and in Chatwoot", compare both versions with the
-   person and merge them by hand: never `--force` without asking.
+   editing. Do not push from a branch: CI pushes the articles after the merge. For "changed here
+   and in Chatwoot", compare both versions with the person and merge them by hand: never `--force`
+   without asking.
 
 ## UI texts
 
@@ -78,7 +79,7 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
 
 - [ ] The article follows `_style/general.md` and the language file; UI texts were looked up.
 - [ ] `npm run cli -- help-center status` shows the expected state (no surprise "edited in Chatwoot").
-- [ ] New images are committed; to push from a branch, the commit is on GitHub and `--ref <commit SHA>` is used.
+- [ ] New images are committed and the branch is pushed, so they show in the pull request.
 - [ ] `npx eslint 'doc/help-center/**/*.ts'` and `npx tsc -p e2e` pass for a new or changed script.
 
 ## In a cloud session

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -51,10 +51,15 @@ function pushedFrom(
   path: string,
   article: ChatwootArticle,
   hash = remoteSyncHash(article),
+  pulled?: string,
 ): ChatwootArticle {
   return {
     ...article,
-    meta: withSyncTags(article.meta, articleSource(path), hash),
+    meta: withSyncTags(article.meta, {
+      source: articleSource(path),
+      hash,
+      pulled,
+    }),
   };
 }
 
@@ -103,8 +108,10 @@ describe("help center sync between files and Chatwoot", () => {
     frontMatter: string,
     body = "Text",
     header = "title: Original\ncategory: general\nstatus: draft\nposition: 10",
+    subfolder = "",
   ): Promise<string> {
-    const path = join(folder, `${locale}.md`);
+    await mkdir(join(folder, subfolder), { recursive: true });
+    const path = join(folder, subfolder, `${locale}.md`);
     await writeFile(path, `---\n${header}\n${frontMatter}\n---\n${body}\n`);
     return path;
   }
@@ -135,7 +142,7 @@ describe("help center sync between files and Chatwoot", () => {
     expect(plans[1].problems).toEqual(
       expect.arrayContaining([
         expect.stringContaining('belongs to the "en" article'),
-        "another file has the same id 10",
+        expect.stringContaining("has the same id 10"),
       ]),
     );
   });
@@ -238,7 +245,10 @@ describe("help center sync between files and Chatwoot", () => {
   it("does not create an article while one of its language was pushed from a file that is gone", async () => {
     const en = await articleFile("en", "");
     const orphan = chatwootArticle({
-      meta: withSyncTags(undefined, "renamed-folder/en", "abc"),
+      meta: withSyncTags(undefined, {
+        source: "renamed-folder/en",
+        hash: "abc",
+      }),
     });
 
     const { plans, orphans } = await plan(fakeClient([orphan]), [en]);
@@ -249,6 +259,73 @@ describe("help center sync between files and Chatwoot", () => {
       expect.stringContaining('add "id: 10"'),
     ]);
   });
+
+  it("matches an article to the file with its id before the file it was pushed from", async () => {
+    // the folder was renamed, keeping the id, and a new article took the old folder name
+    const renamed = await articleFile("en", "id: 10", "Text", undefined, "b");
+    const newOne = await articleFile("en", "", "New", undefined, "a");
+    const remote = pushedFrom(newOne, chatwootArticle());
+
+    const { plans, orphans } = await plan(fakeClient([remote]), [
+      renamed,
+      newOne,
+    ]);
+
+    expect(orphans).toEqual([]);
+    expect(plans.map((p) => [p.action, p.remote?.id, p.problems])).toEqual([
+      ["retag", 10, []],
+      ["create", undefined, []],
+    ]);
+  });
+
+  it("only updates the tags of a pulled article that is in sync", async () => {
+    const remote = chatwootArticle();
+    const en = await articleFile(
+      "en",
+      `id: 10\nsyncHash: ${remoteSyncHash(remote)}`,
+    );
+    const client = fakeClient([remote]);
+
+    const { plans } = await plan(client, [en]);
+    const [tagged] = await executePush(
+      client as unknown as ChatwootClient,
+      plans,
+    );
+
+    expect(plans[0]).toMatchObject({ state: "in sync", action: "retag" });
+    expect({ ...tagged, meta: undefined }).toEqual({
+      ...remote,
+      meta: undefined,
+    });
+    expect(syncTags(tagged.meta).source).toBe(articleSource(en));
+  });
+
+  it.each([
+    ["before the article was pushed from it", undefined, "local changes"],
+    ["after the article was pushed from it", "pulled", "remote changes"],
+  ])(
+    "takes the syncHash of a file into account only %s",
+    async (_, pulledTag, state) => {
+      // pulled as draft, published from the file, unpublished again in Chatwoot
+      const draft = chatwootArticle();
+      const pulled = remoteSyncHash(draft);
+      const header =
+        "title: Original\ncategory: general\nstatus: published\nposition: 10";
+      const en = await articleFile(
+        "en",
+        `id: 10\nsyncHash: ${pulled}`,
+        "Text",
+        header,
+      );
+      const remote = pulledTag
+        ? pushedFrom(en, draft, await localHash(en), pulled)
+        : draft;
+
+      const { plans } = await plan(fakeClient([remote]), [en]);
+
+      expect(plans[0].state).toBe(state);
+    },
+  );
 
   it("holds back a translation whose original is not pushed for a problem", async () => {
     const en = await articleFile("en", "id: 10");

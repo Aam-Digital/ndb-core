@@ -48,11 +48,10 @@ syncHash: 63f17e909367
 
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
 GitHub. When pushing, they become `raw.githubusercontent.com` URLs of this repository at `--ref` (default `master`):
-**commit and push the images to GitHub first**. To push a new draft from a branch before it is merged, pass
-`--ref <commit SHA>` of a commit of the pull request: it stays reachable after the branch is deleted. Each image URL
-gets a version of the file (`?v=`), so a retaken screenshot changes the article too. Pushing an
-existing article changes it in the Help Center right away, so leave changes to published articles to the
-[push from `master`](#publishing-from-master).
+**commit and push the images to GitHub first**. Each image URL gets a version of the file (`?v=`), so a retaken
+screenshot changes the article too. Leave pushing to the [push from `master`](#publishing-from-master): pushing an
+existing article changes it in the Help Center right away, and a new article pushed from a branch has no file on
+`master` until the branch is merged, which fails the push from `master` meanwhile.
 HTML `<img>` tags and reference-style images are not supported.
 
 ## Commands
@@ -79,7 +78,8 @@ until the code changes, the translations for a day); `labels --refresh` loads th
 
 Push tags each article in Chatwoot (SEO tags, `meta.tags`, only in the page's HTML head) with the file it was pushed
 from (`src:change-log/en`) and a fingerprint of what it pushed (`sync:<hash>`); pull stores the fingerprint of what it
-pulled in `syncHash`. Push finds an article by the `id` in the file, or else by its `src` tag, and compares the file
+pulled in `syncHash` (push also tags the `syncHash` it pushed from, `pulled:<hash>`, which is outdated from then on
+and no longer counts). Push finds an article by the `id` in the file, or else by its `src` tag, and compares the file
 and the article in Chatwoot with these fingerprints, so it knows where the article changed since the last sync:
 
 | `status` shows                         | push                                                                     | pull                                                  |
@@ -87,6 +87,7 @@ and the article in Chatwoot with these fingerprints, so it knows where the artic
 | new, not in Chatwoot yet               | creates it                                                               | -                                                     |
 | in sync                                | -                                                                        | -                                                     |
 | in sync, but the images are loaded ... | updates the image URLs to `--ref` (not those from a commit) and the tags | -                                                     |
+| in sync, but its sync tags ...         | updates only the tags                                                    | -                                                     |
 | changes to push                        | updates it                                                               | keeps the file (`--force` overwrites your changes)    |
 | edited in Chatwoot since the last sync | refuses (`--force` overwrites those edits)                               | updates the file                                      |
 | changed here and in Chatwoot           | refuses (`--force` overwrites those edits)                               | keeps the file (`--force` overwrites your changes)    |
@@ -97,9 +98,12 @@ So edits made in the Chatwoot editor are not lost: pull them, commit, and edit o
 `pull --force` never overwrites a file that holds another article (another `id`), and `push` refuses a file whose
 `id` belongs to an article in another language or is used by another file (e.g. a translation copied with the
 `id` of the original).
-An article whose file is gone (its `src` tag names no file, and no file has its `id`) is listed by `status` and fails
-`push`, which also refuses to create new articles of that language meanwhile: if the folder was renamed, add the
-article's `id` to the moved file; if it was deleted on purpose, delete the article in Chatwoot too.
+An article whose file is gone (its `src` tag names no file, and no file has its `id`) is listed by `status`, skipped
+by `pull` and fails `push`, which also refuses to create new articles of that language meanwhile: if the folder was
+renamed, add the article's `id` to the moved file; if it was pushed from a branch that is not merged, merge it;
+if it was deleted on purpose, delete the article in Chatwoot too.
+The repository is the source of truth: an article deleted only in Chatwoot is created again by the next push if its
+file has no `id` (as articles created by CI have), so delete its folder too.
 Edits not saved in the Chatwoot editor yet are not pulled; `status` and `pull` mark those articles.
 Articles pulled with images hosted in Chatwoot get these images downloaded into their folder; push them once, so
 the images are loaded from GitHub from then on.
@@ -110,10 +114,7 @@ the images are loaded from GitHub from then on.
 2. **Write or edit the English article** following [the writing rules](_style/general.md) and [English](_style/en.md).
 3. **Take the screenshots** with a script (see below), or add images by hand.
 4. **Review it as a pull request**, like code. Commit the images and push the branch.
-5. **Optionally push a new article** to Chatwoot as a draft before merging, to check it in the Chatwoot editor:
-   `npm run cli -- help-center push doc/help-center/<article> --ref <commit SHA>`. The push after the merge finds
-   it by its tag and updates it.
-6. **Merge:** CI pushes the changed articles to Chatwoot (see below). Publish an article by setting
+5. **Merge:** CI pushes the changed articles to Chatwoot (see below). Publish an article by setting
    `status: published` in the pull request (or in Chatwoot, then pull).
 
 For a change in the app that makes an article outdated, update the article and its screenshots in the same pull
@@ -131,6 +132,8 @@ review of the pull request is the review before publishing.
   run pushes it.
 - A failed or cancelled run is caught up by the next one, which pushes all articles not in sync. To run it without
   a change, use "Run workflow" in the Actions tab.
+- Its first run updates the articles pulled before this workflow existed: it tags them, and points the images of
+  those loading them from `master` to the commit.
 - It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
   variable `CHATWOOT_ACCOUNT_ID`. It writes nothing into the repository.
 

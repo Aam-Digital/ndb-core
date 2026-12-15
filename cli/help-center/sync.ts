@@ -105,11 +105,18 @@ export function syncState({
 
 /**
  * The tags that push sets on an article in Chatwoot (`meta.tags`, only in the page's HTML head):
- * `src:<folder>/<locale>`, its file, so that an article created by CI is found without an id in the file,
- * and `sync:<fingerprint>` of what was pushed, to detect edits made in Chatwoot since.
+ * - `src:<folder>/<locale>`: its file, so that an article created by CI is found without an id in the file
+ * - `sync:<fingerprint>` of what was pushed, to detect edits made in Chatwoot since
+ * - `pulled:<fingerprint>`: the `syncHash` of the file when it was pushed, which is outdated from then on
+ *   (see {@link savedSyncHashes})
  */
-const SOURCE_TAG = "src:";
-const SYNC_TAG = "sync:";
+const TAG_PREFIXES = { source: "src:", hash: "sync:", pulled: "pulled:" };
+
+export interface SyncTags {
+  source?: string;
+  hash?: string;
+  pulled?: string;
+}
 
 /** the source tag value of an article file: `change-log/en` */
 export function articleSource(path: string): string {
@@ -120,29 +127,43 @@ export function articleSource(path: string): string {
 }
 
 /** the sync tags of an article in Chatwoot */
-export function syncTags(meta: ArticleMeta | null | undefined): {
-  source?: string;
-  hash?: string;
-} {
+export function syncTags(meta: ArticleMeta | null | undefined): SyncTags {
   const tags = meta?.tags ?? [];
   const value = (prefix: string) =>
     tags.find((tag) => tag.startsWith(prefix))?.slice(prefix.length);
-  return { source: value(SOURCE_TAG), hash: value(SYNC_TAG) };
+  return {
+    source: value(TAG_PREFIXES.source),
+    hash: value(TAG_PREFIXES.hash),
+    pulled: value(TAG_PREFIXES.pulled),
+  };
 }
 
 /** the meta of an article with these sync tags, keeping its other fields and tags */
 export function withSyncTags(
   meta: ArticleMeta | null | undefined,
-  source: string,
-  hash: string,
+  tags: SyncTags,
 ): ArticleMeta {
+  const prefixes = Object.values(TAG_PREFIXES);
   const others = (meta?.tags ?? []).filter(
-    (tag) => !tag.startsWith(SOURCE_TAG) && !tag.startsWith(SYNC_TAG),
+    (tag) => !prefixes.some((prefix) => tag.startsWith(prefix)),
   );
-  return {
-    ...meta,
-    tags: [...others, `${SOURCE_TAG}${source}`, `${SYNC_TAG}${hash}`],
-  };
+  const own = (Object.keys(TAG_PREFIXES) as (keyof SyncTags)[])
+    .filter((key) => tags[key])
+    .map((key) => `${TAG_PREFIXES[key]}${tags[key]}`);
+  return { ...meta, tags: [...others, ...own] };
+}
+
+/**
+ * The fingerprints of the last sync of a file and its article: the one pushed (tag),
+ * and the one pulled (front matter), unless it is older than the last push.
+ * An outdated syncHash would otherwise take an edit in Chatwoot that restores
+ * the pulled version (e.g. unpublishing again) for a change to push over.
+ */
+export function savedSyncHashes(
+  tags: SyncTags,
+  fileSyncHash: string | undefined,
+): (string | undefined)[] {
+  return fileSyncHash === tags.pulled ? [tags.hash] : [tags.hash, fileSyncHash];
 }
 
 /**

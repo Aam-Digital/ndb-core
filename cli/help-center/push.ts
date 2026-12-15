@@ -23,6 +23,7 @@ import {
   articleSource,
   imageRefs,
   remoteSyncHash,
+  savedSyncHashes,
   syncHash,
   type SyncState,
   syncState,
@@ -44,7 +45,8 @@ export interface PushPlan {
   /** the article as it is sent (a translation of an original created in the same push is linked when pushing) */
   input: ArticleInput;
   images: ImageReference[];
-  action: "create" | "update" | "unchanged";
+  /** retag: the article is the same, only its sync tags are updated */
+  action: "create" | "update" | "retag" | "unchanged";
   /** where the article changed since the last sync */
   state: SyncState;
   /** reasons the push of this article would go wrong */
@@ -159,14 +161,21 @@ function imageVersion(path: string): string | undefined {
     .slice(0, 8);
 }
 
-/** The articles in Chatwoot, found by id or by the source tag of their file. */
+/**
+ * The articles in Chatwoot and the file each belongs to:
+ * the file with its id in the front matter, else the file it was pushed from (source tag),
+ * unless another file has its id.
+ */
 export class RemoteArticles {
   private readonly byId: Map<number, ChatwootArticle>;
   private readonly bySource: Map<string, ChatwootArticle>;
+  private readonly claimedIds: Set<number>;
 
   constructor(
     readonly all: ChatwootArticle[],
-    private readonly client: ChatwootClient,
+    /** all article files of the repository */
+    private readonly files: ArticleFile[],
+    private readonly client?: Pick<ChatwootClient, "getArticle">,
   ) {
     this.byId = new Map(all.map((a) => [a.id, a]));
     this.bySource = new Map(
@@ -175,32 +184,63 @@ export class RemoteArticles {
         return source ? [[source, a]] : [];
       }),
     );
+    this.claimedIds = new Set(
+      files.flatMap((f) => (f.frontMatter.id ? [f.frontMatter.id] : [])),
+    );
   }
 
-  static async load(client: ChatwootClient): Promise<RemoteArticles> {
-    return new RemoteArticles(await client.listArticles(), client);
-  }
-
-  /** the article of a file: by the id in its front matter, else by its source tag */
+  /** the article of a file, if it is in Chatwoot */
   async of(article: ArticleFile): Promise<ChatwootArticle | undefined> {
     const { id } = article.frontMatter;
-    if (!id) return this.bySource.get(articleSource(article.path));
+    if (!id) return this.ofSource(article);
     // a missing article may just have been left out of the paged list: ask for it
-    return this.byId.get(id) ?? (await this.client.getArticle(id));
+    return this.byId.get(id) ?? (await this.client?.getArticle(id));
+  }
+
+  private ofSource(article: ArticleFile): ChatwootArticle | undefined {
+    const remote = this.bySource.get(articleSource(article.path));
+    return remote && !this.claimedIds.has(remote.id) ? remote : undefined;
+  }
+
+  /** the file of each article in Chatwoot that has one */
+  fileIndex(): Map<number, ArticleFile> {
+    const index = new Map<number, ArticleFile>();
+    for (const file of this.files) {
+      const remote = file.frontMatter.id
+        ? this.byId.get(file.frontMatter.id)
+        : this.ofSource(file);
+      if (remote) index.set(remote.id, file);
+    }
+    return index;
   }
 
   /**
-   * Articles created from a file that no article file has anymore (by path or id):
-   * the folder was renamed or deleted.
+   * Articles pushed from a file (source tag) that no file belongs to:
+   * the folder was renamed or deleted, or the push was from a branch that is not merged.
    */
-  orphans(articles: ArticleFile[]): ChatwootArticle[] {
-    const sources = new Set(articles.map((a) => articleSource(a.path)));
-    const ids = new Set(articles.map((a) => a.frontMatter.id));
-    return this.all.filter((remote) => {
-      const { source } = syncTags(remote.meta);
-      return source && !sources.has(source) && !ids.has(remote.id);
-    });
+  orphans(): ChatwootArticle[] {
+    const index = this.fileIndex();
+    return this.all.filter(
+      (remote) => syncTags(remote.meta).source && !index.has(remote.id),
+    );
   }
+}
+
+/** all article files in the repository */
+export async function readAllArticles(): Promise<ArticleFile[]> {
+  return Promise.all(
+    (await listArticleFiles(HELP_CENTER_DIR)).map((f) => readArticle(f)),
+  );
+}
+
+/** what to do about an article without a file */
+export function orphanHint(orphan: ChatwootArticle): string {
+  return (
+    `article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from ` +
+    `${syncTags(orphan.meta).source}.md, which is not in the repository: if its folder was renamed, ` +
+    `add "id: ${orphan.id}" to the renamed file; if it was pushed from a branch that is not merged, ` +
+    "merge it or delete the article in Chatwoot; else delete the article in Chatwoot"
+  );
 }
 
 /** What pushing each file would do, without changing anything. */
@@ -210,15 +250,17 @@ export async function planPush(
   { ref, force, checkImages = true }: PushOptions,
 ): Promise<{ plans: PushPlan[]; orphans: ChatwootArticle[] }> {
   const categories = categoryLookup(client);
-  const remotes = await RemoteArticles.load(client);
   const articles = await Promise.all(files.map((file) => readArticle(file)));
-  const allArticles = [
-    ...articles,
-    ...(await Promise.all(
-      (await listArticleFiles(HELP_CENTER_DIR)).map((f) => readArticle(f)),
-    )),
-  ];
-  const orphans = remotes.orphans(allArticles);
+  const byPath = new Map(
+    [...(await readAllArticles()), ...articles].map((a) => [a.path, a]),
+  );
+  const allArticles = [...byPath.values()];
+  const remotes = new RemoteArticles(
+    await client.listArticles(),
+    allArticles,
+    client,
+  );
+  const orphans = remotes.orphans();
   const pushed = new Set(articles.map((a) => a.path));
 
   const plans: PushPlan[] = [];
@@ -238,18 +280,18 @@ export async function planPush(
       );
     }
     const { id } = article.frontMatter;
-    if (
-      id &&
-      articles.some((other) => other !== article && other.frontMatter.id === id)
-    ) {
-      plan.problems.push(`another file has the same id ${id}`);
+    const sameId = allArticles.find(
+      (other) => other.path !== article.path && other.frontMatter.id === id,
+    );
+    if (id && sameId) {
+      plan.problems.push(
+        `${relative(REPO_ROOT, sameId.path)} has the same id ${id}`,
+      );
     }
     if (plan.action === "create") {
+      // the new article may be the orphan's file, in a renamed folder
       for (const orphan of orphans.filter((o) => o.locale === article.locale)) {
-        plan.problems.push(
-          `article ${orphan.id} "${orphan.title}" was pushed from src:${syncTags(orphan.meta).source}, ` +
-            `which no file has anymore: if this is its file (renamed folder), add "id: ${orphan.id}" to it`,
-        );
+        plan.problems.push(orphanHint(orphan));
       }
     }
     plans.push(plan);
@@ -271,9 +313,6 @@ async function planArticle(
     ref,
     remote,
   );
-  if (checkImages) {
-    problems.push(...(await findImageProblems(article.path, images)));
-  }
   input.associated_article_id = original?.id;
 
   if (remote && remote.locale !== article.locale) {
@@ -285,22 +324,23 @@ async function planArticle(
   const local = localSyncHash(input);
   const state = syncState({
     id: frontMatter.id ?? remote?.id,
-    saved: [syncTags(remote?.meta).hash, frontMatter.syncHash],
+    saved: savedSyncHashes(syncTags(remote?.meta), frontMatter.syncHash),
     local,
     remote: remote && remoteSyncHash(remote),
   });
   problems.push(...syncProblems(state, frontMatter.id, force));
-  input.meta = withSyncTags(remote?.meta, articleSource(article.path), local);
+  input.meta = withSyncTags(remote?.meta, {
+    source: articleSource(article.path),
+    hash: local,
+    pulled: frontMatter.syncHash,
+  });
+  const action = pushAction(input, remote, state);
+  // images of an article that is not sent again were checked when it was
+  if (checkImages && (action === "create" || action === "update")) {
+    problems.push(...(await findImageProblems(article.path, images)));
+  }
 
-  return {
-    article,
-    input,
-    images,
-    action: pushAction(input, remote, state),
-    state,
-    problems,
-    remote,
-  };
+  return { article, input, images, action, state, problems, remote };
 }
 
 /**
@@ -351,12 +391,12 @@ function pushAction(
   state: SyncState,
 ): PushPlan["action"] {
   if (!remote) return "create";
+  const pinned = state === "in sync" && pinnedToCommit(input, remote);
+  if (!pinned && !isUnchanged(input, remote)) return "update";
   const tagged =
     JSON.stringify(syncTags(remote.meta)) ===
     JSON.stringify(syncTags(input.meta));
-  if (!tagged) return "update";
-  const pinned = state === "in sync" && pinnedToCommit(input, remote);
-  return pinned || isUnchanged(input, remote) ? "unchanged" : "update";
+  return tagged ? "unchanged" : "retag";
 }
 
 /**
@@ -418,7 +458,9 @@ export async function executePush(
       data.associated_article_id ??= originals.get(folder);
     }
     let result: ChatwootArticle;
-    if (action === "update") {
+    if (action === "retag") {
+      result = await client.updateArticle(remote!.id, { meta: input.meta });
+    } else if (action === "update") {
       result = await client.updateArticle(remote!.id, data);
     } else {
       authorId ??= (await client.getProfile()).id;
@@ -426,18 +468,15 @@ export async function executePush(
     }
     // tag what Chatwoot stored, e.g. with the position it assigned to a new article
     const stored = remoteSyncHash(result);
-    if (syncTags(result.meta).hash !== stored) {
-      const meta = withSyncTags(
-        result.meta,
-        articleSource(article.path),
-        stored,
-      );
+    const tags = syncTags(result.meta);
+    if (tags.hash !== stored) {
+      const meta = withSyncTags(result.meta, { ...tags, hash: stored });
       result = await client.updateArticle(result.id, { meta });
     }
     if (article.locale === DEFAULT_LOCALE) originals.set(folder, result.id);
     results.push(result);
     console.log(
-      `${action === "create" ? "created" : "updated"}: ${relative(REPO_ROOT, article.path)} → article ${result.id} (${result.status})`,
+      `${{ create: "created", update: "updated", retag: "tagged" }[action]}: ${relative(REPO_ROOT, article.path)} → article ${result.id} (${result.status})`,
     );
   }
   return results;
