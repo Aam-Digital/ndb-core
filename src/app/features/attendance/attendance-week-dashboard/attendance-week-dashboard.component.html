@@ -10,8 +10,10 @@
     <table mat-table i18n-aria-label aria-label="cases absent multiple times">
       <!-- Table header only for assistive technologies like screen readers -->
       <tr class="visually-hidden">
-        <th scope="col" i18n="The participant of a group, e.g. a school">
-          Participant
+        <th scope="col">
+          <ng-container i18n="The participant of a group, e.g. a school"
+            >Participant</ng-container
+          >
         </th>
         <th scope="col" i18n="The attendance of a participant, e.g. a student">
           Attendance

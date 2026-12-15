@@ -54,7 +54,7 @@ async function importChildrenWithValueMappings(page: Page) {
     buffer: Buffer.from(csvContent),
   });
 
-  await expect(page.getByText("3 rows detected")).toBeVisible();
+  await expect(page.getByText("Rows detected for import: 3")).toBeVisible();
 
   // Click Continue to proceed to Step 2
   await page.getByRole("button", { name: "Continue" }).click();
@@ -188,9 +188,7 @@ async function importChildrenWithValueMappings(page: Page) {
 
   // Confirm the import in the summary dialog
   const confirmDialog = page.getByRole("dialog");
-  await expect(
-    confirmDialog.getByText("3 records will be imported"),
-  ).toBeVisible();
+  await expect(confirmDialog.getByText("Records to import: 3")).toBeVisible();
   await confirmDialog
     .getByRole("button", { name: "Confirm & Run Import" })
     .click();
@@ -248,7 +246,7 @@ async function importMultiValueEntityReference(page: Page) {
     buffer: Buffer.from(csvContent),
   });
 
-  await expect(page.getByText("1 rows detected")).toBeVisible();
+  await expect(page.getByText("Rows detected for import: 1")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Step 2: import as Note (its "Related Records" field is a multi-value entity
@@ -297,9 +295,7 @@ async function importMultiValueEntityReference(page: Page) {
 
   await page.getByRole("button", { name: "Start Import" }).click();
   const confirmDialog = page.getByRole("dialog");
-  await expect(
-    confirmDialog.getByText("1 records will be imported"),
-  ).toBeVisible();
+  await expect(confirmDialog.getByText("Records to import: 1")).toBeVisible();
   await confirmDialog
     .getByRole("button", { name: "Confirm & Run Import" })
     .click();
@@ -336,7 +332,7 @@ async function importUpdatingExistingRecord(page: Page) {
     mimeType: "text/csv",
     buffer: Buffer.from(csvContent),
   });
-  await expect(page.getByText("2 rows detected")).toBeVisible();
+  await expect(page.getByText("Rows detected for import: 2")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Step 2: import as Child, matching existing records by their project number
@@ -379,9 +375,7 @@ async function importUpdatingExistingRecord(page: Page) {
 
   await page.getByRole("button", { name: "Start Import" }).click();
   const confirmDialog = page.getByRole("dialog");
-  await expect(
-    confirmDialog.getByText("2 records will be imported"),
-  ).toBeVisible();
+  await expect(confirmDialog.getByText("Records to import: 2")).toBeVisible();
   await confirmDialog
     .getByRole("button", { name: "Confirm & Run Import" })
     .click();

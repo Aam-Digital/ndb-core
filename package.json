@@ -19,6 +19,7 @@
     "storybook": "ng run ndb-core:storybook",
     "build-storybook": "ng run ndb-core:build-storybook",
     "extract-i18n": "ng extract-i18n --output-path ./src/assets/locale/",
+    "check-i18n-duplicates": "ng extract-i18n --output-path ./dist/i18n-check && tsx scripts/check-i18n-duplicates.ts",
     "check-circular-deps": "madge --circular --extensions ts ./",
     "test:cli": "vitest run",
     "cli": "tsx cli/main.ts"
@@ -99,8 +100,8 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
-    "@argos-ci/cli": "^6.16.2",
-    "@argos-ci/playwright": "^7.10.5",
+    "@argos-ci/cli": "^7.2.0",
+    "@argos-ci/playwright": "^8.0.3",
     "@babel/core": "^8.1.5",
     "@compodoc/compodoc": "^2.0.0",
     "@eslint/js": "^10.0.1",

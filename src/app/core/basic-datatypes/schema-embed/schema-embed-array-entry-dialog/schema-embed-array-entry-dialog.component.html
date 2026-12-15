@@ -35,8 +35,8 @@
     </button>
   }
 
-  <button mat-stroked-button (click)="cancel()" i18n="Form cancel button">
-    Cancel
+  <button mat-stroked-button (click)="cancel()">
+    <ng-container i18n="Form cancel button">Cancel</ng-container>
   </button>
 
   @if (!data.readonly && !isNew) {
