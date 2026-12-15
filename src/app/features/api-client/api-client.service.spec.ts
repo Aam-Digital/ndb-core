@@ -5,11 +5,8 @@ import type { Mock } from "vitest";
 import { environment } from "#src/environments/environment";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { toTypedHttpError } from "#src/app/utils/typed-http-error.interceptor";
-import {
-  ApiClientService,
-  errorMessageOf,
-  logRequestError,
-} from "./api-client.service";
+import { ApiClientService, errorMessageOf } from "./api-client.service";
+import { logRequestError } from "#src/app/utils/log-request-error";
 
 /** A request to the api-client module of the backend (see typedHttpErrorInterceptor). */
 const apiRequest = { method: "POST", url: "/api/v1/admin/api-client" };

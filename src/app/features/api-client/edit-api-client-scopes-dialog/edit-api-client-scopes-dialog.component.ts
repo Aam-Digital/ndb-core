@@ -11,9 +11,9 @@ import {
   ApiClient,
   ApiClientService,
   errorMessageOf,
-  logRequestError,
 } from "../api-client.service";
 import { ApiClientScopeSelectionComponent } from "../api-client-scope-selection/api-client-scope-selection.component";
+import { logRequestError } from "#src/app/utils/log-request-error";
 
 /**
  * Change the access (client scopes) of an existing API client.

@@ -20,10 +20,10 @@ import {
   API_CLIENT_ID_PREFIX,
   ApiClientService,
   errorMessageOf,
-  logRequestError,
 } from "../api-client.service";
 import { ApiClientScopeSelectionComponent } from "../api-client-scope-selection/api-client-scope-selection.component";
 import { ApiClientCredentialsDialogData } from "../api-client-credentials-dialog/api-client-credentials-dialog.component";
+import { logRequestError } from "#src/app/utils/log-request-error";
 
 /**
  * Create an API client, with a name and the access (client scopes) the user selects.
