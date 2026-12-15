@@ -19,7 +19,6 @@ import { HorizontalScrollComponent } from "#src/app/core/common-components/horiz
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { CustomDatePipe } from "#src/app/core/basic-datatypes/date/custom-date.pipe";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
-import { ADMIN_APP_ROLE } from "#src/app/core/permissions/permission-types";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { PowerBiRefresh } from "../powerbi-refresh";
@@ -79,10 +78,9 @@ export class PowerBiRefreshListComponent {
 
   private readonly userRoles = inject(SessionSubject).value?.roles ?? [];
   /** only account managers may see and change the credentials */
-  readonly canEditSettings = [
-    ADMIN_APP_ROLE,
-    UserAdminService.ACCOUNT_MANAGER_ROLE,
-  ].every((role) => this.userRoles.includes(role));
+  readonly canEditSettings = UserAdminService.CREDENTIAL_MANAGER_ROLES.every(
+    (role) => this.userRoles.includes(role),
+  );
 
   readonly rows = signal<DashboardRow[] | undefined>(undefined);
   readonly loadingError = signal<string | undefined>(undefined);

@@ -90,10 +90,7 @@ export const adminRoutes: Routes = [
     component: ApiClientListComponent,
     canActivate: [UserRoleGuard],
     data: {
-      allRequiredUserRoles: [
-        ADMIN_APP_ROLE,
-        UserAdminService.ACCOUNT_MANAGER_ROLE,
-      ],
+      allRequiredUserRoles: UserAdminService.CREDENTIAL_MANAGER_ROLES,
     },
   },
   {
