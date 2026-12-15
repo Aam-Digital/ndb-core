@@ -404,10 +404,7 @@ export class UserDetailsComponent {
   isProfileMode &#x3D; input&lt;boolean&gt;(false);
 
   userAccountEntityTypes &#x3D; computed(() &#x3D;&gt;
-    this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) &#x3D;&gt; value.enableUserAccounts)
-      .map(({ key }) &#x3D;&gt; key),
+    this.entityRegistry.getUserAccountTypes().map((type) &#x3D;&gt; type.ENTITY_TYPE),
   );
 
   /**

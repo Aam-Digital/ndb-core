@@ -429,6 +429,8 @@ export interface ConfigValidationContext {
   fieldsOf: (
     entityType: string,
   ) &#x3D;&gt; ReadonlyMap&lt;string, EntitySchemaField&gt; | undefined;
+  /** the record types that can be the profile of a user account (&#x60;enableUserAccounts&#x60;) */
+  userProfileTypes: string[];
 }
 
 /**

@@ -176,6 +176,9 @@
                             <a href="#Combinator" title="src/app/core/common-components/conditions-editor/conditions-combinator.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>Combinator</b>&nbsp;&nbsp;&nbsp;(src/.../conditions-combinator.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#CompareMode" title="src/app/core/common-components/conditions-editor/conditions-editor.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>CompareMode</b>&nbsp;&nbsp;&nbsp;(src/.../conditions-editor.component.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#ComponentTuple" title="src/app/dynamic-components.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>ComponentTuple</b>&nbsp;&nbsp;&nbsp;(src/.../dynamic-components.ts)</span></a>
                         </li>
                         <li>
@@ -363,6 +366,9 @@
                         </li>
                         <li>
                             <a href="#PatternSetting" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-entity-field-validator/validator-settings/pattern-validator-setting.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>PatternSetting</b>&nbsp;&nbsp;&nbsp;(src/.../pattern-validator-setting.component.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#PlaceholderSource" title="src/app/core/filter/filters/filters.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>PlaceholderSource</b>&nbsp;&nbsp;&nbsp;(src/.../filters.ts)</span></a>
                         </li>
                         <li>
                             <a href="#PositionState" title="src/app/features/attendance/add-day-attendance/roll-call/roll-call-tab/roll-call-tab.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>PositionState</b>&nbsp;&nbsp;&nbsp;(src/.../roll-call-tab.component.ts)</span></a>
@@ -821,6 +827,31 @@ For example usage check the <a href="../injectables/EntityMapperService.html">En
         </tbody>
     </table>
 </section>
+    <h3>src/app/core/common-components/conditions-editor/conditions-editor.component.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="CompareMode"></a>
+                    <span class="name "><b>CompareMode</b><a href="#CompareMode"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>what the value of a row is compared with: a fixed value, a field of the edited record, or a field of the logged-in user&#39;s profile</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>        <code><a href="../miscellaneous/typealiases.html#PlaceholderSource" target="_self" >&quot;value&quot; | PlaceholderSource</a></code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
     <h3>src/app/core/basic-datatypes/configurable-enum/configurable-enum-ordering.ts</h3>
     <section data-compodoc="block-typealias">
     <table class="table table-sm table-bordered">
@@ -1125,6 +1156,29 @@ It has to follow the MongoDB Query Syntax ://<a href="http://www.mongodb.com/doc
             <tr>
                 <td class="col-md-4">
                     <code>    <code>MongoQuery&lt;T&gt; | literal type</code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="PlaceholderSource"></a>
+                    <span class="name "><b>PlaceholderSource</b><a href="#PlaceholderSource"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Where the value of a placeholder comes from: the record being edited (<code>$current_record.&lt;fieldId&gt;</code>),
+or the logged-in user&#39;s profile record (<code>$current_user</code> for its id, <code>$current_user.&lt;fieldId&gt;</code> for one of its fields).</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>    <code>&quot;record&quot; | &quot;user&quot;</code>
 </code>
                 </td>
             </tr>

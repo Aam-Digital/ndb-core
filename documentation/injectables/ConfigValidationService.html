@@ -367,7 +367,7 @@ import { EntitySchemaService } from &quot;../../entity/schema/entity-schema.serv
 import { EntitySchemaField } from &quot;../../entity/schema/entity-schema-field&quot;;
 import { EntityConfig } from &quot;../../entity/entity-config&quot;;
 import { EntityRegistry } from &quot;../../entity/database-entity.decorator&quot;;
-import { Entity } from &quot;../../entity/model/entity&quot;;
+import { Entity, EntityConstructor } from &quot;../../entity/model/entity&quot;;
 import { DefaultValueStrategy } from &quot;../../default-values/default-value-strategy.interface&quot;;
 import { DynamicValidatorsService } from &quot;../../common-components/entity-form/dynamic-form-validators/dynamic-validators.service&quot;;
 import { ConfigValidationContext } from &quot;../../common-components/entity-form/dynamic-form-validators/field-validator&quot;;
@@ -475,6 +475,7 @@ export class ConfigValidationService {
     const context: ConfigValidationContext &#x3D; {
       entityType: configId.substring(ENTITY_CONFIG_PREFIX.length),
       fieldsOf: (entityType) &#x3D;&gt; this.getFields(entityType, config),
+      userProfileTypes: this.getUserProfileTypes(config),
     };
     for (const [field, schema] of Object.entries(
       entityConfig?.attributes ?? {},
@@ -506,17 +507,45 @@ export class ConfigValidationService {
       return undefined;
     }
 
-    // the check runs before the saved config is applied: a type new in it starts from the type it extends
-    const codeType &#x3D; registry.has(entityType)
-      ? entityType
-      : entityConfig.extends;
     const fields &#x3D; new Map(
-      registry.has(codeType) ? registry.get(codeType).schema : Entity.schema,
+      this.getCodeType(entityType, config)?.schema ?? Entity.schema,
     );
     for (const [id, field] of Object.entries(entityConfig?.attributes ?? {})) {
       fields.set(id, field);
     }
     return fields;
+  }
+
+  /** the record types with &#x60;enableUserAccounts&#x60;, as the app sets them up from the code and the checked config */
+  private getUserProfileTypes(config: Record&lt;string, any&gt;): string[] {
+    const registry &#x3D; this.injector.get(EntityRegistry);
+    const types &#x3D; new Set([
+      ...registry.keys(),
+      ...Object.keys(config)
+        .filter((id) &#x3D;&gt; id.startsWith(ENTITY_CONFIG_PREFIX))
+        .map((id) &#x3D;&gt; id.substring(ENTITY_CONFIG_PREFIX.length)),
+    ]);
+    return [...types].filter(
+      (type) &#x3D;&gt;
+        (config[ENTITY_CONFIG_PREFIX + type] as EntityConfig)
+          ?.enableUserAccounts ??
+        !!this.getCodeType(type, config)?.enableUserAccounts,
+    );
+  }
+
+  /**
+   * The record type of the code that a type of the checked config is set up from.
+   * The check runs before the config is applied: a type new in it starts from the type it extends.
+   */
+  private getCodeType(
+    entityType: string,
+    config: Record&lt;string, any&gt;,
+  ): EntityConstructor | undefined {
+    const registry &#x3D; this.injector.get(EntityRegistry);
+    const codeType &#x3D; registry.has(entityType)
+      ? entityType
+      : (config[ENTITY_CONFIG_PREFIX + entityType] as EntityConfig)?.extends;
+    return registry.has(codeType) ? registry.get(codeType) : undefined;
   }
 
   private validateField(

@@ -239,7 +239,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="179" class="link-to-prism">src/app/core/filter/filters/filters.ts:179</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="218" class="link-to-prism">src/app/core/filter/filters/filters.ts:218</a></div>
                             </td>
                         </tr>
 
@@ -318,7 +318,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="169" class="link-to-prism">src/app/core/filter/filters/filters.ts:169</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="208" class="link-to-prism">src/app/core/filter/filters/filters.ts:208</a></div>
                         </td>
                     </tr>
 
@@ -351,7 +351,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="183" class="link-to-prism">src/app/core/filter/filters/filters.ts:183</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="222" class="link-to-prism">src/app/core/filter/filters/filters.ts:222</a></div>
                         </td>
                     </tr>
 
@@ -378,7 +378,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="182" class="link-to-prism">src/app/core/filter/filters/filters.ts:182</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="221" class="link-to-prism">src/app/core/filter/filters/filters.ts:221</a></div>
                         </td>
                     </tr>
 
@@ -409,7 +409,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="179" class="link-to-prism">src/app/core/filter/filters/filters.ts:179</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="218" class="link-to-prism">src/app/core/filter/filters/filters.ts:218</a></div>
                         </td>
                     </tr>
 
@@ -449,7 +449,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="171" class="link-to-prism">src/app/core/filter/filters/filters.ts:171</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="210" class="link-to-prism">src/app/core/filter/filters/filters.ts:210</a></div>
                         </td>
                     </tr>
 
@@ -483,8 +483,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="186"
-                                    class="link-to-prism">src/app/core/filter/filters/filters.ts:186</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="225"
+                                    class="link-to-prism">src/app/core/filter/filters/filters.ts:225</a></div>
                         </td>
                     </tr>
 
@@ -556,8 +556,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="194"
-                                    class="link-to-prism">src/app/core/filter/filters/filters.ts:194</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="233"
+                                    class="link-to-prism">src/app/core/filter/filters/filters.ts:233</a></div>
                         </td>
                     </tr>
 
@@ -585,6 +585,7 @@
 
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Entity } from &quot;../../entity/model/entity&quot;;
+import { PLACEHOLDERS } from &quot;../../entity/schema/entity-schema-field&quot;;
 import { MongoQuery } from &quot;@casl/ability&quot;;
 import { ListFilterComponent } from &quot;../list-filter/list-filter.component&quot;;
 import { EventEmitter, Type } from &quot;@angular/core&quot;;
@@ -630,59 +631,95 @@ export function combineFilterConditions&lt;T&gt;(
  */
 export const CURRENT_RECORD_PLACEHOLDER_PREFIX &#x3D; &quot;$current_record.&quot;;
 
-export function isCurrentRecordPlaceholder(value: unknown): value is string {
+/**
+ * Where the value of a placeholder comes from: the record being edited (&#x60;$current_record.&lt;fieldId&gt;&#x60;),
+ * or the logged-in user&#x27;s profile record (&#x60;$current_user&#x60; for its id, &#x60;$current_user.&lt;fieldId&gt;&#x60; for one of its fields).
+ */
+export type PlaceholderSource &#x3D; &quot;record&quot; | &quot;user&quot;;
+
+/** whether a condition value is a &#x60;$current_record.&lt;fieldId&gt;&#x60; or &#x60;$current_user&#x60; placeholder */
+export function isConditionPlaceholder(value: unknown): value is string {
   return (
     typeof value &#x3D;&#x3D;&#x3D; &quot;string&quot; &amp;&amp;
-    value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
+    (value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX) ||
+      value &#x3D;&#x3D;&#x3D; PLACEHOLDERS.CURRENT_USER ||
+      value.startsWith(PLACEHOLDERS.CURRENT_USER + &quot;.&quot;))
   );
 }
 
 /**
- * What a &#x60;$current_record.&lt;fieldId&gt;&#x60; placeholder refers to (without the prefix):
- * the id of a field of the current record, or a path through a link field
+ * What a placeholder refers to (without its prefix): the id of a field of the source record
+ * (&#x60;_id&#x60; for the user&#x27;s profile record itself), or for the current record also a path through a link field
  * to a field of the linked record(s), e.g. &#x60;parentAction.locations&#x60;.
  */
-export function placeholderFieldId(placeholder: string): string {
-  return placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length);
+export function conditionPlaceholderFieldId(placeholder: string): string {
+  if (placeholder &#x3D;&#x3D;&#x3D; PLACEHOLDERS.CURRENT_USER) {
+    return &quot;_id&quot;;
+  }
+  return placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
+    ? placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length)
+    : placeholder.substring(PLACEHOLDERS.CURRENT_USER.length + 1);
 }
 
-/** what a &#x60;$current_record.&lt;fieldId&gt;&#x60; placeholder refers to (see {@link placeholderFieldId}) */
-export interface CurrentRecordReference {
+/** the placeholder standing for the given field of the source record (see {@link conditionPlaceholderFieldId}) */
+export function createConditionPlaceholder(
+  source: PlaceholderSource,
+  fieldId: string,
+): string {
+  if (source &#x3D;&#x3D;&#x3D; &quot;record&quot;) {
+    return CURRENT_RECORD_PLACEHOLDER_PREFIX + fieldId;
+  }
+  return fieldId &#x3D;&#x3D;&#x3D; &quot;_id&quot;
+    ? PLACEHOLDERS.CURRENT_USER
+    : &#x60;${PLACEHOLDERS.CURRENT_USER}.${fieldId}&#x60;;
+}
+
+/** what a placeholder refers to (see {@link conditionPlaceholderFieldId}) */
+export interface PlaceholderReference {
   /** the placeholder itself, e.g. &#x60;&quot;$current_record.parentAction.locations&quot;&#x60; */
   placeholder: string;
-  /** the field of the current record */
+  source: PlaceholderSource;
+  /** the field of the source record */
   fieldId: string;
   /**
-   * the field of the record(s) linked in that field, if the placeholder goes through a link field
+   * the field of the record(s) linked in that field, if a &#x60;$current_record&#x60; placeholder goes through a link field
    * (empty for a placeholder ending with the link field and a &quot;.&quot;, which refers to no field)
    */
   linkedFieldId?: string;
 }
 
-/** what a &#x60;$current_record.&lt;fieldId&gt;&#x60; placeholder refers to, with its path split at the first &quot;.&quot; */
-export function parseCurrentRecordPlaceholder(
+/** what a placeholder refers to, with the path of a &#x60;$current_record&#x60; placeholder split at the first &quot;.&quot; */
+export function parseConditionPlaceholder(
   placeholder: string,
-): CurrentRecordReference {
-  const path &#x3D; placeholderFieldId(placeholder);
+): PlaceholderReference {
+  const path &#x3D; conditionPlaceholderFieldId(placeholder);
+  if (!placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)) {
+    return { placeholder, source: &quot;user&quot;, fieldId: path };
+  }
   const separator &#x3D; path.indexOf(&quot;.&quot;);
   return separator &lt; 0
-    ? { placeholder, fieldId: path }
+    ? { placeholder, source: &quot;record&quot;, fieldId: path }
     : {
         placeholder,
+        source: &quot;record&quot;,
         fieldId: path.substring(0, separator),
         linkedFieldId: path.substring(separator + 1),
       };
 }
 
-/** what the &#x60;$current_record.&lt;fieldId&gt;&#x60; placeholders in a condition refer to */
-export function getCurrentRecordReferences(
+/** what the placeholders in a condition refer to (optionally only those of one source) */
+export function getPlaceholderReferences(
   condition: unknown,
-): CurrentRecordReference[] {
-  if (isCurrentRecordPlaceholder(condition)) {
-    return [parseCurrentRecordPlaceholder(condition)];
+  source?: PlaceholderSource,
+): PlaceholderReference[] {
+  if (isConditionPlaceholder(condition)) {
+    const reference &#x3D; parseConditionPlaceholder(condition);
+    return !source || reference.source &#x3D;&#x3D;&#x3D; source ? [reference] : [];
   }
   if (condition &amp;&amp; typeof condition &#x3D;&#x3D;&#x3D; &quot;object&quot;) {
-    return Object.values(condition).flatMap(getCurrentRecordReferences);
+    return Object.values(condition).flatMap((value) &#x3D;&gt;
+      getPlaceholderReferences(value, source),
+    );
   }
   return [];
 }
@@ -696,7 +733,9 @@ export function getCurrentRecordPlaceholderFields(
 ): string[] {
   return [
     ...new Set(
-      getCurrentRecordReferences(condition).map(({ fieldId }) &#x3D;&gt; fieldId),
+      getPlaceholderReferences(condition, &quot;record&quot;).map(
+        ({ fieldId }) &#x3D;&gt; fieldId,
+      ),
     ),
   ];
 }

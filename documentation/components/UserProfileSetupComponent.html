@@ -430,8 +430,8 @@ a message to be displayed on the final setup screen, if there is anything to rep
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="191"
-                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:191</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="188"
+                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:188</a></div>
                         </td>
                     </tr>
 
@@ -469,8 +469,8 @@ a message to be displayed on the final setup screen, if there is anything to rep
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="148"
-                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:148</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="145"
+                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:145</a></div>
                         </td>
                     </tr>
 
@@ -536,8 +536,8 @@ a message to be displayed on the final setup screen, if there is anything to rep
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="287"
-                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:287</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="284"
+                                    class="link-to-prism">src/app/core/setup/system-init-assistant/user-profile-setup/user-profile-setup.component.ts:284</a></div>
                         </td>
                     </tr>
 
@@ -967,10 +967,7 @@ export class UserProfileSetupComponent implements OnInit {
    * config-applied static that is not set before that.
    */
   private getUserEntityTypes(): EntityConstructor[] {
-    return this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) &#x3D;&gt; value.enableUserAccounts)
-      .map(({ value }) &#x3D;&gt; value);
+    return this.entityRegistry.getUserAccountTypes();
   }
 
   async selectType(type: EntityConstructor) {

@@ -177,9 +177,11 @@ of an embedded field, so there the editor offers an embedded field only as a who
 <p><strong>&quot;Not defined&quot;</strong> (<code>createEmptyValueFilter</code>) matches a missing, <code>null</code> or empty value (and an empty list for multi-value fields).
 For an embedded list it matches records without entries or with at least one entry without a value.</p>
 <p><strong>Negation</strong> (<code>$ne</code>, <code>$nin</code>) inside <code>$elemMatch</code> matches records with at least one entry not having the value.</p>
-<p><strong>Placeholders</strong> in condition values are resolved before the condition is evaluated:
-<code>&quot;$current_record.&lt;fieldId&gt;&quot;</code> (in a <code>selectionCondition</code>) stands for a field of the record being edited,
-see <code>DynamicPlaceholderValueService.resolveRecordPlaceholders</code>. A row referencing an empty field is left out.</p>
+<p><strong>Placeholders</strong> in the values of a <code>selectionCondition</code> (and only there) are resolved before the condition is evaluated:
+<code>&quot;$current_record.&lt;fieldId&gt;&quot;</code> stands for a field of the record being edited,
+<code>&quot;$current_user&quot;</code> for the logged-in user&#39;s profile record and <code>&quot;$current_user.&lt;fieldId&gt;&quot;</code> for one of its fields,
+see <code>DynamicPlaceholderValueService.resolveConditionPlaceholders</code>. A row referencing an empty field
+(or the user without a linked profile) is left out.</p>
 <h2>Engines</h2>
 <table class="table table-bordered compodoc-table">
 <thead>
@@ -204,7 +206,7 @@ The engine compares with <code>extendedCompare</code>, so that a <code>Date</cod
 <h2>Key files</h2>
 <ul>
 <li><code>filters/filters.ts</code> — <code>DataFilter</code>, the <code>Filter</code> base class of the list filter UI, helpers to combine conditions,
-the &quot;not defined&quot; condition and the <code>$current_record</code> placeholder helpers</li>
+the &quot;not defined&quot; condition and the <code>$current_record</code> / <code>$current_user</code> placeholder helpers</li>
 <li><code>filter-generator/filter-generator.service.ts</code> — builds the list filters from config, including those for embedded fields</li>
 <li><code>embedded-field-filter.ts</code> — turns a condition on a property of an embedded field into one on the embedding field,
 and defines &quot;not defined&quot; for it; used by list filters, <code>FilterService</code> and <code>EntityRelationsService</code></li>

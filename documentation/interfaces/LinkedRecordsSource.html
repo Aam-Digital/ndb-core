@@ -300,10 +300,10 @@ import { asArray } from &quot;app/utils/asArray&quot;;
 import { Entity } from &quot;../../entity/model/entity&quot;;
 import { EntityMapperService } from &quot;../../entity/entity-mapper/entity-mapper.service&quot;;
 import {
-  CurrentRecordReference,
   DataFilter,
   getCurrentRecordPlaceholderFields,
-  getCurrentRecordReferences,
+  getPlaceholderReferences,
+  PlaceholderReference,
 } from &quot;../../filter/filters/filters&quot;;
 import { FilterService } from &quot;../../filter/filter.service&quot;;
 import { DynamicPlaceholderValueService } from &quot;../../default-values/x-dynamic-placeholder/dynamic-placeholder-value.service&quot;;
@@ -345,7 +345,7 @@ export function resolveSelectionCondition&lt;E extends Entity&gt;(
     return undefined;
   }
 
-  const resolved &#x3D; placeholderService.resolveRecordPlaceholders(
+  const resolved &#x3D; placeholderService.resolveConditionPlaceholders(
     condition,
     record,
     linkedRecords,
@@ -417,7 +417,7 @@ export function getPlaceholderLinkedRecordIds(
   if (!record) {
     return [];
   }
-  const ids &#x3D; getCurrentRecordReferences(condition)
+  const ids &#x3D; getPlaceholderReferences(condition, &quot;record&quot;)
     .filter(({ linkedFieldId }) &#x3D;&gt; linkedFieldId !&#x3D;&#x3D; undefined)
     .flatMap(({ fieldId }) &#x3D;&gt; asArray&lt;unknown&gt;(record[fieldId] ?? []));
   return [...new Set(ids)];
@@ -558,23 +558,25 @@ export class SelectionConditionValidator extends FieldValidator&lt;
         $localize&#x60;:config validation:A selection filter (&quot;selectionCondition&quot;) only applies to a field linking to one record type, it is ignored.&#x60;,
       ];
     }
-    return getCurrentRecordReferences(value).flatMap((reference) &#x3D;&gt;
-      this.linkedFieldProblems(reference, context),
+    return getPlaceholderReferences(value).flatMap((reference) &#x3D;&gt;
+      reference.source &#x3D;&#x3D;&#x3D; &quot;user&quot;
+        ? this.referencedFieldProblems(
+            reference.placeholder,
+            reference.fieldId,
+            context?.userProfileTypes ?? [],
+            context,
+          )
+        : this.linkedFieldProblems(reference, context),
     );
   }
 
   /** problems of a placeholder referring to a field of a linked record, like &#x60;$current_record.parentAction.locations&#x60; */
   private linkedFieldProblems(
-    { placeholder, fieldId, linkedFieldId }: CurrentRecordReference,
+    { placeholder, fieldId, linkedFieldId }: PlaceholderReference,
     context: ConfigValidationContext | undefined,
   ): string[] {
     if (linkedFieldId &#x3D;&#x3D;&#x3D; undefined) {
       return [];
-    }
-    if (linkedFieldId.includes(&quot;.&quot;)) {
-      return [
-        $localize&#x60;:config validation:The selection filter (&quot;selectionCondition&quot;) refers to &quot;${placeholder}:placeholder:&quot;, which goes through more than one linked record. Only fields of a record linked directly can be used, so this condition is ignored.&#x60;,
-      ];
     }
     const recordFields &#x3D; context?.fieldsOf(context.entityType);
     if (!recordFields) {
@@ -586,17 +588,38 @@ export class SelectionConditionValidator extends FieldValidator&lt;
         $localize&#x60;:config validation:The selection filter (&quot;selectionCondition&quot;) refers to &quot;${placeholder}:placeholder:&quot;, but &quot;${fieldId}:field:&quot; is not a field linking to records. This condition is ignored.&#x60;,
       ];
     }
-    const linkedTypes &#x3D; asArray(link.additional ?? []).map((type) &#x3D;&gt;
-      context.fieldsOf(type),
+    return this.referencedFieldProblems(
+      placeholder,
+      linkedFieldId,
+      asArray(link.additional ?? []),
+      context,
     );
-    // not checked while one of the linked record types is not known here
+  }
+
+  /**
+   * problems of a placeholder referring to a field of another record (a linked record or the user&#x27;s profile record),
+   * which can be of any of the given record types
+   */
+  private referencedFieldProblems(
+    placeholder: string,
+    fieldId: string,
+    recordTypes: string[],
+    context: ConfigValidationContext | undefined,
+  ): string[] {
+    if (fieldId.includes(&quot;.&quot;)) {
+      return [
+        $localize&#x60;:config validation:The selection filter (&quot;selectionCondition&quot;) refers to &quot;${placeholder}:placeholder:&quot;, which goes into a further record or embedded field. Only direct fields of the record it refers to can be used, so this condition is ignored.&#x60;,
+      ];
+    }
+    const typeFields &#x3D; recordTypes.map((type) &#x3D;&gt; context?.fieldsOf(type));
+    // not checked while one of the record types is not known here
     const isMissing &#x3D;
-      linkedFieldId !&#x3D;&#x3D; &quot;_id&quot; &amp;&amp;
-      linkedTypes.length &gt; 0 &amp;&amp;
-      linkedTypes.every((fields) &#x3D;&gt; fields &amp;&amp; !fields.has(linkedFieldId));
+      fieldId !&#x3D;&#x3D; &quot;_id&quot; &amp;&amp;
+      typeFields.length &gt; 0 &amp;&amp;
+      typeFields.every((fields) &#x3D;&gt; fields &amp;&amp; !fields.has(fieldId));
     return isMissing
       ? [
-          $localize&#x60;:config validation:The selection filter (&quot;selectionCondition&quot;) refers to &quot;${placeholder}:placeholder:&quot;, but the records linked in &quot;${fieldId}:field:&quot; have no field &quot;${linkedFieldId}:linkedField:&quot;. This condition is ignored.&#x60;,
+          $localize&#x60;:config validation:The selection filter (&quot;selectionCondition&quot;) refers to &quot;${placeholder}:placeholder:&quot;, but the records it refers to have no field &quot;${fieldId}:field:&quot;. This condition is ignored.&#x60;,
         ]
       : [];
   }

@@ -400,6 +400,11 @@
                                     <span class="modifier">Readonly</span>
                                 <a href="#rowReferences" >rowReferences</a>
                             </li>
+                            <li>
+                                <span class="reference-badge reference-badge--property" aria-hidden="true">P</span>
+                                    <span class="modifier">Readonly</span>
+                                <a href="#userFieldOptions" >userFieldOptions</a>
+                            </li>
                         </ul>
                     </td>
                 </tr>
@@ -452,11 +457,11 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                <a href="#setNegated" >setNegated</a>
+                                <a href="#setCompareMode" >setCompareMode</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                <a href="#setReferenceRow" >setReferenceRow</a>
+                                <a href="#setNegated" >setNegated</a>
                             </li>
                         </ul>
                     </td>
@@ -544,7 +549,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:86</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="92" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:92</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -570,7 +575,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="88" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:88</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="94" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:94</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -596,7 +601,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="89" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:89</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="95" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:95</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -617,13 +622,14 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="107" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:107</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="114" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:114</a></div>
                             </td>
                         </tr>
                 <tr>
                     <td class="col-md-4">
                         <div class="io-description"><p>(Optional) type of the record being edited when the condition is applied.
-If given, a condition row can compare with a field of that record instead of a fixed value.</p>
+If given, a condition row can compare with a field of that record
+or of the logged-in user&#39;s profile record instead of a fixed value.</p>
 </div>
                     </td>
                 </tr>
@@ -645,7 +651,7 @@ If given, a condition row can compare with a field of that record instead of a f
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="87" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:87</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:93</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -671,7 +677,7 @@ If given, a condition row can compare with a field of that record instead of a f
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="113" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:113</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="120" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:120</a></div>
                             </td>
                         </tr>
                 <tr>
@@ -704,7 +710,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="101" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:101</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="107" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:107</a></div>
                             </td>
                         </tr>
                 <tr>
@@ -735,7 +741,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="146" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:146</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="181" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:181</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -769,8 +775,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="349"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:349</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="401"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:401</a></div>
                         </td>
                     </tr>
 
@@ -806,8 +812,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="358"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:358</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="410"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:410</a></div>
                         </td>
                     </tr>
 
@@ -873,8 +879,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="205"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:205</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="241"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:241</a></div>
                         </td>
                     </tr>
 
@@ -940,8 +946,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="230"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:230</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="266"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:266</a></div>
                         </td>
                     </tr>
 
@@ -1007,15 +1013,15 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="264"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:264</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="300"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:300</a></div>
                         </td>
                     </tr>
 
 
             <tr>
                 <td class="col-md-4">
-                        <div class="io-description"><p>whether the given row compares with a field of the current record instead of a fixed value</p>
+                        <div class="io-description"><p>whether the given row compares with a field of the current record or user instead of a fixed value</p>
 </div>
 
                             <div class="io-description">
@@ -1076,8 +1082,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="373"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:373</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="425"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:425</a></div>
                         </td>
                     </tr>
 
@@ -1148,15 +1154,15 @@ which do not support conditions on the entries of an embedded field, so these ar
             </tr>
             <tr>
                 <td class="col-md-4">
-<code>onReferencedFieldChange(conditionIndex: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>, recordFieldId: string | string[])</code>
+<code>onReferencedFieldChange(conditionIndex: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>, referencedFieldId: string | string[])</code>
                 </td>
             </tr>
 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="311"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:311</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="351"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:351</a></div>
                         </td>
                     </tr>
 
@@ -1189,7 +1195,7 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                                         </tr>
                                         <tr>
-                                                <td>recordFieldId</td>
+                                                <td>referencedFieldId</td>
                                             <td>
                                                         <code>string | string[]</code>
                                             </td>
@@ -1234,8 +1240,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="518"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:518</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="575"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:575</a></div>
                         </td>
                     </tr>
 
@@ -1271,8 +1277,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="247"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:247</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="283"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:283</a></div>
                         </td>
                     </tr>
 
@@ -1322,6 +1328,87 @@ which do not support conditions on the entries of an embedded field, so these ar
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="setCompareMode"></a>
+                    <span class="name">
+                        <span ><b>setCompareMode</b></span>
+                        <a href="#setCompareMode"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>setCompareMode(conditionIndex: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>, mode: <a href="../miscellaneous/typealiases.html#CompareMode" target="_self">CompareMode</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="331"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:331</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>switch a row between comparing with a fixed value, a field of the current record and a field of the current user</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>conditionIndex</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                        <tr>
+                                                <td>mode</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#CompareMode" target="_self" >CompareMode</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="setNegated"></a>
                     <span class="name">
                         <span ><b>setNegated</b></span>
@@ -1338,8 +1425,8 @@ which do not support conditions on the entries of an embedded field, so these ar
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="236"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:236</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="272"
+                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:272</a></div>
                         </td>
                     </tr>
 
@@ -1399,87 +1486,6 @@ which do not support conditions on the entries of an embedded field, so these ar
             </tr>
         </tbody>
     </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="setReferenceRow"></a>
-                    <span class="name">
-                        <span ><b>setReferenceRow</b></span>
-                        <a href="#setReferenceRow"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-<code>setReferenceRow(conditionIndex: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank">number</a>, isReference: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank">boolean</a>)</code>
-                </td>
-            </tr>
-
-
-                    <tr>
-                        <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="291"
-                                    class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:291</a></div>
-                        </td>
-                    </tr>
-
-
-            <tr>
-                <td class="col-md-4">
-                        <div class="io-description"><p>switch a row between comparing with a fixed value and with a field of the current record</p>
-</div>
-
-                            <div class="io-description">
-                                <b>Parameters :</b>
-                                
-                                <table class="params">
-                                    <thead>
-                                        <tr>
-                                            <td>Name</td>
-                                                <td>Type</td>
-                                            <td>Optional</td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                                <td>conditionIndex</td>
-                                            <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                        <tr>
-                                                <td>isReference</td>
-                                            <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
-
-                        </div>
-                            <div class="io-description">
-                                
-                            </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
 </section>
 
     <section data-compodoc="block-properties">
@@ -1512,7 +1518,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="92" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:92</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="98" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:98</a></div>
                         </td>
                     </tr>
 
@@ -1554,7 +1560,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="94" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:94</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="100" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:100</a></div>
                         </td>
                     </tr>
 
@@ -1594,7 +1600,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="170" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:170</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="205" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:205</a></div>
                         </td>
                     </tr>
 
@@ -1631,7 +1637,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="158" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:158</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="193" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:193</a></div>
                         </td>
                     </tr>
 
@@ -1662,7 +1668,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="157" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:157</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="192" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:192</a></div>
                         </td>
                     </tr>
 
@@ -1693,7 +1699,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="203" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:203</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="239" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:239</a></div>
                         </td>
                     </tr>
 
@@ -1736,7 +1742,7 @@ which do not support conditions on the entries of an embedded field, so these ar
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="119" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:119</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="126" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:126</a></div>
                         </td>
                     </tr>
 
@@ -1777,7 +1783,7 @@ which a row can compare with like with a field of the current record itself.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="161" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:161</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="196" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:196</a></div>
                         </td>
                     </tr>
 
@@ -1823,7 +1829,7 @@ which a row can compare with like with a field of the current record itself.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="136" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:136</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="143" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:143</a></div>
                         </td>
                     </tr>
 
@@ -1866,15 +1872,76 @@ then those of the records it links to.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="257" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:257</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="293" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:293</a></div>
                         </td>
                     </tr>
 
             <tr>
                 <td class="col-md-4">
-                    <div class="io-description"><p>Per row: whether it compares with a field of the current record instead of a fixed value,
+                    <div class="io-description"><p>Per row: what it compares with (a fixed value, a field of the current record or of the current user),
 and the id of that field once it is chosen. Kept once per change of the rows for the template.
 Reads <code>conditionsSignal</code>, which gets a new object on every change, as the rows are edited in place.</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="userFieldOptions"></a>
+                    <span class="name">
+                            <span class="modifier">Readonly</span>
+                        <span ><b>userFieldOptions</b></span>
+                        <a href="#userFieldOptions"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>unknown</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>computed&lt;FormFieldConfig[]&gt;(() &#x3D;&gt; {
+    if (!this.currentRecordType()) return [];
+
+    const profileTypes &#x3D; this.entityRegistry.getUserAccountTypes();
+    // a field that several profile types have is taken from the first of them
+    const fields &#x3D; new Map&lt;string, EntitySchemaField&gt;();
+    for (const type of profileTypes) {
+      for (const [id, field] of type.schema) {
+        if (id !&#x3D;&#x3D; &quot;_id&quot; &amp;&amp; !fields.has(id)) {
+          fields.set(id, field);
+        }
+      }
+    }
+    return [
+      {
+        id: &quot;_id&quot;,
+        label: $localize&#x60;The user itself&#x60;,
+        dataType: EntityDatatype.dataType,
+        additional: profileTypes.map((type) &#x3D;&gt; type.ENTITY_TYPE),
+      },
+      ...fieldOptions([...fields.entries()]),
+    ];
+  })</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="157" class="link-to-prism">src/app/core/common-components/conditions-editor/conditions-editor.component.ts:157</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>What a row can compare with in the logged-in user&#39;s profile record:
+the record itself first, then the fields of the record types that can be user profiles.</p>
 </div>
                 </td>
             </tr>
@@ -1934,10 +2001,12 @@ import {
 } from &quot;./conditions-combinator&quot;;
 import { fieldOptions, FilterService } from &quot;../../filter/filter.service&quot;;
 import {
-  CURRENT_RECORD_PLACEHOLDER_PREFIX,
+  createConditionPlaceholder,
   DataFilter,
-  isCurrentRecordPlaceholder,
-  placeholderFieldId,
+  isConditionPlaceholder,
+  parseConditionPlaceholder,
+  PlaceholderSource,
+  conditionPlaceholderFieldId,
 } from &quot;../../filter/filters/filters&quot;;
 import { asArray } from &quot;app/utils/asArray&quot;;
 import { isEqual } from &quot;lodash-es&quot;;
@@ -1947,6 +2016,10 @@ import {
   LinkedTypeFields,
 } from &quot;../../entity/entity-mapper/entity-relations.service&quot;;
 import { resolveLocaleText } from &quot;../../language/active-locale&quot;;
+import { EntityRegistry } from &quot;../../entity/database-entity.decorator&quot;;
+
+/** what the value of a row is compared with: a fixed value, a field of the edited record, or a field of the logged-in user&#x27;s profile */
+export type CompareMode &#x3D; &quot;value&quot; | PlaceholderSource;
 
 /**
  * Reusable component for editing conditions (field-value pairs) with JSON support
@@ -1991,7 +2064,8 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
 
   /**
    * (Optional) type of the record being edited when the condition is applied.
-   * If given, a condition row can compare with a field of that record instead of a fixed value.
+   * If given, a condition row can compare with a field of that record
+   * or of the logged-in user&#x27;s profile record instead of a fixed value.
    */
   readonly currentRecordType &#x3D; input&lt;EntityConstructor&gt;();
 
@@ -2032,6 +2106,34 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     ];
   });
 
+  /**
+   * What a row can compare with in the logged-in user&#x27;s profile record:
+   * the record itself first, then the fields of the record types that can be user profiles.
+   */
+  readonly userFieldOptions &#x3D; computed&lt;FormFieldConfig[]&gt;(() &#x3D;&gt; {
+    if (!this.currentRecordType()) return [];
+
+    const profileTypes &#x3D; this.entityRegistry.getUserAccountTypes();
+    // a field that several profile types have is taken from the first of them
+    const fields &#x3D; new Map&lt;string, EntitySchemaField&gt;();
+    for (const type of profileTypes) {
+      for (const [id, field] of type.schema) {
+        if (id !&#x3D;&#x3D; &quot;_id&quot; &amp;&amp; !fields.has(id)) {
+          fields.set(id, field);
+        }
+      }
+    }
+    return [
+      {
+        id: &quot;_id&quot;,
+        label: $localize&#x60;The user itself&#x60;,
+        dataType: EntityDatatype.dataType,
+        additional: profileTypes.map((type) &#x3D;&gt; type.ENTITY_TYPE),
+      },
+      ...fieldOptions([...fields.entries()]),
+    ];
+  });
+
   @Output() conditionsChange &#x3D; new EventEmitter&lt;any&gt;();
 
   private readonly conditionsSignal &#x3D; signal&lt;any&gt;({});
@@ -2052,8 +2154,8 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     (field: FormFieldConfig) &#x3D;&gt; boolean
   &gt;();
 
-  /** rows switched to compare with a field of the current record, before that field is selected */
-  private readonly referenceRows &#x3D; new WeakSet&lt;object&gt;();
+  /** rows switched to compare with a field of the current record or user, before that field is selected */
+  private readonly referenceRows &#x3D; new WeakMap&lt;object, CompareMode&gt;();
 
   /** the fields a condition can be set on, with the properties of embedded fields in their place (see &#x60;FilterService.getConditionFields&#x60;) */
   readonly conditionFields &#x3D; computed(() &#x3D;&gt; {
@@ -2069,6 +2171,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
   private readonly entitySchemaService &#x3D; inject(EntitySchemaService);
   private readonly filterService &#x3D; inject(FilterService);
   private readonly entityRelations &#x3D; inject(EntityRelationsService);
+  private readonly entityRegistry &#x3D; inject(EntityRegistry);
   private readonly dialog &#x3D; inject(MatDialog);
 
   ngOnInit(): void {
@@ -2139,7 +2242,7 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Per row: whether it compares with a field of the current record instead of a fixed value,
+   * Per row: what it compares with (a fixed value, a field of the current record or of the current user),
    * and the id of that field once it is chosen. Kept once per change of the rows for the template.
    * Reads &#x60;conditionsSignal&#x60;, which gets a new object on every change, as the rows are edited in place.
    */
@@ -2149,45 +2252,49 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
     ),
   );
 
-  /** whether the given row compares with a field of the current record instead of a fixed value */
+  /** whether the given row compares with a field of the current record or user instead of a fixed value */
   isReferenceRow(conditionIndex: number): boolean {
-    return this.rowReferences()[conditionIndex]?.isReference ?? false;
+    return (this.rowReferences()[conditionIndex]?.mode ?? &quot;value&quot;) !&#x3D;&#x3D; &quot;value&quot;;
   }
 
   private referenceOf(condition: Record&lt;string, unknown&gt;): {
-    isReference: boolean;
+    mode: CompareMode;
     referencedField?: string;
   } {
+    if (!this.currentRecordType()) {
+      return { mode: &quot;value&quot; };
+    }
     const { positive } &#x3D; splitNegation(
       condition?.[this.getConditionField(condition)],
     );
-    const placeholder &#x3D; [
+    const values &#x3D; [
       positive,
       positive?.$eq,
       positive?.$in?.[0],
       positive?.$elemMatch?.$in?.[0],
-    ].find(isCurrentRecordPlaceholder);
-    const referencedField &#x3D; placeholder &amp;&amp; placeholderFieldId(placeholder);
-    return {
-      isReference:
-        !!this.currentRecordType() &amp;&amp;
-        (this.referenceRows.has(condition) || referencedField !&#x3D;&#x3D; undefined),
-      referencedField,
-    };
+    ];
+    const placeholder &#x3D; values.find(isConditionPlaceholder);
+    if (placeholder) {
+      return {
+        mode: parseConditionPlaceholder(placeholder).source,
+        referencedField: conditionPlaceholderFieldId(placeholder),
+      };
+    }
+    return { mode: this.referenceRows.get(condition) ?? &quot;value&quot; };
   }
 
-  /** switch a row between comparing with a fixed value and with a field of the current record */
-  setReferenceRow(conditionIndex: number, isReference: boolean): void {
+  /** switch a row between comparing with a fixed value, a field of the current record and a field of the current user */
+  setCompareMode(conditionIndex: number, mode: CompareMode): void {
     const row &#x3D; this.rowAt(conditionIndex);
-    if (!row?.fieldKey || this.isReferenceRow(conditionIndex) &#x3D;&#x3D;&#x3D; isReference) {
+    if (!row?.fieldKey || this.rowReferences()[conditionIndex]?.mode &#x3D;&#x3D;&#x3D; mode) {
       return;
     }
 
     const { condition, fieldKey } &#x3D; row;
-    if (isReference) {
-      this.referenceRows.add(condition);
-    } else {
+    if (mode &#x3D;&#x3D;&#x3D; &quot;value&quot;) {
       this.referenceRows.delete(condition);
+    } else {
+      this.referenceRows.set(condition, mode);
     }
     // the value does not fit the new mode, an &quot;is not&quot; the admin chose still applies
     condition[fieldKey] &#x3D; withSameNegation(condition[fieldKey], null);
@@ -2199,27 +2306,39 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
 
   onReferencedFieldChange(
     conditionIndex: number,
-    recordFieldId: string | string[],
+    referencedFieldId: string | string[],
   ): void {
-    const actualRecordFieldId &#x3D; Array.isArray(recordFieldId)
-      ? recordFieldId[0]
-      : recordFieldId;
+    const actualFieldId &#x3D; Array.isArray(referencedFieldId)
+      ? referencedFieldId[0]
+      : referencedFieldId;
     const row &#x3D; this.rowAt(conditionIndex);
-    if (!row || !actualRecordFieldId) return;
+    if (!row) return;
 
     const { condition, fieldKey } &#x3D; row;
+    const mode &#x3D; this.rowReferences()[conditionIndex]?.mode;
+    if (!actualFieldId) {
+      // the row keeps comparing with a field, which is not chosen anymore
+      this.referenceRows.set(condition, mode);
+      condition[fieldKey] &#x3D; withSameNegation(condition[fieldKey], null);
+      this.commit();
+      return;
+    }
+
     const fieldConfig &#x3D; this.fieldConfigOf(fieldKey);
     if (!fieldConfig) return;
 
-    const placeholder &#x3D; CURRENT_RECORD_PLACEHOLDER_PREFIX + actualRecordFieldId;
-    const recordField &#x3D;
-      this.currentRecordType()?.schema.get(actualRecordFieldId) ??
-      this.linkedRecordFields().find(({ id }) &#x3D;&gt; id &#x3D;&#x3D;&#x3D; actualRecordFieldId);
+    const source &#x3D; mode &#x3D;&#x3D;&#x3D; &quot;user&quot; ? &quot;user&quot; : &quot;record&quot;;
+    const placeholder &#x3D; createConditionPlaceholder(source, actualFieldId);
+    const referencedField &#x3D;
+      source &#x3D;&#x3D;&#x3D; &quot;user&quot;
+        ? this.userFieldOptions().find(({ id }) &#x3D;&gt; id &#x3D;&#x3D;&#x3D; actualFieldId)
+        : (this.currentRecordType()?.schema.get(actualFieldId) ??
+          this.linkedRecordFields().find(({ id }) &#x3D;&gt; id &#x3D;&#x3D;&#x3D; actualFieldId));
     const conditionFieldConfig &#x3D; {
       ...fieldConfig,
       // the placeholder resolves to all values of a multi-value record field, which only match in a list (&#x60;$in&#x60;)
       isArray:
-        !!recordField?.isArray ||
+        !!referencedField?.isArray ||
         shouldUseMultiSelectCondition(
           fieldConfig,
           this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
@@ -2362,12 +2481,17 @@ export class ConditionsEditorComponent implements OnInit, OnChanges {
             additional: this.entityConstructor().ENTITY_TYPE,
           }
         : fieldConfig;
-    return (recordField) &#x3D;&gt;
-      recordField.dataType !&#x3D;&#x3D; comparedWith.dataType ||
-      !isEqual(
-        asArray(recordField.additional ?? []),
-        asArray(comparedWith.additional ?? []),
-      );
+    const comparedTypes &#x3D; asArray(comparedWith.additional ?? []);
+    return (recordField) &#x3D;&gt; {
+      if (recordField.dataType !&#x3D;&#x3D; comparedWith.dataType) {
+        return true;
+      }
+      const types &#x3D; asArray(recordField.additional ?? []);
+      // &quot;the user itself&quot; is a record of one of the user profile types, so it fits a field linking to any of them
+      return recordField.id &#x3D;&#x3D;&#x3D; &quot;_id&quot;
+        ? !types.some((type) &#x3D;&gt; comparedTypes.includes(type))
+        : !isEqual(types, comparedTypes);
+    };
   }
 
   private onFormValueChange(
@@ -2559,11 +2683,19 @@ function linkedFieldOptions({
           conditionFormFieldConfigs.get(conditionId + &quot;&quot;);
           as formFieldConfig
         ) {
-          @if (reference.isReference) {
+          @if (reference.mode !&#x3D;&#x3D; &quot;value&quot;) {
             &lt;mat-form-field class&#x3D;&quot;value-input&quot; floatLabel&#x3D;&quot;always&quot;&gt;
-              &lt;mat-label i18n&gt;Field of the edited record&lt;/mat-label&gt;
+              @if (reference.mode &#x3D;&#x3D;&#x3D; &quot;user&quot;) {
+                &lt;mat-label i18n&gt;Field of the current user&lt;/mat-label&gt;
+              } @else {
+                &lt;mat-label i18n&gt;Field of the edited record&lt;/mat-label&gt;
+              }
               &lt;app-entity-field-select
-                [options]&#x3D;&quot;referenceFieldOptions()&quot;
+                [options]&#x3D;&quot;
+                  reference.mode &#x3D;&#x3D;&#x3D; &#x27;user&#x27;
+                    ? userFieldOptions()
+                    : referenceFieldOptions()
+                &quot;
                 [value]&#x3D;&quot;reference.referencedField&quot;
                 [hideOption]&#x3D;&quot;referenceFieldFilters.get(conditionId + &#x27;&#x27;)&quot;
                 (valueChange)&#x3D;&quot;onReferencedFieldChange(conditionId, $event)&quot;
@@ -2627,19 +2759,19 @@ function linkedFieldOptions({
   &lt;/div&gt;
 &lt;/div&gt;
 
-&lt;!-- whether a row compares with a fixed value or with a field of the edited record --&gt;
+&lt;!-- whether a row compares with a fixed value, a field of the edited record or a field of the current user --&gt;
 &lt;ng-template #compareMode let-conditionId&gt;
   &lt;mat-button-toggle-group
     class&#x3D;&quot;compare-mode&quot;
-    [value]&#x3D;&quot;rowReferences()[conditionId].isReference&quot;
-    (change)&#x3D;&quot;setReferenceRow(conditionId, $event.value)&quot;
+    [value]&#x3D;&quot;rowReferences()[conditionId].mode&quot;
+    (change)&#x3D;&quot;setCompareMode(conditionId, $event.value)&quot;
     [disabled]&#x3D;&quot;disabled&quot;
     hideSingleSelectionIndicator
     aria-label&#x3D;&quot;Compared with&quot;
     i18n-aria-label
   &gt;
     &lt;mat-button-toggle
-      [value]&#x3D;&quot;false&quot;
+      value&#x3D;&quot;value&quot;
       aria-label&#x3D;&quot;a fixed value&quot;
       i18n-aria-label
       matTooltip&#x3D;&quot;a fixed value&quot;
@@ -2648,7 +2780,7 @@ function linkedFieldOptions({
       &lt;app-fa-dynamic-icon icon&#x3D;&quot;circle&quot;&gt;&lt;/app-fa-dynamic-icon&gt;
     &lt;/mat-button-toggle&gt;
     &lt;mat-button-toggle
-      [value]&#x3D;&quot;true&quot;
+      value&#x3D;&quot;record&quot;
       aria-label&#x3D;&quot;a field of the edited record&quot;
       i18n-aria-label
       matTooltip&#x3D;&quot;a field of the edited record&quot;
@@ -2658,6 +2790,15 @@ function linkedFieldOptions({
         icon&#x3D;&quot;circle-left&quot;
         class&#x3D;&quot;mirror-in-rtl&quot;
       &gt;&lt;/app-fa-dynamic-icon&gt;
+    &lt;/mat-button-toggle&gt;
+    &lt;mat-button-toggle
+      value&#x3D;&quot;user&quot;
+      aria-label&#x3D;&quot;a field of the current user&quot;
+      i18n-aria-label
+      matTooltip&#x3D;&quot;a field of the current user&quot;
+      i18n-matTooltip
+    &gt;
+      &lt;app-fa-dynamic-icon icon&#x3D;&quot;user&quot;&gt;&lt;/app-fa-dynamic-icon&gt;
     &lt;/mat-button-toggle&gt;
   &lt;/mat-button-toggle-group&gt;
 &lt;/ng-template&gt;
@@ -2751,7 +2892,7 @@ function linkedFieldOptions({
 <script src="../js/libs/htmlparser.js"></script>
 <script src="../js/libs/deep-iterator.js"></script>
 <script>
-        var COMPONENT_TEMPLATE = '<div><div class="flex-row align-center gap-regular margin-bottom-regular">  <mat-button-toggle-group    [value]="combinator()"    (change)="setCombinator($event.value)"    [disabled]="disabled"    hideSingleSelectionIndicator  >    <mat-button-toggle      value="any"      matTooltip=\'A record matches as soon as one of the conditions below applies ("or").\'      i18n-matTooltip      i18n="        Option of a toggle choosing how several conditions are combined (or)      "    >      Any condition matches    </mat-button-toggle>    <mat-button-toggle      value="all"      matTooltip=\'A record matches only if every one of the conditions below applies ("and").\'      i18n-matTooltip      i18n="        Option of a toggle choosing how several conditions are combined (and)      "    >      All conditions match    </mat-button-toggle>  </mat-button-toggle-group></div><div  class="conditions-container"  [class.has-compare-mode]="!!currentRecordType()">  <div class="conditions-list flex-column">    @for (      condition of conditionsArray();      track $index;      let conditionId = $index    ) {      @let reference = rowReferences()[conditionId];      <div class="condition-item flex-row flex-wrap gap-regular align-center">        <mat-form-field class="field-selector">          <mat-label i18n>Field</mat-label>          <app-entity-field-select            [entityType]="entityConstructor()"            [options]="conditionFields().options"            [excludedFields]="conditionFields().excludedFields"            [value]="getConditionField(condition)"            [showInternalIdField]="              showInternalIdField() || !!currentRecordType()            "            (valueChange)="onConditionFieldChange(conditionId, $event)"          ></app-entity-field-select>        </mat-form-field>        <mat-form-field class="operator-select">          <mat-label i18n>Condition</mat-label>          <mat-select            [value]="isNegated(conditionId)"            (valueChange)="setNegated(conditionId, $event)"            [disabled]="disabled"          >            <mat-option [value]="false" i18n>is</mat-option>            <mat-option [value]="true" i18n>is not</mat-option>          </mat-select>        </mat-form-field>        @if (          conditionFormFieldConfigs.get(conditionId + "");          as formFieldConfig        ) {          @if (reference.isReference) {            <mat-form-field class="value-input" floatLabel="always">              <mat-label i18n>Field of the edited record</mat-label>              <app-entity-field-select                [options]="referenceFieldOptions()"                [value]="reference.referencedField"                [hideOption]="referenceFieldFilters.get(conditionId + \'\')"                (valueChange)="onReferencedFieldChange(conditionId, $event)"              ></app-entity-field-select>              @if (currentRecordType()) {                <div matSuffix>                  <ng-container                    [ngTemplateOutlet]="compareMode"                    [ngTemplateOutletContext]="{ $implicit: conditionId }"                  ></ng-container>                </div>              }            </mat-form-field>          } @else if (            conditionFormControls.get(conditionId + "");            as formControl          ) {            <mat-form-field class="value-input" floatLabel="always">              <mat-label>{{ formFieldConfig.label }}</mat-label>              <app-dynamic-edit                [formFieldConfig]="formFieldConfig"                [formControl]="formControl"              ></app-dynamic-edit>              @if (currentRecordType()) {                <div matSuffix>                  <ng-container                    [ngTemplateOutlet]="compareMode"                    [ngTemplateOutletContext]="{ $implicit: conditionId }"                  ></ng-container>                </div>              }            </mat-form-field>          }        }        <button          mat-icon-button          type="button"          style="margin: auto"          color="warn"          (click)="deleteCondition(conditionId)"          matTooltip="Delete condition"          i18n-matTooltip        >          <fa-icon icon="trash"></fa-icon>        </button>      </div>    }    <div class="hint margin-top-regular">{{ combinatorHint() }}</div>    <div class="button-row flex-row gap-small">      <app-icon-button icon="plus" (buttonClick)="addCondition()"        >&ngsp;<ng-container i18n>Add Condition</ng-container>      </app-icon-button>      <app-icon-button icon="code" (buttonClick)="openJsonEditor()">        {{ label }}      </app-icon-button>    </div>  </div></div><!-- whether a row compares with a fixed value or with a field of the edited record --><ng-template #compareMode let-conditionId>  <mat-button-toggle-group    class="compare-mode"    [value]="rowReferences()[conditionId].isReference"    (change)="setReferenceRow(conditionId, $event.value)"    [disabled]="disabled"    hideSingleSelectionIndicator    aria-label="Compared with"    i18n-aria-label  >    <mat-button-toggle      [value]="false"      aria-label="a fixed value"      i18n-aria-label      matTooltip="a fixed value"      i18n-matTooltip    >      <app-fa-dynamic-icon icon="circle"></app-fa-dynamic-icon>    </mat-button-toggle>    <mat-button-toggle      [value]="true"      aria-label="a field of the edited record"      i18n-aria-label      matTooltip="a field of the edited record"      i18n-matTooltip    >      <app-fa-dynamic-icon        icon="circle-left"        class="mirror-in-rtl"      ></app-fa-dynamic-icon>    </mat-button-toggle>  </mat-button-toggle-group></ng-template></div>'
+        var COMPONENT_TEMPLATE = '<div><div class="flex-row align-center gap-regular margin-bottom-regular">  <mat-button-toggle-group    [value]="combinator()"    (change)="setCombinator($event.value)"    [disabled]="disabled"    hideSingleSelectionIndicator  >    <mat-button-toggle      value="any"      matTooltip=\'A record matches as soon as one of the conditions below applies ("or").\'      i18n-matTooltip      i18n="        Option of a toggle choosing how several conditions are combined (or)      "    >      Any condition matches    </mat-button-toggle>    <mat-button-toggle      value="all"      matTooltip=\'A record matches only if every one of the conditions below applies ("and").\'      i18n-matTooltip      i18n="        Option of a toggle choosing how several conditions are combined (and)      "    >      All conditions match    </mat-button-toggle>  </mat-button-toggle-group></div><div  class="conditions-container"  [class.has-compare-mode]="!!currentRecordType()">  <div class="conditions-list flex-column">    @for (      condition of conditionsArray();      track $index;      let conditionId = $index    ) {      @let reference = rowReferences()[conditionId];      <div class="condition-item flex-row flex-wrap gap-regular align-center">        <mat-form-field class="field-selector">          <mat-label i18n>Field</mat-label>          <app-entity-field-select            [entityType]="entityConstructor()"            [options]="conditionFields().options"            [excludedFields]="conditionFields().excludedFields"            [value]="getConditionField(condition)"            [showInternalIdField]="              showInternalIdField() || !!currentRecordType()            "            (valueChange)="onConditionFieldChange(conditionId, $event)"          ></app-entity-field-select>        </mat-form-field>        <mat-form-field class="operator-select">          <mat-label i18n>Condition</mat-label>          <mat-select            [value]="isNegated(conditionId)"            (valueChange)="setNegated(conditionId, $event)"            [disabled]="disabled"          >            <mat-option [value]="false" i18n>is</mat-option>            <mat-option [value]="true" i18n>is not</mat-option>          </mat-select>        </mat-form-field>        @if (          conditionFormFieldConfigs.get(conditionId + "");          as formFieldConfig        ) {          @if (reference.mode !== "value") {            <mat-form-field class="value-input" floatLabel="always">              @if (reference.mode === "user") {                <mat-label i18n>Field of the current user</mat-label>              } @else {                <mat-label i18n>Field of the edited record</mat-label>              }              <app-entity-field-select                [options]="                  reference.mode === \'user\'                    ? userFieldOptions()                    : referenceFieldOptions()                "                [value]="reference.referencedField"                [hideOption]="referenceFieldFilters.get(conditionId + \'\')"                (valueChange)="onReferencedFieldChange(conditionId, $event)"              ></app-entity-field-select>              @if (currentRecordType()) {                <div matSuffix>                  <ng-container                    [ngTemplateOutlet]="compareMode"                    [ngTemplateOutletContext]="{ $implicit: conditionId }"                  ></ng-container>                </div>              }            </mat-form-field>          } @else if (            conditionFormControls.get(conditionId + "");            as formControl          ) {            <mat-form-field class="value-input" floatLabel="always">              <mat-label>{{ formFieldConfig.label }}</mat-label>              <app-dynamic-edit                [formFieldConfig]="formFieldConfig"                [formControl]="formControl"              ></app-dynamic-edit>              @if (currentRecordType()) {                <div matSuffix>                  <ng-container                    [ngTemplateOutlet]="compareMode"                    [ngTemplateOutletContext]="{ $implicit: conditionId }"                  ></ng-container>                </div>              }            </mat-form-field>          }        }        <button          mat-icon-button          type="button"          style="margin: auto"          color="warn"          (click)="deleteCondition(conditionId)"          matTooltip="Delete condition"          i18n-matTooltip        >          <fa-icon icon="trash"></fa-icon>        </button>      </div>    }    <div class="hint margin-top-regular">{{ combinatorHint() }}</div>    <div class="button-row flex-row gap-small">      <app-icon-button icon="plus" (buttonClick)="addCondition()"        >&ngsp;<ng-container i18n>Add Condition</ng-container>      </app-icon-button>      <app-icon-button icon="code" (buttonClick)="openJsonEditor()">        {{ label }}      </app-icon-button>    </div>  </div></div><!-- whether a row compares with a fixed value, a field of the edited record or a field of the current user --><ng-template #compareMode let-conditionId>  <mat-button-toggle-group    class="compare-mode"    [value]="rowReferences()[conditionId].mode"    (change)="setCompareMode(conditionId, $event.value)"    [disabled]="disabled"    hideSingleSelectionIndicator    aria-label="Compared with"    i18n-aria-label  >    <mat-button-toggle      value="value"      aria-label="a fixed value"      i18n-aria-label      matTooltip="a fixed value"      i18n-matTooltip    >      <app-fa-dynamic-icon icon="circle"></app-fa-dynamic-icon>    </mat-button-toggle>    <mat-button-toggle      value="record"      aria-label="a field of the edited record"      i18n-aria-label      matTooltip="a field of the edited record"      i18n-matTooltip    >      <app-fa-dynamic-icon        icon="circle-left"        class="mirror-in-rtl"      ></app-fa-dynamic-icon>    </mat-button-toggle>    <mat-button-toggle      value="user"      aria-label="a field of the current user"      i18n-aria-label      matTooltip="a field of the current user"      i18n-matTooltip    >      <app-fa-dynamic-icon icon="user"></app-fa-dynamic-icon>    </mat-button-toggle>  </mat-button-toggle-group></ng-template></div>'
     var COMPONENTS = [{'name': 'ActivityAttendanceSectionComponent', 'selector': 'app-activity-attendance-section'},{'name': 'ActivityCardComponent', 'selector': 'app-activity-card'},{'name': 'AddressEditComponent', 'selector': 'app-address-edit'},{'name': 'AddressGpsLocationComponent', 'selector': 'app-address-gps-location'},{'name': 'AddressSearchComponent', 'selector': 'app-address-search'},{'name': 'AdminAiAgentComponent', 'selector': 'app-admin-ai-agent'},{'name': 'AdminConfigCleanupComponent', 'selector': 'app-admin-config-cleanup'},{'name': 'AdminDashboardComponent', 'selector': 'app-admin-dashboard'},{'name': 'AdminDefaultValueComponent', 'selector': 'app-admin-default-value'},{'name': 'AdminDefaultValueDynamicComponent', 'selector': 'app-admin-default-value-dynamic'},{'name': 'AdminDefaultValueStaticComponent', 'selector': 'app-admin-default-value-static'},{'name': 'AdminDisplayConditionButtonComponent', 'selector': 'app-admin-display-condition-button'},{'name': 'AdminEditDescriptionOnlyFieldComponent', 'selector': 'app-admin-edit-description-only-field'},{'name': 'AdminEmbeddedArrayDataComponent', 'selector': 'app-admin-embedded-array-data'},{'name': 'AdminEntityComponent', 'selector': 'app-admin-entity'},{'name': 'AdminEntityDetailsComponent', 'selector': 'app-admin-entity-details'},{'name': 'AdminEntityFieldComponent', 'selector': 'app-admin-entity-field'},{'name': 'AdminEntityFormComponent', 'selector': 'app-admin-entity-form'},{'name': 'AdminEntityGeneralSettingsComponent', 'selector': 'app-admin-entity-general-settings'},{'name': 'AdminEntityLinkedRecordsComponent', 'selector': 'app-admin-entity-linked-records'},{'name': 'AdminEntityListComponent', 'selector': 'app-admin-entity-list'},{'name': 'AdminEntityPanelComponentComponent', 'selector': 'app-admin-entity-panel-component'},{'name': 'AdminEntityTypesComponent', 'selector': 'app-admin-entity-types'},{'name': 'AdminHierarchyFieldsComponent', 'selector': 'app-admin-hierarchy-fields'},{'name': 'AdminInheritedFieldComponent', 'selector': 'app-admin-inherited-field'},{'name': 'AdminListManagerComponent', 'selector': 'app-admin-list-manager'},{'name': 'AdminMatchingEntitiesComponent', 'selector': 'app-admin-matching-entities'},{'name': 'AdminMenuComponent', 'selector': 'app-admin-menu'},{'name': 'AdminMenuItemComponent', 'selector': 'app-admin-menu-item'},{'name': 'AdminMenuItemDetailsComponent', 'selector': 'app-admin-menu-item-details'},{'name': 'AdminNoteDetailsComponent', 'selector': 'app-admin-note-details'},{'name': 'AdminOverviewComponent', 'selector': 'app-admin-overview'},{'name': 'AdminPrimaryActionComponent', 'selector': 'app-admin-primary-action'},{'name': 'AdminRelatedEntityDetailsComponent', 'selector': 'app-admin-related-entity-details'},{'name': 'AdminRoleDetailsComponent', 'selector': 'app-admin-role-details'},{'name': 'AdminRolesListComponent', 'selector': 'app-admin-roles-list'},{'name': 'AdminSearchableCheckboxComponent', 'selector': 'app-admin-searchable-checkbox'},{'name': 'AdminSectionHeaderComponent', 'selector': 'app-admin-section-header'},{'name': 'AdminTabsComponent', 'selector': 'app-admin-tabs'},{'name': 'AdminWidgetDialogComponent', 'selector': 'app-admin-widget-dialog'},{'name': 'AdvancedFeaturesComponent', 'selector': 'app-advanced-features'},{'name': 'AffectedEntityValueComponent', 'selector': 'app-affected-entity-value'},{'name': 'AlertStoriesHelperComponent', 'selector': 'app-alert-demo'},{'name': 'AnonymizeOptionsComponent', 'selector': 'app-anonymize-options'},{'name': 'ApiClientCredentialsDialogComponent', 'selector': 'app-api-client-credentials-dialog'},{'name': 'ApiClientListComponent', 'selector': 'app-api-client-list'},{'name': 'ApiClientScopeSelectionComponent', 'selector': 'app-api-client-scope-selection'},{'name': 'AppComponent', 'selector': 'app-root'},{'name': 'ApplicationLoadingComponent', 'selector': 'app-application-loading'},{'name': 'AppVersionComponent', 'selector': 'app-version'},{'name': 'AssistantButtonComponent', 'selector': 'app-assistant-button'},{'name': 'AssistantDialogComponent', 'selector': 'app-assistant-dialog'},{'name': 'AttendanceBlockComponent', 'selector': 'app-attendance-block'},{'name': 'AttendanceCalendarComponent', 'selector': 'app-attendance-calendar'},{'name': 'AttendanceDayBlockComponent', 'selector': 'app-attendance-day-block'},{'name': 'AttendanceDetailsComponent', 'selector': 'app-attendance-details'},{'name': 'AttendanceManagerComponent', 'selector': 'app-attendance-manager'},{'name': 'AttendanceSummaryComponent', 'selector': 'app-attendance-summary'},{'name': 'AttendanceWeekDashboardComponent', 'selector': 'app-attendance-week-dashboard'},{'name': 'AttendanceWeekDashboardSettingsComponent', 'selector': 'app-attendance-week-dashboard-settings'},{'name': 'AutomatedFieldMappingComponent', 'selector': 'app-automated-field-mapping'},{'name': 'AutomatedFieldUpdateComponent', 'selector': 'app-automated-field-update'},{'name': 'BackgroundProcessingIndicatorComponent', 'selector': 'app-background-processing-indicator'},{'name': 'BasicAutocompleteComponent', 'selector': 'app-basic-autocomplete'},{'name': 'BetaFeatureComponent', 'selector': 'app-beta-feature'},{'name': 'BirthdayDashboardComponent', 'selector': 'app-birthday-dashboard'},{'name': 'BirthdayDashboardSettingsComponent', 'selector': 'app-birthday-dashboard-settings'},{'name': 'BulkLinkExternalProfilesComponent', 'selector': 'app-bulk-link-external-profiles'},{'name': 'BulkMergeRecordsComponent', 'selector': 'app-bulk-merge-records'},{'name': 'ChangeHistoryActionBadgeComponent', 'selector': 'app-change-history-action-badge'},{'name': 'ChangeHistoryChangedFieldsComponent', 'selector': 'app-change-history-changed-fields'},{'name': 'ChangeHistoryDialogComponent', 'selector': 'app-change-history-dialog'},{'name': 'ChangeHistoryListComponent', 'selector': 'app-change-history-list'},{'name': 'ChangelogComponent', 'selector': ''},{'name': 'ChooseUseCaseComponent', 'selector': 'app-choose-use-case'},{'name': 'ColorInputComponent', 'selector': 'app-color-input'},{'name': 'ComingSoonComponent', 'selector': 'app-coming-soon'},{'name': 'CompareRevComponent', 'selector': 'app-compare-rev'},{'name': 'ConditionalColorConfigComponent', 'selector': 'app-conditional-color-config'},{'name': 'ConditionalColorSectionComponent', 'selector': 'app-conditional-color-section'},{'name': 'ConditionEditorDialogComponent', 'selector': 'app-condition-editor-dialog'},{'name': 'ConditionsEditorComponent', 'selector': 'app-conditions-editor'},{'name': 'ConfigurableEnumCleanupComponent', 'selector': 'app-configurable-enum-cleanup'},{'name': 'ConfigureEntityFieldValidatorComponent', 'selector': 'app-configure-entity-field-validator'},{'name': 'ConfigureEnumPopupComponent', 'selector': 'app-configure-enum-popup'},{'name': 'ConfigureTranslationsPopupComponent', 'selector': 'app-configure-translations-popup'},{'name': 'ConfirmationDialogComponent', 'selector': 'app-confirmation-dialog'},{'name': 'ConflictResolutionListComponent', 'selector': 'app-conflict-resolution-list'},{'name': 'ContextAwareAssistantComponent', 'selector': 'app-context-aware-assistant'},{'name': 'CreateApiClientDialogComponent', 'selector': 'app-create-api-client-dialog'},{'name': 'CustomFormLinkButtonComponent', 'selector': 'app-custom-form-link-button'},{'name': 'CustomIntervalComponent', 'selector': 'app-custom-interval'},{'name': 'DashboardComponent', 'selector': 'app-dashboard'},{'name': 'DashboardListWidgetComponent', 'selector': 'app-dashboard-list-widget'},{'name': 'DashboardWidgetComponent', 'selector': 'app-dashboard-widget'},{'name': 'DataPrivacyComponent', 'selector': 'app-data-privacy'},{'name': 'DateImportConfigComponent', 'selector': 'app-date-import-config'},{'name': 'DateImportDialogComponent', 'selector': 'app-date-import-dialog'},{'name': 'DateRangeFilterComponent', 'selector': 'app-date-range-filter'},{'name': 'DateRangeFilterPanelComponent', 'selector': 'app-date-range-filter-panel'},{'name': 'DateValidatorSettingComponent', 'selector': 'app-date-validator-setting'},{'name': 'DemoDataGeneratingProgressDialogComponent', 'selector': ''},{'name': 'DialogButtonsComponent', 'selector': 'app-dialog-buttons'},{'name': 'DialogCloseComponent', 'selector': 'app-dialog-close'},{'name': 'DialogViewComponent', 'selector': ''},{'name': 'DisabledWrapperComponent', 'selector': 'app-disabled-wrapper'},{'name': 'DiscreteImportConfigComponent', 'selector': 'app-discrete-import-config'},{'name': 'DiscreteImportDialogComponent', 'selector': 'app-discrete-import-dialog'},{'name': 'DisplayAgeComponent', 'selector': 'app-display-age'},{'name': 'DisplayAttendanceComponent', 'selector': 'app-display-attendance'},{'name': 'DisplayAuditRecordComponent', 'selector': 'app-display-audit-record'},{'name': 'DisplayAuditTimestampComponent', 'selector': 'app-display-audit-timestamp'},{'name': 'DisplayAuditUserComponent', 'selector': 'app-display-audit-user'},{'name': 'DisplayCalculatedValueComponent', 'selector': 'app-display-calculated-value'},{'name': 'DisplayCheckmarkComponent', 'selector': 'app-display-tick'},{'name': 'DisplayConfigurableEnumComponent', 'selector': 'app-display-configurable-enum'},{'name': 'DisplayDateComponent', 'selector': 'app-display-date'},{'name': 'DisplayDateRangeComponent', 'selector': 'app-display-date-range'},{'name': 'DisplayDescriptionOnlyComponent', 'selector': 'app-display-description-only'},{'name': 'DisplayEmailComponent', 'selector': 'app-display-email'},{'name': 'DisplayEntityComponent', 'selector': 'app-display-entity'},{'name': 'DisplayEntityTypeComponent', 'selector': 'app-display-entity-type'},{'name': 'DisplayImgComponent', 'selector': 'app-display-img'},{'name': 'DisplayLongTextComponent', 'selector': 'app-display-long-text'},{'name': 'DisplayMonthComponent', 'selector': 'app-display-month'},{'name': 'DisplayParticipantsCountComponent', 'selector': 'app-display-participants-count'},{'name': 'DisplayPercentageComponent', 'selector': 'app-display-percentage'},{'name': 'DisplayRecurringIntervalComponent', 'selector': 'app-display-recurring-interval'},{'name': 'DisplayRelatedEmbeddedFieldComponent', 'selector': 'app-display-related-embedded-field'},{'name': 'DisplaySchemaEmbedArrayComponent', 'selector': 'app-display-schema-embed-array'},{'name': 'DisplayTextComponent', 'selector': 'app-display-text'},{'name': 'DisplayTodoCompletionComponent', 'selector': 'app-display-todo-completion'},{'name': 'DisplayTranslatableTextComponent', 'selector': 'app-display-translatable-text'},{'name': 'DisplayUnitComponent', 'selector': 'app-display-unit'},{'name': 'DisplayUrlComponent', 'selector': 'app-display-url'},{'name': 'DynamicEditComponent', 'selector': 'app-dynamic-edit'},{'name': 'EditAgeComponent', 'selector': 'app-edit-age'},{'name': 'EditApiClientScopesDialogComponent', 'selector': 'app-edit-api-client-scopes-dialog'},{'name': 'EditAttendanceComponent', 'selector': 'app-edit-attendance'},{'name': 'EditAvailableLocalesComponent', 'selector': 'app-edit-available-locales'},{'name': 'EditBooleanComponent', 'selector': 'app-edit-boolean'},{'name': 'EditConditionComponent', 'selector': 'app-edit-condition'},{'name': 'EditConfigurableEnumComponent', 'selector': 'app-edit-configurable-enum'},{'name': 'EditDateComponent', 'selector': 'app-edit-date'},{'name': 'EditDateFormatComponent', 'selector': 'app-edit-date-format'},{'name': 'EditDateRangeComponent', 'selector': 'app-edit-date-range'},{'name': 'EditEmailComponent', 'selector': 'app-edit-email'},{'name': 'EditEntityComponent', 'selector': 'app-edit-entity'},{'name': 'EditEntityTypeComponent', 'selector': 'app-edit-entity-type'},{'name': 'EditExternalProfileLinkComponent', 'selector': 'app-edit-external-profile-link'},{'name': 'EditFileComponent', 'selector': 'app-edit-file'},{'name': 'EditImportColumnMappingComponent', 'selector': 'app-edit-import-column-mapping'},{'name': 'EditJsonComponent', 'selector': 'app-edit-json'},{'name': 'EditLegacyAttendanceComponent', 'selector': 'app-edit-legacy-attendance'},{'name': 'EditLocationComponent', 'selector': 'app-edit-location'},{'name': 'EditLongTextComponent', 'selector': 'app-edit-long-text'},{'name': 'EditMatchingEntitySideComponent', 'selector': 'app-edit-matching-entity-side'},{'name': 'EditMonthComponent', 'selector': 'app-edit-month'},{'name': 'EditNewMatchActionComponent', 'selector': 'app-new-match-action'},{'name': 'EditNumberComponent', 'selector': 'app-edit-number'},{'name': 'EditPhotoComponent', 'selector': 'app-edit-photo'},{'name': 'EditPrefilledValuesComponent', 'selector': 'app-edit-prefilled-values'},{'name': 'EditProgressDashboardComponent', 'selector': 'app-edit-progress-dashboard'},{'name': 'EditPublicFormColumnsComponent', 'selector': 'app-edit-public-form-columns'},{'name': 'EditPublicFormRelatedEntitiesComponent', 'selector': 'app-edit-public-form-related-entities'},{'name': 'EditPublicformRouteComponent', 'selector': 'app-edit-publicform-route'},{'name': 'EditRecurringIntervalComponent', 'selector': 'app-edit-recurring-interval'},{'name': 'EditReportDefinitionComponent', 'selector': 'app-edit-report-definition'},{'name': 'EditReportModeComponent', 'selector': 'app-edit-report-mode'},{'name': 'EditReportPeriodToggleComponent', 'selector': 'app-edit-report-period-toggle'},{'name': 'EditSchemaEmbedArrayComponent', 'selector': 'app-edit-schema-embed-array'},{'name': 'EditTemplateExportFileComponent', 'selector': 'app-template-export-file'},{'name': 'EditTemplateExportRelatedRecordsComponent', 'selector': 'app-edit-template-export-related-records'},{'name': 'EditTextComponent', 'selector': 'app-edit-text'},{'name': 'EditTextWithAutocompleteComponent', 'selector': 'app-edit-text-with-autocomplete'},{'name': 'EditTodoCompletionComponent', 'selector': 'app-edit-todo-completion'},{'name': 'EditUrlComponent', 'selector': 'app-edit-url'},{'name': 'EmailTemplateSelectionDialogComponent', 'selector': 'app-email-template-selection-dialog'},{'name': 'EmbeddedArrayDataComponent', 'selector': 'app-embedded-array-data'},{'name': 'EntitiesTableComponent', 'selector': 'app-entities-table'},{'name': 'EntityActionsMenuComponent', 'selector': 'app-entity-actions-menu'},{'name': 'EntityArchivedInfoComponent', 'selector': 'app-entity-archived-info'},{'name': 'EntityBlockComponent', 'selector': 'app-entity-block'},{'name': 'EntityBulkActionsComponent', 'selector': 'app-entity-bulk-actions'},{'name': 'EntityBulkEditComponent', 'selector': 'app-entity-bulk-edit'},{'name': 'EntityCountDashboardComponent', 'selector': 'app-entity-count-dashboard-widget'},{'name': 'EntityCountDashboardSettingsComponent', 'selector': 'app-entity-count-dashboard-settings'},{'name': 'EntityCreateButtonComponent', 'selector': 'app-entity-create-button'},{'name': 'EntityDetailsComponent', 'selector': 'app-entity-details'},{'name': 'EntityFieldEditComponent', 'selector': 'app-entity-field-edit'},{'name': 'EntityFieldLabelComponent', 'selector': 'app-entity-field-label'},{'name': 'EntityFieldSelectComponent', 'selector': 'app-entity-field-select'},{'name': 'EntityFieldsMenuComponent', 'selector': 'app-entity-fields-menu'},{'name': 'EntityFieldViewComponent', 'selector': 'app-entity-field-view'},{'name': 'EntityFormComponent', 'selector': 'app-entity-form'},{'name': 'EntityImportConfigComponent', 'selector': 'app-entity-import-config'},{'name': 'EntityListComponent', 'selector': 'app-entity-list'},{'name': 'EntityTypeSelectComponent', 'selector': 'app-entity-type-select'},{'name': 'EntityUserComponent', 'selector': 'app-entity-user'},{'name': 'ErrorHintComponent', 'selector': 'app-error-hint'},{'name': 'ExportDialogComponent', 'selector': 'app-export-dialog'},{'name': 'FaDynamicIconComponent', 'selector': 'app-fa-dynamic-icon'},{'name': 'FeatureDisabledInfoComponent', 'selector': 'app-feature-disabled-info'},{'name': 'FeaturePermissionDialogComponent', 'selector': 'app-feature-permission-dialog'},{'name': 'FilterComponent', 'selector': 'app-filter'},{'name': 'FilterOverlayComponent', 'selector': 'app-filter-overlay'},{'name': 'FormComponent', 'selector': 'app-form'},{'name': 'FreeTextFilterComponent', 'selector': 'app-free-text-filter'},{'name': 'GotoThirdPartySystemComponent', 'selector': 'app-goto-third-party-system'},{'name': 'GroupedChildAttendanceComponent', 'selector': 'app-grouped-child-attendance'},{'name': 'HelpButtonComponent', 'selector': 'app-help-button'},{'name': 'HierarchyChildCountComponent', 'selector': 'app-hierarchy-child-count'},{'name': 'HierarchyToolbarComponent', 'selector': 'app-hierarchy-toolbar'},{'name': 'HierarchyTreeCellComponent', 'selector': 'app-hierarchy-tree-cell'},{'name': 'HintBoxComponent', 'selector': 'app-hint-box'},{'name': 'HorizontalScrollComponent', 'selector': 'app-horizontal-scroll'},{'name': 'IconButtonComponent', 'selector': 'app-icon-button'},{'name': 'IconComponent', 'selector': 'app-icon-input'},{'name': 'ImagePopupComponent', 'selector': 'app-image-popup'},{'name': 'ImportAdditionalActionsComponent', 'selector': 'app-import-additional-actions'},{'name': 'ImportantNotesDashboardComponent', 'selector': 'app-important-notes-dashboard'},{'name': 'ImportantNotesDashboardSettingsComponent', 'selector': 'app-important-notes-dashboard-settings'},{'name': 'ImportColumnMappingComponent', 'selector': 'app-import-column-mapping'},{'name': 'ImportComponent', 'selector': 'app-import'},{'name': 'ImportConfirmSummaryComponent', 'selector': 'app-import-confirm-summary'},{'name': 'ImportEntityTypeComponent', 'selector': 'app-import-entity-type'},{'name': 'ImportFileComponent', 'selector': 'app-import-file'},{'name': 'ImportHistoryComponent', 'selector': 'app-import-history'},{'name': 'ImportMatchExistingComponent', 'selector': 'app-import-match-existing'},{'name': 'ImportReviewDataComponent', 'selector': 'app-import-review-data'},{'name': 'InheritedValueButtonComponent', 'selector': 'app-inherited-value-button'},{'name': 'JsonEditorComponent', 'selector': 'app-json-editor'},{'name': 'JsonEditorDialogComponent', 'selector': 'app-json-editor-dialog'},{'name': 'LanguageSelectComponent', 'selector': 'app-language-select'},{'name': 'LinkExternalProfileDialogComponent', 'selector': 'app-link-external-profile-dialog'},{'name': 'ListFilterComponent', 'selector': 'app-list-filter'},{'name': 'ListPaginatorComponent', 'selector': 'app-list-paginator'},{'name': 'LocationImportConfigComponent', 'selector': 'app-location-import-config'},{'name': 'LoginComponent', 'selector': 'app-login'},{'name': 'MapComponent', 'selector': 'app-map'},{'name': 'MapPopupComponent', 'selector': 'app-map-popup'},{'name': 'MapPropertiesPopupComponent', 'selector': 'app-map-properties-popup'},{'name': 'MarkdownPageComponent', 'selector': 'app-markdown-page'},{'name': 'MatchingEntitiesComponent', 'selector': 'app-matching-entities'},{'name': 'MenuItemComponent', 'selector': 'app-menu-item'},{'name': 'MenuItemFormComponent', 'selector': 'app-menu-item-form'},{'name': 'MenuItemListEditorComponent', 'selector': 'app-menu-item-list-editor'},{'name': 'MergeAccountSectionComponent', 'selector': 'app-merge-account-section'},{'name': 'MergeFieldsComponent', 'selector': 'app-merge-fields'},{'name': 'NavigationComponent', 'selector': 'app-navigation'},{'name': 'NoCommonValueHintComponent', 'selector': 'app-no-common-value-hint'},{'name': 'NoteDetailsComponent', 'selector': 'app-note-details'},{'name': 'NotesDashboardComponent', 'selector': 'app-no-recent-notes-dashboard'},{'name': 'NotesDashboardSettingsComponent', 'selector': 'app-notes-dashboard-settings'},{'name': 'NotesRelatedToEntityComponent', 'selector': 'app-notes-related-to-entity'},{'name': 'NotFoundComponent', 'selector': 'app-not-found'},{'name': 'NotificationComponent', 'selector': 'app-notification'},{'name': 'NotificationItemComponent', 'selector': 'app-notification-item'},{'name': 'NotificationLinkComponent', 'selector': 'app-notification-link'},{'name': 'NotificationRuleComponent', 'selector': 'app-notification-rule'},{'name': 'NotificationSettingsComponent', 'selector': 'app-notification-settings'},{'name': 'NumberValidatorSettingComponent', 'selector': 'app-number-validator-setting'},{'name': 'ObjectTableComponent', 'selector': 'app-object-table'},{'name': 'ParsedFileInputComponent', 'selector': 'app-parsed-file-input'},{'name': 'PatternValidatorSettingComponent', 'selector': 'app-pattern-validator-setting'},{'name': 'PermissionCheckboxComponent', 'selector': 'app-permission-checkbox'},{'name': 'PermissionMatrixComponent', 'selector': 'app-permission-matrix'},{'name': 'PillComponent', 'selector': 'app-pill'},{'name': 'PoweredByComponent', 'selector': 'app-powered-by'},{'name': 'PrimaryActionComponent', 'selector': 'app-primary-action'},{'name': 'ProfileComponent', 'selector': 'app-profile'},{'name': 'ProgressComponent', 'selector': 'app-progress'},{'name': 'ProgressDashboardComponent', 'selector': 'app-progress-dashboard'},{'name': 'ProgressDashboardSettingsComponent', 'selector': 'app-progress-dashboard-settings'},{'name': 'ProgressDialogComponent', 'selector': ''},{'name': 'PublicFormComponent', 'selector': 'app-public-form'},{'name': 'PublicFormFormatWarningComponent', 'selector': 'app-public-form-format-warning'},{'name': 'PublicFormPermissionWarningComponent', 'selector': 'app-public-form-permission-warning'},{'name': 'PwaInstallComponent', 'selector': 'app-pwa-install'},{'name': 'ReadonlyFunctionComponent', 'selector': 'app-readonly-function'},{'name': 'RecordDiffComponent', 'selector': 'app-record-diff'},{'name': 'RecordIdDisplayComponent', 'selector': 'app-record-id-display'},{'name': 'RelatedEntitiesComponent', 'selector': 'app-related-entities'},{'name': 'RelatedEntitiesWithSummaryComponent', 'selector': 'app-related-entities-with-summary'},{'name': 'RelatedTimePeriodEntitiesComponent', 'selector': 'app-related-time-period-entities'},{'name': 'ReportingComponent', 'selector': 'app-reporting'},{'name': 'ReportRowComponent', 'selector': 'app-report-row'},{'name': 'ReviewDuplicatesComponent', 'selector': 'app-review-duplicates'},{'name': 'RolesIncompleteHintComponent', 'selector': 'app-roles-incomplete-hint'},{'name': 'RollCallComponent', 'selector': 'app-roll-call'},{'name': 'RollCallSetupComponent', 'selector': 'app-roll-call-setup'},{'name': 'RollCallTabComponent', 'selector': 'app-roll-call-tab'},{'name': 'RoutedViewComponent', 'selector': 'app-routed-view'},{'name': 'RowDetailsComponent', 'selector': 'app-row-details'},{'name': 'SchemaEmbedArrayDialogComponent', 'selector': 'app-schema-embed-array-dialog'},{'name': 'SchemaEmbedArrayEntryDialogComponent', 'selector': 'app-schema-embed-array-entry-dialog'},{'name': 'SchemaEmbedArrayTableComponent', 'selector': 'app-schema-embed-array-table'},{'name': 'SearchComponent', 'selector': 'app-search'},{'name': 'SelectionConditionValidatorSettingComponent', 'selector': 'app-selection-condition-validator-setting'},{'name': 'SelectReportComponent', 'selector': 'app-select-report'},{'name': 'SetupWizardButtonComponent', 'selector': 'app-setup-wizard-button'},{'name': 'SetupWizardComponent', 'selector': 'app-setup-wizard'},{'name': 'ShortcutDashboardComponent', 'selector': 'app-shortcut-dashboard'},{'name': 'ShortcutDashboardSettingsComponent', 'selector': 'app-shortcut-dashboard-settings'},{'name': 'ShowFileComponent', 'selector': 'app-show-file'},{'name': 'SqlCodeEditorComponent', 'selector': 'app-edit-sql-query'},{'name': 'SqlV2TableComponent', 'selector': 'app-sql-v2-table'},{'name': 'StringFilterComponent', 'selector': 'app-string-filter'},{'name': 'SubmissionSuccessComponent', 'selector': 'app-submission-success'},{'name': 'SubscriptionInfoComponent', 'selector': 'app-subscription-info'},{'name': 'SupportComponent', 'selector': 'app-support'},{'name': 'SyncStatusComponent', 'selector': 'app-sync-status'},{'name': 'SystemInitAssistantComponent', 'selector': 'app-system-init-assistant'},{'name': 'TemplateExportSelectionDialogComponent', 'selector': 'app-file-template-selection-dialog-component'},{'name': 'TemplateTooltipComponent', 'selector': 'TemplateTooltipComponent.SELECTOR'},{'name': 'TodosDashboardComponent', 'selector': 'app-todos-dashboard'},{'name': 'TodosDashboardSettingsComponent', 'selector': 'app-todos-dashboard-settings'},{'name': 'TodosRelatedToEntityComponent', 'selector': 'app-todos-related-to-entity'},{'name': 'TranslatableTextInputComponent', 'selector': 'app-translatable-text-input'},{'name': 'UiComponent', 'selector': 'app-ui'},{'name': 'UserDetailsComponent', 'selector': 'app-user-details'},{'name': 'UserLanguageSettingsComponent', 'selector': 'app-user-language-settings'},{'name': 'UserListComponent', 'selector': 'app-user-list'},{'name': 'UserProfileSetupComponent', 'selector': 'app-user-profile-setup'},{'name': 'ViewActionsComponent', 'selector': 'app-view-actions'},{'name': 'ViewDistanceComponent', 'selector': 'app-view-distance'},{'name': 'ViewFileComponent', 'selector': 'app-view-file'},{'name': 'ViewLocationComponent', 'selector': 'app-view-location'},{'name': 'ViewTitleComponent', 'selector': 'app-view-title'},{'name': 'WarningNotOptimizedForSmallScreenComponent', 'selector': 'app-warning-not-optimized-for-small-screen'},{'name': 'WidgetComponentSelectComponent', 'selector': 'app-widget-component-select'},{'name': 'WidgetContentComponent', 'selector': 'app-widget-content'},{'name': 'WithinParentValidatorSettingComponent', 'selector': 'app-within-parent-validator-setting'}];
     var DIRECTIVES = [{'name': 'AbstractEntityDetailsComponent', 'selector': ''},{'name': 'AdminTabTemplateDirective', 'selector': 'ng-template[appAdminTabTemplate]'},{'name': 'BorderHighlightDirective', 'selector': '[appBorderHighlight]'},{'name': 'ConfigurableEnumDirective', 'selector': '[appConfigurableEnum]'},{'name': 'CustomFormControlDirective', 'selector': ''},{'name': 'DisableEntityOperationDirective', 'selector': '[appDisabledEntityOperation]'},{'name': 'DynamicComponentDirective', 'selector': '[appDynamicComponent]'},{'name': 'KeepPanelOpenOnSelectDirective', 'selector': 'input[appKeepPanelOpenOnSelect]'},{'name': 'TabStateMemoDirective', 'selector': '[appTabStateMemo]'},{'name': 'TemplateTooltipDirective', 'selector': '[appTemplateTooltip]'},{'name': 'ViewDirective', 'selector': ''}];
     var ACTUAL_COMPONENT = {'name': 'ConditionsEditorComponent'};

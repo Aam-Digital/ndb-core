@@ -2859,9 +2859,6 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="interfaces/CrudActionColumn.html" data-type="entity-link" >CrudActionColumn</a>
                             </li>
                             <li class="link">
-                                <a href="interfaces/CurrentRecordReference.html" data-type="entity-link" >CurrentRecordReference</a>
-                            </li>
-                            <li class="link">
                                 <a href="interfaces/DashboardConfig.html" data-type="entity-link" >DashboardConfig</a>
                             </li>
                             <li class="link">
@@ -3340,6 +3337,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="interfaces/PlaceholderData.html" data-type="entity-link" >PlaceholderData</a>
+                            </li>
+                            <li class="link">
+                                <a href="interfaces/PlaceholderReference.html" data-type="entity-link" >PlaceholderReference</a>
                             </li>
                             <li class="link">
                                 <a href="interfaces/PlannedAction.html" data-type="entity-link" >PlannedAction</a>

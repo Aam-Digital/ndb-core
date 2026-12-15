@@ -246,7 +246,7 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
-                                <a href="#resolveRecordPlaceholders" >resolveRecordPlaceholders</a>
+                                <a href="#resolveConditionPlaceholders" >resolveConditionPlaceholders</a>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
@@ -309,7 +309,7 @@
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:36</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:39</a></code>
 </div>
                         </td>
                     </tr>
@@ -355,7 +355,7 @@
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:50</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:53</a></code>
 </div>
                         </td>
                     </tr>
@@ -434,8 +434,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="69"
-                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:69</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="72"
+                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:72</a></div>
                         </td>
                     </tr>
 
@@ -493,24 +493,24 @@
         <tbody>
             <tr>
                 <td class="col-md-4">
-                    <a name="resolveRecordPlaceholders"></a>
+                    <a name="resolveConditionPlaceholders"></a>
                     <span class="name">
-                        <span ><b>resolveRecordPlaceholders</b></span>
-                        <a href="#resolveRecordPlaceholders"><span class="icon ion-ios-link"></span></a>
+                        <span ><b>resolveConditionPlaceholders</b></span>
+                        <a href="#resolveConditionPlaceholders"><span class="icon ion-ios-link"></span></a>
                     </span>
                 </td>
             </tr>
             <tr>
                 <td class="col-md-4">
-<code>resolveRecordPlaceholders&lt;T&gt;(condition: <a href="../classes/Filter.html" target="_self">DataFilter&lt;T&gt;</a>, record: <a href="../classes/Entity.html" target="_self">Entity | undefined</a>, linkedRecords: <a href="../classes/Entity.html" target="_self">Entity[]</a>)</code>
+<code>resolveConditionPlaceholders&lt;T&gt;(condition: <a href="../classes/Filter.html" target="_self">DataFilter&lt;T&gt;</a>, record: <a href="../classes/Entity.html" target="_self">Entity | undefined</a>, linkedRecords: <a href="../classes/Entity.html" target="_self">Entity[]</a>)</code>
                 </td>
             </tr>
 
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="106"
-                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:106</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="110"
+                                    class="link-to-prism">src/app/core/default-values/x-dynamic-placeholder/dynamic-placeholder-value.service.ts:110</a></div>
                         </td>
                     </tr>
 
@@ -526,7 +526,8 @@
             <tr>
                 <td class="col-md-4">
                         <div class="io-description"><p>Replace the <code>$current_record.&lt;fieldId&gt;</code> placeholders in a condition
-(e.g. the <code>selectionCondition</code> of a field) with the values of the given record.
+(e.g. the <code>selectionCondition</code> of a field) with the values of the given record,
+and the <code>$current_user</code> / <code>$current_user.&lt;fieldId&gt;</code> placeholders with the logged-in user&#39;s profile record (or its field).
 A placeholder inside a list (e.g. of <code>$in</code>) is replaced by all values of a multi-value field.
 The values are used in database format, like the values of the records the condition is applied to.</p>
 <p>A row (a field with its value, or one of the conditions of <code>$and</code> or <code>$nor</code>) that references an empty field
@@ -585,7 +586,7 @@ Linked records that are not given (e.g. because they cannot be loaded) are skipp
                                             </td>
 
                                             <td>
-                                                    <p>The record being edited. Without a record (e.g. in bulk edit) no placeholder can be resolved.</p>
+                                                    <p>The record being edited. Without a record (e.g. in bulk edit) only <code>$current_user</code> placeholders are resolved.</p>
 
                                             </td>
                                         </tr>
@@ -958,7 +959,7 @@ Only called for fields that were empty before their default value was set.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:31</a></code>
+                                <div class="io-line">        <code><a href="../classes/DefaultValueStrategy.html#source" target="_self" >DefaultValueStrategy:32</a></code>
 </div>
                         </td>
                     </tr>
@@ -973,6 +974,7 @@ Only called for fields that were empty before their default value was set.</p>
 
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable } from &quot;@angular/core&quot;;
+import { toSignal } from &quot;@angular/core/rxjs-interop&quot;;
 import {
   EntitySchemaField,
   PLACEHOLDERS,
@@ -982,10 +984,10 @@ import { Logging } from &quot;../../logging/logging.service&quot;;
 import { Entity } from &quot;../../entity/model/entity&quot;;
 import { EntitySchemaService } from &quot;../../entity/schema/entity-schema.service&quot;;
 import {
-  CurrentRecordReference,
   DataFilter,
-  isCurrentRecordPlaceholder,
-  parseCurrentRecordPlaceholder,
+  isConditionPlaceholder,
+  parseConditionPlaceholder,
+  PlaceholderReference,
 } from &quot;../../filter/filters/filters&quot;;
 import {
   AdminDefaultValueContext,
@@ -1005,6 +1007,8 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
   override readonly mode &#x3D; &quot;dynamic&quot;;
 
   private currentUser &#x3D; inject(CurrentUserSubject);
+  /** a signal, so that a computed resolving placeholders updates when the user&#x27;s profile record changes */
+  private readonly currentUserRecord &#x3D; toSignal(this.currentUser);
   private readonly entitySchemaService &#x3D; inject(EntitySchemaService);
 
   override async getAdminUI(): Promise&lt;AdminDefaultValueContext&gt; {
@@ -1058,7 +1062,8 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
 
   /**
    * Replace the &#x60;$current_record.&lt;fieldId&gt;&#x60; placeholders in a condition
-   * (e.g. the &#x60;selectionCondition&#x60; of a field) with the values of the given record.
+   * (e.g. the &#x60;selectionCondition&#x60; of a field) with the values of the given record,
+   * and the &#x60;$current_user&#x60; / &#x60;$current_user.&lt;fieldId&gt;&#x60; placeholders with the logged-in user&#x27;s profile record (or its field).
    * A placeholder inside a list (e.g. of &#x60;$in&#x60;) is replaced by all values of a multi-value field.
    * The values are used in database format, like the values of the records the condition is applied to.
    *
@@ -1073,19 +1078,30 @@ export class DynamicPlaceholderValueService extends DefaultValueStrategy {
    * Linked records that are not given (e.g. because they cannot be loaded) are skipped.
    *
    * @param condition The condition to resolve. It is not changed, a resolved copy is returned.
-   * @param record The record being edited. Without a record (e.g. in bulk edit) no placeholder can be resolved.
+   * @param record The record being edited. Without a record (e.g. in bulk edit) only &#x60;$current_user&#x60; placeholders are resolved.
    * @param linkedRecords The records that the record links to, as far as placeholders go through them.
    * @returns The resolved condition, which is empty if no row is left to apply.
    */
-  resolveRecordPlaceholders&lt;T&gt;(
+  resolveConditionPlaceholders&lt;T&gt;(
     condition: DataFilter&lt;T&gt;,
     record: Entity | undefined,
     linkedRecords: Entity[] &#x3D; [],
   ): DataFilter&lt;T&gt; {
-    const getValue &#x3D; ({ fieldId, linkedFieldId }: CurrentRecordReference) &#x3D;&gt;
-      linkedFieldId &#x3D;&#x3D;&#x3D; undefined
+    const getValue &#x3D; ({
+      source,
+      fieldId,
+      linkedFieldId,
+    }: PlaceholderReference) &#x3D;&gt; {
+      if (source &#x3D;&#x3D;&#x3D; &quot;user&quot;) {
+        return this.getDatabaseValue(
+          this.currentUserRecord() ?? undefined,
+          fieldId,
+        );
+      }
+      return linkedFieldId &#x3D;&#x3D;&#x3D; undefined
         ? this.getDatabaseValue(record, fieldId)
         : this.getLinkedValues(record?.[fieldId], linkedFieldId, linkedRecords);
+    };
     return resolveCondition(condition ?? {}, getValue) as DataFilter&lt;T&gt;;
   }
 
@@ -1126,7 +1142,7 @@ const CONDITION_LIST_OPERATORS &#x3D; [&quot;$or&quot;, &quot;$and&quot;, &quot;
 const UNRESOLVED &#x3D; Symbol(&quot;unresolved&quot;);
 
 /** returns the value that a placeholder refers to, in database format */
-type FieldValueGetter &#x3D; (reference: CurrentRecordReference) &#x3D;&gt; unknown;
+type FieldValueGetter &#x3D; (reference: PlaceholderReference) &#x3D;&gt; unknown;
 
 /** the rows of a condition that can be applied, with their placeholders resolved */
 function resolveCondition(condition: object, getValue: FieldValueGetter) {
@@ -1173,8 +1189,8 @@ function resolveConditionList(
 
 /** the value with its placeholders resolved (&#x60;UNRESOLVED&#x60; if one of them references an empty field) */
 function resolveValue(value: unknown, getValue: FieldValueGetter): unknown {
-  if (isCurrentRecordPlaceholder(value)) {
-    const fieldValue &#x3D; getValue(parseCurrentRecordPlaceholder(value));
+  if (isConditionPlaceholder(value)) {
+    const fieldValue &#x3D; getValue(parseConditionPlaceholder(value));
     return isEmptyValue(fieldValue) ? UNRESOLVED : fieldValue;
   }
   if (Array.isArray(value)) {
@@ -1193,7 +1209,7 @@ function resolveList(list: unknown[], getValue: FieldValueGetter): unknown {
     return UNRESOLVED;
   }
   return items.flatMap(([item, resolved]) &#x3D;&gt;
-    isCurrentRecordPlaceholder(item) &amp;&amp; Array.isArray(resolved)
+    isConditionPlaceholder(item) &amp;&amp; Array.isArray(resolved)
       ? resolved
       : [resolved],
   );

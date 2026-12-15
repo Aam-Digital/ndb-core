@@ -221,6 +221,10 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#getUserAccountTypes" >getUserAccountTypes</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Public</span>
                                 <a href="#add" >add</a>
                             </li>
@@ -380,6 +384,47 @@
                             <div class="io-description">
                                 
                             </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getUserAccountTypes"></a>
+                    <span class="name">
+                        <span ><b>getUserAccountTypes</b></span>
+                        <a href="#getUserAccountTypes"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getUserAccountTypes()</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="32"
+                                    class="link-to-prism">src/app/core/entity/database-entity.decorator.ts:32</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The entity types whose records can be the profile of a user account (<code>enableUserAccounts</code>),
+in registry order.
+<code>enableUserAccounts</code> is set from the config, so this is complete only once the config is applied.</p>
+</div>
+
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../classes/Entity.html" target="_self" >EntityConstructor[]</a></code>
+
+                        </div>
                 </td>
             </tr>
         </tbody>
@@ -739,6 +784,17 @@ export class EntityRegistry extends Registry&lt;EntityConstructor&gt; {
       );
     }
     return entities;
+  }
+
+  /**
+   * The entity types whose records can be the profile of a user account (&#x60;enableUserAccounts&#x60;),
+   * in registry order.
+   * &#x60;enableUserAccounts&#x60; is set from the config, so this is complete only once the config is applied.
+   */
+  getUserAccountTypes(): EntityConstructor[] {
+    return this.getEntityTypes()
+      .map(({ value }) &#x3D;&gt; value)
+      .filter((type) &#x3D;&gt; type.enableUserAccounts);
   }
 }
 

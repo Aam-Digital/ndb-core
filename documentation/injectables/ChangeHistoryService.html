@@ -271,8 +271,8 @@ query returns one entity&#39;s full history with no extra index.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="140"
-                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:140</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="137"
+                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:137</a></div>
                         </td>
                     </tr>
 
@@ -344,8 +344,8 @@ exists (the dialog itself shows a message if they lack access).</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="154"
-                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:154</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="151"
+                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:151</a></div>
                         </td>
                     </tr>
 
@@ -532,8 +532,8 @@ not-enabled state).</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="149"
-                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:149</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="146"
+                                    class="link-to-prism">src/app/features/change-history/change-history.service.ts:146</a></div>
                         </td>
                     </tr>
 
@@ -762,10 +762,7 @@ export class ChangeHistoryService {
    * carry the names to show instead of the bare ids the audit documents hold.
    */
   async getChangeAuthors(): Promise&lt;Entity[]&gt; {
-    const accountTypes &#x3D; this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) &#x3D;&gt; value.enableUserAccounts)
-      .map(({ value }) &#x3D;&gt; value);
+    const accountTypes &#x3D; this.entityRegistry.getUserAccountTypes();
 
     const loaded &#x3D; await Promise.all(
       accountTypes.map((type) &#x3D;&gt;

@@ -361,10 +361,7 @@ export class ChangeHistoryService {
    * carry the names to show instead of the bare ids the audit documents hold.
    */
   async getChangeAuthors(): Promise&lt;Entity[]&gt; {
-    const accountTypes &#x3D; this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) &#x3D;&gt; value.enableUserAccounts)
-      .map(({ value }) &#x3D;&gt; value);
+    const accountTypes &#x3D; this.entityRegistry.getUserAccountTypes();
 
     const loaded &#x3D; await Promise.all(
       accountTypes.map((type) &#x3D;&gt;

@@ -231,7 +231,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="111" class="link-to-prism">src/app/core/common-components/entity-form/dynamic-form-validators/form-validator-config.ts:111</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="113" class="link-to-prism">src/app/core/common-components/entity-form/dynamic-form-validators/form-validator-config.ts:113</a></div>
                                 </td>
                             </tr>
 
@@ -281,7 +281,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="117" class="link-to-prism">src/app/core/common-components/entity-form/dynamic-form-validators/form-validator-config.ts:117</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="119" class="link-to-prism">src/app/core/common-components/entity-form/dynamic-form-validators/form-validator-config.ts:119</a></div>
                                 </td>
                             </tr>
 
@@ -331,7 +331,9 @@
    * through a placeholder like &#x60;&quot;$current_record.location&quot;&#x60;, including its unsaved changes.
    * If such a referenced field is empty, the rows of the condition referencing it are not applied
    * (with the &quot;any&quot; combinator, &#x60;$or&#x60;, the whole condition then is not applied).
-   * The same applies if there is no single record, like in bulk edit.
+   * The same applies to these rows if there is no single record, like in bulk edit.
+   * Values can also refer to the logged-in user&#x27;s profile record (&#x60;&quot;$current_user&quot;&#x60;, &#x60;&quot;$current_user.&lt;fieldId&gt;&quot;&#x60;),
+   * see the filter README.
    *
    * A placeholder can also refer to a field of a record that the edited record links to (one level only),
    * like &#x60;&quot;$current_record.parentAction.locations&quot;&#x60;: the values of all records linked in &#x60;parentAction&#x60;.
