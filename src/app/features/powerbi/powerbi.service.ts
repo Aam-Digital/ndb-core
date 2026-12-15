@@ -4,6 +4,8 @@ import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { failedHttpResponse } from "#src/app/utils/failed-http-response";
+import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
+import { PowerBiRefresh } from "./powerbi-refresh";
 
 /** A Power BI dashboard the user may see. */
 export interface PowerBiDashboard {
@@ -60,6 +62,7 @@ export const POWERBI_MAX_NAME_LENGTH = 100;
 })
 export class PowerBiService {
   private readonly http = inject(HttpClient);
+  private readonly ability = inject(EntityAbility);
 
   private readonly API_URL = environment.API_PROXY_PREFIX + "/v1/powerbi";
 
@@ -79,12 +82,14 @@ export class PowerBiService {
     },
   });
 
-  /** Whether it is still being checked if the backend offers the Power BI module ({@link isAvailable}). */
-  readonly isCheckingAvailability = this.featureFlagsResource.isLoading;
-
-  /** Whether the backend of this system offers the Power BI module. */
-  readonly isAvailable = computed(
-    () => this.featureFlagsResource.value()?.["powerbi"]?.enabled ?? false,
+  /**
+   * Whether the backend of this system offers the Power BI module;
+   * `undefined` while that is still being checked.
+   */
+  readonly isAvailable = computed(() =>
+    this.featureFlagsResource.hasValue()
+      ? (this.featureFlagsResource.value()?.["powerbi"]?.enabled ?? false)
+      : undefined,
   );
 
   /** The dashboards the user may see. */
@@ -92,6 +97,11 @@ export class PowerBiService {
     return firstValueFrom(
       this.http.get<PowerBiDashboard[]>(this.API_URL + "/dashboard"),
     );
+  }
+
+  /** Whether the user may start an update of the dashboard. */
+  canUpdate(dashboard: PowerBiDashboard): boolean {
+    return this.ability.can("update", new PowerBiRefresh(dashboard.key));
   }
 
   getRefreshState(dashboardKey: string): Promise<PowerBiRefreshState> {
@@ -129,20 +139,6 @@ export class PowerBiService {
 
   private refreshUrl(dashboardKey: string): string {
     return `${this.API_URL}/dashboard/${encodeURIComponent(dashboardKey)}/refresh`;
-  }
-}
-
-/**
- * Log a failed request to the Power BI module of the backend.
- * Expected failures (4xx, e.g. an update already running, or no connection) are only logged as debug,
- * so that they are not reported to the error monitoring; server errors (5xx) are logged as warning.
- */
-export function logPowerBiRequestError(message: string, err: unknown) {
-  const status = failedHttpResponse(err)?.status;
-  if (status === 0 || (status >= 400 && status < 500)) {
-    Logging.debug(message, err);
-  } else {
-    Logging.warn(message, err);
   }
 }
 

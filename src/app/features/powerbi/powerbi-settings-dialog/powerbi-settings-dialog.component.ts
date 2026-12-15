@@ -1,9 +1,11 @@
 import { Component, inject, signal } from "@angular/core";
 import {
+  AbstractControl,
   FormArray,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from "@angular/forms";
 import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
@@ -12,9 +14,9 @@ import { MatInputModule } from "@angular/material/input";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
+import { logRequestError } from "#src/app/utils/log-request-error";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import {
-  logPowerBiRequestError,
   POWERBI_DASHBOARD_KEY_PATTERN,
   POWERBI_ID_PATTERN,
   POWERBI_MAX_DASHBOARDS,
@@ -55,6 +57,19 @@ function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
 
 type DashboardGroup = ReturnType<typeof createDashboardGroup>;
 
+/** The keys have to be unique (the backend rejects duplicates). */
+function isDuplicateKey(groups: DashboardGroup[], index: number): boolean {
+  const keys = groups.map((group) => group.controls.key.value);
+  return keys.indexOf(keys[index]) !== index;
+}
+
+function uniqueKeys(array: AbstractControl): ValidationErrors | null {
+  const groups = (array as FormArray<DashboardGroup>).controls;
+  return groups.some((_, i) => isDuplicateKey(groups, i))
+    ? { duplicateKey: true }
+    : null;
+}
+
 /**
  * Set up the connection to Power BI (the app registration the backend signs in with)
  * and the dashboards (Power BI datasets) users can update.
@@ -93,7 +108,7 @@ export class PowerBiSettingsDialogComponent {
       validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
     }),
     clientSecret: new FormControl("", { nonNullable: true }),
-    dashboards: new FormArray<DashboardGroup>([]),
+    dashboards: new FormArray<DashboardGroup>([], uniqueKeys),
   });
 
   readonly loading = signal(true);
@@ -120,7 +135,7 @@ export class PowerBiSettingsDialogComponent {
         this.form.controls.clientSecret.updateValueAndValidity();
       }
     } catch (err) {
-      logPowerBiRequestError("Could not load the Power BI settings", err);
+      logRequestError("Could not load the Power BI settings", err);
       this.error.set(powerBiErrorMessage(err));
     } finally {
       this.loading.set(false);
@@ -135,22 +150,12 @@ export class PowerBiSettingsDialogComponent {
     this.form.controls.dashboards.removeAt(index);
   }
 
-  /** The keys have to be unique (the backend rejects duplicates). */
   hasDuplicateKey(index: number): boolean {
-    const keys = this.form.controls.dashboards.controls.map(
-      (group) => group.controls.key.value,
-    );
-    return keys.indexOf(keys[index]) !== index;
+    return isDuplicateKey(this.form.controls.dashboards.controls, index);
   }
 
   get canSave(): boolean {
-    return (
-      this.form.valid &&
-      !this.saving() &&
-      !this.form.controls.dashboards.controls.some((_, i) =>
-        this.hasDuplicateKey(i),
-      )
-    );
+    return this.form.valid && !this.saving();
   }
 
   async save() {
@@ -174,7 +179,7 @@ export class PowerBiSettingsDialogComponent {
       });
       this.dialogRef.close(true);
     } catch (err) {
-      logPowerBiRequestError("Could not save the Power BI settings", err);
+      logRequestError("Could not save the Power BI settings", err);
       this.error.set(powerBiErrorMessage(err));
     } finally {
       this.saving.set(false);

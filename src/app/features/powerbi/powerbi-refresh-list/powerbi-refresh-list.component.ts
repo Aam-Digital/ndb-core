@@ -1,11 +1,10 @@
 import {
   Component,
+  computed,
   DestroyRef,
-  effect,
   inject,
   NgZone,
-  signal,
-  untracked,
+  resource,
 } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { firstValueFrom } from "rxjs";
@@ -20,10 +19,8 @@ import { AlertService } from "#src/app/core/alerts/alert.service";
 import { CustomDatePipe } from "#src/app/core/basic-datatypes/date/custom-date.pipe";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
-import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
-import { PowerBiRefresh } from "../powerbi-refresh";
+import { logRequestError } from "#src/app/utils/log-request-error";
 import {
-  logPowerBiRequestError,
   PowerBiDashboard,
   PowerBiRefreshState,
   PowerBiService,
@@ -37,8 +34,6 @@ interface DashboardRow {
   state?: PowerBiRefreshState;
   /** why the state could not be read */
   error?: string;
-  /** the user started an update and the request is not answered yet */
-  starting: boolean;
   /** whether the user may start an update */
   canUpdate: boolean;
 }
@@ -69,11 +64,10 @@ export class PowerBiRefreshListComponent {
   private readonly powerBiService = inject(PowerBiService);
   private readonly dialog = inject(MatDialog);
   private readonly alertService = inject(AlertService);
-  private readonly ability = inject(EntityAbility);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
 
-  readonly isCheckingAvailability = this.powerBiService.isCheckingAvailability;
+  /** `undefined` while it is still being checked */
   readonly isAvailable = this.powerBiService.isAvailable;
 
   private readonly userRoles = inject(SessionSubject).value?.roles ?? [];
@@ -82,8 +76,28 @@ export class PowerBiRefreshListComponent {
     (role) => this.userRoles.includes(role),
   );
 
-  readonly rows = signal<DashboardRow[] | undefined>(undefined);
-  readonly loadingError = signal<string | undefined>(undefined);
+  /** the dashboards, loaded once the backend is known to offer them */
+  readonly rows = resource({
+    params: () => (this.isAvailable() ? {} : undefined),
+    loader: async () => {
+      this.pollTimers.forEach(clearTimeout);
+      let rows: DashboardRow[];
+      try {
+        const dashboards = await this.powerBiService.getDashboards();
+        rows = await Promise.all(dashboards.map((d) => this.loadRow(d)));
+      } catch (err) {
+        logRequestError("Could not load the Power BI dashboards", err);
+        throw err;
+      }
+      rows.forEach((row) =>
+        this.pollWhileRunning(row.dashboard.key, row.state?.status),
+      );
+      return rows;
+    },
+  });
+  readonly loadingError = computed(() =>
+    this.rows.error() ? powerBiErrorMessage(this.rows.error()) : undefined,
+  );
 
   readonly displayedColumns = ["name", "state", "actions"];
 
@@ -94,46 +108,20 @@ export class PowerBiRefreshListComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.pollTimers.forEach(clearTimeout));
-    effect(() => {
-      if (this.isAvailable()) {
-        untracked(() => void this.load());
-      }
-    });
-  }
-
-  private async load() {
-    this.loadingError.set(undefined);
-    try {
-      const dashboards = await this.powerBiService.getDashboards();
-      const rows = await Promise.all(dashboards.map((d) => this.loadRow(d)));
-      if (this.destroyRef.destroyed) {
-        return;
-      }
-      this.rows.set(rows);
-      rows.forEach((row) => this.pollWhileRunning(row.dashboard.key));
-    } catch (err) {
-      logPowerBiRequestError("Could not load the Power BI dashboards", err);
-      this.loadingError.set(powerBiErrorMessage(err));
-    }
   }
 
   private async loadRow(dashboard: PowerBiDashboard): Promise<DashboardRow> {
     const row: DashboardRow = {
       dashboard,
-      starting: false,
-      canUpdate: this.ability.can("update", this.permissionRecord(dashboard)),
+      canUpdate: this.powerBiService.canUpdate(dashboard),
     };
     try {
       row.state = await this.powerBiService.getRefreshState(dashboard.key);
     } catch (err) {
-      logPowerBiRequestError("Could not read the Power BI update status", err);
+      logRequestError("Could not read the Power BI update status", err);
       row.error = powerBiErrorMessage(err);
     }
     return row;
-  }
-
-  private permissionRecord(dashboard: PowerBiDashboard): PowerBiRefresh {
-    return new PowerBiRefresh(dashboard.key);
   }
 
   private updateRow(key: string, change: Partial<DashboardRow>) {
@@ -145,22 +133,25 @@ export class PowerBiRefreshListComponent {
   }
 
   private rowOf(key: string): DashboardRow | undefined {
-    return this.rows()?.find((row) => row.dashboard.key === key);
+    return this.rows.value()?.find((row) => row.dashboard.key === key);
   }
 
   async startRefresh(row: DashboardRow) {
     const key = row.dashboard.key;
-    this.updateRow(key, { starting: true, error: undefined });
+    // shown as running right away, which also disables the button until the request is answered
+    this.updateRow(key, {
+      state: { status: "RUNNING", startTime: new Date().toISOString() },
+      error: undefined,
+    });
     try {
       const state = await this.powerBiService.startRefresh(key);
       this.updateRow(key, { state });
     } catch (err) {
-      logPowerBiRequestError("Could not start a Power BI update", err);
+      logRequestError("Could not start a Power BI update", err);
       this.alertService.addDanger(powerBiErrorMessage(err));
+      this.updateRow(key, { state: row.state });
       // e.g. "already running": show what Power BI is doing now
       await this.refreshState(key);
-    } finally {
-      this.updateRow(key, { starting: false });
     }
     this.pollWhileRunning(key);
   }
@@ -171,17 +162,17 @@ export class PowerBiRefreshListComponent {
         state: await this.powerBiService.getRefreshState(key),
       });
     } catch (err) {
-      logPowerBiRequestError("Could not read the Power BI update status", err);
+      logRequestError("Could not read the Power BI update status", err);
     }
   }
 
   /** Read the state again every few seconds as long as the update is running. */
-  private pollWhileRunning(key: string) {
+  private pollWhileRunning(
+    key: string,
+    status = this.rowOf(key)?.state?.status,
+  ) {
     clearTimeout(this.pollTimers.get(key));
-    if (
-      this.destroyRef.destroyed ||
-      this.rowOf(key)?.state?.status !== "RUNNING"
-    ) {
+    if (this.destroyRef.destroyed || status !== "RUNNING") {
       return;
     }
     // outside the Angular zone, so that the waiting timer does not keep the app "unstable" (e.g. for e2e tests)
@@ -201,9 +192,7 @@ export class PowerBiRefreshListComponent {
       width: "700px",
     });
     if (await firstValueFrom(dialogRef.afterClosed())) {
-      this.pollTimers.forEach(clearTimeout);
-      this.rows.set(undefined);
-      await this.load();
+      this.rows.reload();
     }
   }
 }

@@ -7,7 +7,6 @@ import { MatButtonHarness } from "@angular/material/button/testing";
 import { HttpErrorResponse } from "@angular/common/http";
 import type { Mock } from "vitest";
 import { MockedTestingModule } from "#src/app/utils/mocked-testing.module";
-import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { PowerBiRefreshListComponent } from "./powerbi-refresh-list.component";
 import { PowerBiRefreshState, PowerBiService } from "../powerbi.service";
@@ -16,8 +15,8 @@ describe("PowerBiRefreshListComponent", () => {
   let fixture: ComponentFixture<PowerBiRefreshListComponent>;
   let loader: HarnessLoader;
   let powerBiService: {
-    isAvailable: ReturnType<typeof signal<boolean>>;
-    isCheckingAvailability: ReturnType<typeof signal<boolean>>;
+    isAvailable: ReturnType<typeof signal<boolean | undefined>>;
+    canUpdate: Mock;
     getDashboards: Mock;
     getRefreshState: Mock;
     startRefresh: Mock;
@@ -39,8 +38,8 @@ describe("PowerBiRefreshListComponent", () => {
     canUpdate?: boolean;
   }) {
     powerBiService = {
-      isAvailable: signal(true),
-      isCheckingAvailability: signal(false),
+      isAvailable: signal<boolean | undefined>(true),
+      canUpdate: vi.fn().mockReturnValue(options.canUpdate ?? true),
       getDashboards: vi
         .fn()
         .mockResolvedValue([{ key: "results", name: "Programme results" }]),
@@ -55,10 +54,6 @@ describe("PowerBiRefreshListComponent", () => {
         { provide: PowerBiService, useValue: powerBiService },
         { provide: AlertService, useValue: { addDanger } },
         { provide: MatDialog, useValue: { open: vi.fn() } },
-        {
-          provide: EntityAbility,
-          useValue: { can: () => options.canUpdate ?? true },
-        },
       ],
     }).compileComponents();
 

@@ -1,17 +1,23 @@
 import { TestBed } from "@angular/core/testing";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { of, throwError } from "rxjs";
+import { NEVER, of, throwError } from "rxjs";
 import type { Mock } from "vitest";
 import { environment } from "#src/environments/environment";
+import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { PowerBiService } from "./powerbi.service";
 
 describe("PowerBiService", () => {
   let mockHttpClient: { get: Mock; post: Mock; put: Mock };
+  let ability: { can: Mock };
 
   beforeEach(() => {
     mockHttpClient = { get: vi.fn(), post: vi.fn(), put: vi.fn() };
+    ability = { can: vi.fn() };
     TestBed.configureTestingModule({
-      providers: [{ provide: HttpClient, useValue: mockHttpClient }],
+      providers: [
+        { provide: HttpClient, useValue: mockHttpClient },
+        { provide: EntityAbility, useValue: ability },
+      ],
     });
   });
 
@@ -41,6 +47,27 @@ describe("PowerBiService", () => {
       expect(service.isAvailable()).toBe(expected);
     },
   );
+
+  it("does not know yet whether Power BI is offered while the backend is still asked", () => {
+    mockHttpClient.get.mockReturnValue(NEVER);
+    const service = TestBed.inject(PowerBiService);
+
+    TestBed.tick();
+
+    expect(service.isAvailable()).toBeUndefined();
+  });
+
+  it("checks the update permission on the record of the dashboard", () => {
+    mockHttpClient.get.mockReturnValue(of({}));
+    ability.can.mockReturnValue(true);
+    const service = TestBed.inject(PowerBiService);
+
+    expect(service.canUpdate({ key: "results", name: "Results" })).toBe(true);
+
+    const [action, record] = ability.can.mock.calls[0];
+    expect(action).toBe("update");
+    expect(record.getId()).toBe("PowerBiRefresh:results");
+  });
 
   it("starts an update of the dashboard with the given key", async () => {
     mockHttpClient.get.mockReturnValue(of({}));
