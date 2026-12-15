@@ -29,6 +29,8 @@ import { ConfigService } from "../config/config.service";
 import { firstValueFrom } from "rxjs";
 import { GenericDemoDataEngine } from "./generic/generic-demo-data-engine";
 import { DemoEntityStore } from "./generic/demo-entity-store";
+import { useDemoDataLocale } from "./faker";
+import { getActiveLocale } from "../language/active-locale";
 import { Entity } from "../entity/model/entity";
 
 /**
@@ -124,6 +126,9 @@ export class DemoDataService {
     await firstValueFrom(this.configService.configUpdates);
     // Let config subscribers (e.g. EntityConfigService, AttendanceService) process the config
     await new Promise((resolve) => setTimeout(resolve));
+
+    // names and addresses in the language the system is used in
+    useDemoDataLocale(getActiveLocale());
 
     // the engine fills every type no other generator takes care of, and goes first
     // so that the generators below can build on the records it creates

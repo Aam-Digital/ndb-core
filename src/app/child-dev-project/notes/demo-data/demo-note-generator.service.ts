@@ -61,7 +61,7 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
       groupNotes: this.config.groupNotes,
     });
 
-    this.dropLinksTheUseCaseDoesNotAllow(notes);
+    this.placeLinksWhereTheUseCaseAllows(notes);
     this.applyConfiguredCategories(notes);
     return notes;
   }
@@ -72,45 +72,85 @@ export class DemoNoteGeneratorService extends DemoDataGenerator<Note> {
    * entirely, so drop a link it does not allow - the generic linking then fills
    * the field that does fit.
    */
-  private dropLinksTheUseCaseDoesNotAllow(notes: Note[]) {
+  private placeLinksWhereTheUseCaseAllows(notes: Note[]) {
     if (!this.entityRegistry.has("Note")) {
       return;
     }
 
-    for (const [fieldId, field] of this.entityRegistry.get("Note").schema) {
-      const allowed = field.dataType === "entity" ? targetTypesOf(field) : [];
-      if (allowed.length === 0) {
-        continue;
+    const referenceFields = Array.from(this.entityRegistry.get("Note").schema)
+      .filter(([, field]) => field.dataType === "entity")
+      .map(([fieldId, field]) => ({
+        fieldId,
+        isArray: field.isArray,
+        allowed: targetTypesOf(field),
+      }))
+      .filter(({ allowed }) => allowed.length > 0);
+
+    for (const note of notes) {
+      const homeless: string[] = [];
+      for (const { fieldId, isArray, allowed } of referenceFields) {
+        homeless.push(
+          ...this.keepOnlyAllowedLinks(note, fieldId, isArray, allowed),
+        );
       }
 
-      for (const note of notes) {
-        this.keepOnlyAllowedLinks(note, fieldId, field.isArray, allowed);
+      // a use case can name the field differently (codo links a mentee through
+      // `children`), so a link this field rejects goes to one that takes it
+      for (const id of homeless) {
+        const type = Entity.extractTypeFromId(id);
+        const home = referenceFields.find(({ allowed }) =>
+          allowed.includes(type),
+        );
+        if (home) {
+          this.addLink(note, home.fieldId, home.isArray, id);
+        }
       }
     }
   }
 
+  /** add an id to a link field, keeping what is already there */
+  private addLink(
+    note: Note,
+    fieldId: string,
+    isArray: boolean,
+    id: string,
+  ): void {
+    const record = note as unknown as Record<string, unknown>;
+    if (!isArray) {
+      record[fieldId] ??= id;
+      return;
+    }
+    const existing = asArray(record[fieldId]).filter(
+      (value): value is string => typeof value === "string",
+    );
+    record[fieldId] = existing.includes(id) ? existing : [...existing, id];
+  }
+
   /** Drop the ids of a reference field whose type the use case does not allow there. */
+  /** @returns the ids this field does not accept */
   private keepOnlyAllowedLinks(
     note: Note,
     fieldId: string,
     isArray: boolean,
     allowed: string[],
-  ): void {
+  ): string[] {
     const record = note as unknown as Record<string, unknown>;
     if (record[fieldId] === undefined) {
-      return;
+      return [];
     }
 
-    const kept = asArray(record[fieldId]).filter(
-      (id) =>
-        typeof id === "string" &&
-        allowed.includes(Entity.extractTypeFromId(id)),
+    const ids = asArray(record[fieldId]).filter(
+      (id): id is string => typeof id === "string",
+    );
+    const kept = ids.filter((id) =>
+      allowed.includes(Entity.extractTypeFromId(id)),
     );
     if (kept.length === 0) {
       delete record[fieldId];
     } else {
       record[fieldId] = isArray ? kept : kept[0];
     }
+    return ids.filter((id) => !kept.includes(id));
   }
 
   /**

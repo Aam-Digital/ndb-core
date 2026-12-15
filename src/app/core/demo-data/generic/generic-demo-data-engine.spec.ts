@@ -320,6 +320,36 @@ describe("GenericDemoDataEngine", () => {
     expect(records.some((record) => record["reason"] !== undefined)).toBe(true);
   });
 
+  it("lets a sample archive a record along with the fields that go with it", async () => {
+    entityConfigs = declareTypes({
+      Thing: {
+        outcome: { dataType: "string" },
+        inactive: { dataType: "boolean", isInternalField: true },
+      },
+    });
+    spec = {
+      Thing: {
+        count: 20,
+        samples: [
+          { inactive: true, outcome: "finished" },
+          { outcome: "running" },
+        ],
+      },
+    };
+
+    const records = await generate("Thing");
+
+    // the pair holds: a finished record is archived, a running one is not
+    expect(
+      records.every((record) =>
+        record["outcome"] === "finished"
+          ? record["inactive"] === true
+          : record["inactive"] === undefined,
+      ),
+    ).toBe(true);
+    expect(records.some((record) => record["inactive"])).toBe(true);
+  });
+
   it("archives the records the recipe calls closed", async () => {
     entityConfigs = declareTypes({
       Thing: {

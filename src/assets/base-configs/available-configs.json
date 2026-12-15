@@ -134,5 +134,15 @@
       "basic/SiteSettings_global.json"
     ],
     "startFromScratch": true
+  },
+  {
+    "id": "codo-local",
+    "name": "codo (local copy - REMOVE BEFORE MERGE)",
+    "description": "Temporary local copy of the codo base config, to work on its demo data recipe. Must not be merged.",
+    "entitiesToImport": [
+      "codo/entities.json",
+      "codo/Config_DemoData.json"
+    ],
+    "locale": "de"
   }
 ]

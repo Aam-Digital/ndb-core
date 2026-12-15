@@ -359,7 +359,11 @@ export class GenericDemoDataEngine extends DemoDataGenerator<Entity> {
     const sample = faker.helpers.arrayElement(typeSpec.samples);
     for (const [fieldId, raw] of Object.entries(sample ?? {})) {
       const field = schema.get(fieldId);
-      if (!isWritableField(fieldId, field) || entity[fieldId] !== undefined) {
+      // a sample names its fields, so it may set a status flag along with them
+      if (
+        !isWritableField(fieldId, field, true) ||
+        entity[fieldId] !== undefined
+      ) {
         continue;
       }
       entity[fieldId] = this.toStoredValue({ ...field, id: fieldId }, raw, {
