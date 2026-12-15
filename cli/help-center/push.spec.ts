@@ -280,10 +280,9 @@ describe("help center sync between files and Chatwoot", () => {
     const client = fakeClient([remote]);
 
     const { plans } = await plan(client, [en]);
-    const [tagged] = await executePush(
-      client as unknown as ChatwootClient,
-      plans,
-    );
+    const {
+      pushed: [tagged],
+    } = await executePush(client as unknown as ChatwootClient, plans);
 
     expect(plans[0]).toMatchObject({ state: "in sync", action: "retag" });
     expect({ ...tagged, meta: undefined }).toEqual({
@@ -320,6 +319,68 @@ describe("help center sync between files and Chatwoot", () => {
     },
   );
 
+  it("does not create an article whose twin in Chatwoot lost its tags", async () => {
+    const en = await articleFile("en", "");
+    const untagged = chatwootArticle({ title: "Original" });
+
+    const { plans } = await plan(fakeClient([untagged]), [en]);
+
+    expect(plans[0].action).toBe("create");
+    expect(plans[0].problems).toEqual([
+      expect.stringContaining(
+        'same title and no file: if it is this article, add "id: 10"',
+      ),
+    ]);
+  });
+
+  it("pushes the other articles when one fails, and does not overwrite an edit saved during the push", async () => {
+    const edited = await articleFile(
+      "en",
+      "id: 10",
+      "Edited here",
+      undefined,
+      "a",
+    );
+    const broken = await articleFile(
+      "en",
+      "",
+      "Text",
+      "title: Broken\ncategory: general",
+      "b",
+    );
+    const added = await articleFile(
+      "en",
+      "",
+      "Text",
+      "title: New\ncategory: general",
+      "c",
+    );
+    const remote = pushedFrom(edited, chatwootArticle());
+    const savedMeanwhile = {
+      ...remote,
+      content: "Edited in Chatwoot meanwhile",
+    };
+    const client = fakeClient([savedMeanwhile], [remote]);
+    const create = client.createArticle;
+    client.createArticle = async (input: ArticleInput) => {
+      if (input.title === "Broken") throw new Error("422 invalid");
+      return create(input);
+    };
+
+    const { plans } = await plan(client, [edited, broken, added]);
+    const { pushed, failed } = await executePush(
+      client as unknown as ChatwootClient,
+      plans,
+    );
+
+    expect(pushed.map((a) => a.title)).toEqual(["New"]);
+    expect(failed).toEqual([
+      expect.stringContaining("edited in Chatwoot during this push"),
+      expect.stringContaining("422 invalid"),
+    ]);
+    expect(client.stored.get(10)?.content).toBe("Edited in Chatwoot meanwhile");
+  });
+
   it("holds back a translation whose original is not pushed for a problem", async () => {
     const en = await articleFile("en", "id: 10");
     const de = await articleFile("de", "");
@@ -327,7 +388,9 @@ describe("help center sync between files and Chatwoot", () => {
     // article 10 was deleted in Chatwoot
     const { plans } = await plan(fakeClient([]), [en, de]);
 
-    expect(plans[1].problems).toEqual(["en.md of this folder is not pushed"]);
+    expect(plans[1].problems).toEqual([
+      "en.md of this folder, which it is linked to, is not created",
+    ]);
   });
 
   it("creates an original with its translation linked, both tagged as Chatwoot stored them", async () => {

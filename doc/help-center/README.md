@@ -103,7 +103,10 @@ by `pull` and fails `push`, which also refuses to create new articles of that la
 renamed, add the article's `id` to the moved file; if it was pushed from a branch that is not merged, merge it;
 if it was deleted on purpose, delete the article in Chatwoot too.
 The repository is the source of truth: an article deleted only in Chatwoot is created again by the next push if its
-file has no `id` (as articles created by CI have), so delete its folder too.
+file has no `id` (as articles created by CI have), so delete its folder too. Push does not create an article while
+one of that language in Chatwoot has the same title and no file (e.g. its tags were removed there): add its `id` to
+the file, or change the title. Push checks each article again right before changing it, so an edit saved in
+Chatwoot meanwhile is not overwritten; an article that fails does not stop the others.
 Edits not saved in the Chatwoot editor yet are not pulled; `status` and `pull` mark those articles.
 Articles pulled with images hosted in Chatwoot get these images downloaded into their folder; push them once, so
 the images are loaded from GitHub from then on.
@@ -132,8 +135,10 @@ review of the pull request is the review before publishing.
   run pushes it.
 - A failed or cancelled run is caught up by the next one, which pushes all articles not in sync. To run it without
   a change, use "Run workflow" in the Actions tab.
-- It needs the repository secret `CHATWOOT_API_TOKEN` (new articles get the token's user as author) and the
-  variable `CHATWOOT_ACCOUNT_ID`. It writes nothing into the repository.
+- It needs the secret `CHATWOOT_API_TOKEN` and the variable `CHATWOOT_ACCOUNT_ID` in the GitHub environment
+  `help-center` (Settings > Environments), limited to the branch `master` so that no other branch can use the
+  token. The token's user needs the Administrator role in Chatwoot (an Agent can only read the Help Center) and is
+  the author of new articles: use a user of its own for it. The workflow writes nothing into the repository.
 
 ### Translations
 

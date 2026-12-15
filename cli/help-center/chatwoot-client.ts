@@ -51,8 +51,8 @@ export interface ArticleInput {
   position?: number;
   /** required when creating: the Chatwoot user shown as author */
   author_id?: number;
-  /** for a translation: the id of the article in the default locale */
-  associated_article_id?: number;
+  /** for a translation: the id of the article in the default locale (null to remove the link) */
+  associated_article_id?: number | null;
   meta?: ArticleMeta;
 }
 
@@ -109,7 +109,7 @@ export class ChatwootClient {
   async listArticles(): Promise<ChatwootArticle[]> {
     for (let attempt = 1; ; attempt++) {
       const { articles, expected } = await this.listArticlePages();
-      if (expected === undefined || articles.length >= expected) {
+      if (articles.length >= expected) {
         return articles;
       }
       if (attempt === 3) {
@@ -122,7 +122,7 @@ export class ChatwootClient {
 
   private async listArticlePages(): Promise<{
     articles: ChatwootArticle[];
-    expected?: number;
+    expected: number;
   }> {
     // by id: the pages are sorted by position, which many articles share,
     // so an article can appear on two pages
@@ -134,10 +134,17 @@ export class ChatwootClient {
         meta?: { all_articles_count?: number };
       }>("GET", `/articles?page=${page}`);
       expected = json.meta?.all_articles_count ?? expected;
-      if (json.payload.length === 0) {
+      const before = articles.size;
+      json.payload.forEach((article) => articles.set(article.id, article));
+      // an empty page is the end; a page of known articles only would repeat forever
+      if (articles.size === before) {
+        if (expected === undefined) {
+          throw new Error(
+            "Chatwoot did not report the number of articles: cannot check that the list is complete",
+          );
+        }
         return { articles: [...articles.values()], expected };
       }
-      json.payload.forEach((article) => articles.set(article.id, article));
     }
   }
 

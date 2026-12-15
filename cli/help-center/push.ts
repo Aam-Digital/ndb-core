@@ -74,17 +74,18 @@ export async function push(
     throw new Error("Nothing pushed: fix the problems above first.");
   }
   const pushable = plans.filter((plan) => !plan.problems.length);
+  let notPushed = blocked.length;
   if (pushable.every((plan) => plan.action === "unchanged")) {
     console.log("Nothing else to push.");
   } else if (options.yes || (await confirm("Push to Chatwoot? [y/N]"))) {
-    await executePush(client, pushable);
+    notPushed += (await executePush(client, pushable)).failed.length;
   } else {
     console.log("Cancelled.");
     return;
   }
-  if (blocked.length || orphans.length) {
+  if (notPushed || orphans.length) {
     throw new Error(
-      `Not pushed: ${blocked.length} article(s); articles without a file: ${orphans.length}. See the warnings above.`,
+      `Not pushed: ${notPushed} article(s); articles without a file: ${orphans.length}. See the warnings above.`,
     );
   }
 }
@@ -159,6 +160,19 @@ export async function articleInput(
     );
   }
 
+  if (frontMatter.status && !STATUSES.includes(frontMatter.status)) {
+    problems.push(
+      `status "${frontMatter.status}" is not one of ${STATUSES.join(", ")}`,
+    );
+  }
+  const { position } = frontMatter;
+  if (
+    position !== undefined &&
+    !(Number.isInteger(position) && position >= 0)
+  ) {
+    problems.push("position has to be a whole number (0 or more)");
+  }
+
   const category = categories.find((c) => c.slug === frontMatter.category);
   if (!category) {
     const available = `(available for "${locale}": ${categories.map((c) => c.slug).join(", ")})`;
@@ -181,6 +195,8 @@ export async function articleInput(
   };
   return { input, images, problems };
 }
+
+const STATUSES: string[] = ["draft", "published", "archived"];
 
 /** fingerprint of the article a file would push */
 export function localSyncHash(input: ArticleInput): string {
@@ -243,6 +259,18 @@ export async function planPush(
       for (const orphan of orphans.filter((o) => o.locale === article.locale)) {
         plan.problems.push(orphanHint(orphan));
       }
+      // or an article whose tags were removed in Chatwoot
+      for (const twin of remotes.withoutFile()) {
+        if (
+          twin.locale === article.locale &&
+          twin.title === article.frontMatter.title
+        ) {
+          plan.problems.push(
+            `article ${twin.id} in Chatwoot has the same title and no file: ` +
+              `if it is this article, add "id: ${twin.id}" to the file, else change the title`,
+          );
+        }
+      }
     }
     plans.push(plan);
   }
@@ -264,7 +292,9 @@ async function planArticle(
     ref,
     remote,
   );
-  input.associated_article_id = original?.id;
+  // null removes a link to an original the repository no longer has
+  input.associated_article_id =
+    original?.id ?? (remote?.associated_article_id ? null : undefined);
 
   if (remote && remote.locale !== article.locale) {
     problems.push(
@@ -295,13 +325,16 @@ async function planArticle(
 }
 
 /**
- * Hold back the translations of an original that is not pushed for a problem,
+ * Hold back the translations of a new original that is not created for a problem,
  * which would otherwise be pushed without their link to it.
  */
 function holdBackTranslations(plans: PushPlan[]): void {
   const blocked = new Set(
     plans
-      .filter((p) => p.article.locale === DEFAULT_LOCALE && p.problems.length)
+      .filter(
+        (p) =>
+          p.article.locale === DEFAULT_LOCALE && !p.remote && p.problems.length,
+      )
       .map((p) => dirname(p.article.path)),
   );
   for (const plan of plans) {
@@ -311,7 +344,9 @@ function holdBackTranslations(plans: PushPlan[]): void {
       plan.action !== "unchanged" &&
       !plan.problems.length
     ) {
-      plan.problems.push(`${DEFAULT_LOCALE}.md of this folder is not pushed`);
+      plan.problems.push(
+        `${DEFAULT_LOCALE}.md of this folder, which it is linked to, is not created`,
+      );
     }
   }
 }
@@ -365,7 +400,7 @@ function imagesFromCommit(remote: ChatwootArticle): boolean {
 /** exactly the same in Chatwoot, image URLs and the link to the original included */
 function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
   const remoteFields = [
-    remote.associated_article_id ?? undefined,
+    remote.associated_article_id ?? null,
     remote.title,
     remote.description ?? "",
     (remote.content ?? "").trim(),
@@ -374,7 +409,7 @@ function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
     remote.position ?? undefined,
   ];
   const inputFields = [
-    input.associated_article_id,
+    input.associated_article_id ?? null,
     input.title,
     input.description,
     input.content,
@@ -387,49 +422,94 @@ function isUnchanged(input: ArticleInput, remote: ChatwootArticle): boolean {
 
 /**
  * Create or update the article of each plan, with the sync tags. Writes no files.
- * Returns the articles as Chatwoot stored them.
+ * An article that fails does not stop the others: its reason is returned in `failed`.
  */
 export async function executePush(
   client: ChatwootClient,
   plans: PushPlan[],
-): Promise<ChatwootArticle[]> {
+): Promise<{ pushed: ChatwootArticle[]; failed: string[] }> {
   let authorId: number | undefined;
   /** folder → id of its original, for translations of an original created in this push */
   const originals = new Map<string, number>();
-  const results: ChatwootArticle[] = [];
-  for (const { article, input, action, remote } of plans) {
+  const pushed: ChatwootArticle[] = [];
+  const failed: string[] = [];
+  for (const plan of plans) {
+    const { article, action, remote } = plan;
     const folder = dirname(article.path);
+    const rel = relative(REPO_ROOT, article.path);
     if (action === "unchanged") {
       if (article.locale === DEFAULT_LOCALE) originals.set(folder, remote!.id);
       continue;
     }
-    const data: ArticleInput = { ...input };
+    const data: ArticleInput = { ...plan.input };
     if (article.locale !== DEFAULT_LOCALE) {
       data.associated_article_id ??= originals.get(folder);
     }
-    let result: ChatwootArticle;
-    if (action === "retag") {
-      result = await client.updateArticle(remote!.id, { meta: input.meta });
-    } else if (action === "update") {
-      result = await client.updateArticle(remote!.id, data);
-    } else {
-      authorId ??= (await client.getProfile()).id;
-      result = await client.createArticle({ ...data, author_id: authorId });
+    try {
+      const unlinked =
+        article.locale !== DEFAULT_LOCALE &&
+        data.associated_article_id === undefined &&
+        existsSync(join(folder, `${DEFAULT_LOCALE}.md`));
+      if (unlinked) {
+        throw new Error(
+          `${DEFAULT_LOCALE}.md of this folder, which it is linked to, was not created`,
+        );
+      }
+      const result = await pushArticle(client, plan, data, async () => {
+        authorId ??= (await client.getProfile()).id;
+        return authorId;
+      });
+      if (article.locale === DEFAULT_LOCALE) originals.set(folder, result.id);
+      pushed.push(result);
+      console.log(
+        `${{ create: "created", update: "updated", retag: "tagged" }[action]}: ${rel} → article ${result.id} (${result.status})`,
+      );
+    } catch (e: unknown) {
+      const reason = e instanceof Error ? e.message : String(e);
+      failed.push(`${rel}: ${reason}`);
+      console.warn(`⚠ not pushed: ${rel}: ${reason}`);
     }
-    // tag what Chatwoot stored, e.g. with the position it assigned to a new article
-    const stored = remoteSyncHash(result);
-    const tags = syncTags(result.meta);
-    if (tags.hash !== stored) {
-      const meta = withSyncTags(result.meta, { ...tags, hash: stored });
-      result = await client.updateArticle(result.id, { meta });
+  }
+  return { pushed, failed };
+}
+
+/** Create or update one article, tagged with what Chatwoot stored. */
+async function pushArticle(
+  client: ChatwootClient,
+  { article, input, action, remote }: PushPlan,
+  data: ArticleInput,
+  author: () => Promise<number>,
+): Promise<ChatwootArticle> {
+  let result: ChatwootArticle;
+  if (action === "create") {
+    result = await client.createArticle({ ...data, author_id: await author() });
+  } else {
+    // the plan compared a snapshot: an edit saved in Chatwoot since then must not be overwritten
+    const current = await client.getArticle(remote!.id);
+    if (!current || remoteSyncHash(current) !== remoteSyncHash(remote!)) {
+      throw new Error(
+        "it was edited in Chatwoot during this push: pull it first",
+      );
     }
-    if (article.locale === DEFAULT_LOCALE) originals.set(folder, result.id);
-    results.push(result);
-    console.log(
-      `${{ create: "created", update: "updated", retag: "tagged" }[action]}: ${relative(REPO_ROOT, article.path)} → article ${result.id} (${result.status})`,
+    result = await client.updateArticle(
+      remote!.id,
+      action === "retag" ? { meta: input.meta } : data,
     );
   }
-  return results;
+  // tag what Chatwoot stored, e.g. with the position it assigned to a new article
+  const stored = remoteSyncHash(result);
+  const tags = syncTags(result.meta);
+  if (tags.hash !== stored) {
+    if (action !== "create") {
+      // (a new article gets a position) else it is pushed again by every push, if Chatwoot keeps changing it
+      console.warn(
+        `⚠ ${relative(REPO_ROOT, article.path)}: Chatwoot stored the article differently than it was sent`,
+      );
+    }
+    const meta = withSyncTags(result.meta, { ...tags, hash: stored });
+    result = await client.updateArticle(result.id, { meta });
+  }
+  return result;
 }
 
 /** The file of the default locale in the same folder, which a translation is linked to, and its article. */

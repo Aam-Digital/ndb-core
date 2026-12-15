@@ -2,7 +2,8 @@ name: Help Center Push
 # Pushes the Help Center articles of master that are not in sync with Chatwoot (help.aam-digital.com), with their
 # images loaded from that commit. The sync state is kept in tags of the articles in Chatwoot, so nothing is written
 # back to the repository. Each run pushes every article not in sync, so a failed or cancelled run is caught up by the
-# next. Needs the secret CHATWOOT_API_TOKEN and the variable CHATWOOT_ACCOUNT_ID. See doc/help-center/README.md.
+# next. Needs the secret CHATWOOT_API_TOKEN and the variable CHATWOOT_ACCOUNT_ID of the environment "help-center".
+# See doc/help-center/README.md.
 
 on:
   push:
@@ -22,6 +23,8 @@ concurrency:
 jobs:
   push:
     runs-on: ubuntu-latest
+    # holds the token: limit the environment to master, so no other branch's workflow can use it
+    environment: help-center
     steps:
       # the latest master, also for a re-run of an older run
       - name: Checkout repository files

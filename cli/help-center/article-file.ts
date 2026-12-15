@@ -55,6 +55,9 @@ export function parseArticle(path: string, text: string): ArticleFile {
   if (!values.title) {
     throw new Error(`${path}: front matter needs "title"`);
   }
+  if (values.id && !/^\d+$/.test(values.id)) {
+    throw new Error(`${path}: "id" has to be the number of a Chatwoot article`);
+  }
 
   return {
     path,
@@ -99,7 +102,9 @@ export function serializeArticle(article: ArticleFile): string {
 }
 
 export async function readArticle(path: string): Promise<ArticleFile> {
-  return parseArticle(path, await readFile(path, "utf8"));
+  // also with Windows line endings (git autocrlf)
+  const text = (await readFile(path, "utf8")).replace(/\r\n/g, "\n");
+  return parseArticle(path, text);
 }
 
 /**

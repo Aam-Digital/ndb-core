@@ -1,5 +1,10 @@
-import type { ArticleFile } from "./article-file.js";
-import { listArticleFiles, readArticle } from "./article-file.js";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  type ArticleFile,
+  listArticleFiles,
+  readArticle,
+} from "./article-file.js";
 import type {
   ChatwootArticle,
   ChatwootCategory,
@@ -71,6 +76,14 @@ export class RemoteArticles {
       (remote) => syncTags(remote.meta).source && !index.has(remote.id),
     );
   }
+
+  /** Articles that no file belongs to and that were not pushed from a file: created or untagged in Chatwoot. */
+  withoutFile(): ChatwootArticle[] {
+    const index = this.fileIndex();
+    return this.all.filter(
+      (remote) => !syncTags(remote.meta).source && !index.has(remote.id),
+    );
+  }
 }
 
 /** all article files in the repository */
@@ -82,9 +95,17 @@ export async function readAllArticles(): Promise<ArticleFile[]> {
 
 /** what to do about an article without a file */
 export function orphanHint(orphan: ChatwootArticle): string {
+  const { source } = syncTags(orphan.meta);
+  const article = `article ${orphan.id} "${orphan.title}" [${orphan.locale}]`;
+  if (existsSync(join(HELP_CENTER_DIR, `${source}.md`))) {
+    // e.g. pushed twice from the file at the same time, or the file now has the id of another article
+    return (
+      `${article} was pushed from ${source}.md, which belongs to another article: ` +
+      `if it is a duplicate, delete it in Chatwoot; if it is the file's article, put "id: ${orphan.id}" into the file`
+    );
+  }
   return (
-    `article ${orphan.id} "${orphan.title}" [${orphan.locale}] was pushed from ` +
-    `${syncTags(orphan.meta).source}.md, which is not in the repository: if its folder was renamed, ` +
+    `${article} was pushed from ${source}.md, which is not in the repository: if its folder was renamed, ` +
     `add "id: ${orphan.id}" to the renamed file; if it was pushed from a branch that is not merged, ` +
     "merge it or delete the article in Chatwoot; else delete the article in Chatwoot"
   );
