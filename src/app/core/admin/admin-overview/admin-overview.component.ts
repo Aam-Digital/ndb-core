@@ -28,6 +28,7 @@ import { SetupWizardService } from "../setup-wizard/setup-wizard.service";
 import { SETUP_WIZARD_ROUTE } from "../setup-wizard/setup-wizard-config";
 import { WarningNotOptimizedForSmallScreenComponent } from "#src/app/core/common-components/warning-not-optimized-for-small-screen/warning-not-optimized-for-small-screen.component";
 import { ApiClientService } from "#src/app/features/api-client/api-client.service";
+import { PowerBiService } from "#src/app/features/powerbi/powerbi.service";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
 import { ADMIN_APP_ROLE } from "#src/app/core/permissions/permission-types";
@@ -70,6 +71,7 @@ export class AdminOverviewComponent {
     ADMIN_APP_ROLE,
     UserAdminService.ACCOUNT_MANAGER_ROLE,
   ].every((role) => this.userRoles.includes(role));
+  protected readonly isPowerBiAvailable = inject(PowerBiService).isAvailable;
   protected readonly isApiAccessAvailable = computed(
     () => this.hasApiAccessRoles && this.apiClientService.isAvailable(),
   );
