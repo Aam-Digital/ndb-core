@@ -38,6 +38,13 @@ you can.
    unmerged PR), name the PR's own files or commit range for steps 2-4 and review only
    those.
 
+   **Collect earlier decisions.** Read the PR description's `## Review notes` section, the
+   replies in earlier review threads (resolved, "intended", "checked", "won't fix") and,
+   if it exists, the local working file `.review/pr-<n>.md` (see below). A finding that was
+   already fixed or dismissed is not raised again unless the code it points to changed
+   since; then say so ("S2 of the last review, dismissed as intended, but line 80 changed").
+   Also skip what an open CodeRabbit thread already raises, unless you disagree with it.
+
 2. **Check coverage.** Compare the ask with what the diff changes and state one of: fully
    addressed / partially addressed (name the gap) / diff does not obviously match the
    issue / no linked issue.
@@ -58,16 +65,18 @@ you can.
    `/code-review` only looks at `CLAUDE.md` files, so it skips them). Check each
    pattern on purpose, and do not skip one because it "looks irrelevant" before you
    have looked.
-5. **Report** in the format below and nothing else. Do not post anything to GitHub
-   unless the user explicitly asks for that.
+5. **Report** in the format below and nothing else, and write the same report to
+   `.review/pr-<n>.md` (git ignores `.review/`). On a re-review, update that file instead of
+   starting a new one: keep the IDs and statuses of earlier items and add new items with the
+   next free number. Do not post anything to GitHub unless the user explicitly asks for that.
 
 ## Delegate the reading to sub-agents
 
 If your tool can start sub-agents (e.g. Claude Code), keep step 1, `/code-review` and the
 report in the main conversation, and hand steps 2 and 4 to one sub-agent that runs while
 `/code-review` does. It does not see this conversation: give it the PR number and
-fetched ref, the linked issue, anything the user said about the review, steps 2 and 4
-and the output format, and ask for the report only. Ask it for a file and line as proof
+fetched ref, the linked issue, the earlier decisions from step 1, anything the user said
+about the review, steps 2 and 4 and the output format, and ask for the report only. Ask it for a file and line as proof
 of every claim, also about config or test data, and for no style nits that break nothing
 and that no rule in `AGENTS.md` or patterns.md covers. Use your own model for it, not a
 smaller one, because a finding it misses cannot be recovered from its report. Check each
@@ -89,11 +98,11 @@ worktree), not the user's working copy, which may be on another branch.
 - Coverage: <fully / partially (name the gap) / no clear match / no linked issue found>
 
 ## Should fix
-- **`<file>`, ~line <n>** — <what is wrong> when <the concrete input, state, or
+- **S1 · `<file>`, ~line <n>** — <what is wrong> when <the concrete input, state, or
   timing that triggers it>. Fix: <what to change>.
 
 ## Edge cases to verify
-- **<the situation in plain terms>** — <why the diff does not rule it out>.
+- **E1 · <the situation in plain terms>** — <why the diff does not rule it out>.
   Check: <what to test or look at>.
 ```
 
@@ -101,8 +110,10 @@ Rules for both sections:
 
 - One bullet per finding. Never merge two findings into one bullet.
 - Keep a bullet to 1-3 sentences. If it needs more, it is two findings.
-- Lead with the location in bold (``**`file.ts`, ~line 243**``) so anyone can jump to
-  the code, then the problem, then the fix.
+- Number items `S1`, `S2`, … and `E1`, `E2`, … so they can be referred to in a
+  conversation or a reply. Numbers stay stable across re-reviews of the same PR.
+- Lead with the ID and location in bold (``**S1 · `file.ts`, ~line 243**``) so anyone can
+  jump to the code, then the problem, then the fix.
 - Plain words over jargon, so a teammate skimming gets the problem without opening the diff.
 - Sub-bullets only when one finding has distinct parts (e.g. two call sites of the same
   bug), one level deep at most.
@@ -110,6 +121,30 @@ Rules for both sections:
 - If nothing is left under **Should fix**, write exactly this one line:
   `- No blocking issues found — nothing needs to change before merge.`
 - **Edge cases to verify** is written for someone deciding whether this is safe to ship,
-  not for someone reading the code.
+  not for someone reading the code. Keep at most 5, most likely to break first, each
+  answerable with "checked" or "intended". Leave out what a test in the PR already covers.
 
 No praise, no restating the diff.
+
+## After the report
+
+The report is the overview. Each item can then be worked on separately, in this conversation
+or a new one ("work on S3 of the review of PR 1234"), without losing track of the rest:
+
+- **Working file.** `.review/pr-<n>.md` holds the report with a status after each item:
+  `open`, `fixed (<sha>)`, `commented`, `dismissed: <reason>` or `intended`. Whoever works on an
+  item updates its status there.
+- **Fix or comment.** For each item, ask the user whether to fix it in the PR or to comment
+  on it, unless they already said. Then set its status in the working file.
+- **Posting to GitHub** (only when asked): one review with an inline comment per item,
+  anchored at its line and labelled with its ID (``**S1 · Should fix:** …``, ``**E2 · Edge
+  case to verify:** …``), so each gets its own thread and reply. Inline items get answers,
+  a list of bullets in one top-level comment mostly does not. Keep the review body to the
+  linked-issue part and one line saying the comments are AI-assisted and checked by the
+  poster. For a small, self-contained fix, add a GitHub `suggestion` block the author can
+  apply with one click.
+- **Review notes in the PR description.** When the review round is done, carry over what
+  others need to know into a `## Review notes` section of the PR description: open
+  questions and items dismissed or left as intended, each with ID and one-line reason. Fixed
+  items need no entry. This section is what the next review (human or this skill) reads
+  first, so dismissed points are not raised again.
