@@ -52,6 +52,8 @@ export class DateRangeDatatype extends DefaultDatatype<
   override viewComponent = "DisplayDateRange";
   override editComponent = "EditDateRange";
 
+  override additionalConfigComponent = "DateRangeAdditionalConfig";
+
   override readonly internalValidators = [endNotBeforeStart];
 
   /** converts the single dates, so that they are stored like all other date-only fields */

@@ -118,6 +118,18 @@ describe("AdminEntityFieldComponent", () => {
     await fixture.whenStable();
   }
 
+  /**
+   * The settings a datatype provides for its `additional` are rendered by a component that the
+   * registry loads with a dynamic import, which Angular's stability tracking does not cover.
+   */
+  async function whenDatatypeSettingsLoaded() {
+    for (let i = 0; i < 5; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    }
+    await fixture.whenStable();
+  }
+
   it("should generate id (if new field) from label", async () => {
     component.schemaFieldsForm.get("label").setValue("New Label");
     await fixture.whenStable();
@@ -158,7 +170,7 @@ describe("AdminEntityFieldComponent", () => {
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await whenDatatypeSettingsLoaded();
     let additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
     expect(component.additionalForm.hasValidator(Validators.required)).toBe(
@@ -167,7 +179,7 @@ describe("AdminEntityFieldComponent", () => {
 
     dataTypeForm.setValue(StringDatatype.dataType);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeUndefined();
     expect(component.additionalForm.value).toBeNull();
@@ -177,7 +189,7 @@ describe("AdminEntityFieldComponent", () => {
 
     dataTypeForm.setValue(EntityDatatype.dataType);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
     expect(component.additionalForm.hasValidator(Validators.required)).toBe(
@@ -198,19 +210,6 @@ describe("AdminEntityFieldComponent", () => {
     expect(dialogData.entitySchemaField.additional).toEqual(additional);
   });
 
-  it("should init 'additional' options for configurable-enum", async () => {
-    const mockEnumList = ["A", "B"];
-    mockEnumService.listEnums.mockReturnValue(mockEnumList);
-
-    const dataTypeForm = component.schemaFieldsForm.get("dataType");
-    dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    await fixture.whenStable();
-
-    expect(component.typeAdditionalOptions).toEqual(
-      mockEnumList.map((x) => ({ value: x, label: x })),
-    );
-  });
-
   it("should init 'additional' value from schema field for configurable-enum", async () => {
     await recreateComponentWithData({
       label: "Category",
@@ -226,28 +225,11 @@ describe("AdminEntityFieldComponent", () => {
 
     const dataTypeForm = component.schemaFieldsForm.get("dataType");
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    await fixture.whenStable();
+    await whenDatatypeSettingsLoaded();
     expect(component.additionalForm.value).toBe(
       generateIdFromLabel("test label"),
     );
   });
-  it("should generate manually created 'additional' value for configurable-enum", async () => {
-    const dataTypeForm = component.schemaFieldsForm.get("dataType");
-    dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    await fixture.whenStable();
-
-    let newAdditional;
-    component
-      .createNewAdditionalOptionAsync("newEnumId")
-      .then((result) => (newAdditional = result));
-    await fixture.whenStable();
-
-    expect(newAdditional).toEqual({
-      label: "newEnumId",
-      value: "newEnumId",
-    });
-  });
-
   it("should init 'additional' options for entity datatypes", async () => {
     const mockEntityTypes = [TestEntity, Note];
     const entityRegistry = TestBed.inject(EntityRegistry);
@@ -279,7 +261,7 @@ describe("AdminEntityFieldComponent", () => {
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await whenDatatypeSettingsLoaded();
     expect(await findMultiValueCheckbox()).toBeTruthy();
 
     dataTypeForm.setValue(LongTextDatatype.dataType);
@@ -365,183 +347,6 @@ describe("AdminEntityFieldComponent", () => {
     expect(dialogData.entitySchemaField.isArray).toBe(true);
   });
 
-  it("should support array values for entity type additional", async () => {
-    await recreateComponentWithData({
-      label: "related records",
-      dataType: EntityDatatype.dataType,
-      additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-    } as EntitySchemaField);
-    await fixture.whenStable();
-
-    expect(component.entityAdditionalMultiSelect()).toBe(true);
-    expect(component.additionalForm.value).toEqual([
-      TestEntity.ENTITY_TYPE,
-      Note.ENTITY_TYPE,
-    ]);
-  });
-
-  it("should convert entity additional from single to multi mode", async () => {
-    await recreateComponentWithData({
-      label: "ref",
-      dataType: EntityDatatype.dataType,
-      additional: TestEntity.ENTITY_TYPE,
-    } as EntitySchemaField);
-    await fixture.whenStable();
-
-    await component.onEntityAdditionalSelectionModeChange({
-      checked: true,
-      source: { checked: true } as any,
-    } as any);
-    await fixture.whenStable();
-
-    expect(component.entityAdditionalMultiSelect()).toBe(true);
-    expect(component.additionalForm.value).toEqual([TestEntity.ENTITY_TYPE]);
-  });
-
-  it("should ask confirmation and clear value when switching to single mode with multiple selections", async () => {
-    await recreateComponentWithData({
-      label: "related records",
-      dataType: EntityDatatype.dataType,
-      additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-    } as EntitySchemaField);
-    await fixture.whenStable();
-
-    await component.onEntityAdditionalSelectionModeChange({
-      checked: false,
-      source: { checked: false } as any,
-    } as any);
-    await fixture.whenStable();
-
-    expect(confirmationDialog.getConfirmation).toHaveBeenCalled();
-    expect(component.entityAdditionalMultiSelect()).toBe(false);
-    expect(component.additionalForm.value).toBeNull();
-  });
-
-  it("should keep multi mode when switching to single mode is not confirmed", async () => {
-    confirmationDialog.getConfirmation.mockResolvedValue(false);
-    await recreateComponentWithData({
-      label: "related records",
-      dataType: EntityDatatype.dataType,
-      additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-    } as EntitySchemaField);
-    await fixture.whenStable();
-
-    const mockToggle = { checked: false };
-    await component.onEntityAdditionalSelectionModeChange({
-      checked: false,
-      source: mockToggle as any,
-    } as any);
-    await fixture.whenStable();
-
-    expect(component.entityAdditionalMultiSelect()).toBe(true);
-    expect(mockToggle.checked).toBe(true);
-    expect(component.additionalForm.value).toEqual([
-      TestEntity.ENTITY_TYPE,
-      Note.ENTITY_TYPE,
-    ]);
-  });
-
-  it("should init 'additional' for attendance datatype from nested format", async () => {
-    const mockEntityTypes = [TestEntity, Note];
-    const entityRegistry = TestBed.inject(EntityRegistry);
-    vi.spyOn(entityRegistry, "getEntityTypes").mockReturnValue(
-      mockEntityTypes.map((x) => ({ key: x.ENTITY_TYPE, value: x })),
-    );
-
-    // the embedded fields can have more config, set in the JSON config
-    const additional = {
-      participant: {
-        dataType: "entity",
-        additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-        validators: { selectionCondition: { other: { $in: ["X"] } } },
-      },
-      remarks: { label: "Comments" },
-    };
-    await recreateComponentWithData({
-      label: "Attendance",
-      dataType: "attendance",
-      isArray: true,
-      additional,
-    } as EntitySchemaField);
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-
-    expect(component.attendanceParticipantTypesForm.value).toEqual([
-      TestEntity.ENTITY_TYPE,
-      Note.ENTITY_TYPE,
-    ]);
-    expect(component.additionalForm.value).toEqual(additional);
-  });
-
-  it("should sync attendance participant type selection to nested additional format", async () => {
-    const mockEntityTypes = [TestEntity, Note];
-    const entityRegistry = TestBed.inject(EntityRegistry);
-    vi.spyOn(entityRegistry, "getEntityTypes").mockReturnValue(
-      mockEntityTypes.map((x) => ({ key: x.ENTITY_TYPE, value: x })),
-    );
-
-    await recreateComponentWithData({
-      label: "Attendance",
-      dataType: "attendance",
-      isArray: true,
-    } as EntitySchemaField);
-    await fixture.whenStable();
-
-    component.attendanceParticipantTypesForm.setValue([TestEntity.ENTITY_TYPE]);
-    await fixture.whenStable();
-
-    expect(component.additionalForm.value).toEqual({
-      participant: {
-        dataType: "entity",
-        additional: [TestEntity.ENTITY_TYPE],
-      },
-    });
-
-    component.attendanceParticipantTypesForm.setValue([]);
-    await fixture.whenStable();
-    expect(component.additionalForm.value).toBeNull();
-  });
-
-  it("keeps the config of embedded attendance fields when the participant types change, except a selection filter for the previous types", async () => {
-    const mockEntityTypes = [TestEntity, Note];
-    const entityRegistry = TestBed.inject(EntityRegistry);
-    vi.spyOn(entityRegistry, "getEntityTypes").mockReturnValue(
-      mockEntityTypes.map((x) => ({ key: x.ENTITY_TYPE, value: x })),
-    );
-    await recreateComponentWithData({
-      label: "Attendance",
-      dataType: "attendance",
-      isArray: true,
-      additional: {
-        participant: {
-          dataType: "entity",
-          additional: [TestEntity.ENTITY_TYPE],
-          validators: {
-            required: true,
-            selectionCondition: { other: { $in: ["X"] } },
-          },
-          label: "Child",
-        },
-        remarks: { label: "Comments" },
-      },
-    } as EntitySchemaField);
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-
-    component.attendanceParticipantTypesForm.setValue([Note.ENTITY_TYPE]);
-    await fixture.whenStable();
-
-    expect(component.additionalForm.value).toEqual({
-      participant: {
-        dataType: "entity",
-        additional: [Note.ENTITY_TYPE],
-        validators: { required: true },
-        label: "Child",
-      },
-      remarks: { label: "Comments" },
-    });
-  });
-
   describe("predefined periods of a date range", () => {
     const customPeriods = [
       {
@@ -563,6 +368,7 @@ describe("AdminEntityFieldComponent", () => {
         dataType: "date-range",
         additional,
       } as EntitySchemaField);
+      await whenDatatypeSettingsLoaded();
     }
 
     it.each([
@@ -918,10 +724,8 @@ describe("AdminEntityFieldComponent", () => {
       );
 
       it("keeps the condition when only switching between single and multi mode of the same record type", async () => {
-        await component.onEntityAdditionalSelectionModeChange({
-          checked: true,
-          source: { checked: true },
-        } as any);
+        // as the "advanced mode" toggle of the field's settings stores it
+        component.additionalForm.setValue([TestEntity.ENTITY_TYPE]);
         await settle();
 
         expect(component.additionalForm.value).toEqual([
