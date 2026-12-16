@@ -339,6 +339,15 @@ describe("DatabaseResolverService", () => {
           useValue: { indexedDB: { databases: async () => [] } },
         },
         {
+          provide: NAVIGATOR_TOKEN,
+          useValue: {
+            storage: {
+              persisted: async () => false,
+              persist: async () => false,
+            },
+          } as Partial<Navigator>,
+        },
+        {
           provide: LOCAL_STORAGE_TOKEN,
           useValue: {
             getItem: (key: string) => storage.get(key) ?? null,
@@ -365,7 +374,9 @@ describe("DatabaseResolverService", () => {
       // still reported: real data loss worth monitoring
       expect(errorSpy).toHaveBeenCalled();
       // persistence state is recorded on the event itself
-      expect(errorSpy.mock.calls[0][1]).toHaveProperty("storagePersisted");
+      expect(errorSpy.mock.calls[0][1]).toMatchObject({
+        storagePersisted: false,
+      });
       expect(alertService.addWarning).toHaveBeenCalledWith(
         expect.stringContaining("may have been lost"),
       );
