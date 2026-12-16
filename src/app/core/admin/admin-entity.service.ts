@@ -99,7 +99,7 @@ export class AdminEntityService {
 
     for (const [fieldId, field] of entityConstructor.schema.entries()) {
       // Skip internal fields that are defined in the base Entity class
-      if (field.isInternalField) {
+      if (field.internalField) {
         continue;
       }
       // the runtime schema holds values resolved to the active language, so merge

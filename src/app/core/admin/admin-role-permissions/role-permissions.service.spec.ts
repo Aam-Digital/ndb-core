@@ -64,7 +64,7 @@ describe("RolePermissionsService", () => {
       ]),
     );
 
-    const roles = await service.loadRoles();
+    const { roles, authServerUnavailable } = await service.loadRoles();
 
     expect(roles.map((r) => r.name)).toEqual([
       "_default",
@@ -82,6 +82,7 @@ describe("RolePermissionsService", () => {
     expect(roles.find((r) => r.name === "user_app").rules).toEqual([
       { subject: "all", action: "manage" },
     ]);
+    expect(authServerUnavailable).toBe(false);
   });
 
   it("marks virtual reserved roles and technical internal roles as protected", async () => {
@@ -95,7 +96,7 @@ describe("RolePermissionsService", () => {
       ]),
     );
 
-    const roles = await service.loadRoles();
+    const { roles } = await service.loadRoles();
 
     expect(roles.find((r) => r.name === "_default").isProtected).toBe(true);
     expect(roles.find((r) => r.name === "_public").isProtected).toBe(true);
@@ -111,7 +112,7 @@ describe("RolePermissionsService", () => {
       of([{ id: "2", name: "volunteer" }]),
     );
 
-    const roles = await service.loadRoles();
+    const { roles } = await service.loadRoles();
 
     expect(roles.map((r) => r.name)).toEqual([
       "_default",
@@ -142,7 +143,7 @@ describe("RolePermissionsService", () => {
     expect(savedConfig).toBeUndefined();
   });
 
-  it("lists config-only roles even when keycloak roles cannot be loaded", async () => {
+  it("lists config-only roles and flags the list as incomplete when keycloak roles cannot be loaded", async () => {
     mockEntityMapper.load.mockResolvedValue(
       new Config(Config.PERMISSION_KEY, { user_app: [] }),
     );
@@ -150,9 +151,10 @@ describe("RolePermissionsService", () => {
       throwError(() => new Error("403")),
     );
 
-    const roles = await service.loadRoles();
+    const { roles, authServerUnavailable } = await service.loadRoles();
 
     expect(roles.map((r) => r.name)).toContain("user_app");
+    expect(authServerUnavailable).toBe(true);
   });
 
   it("createRole creates the keycloak role first and then saves rules to config", async () => {

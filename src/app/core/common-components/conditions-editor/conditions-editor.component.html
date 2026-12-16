@@ -9,20 +9,23 @@
       value="any"
       matTooltip='A record matches as soon as one of the conditions below applies ("or").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (or)
+      "
     >
-      Any
+      Any condition matches
     </mat-button-toggle>
     <mat-button-toggle
       value="all"
       matTooltip='A record matches only if every one of the conditions below applies ("and").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (and)
+      "
     >
-      All
+      All conditions match
     </mat-button-toggle>
   </mat-button-toggle-group>
-  <span i18n>of the following conditions match</span>
 </div>
 
 <div
@@ -35,11 +38,14 @@
       track $index;
       let conditionId = $index
     ) {
+      @let reference = rowReferences()[conditionId];
       <div class="condition-item flex-row flex-wrap gap-regular align-center">
         <mat-form-field class="field-selector">
           <mat-label i18n>Field</mat-label>
           <app-entity-field-select
-            [entityType]="entityConstructor"
+            [entityType]="entityConstructor()"
+            [options]="conditionFields().options"
+            [excludedFields]="conditionFields().excludedFields"
             [value]="getConditionField(condition)"
             [showInternalIdField]="
               showInternalIdField() || !!currentRecordType()
@@ -64,12 +70,20 @@
           conditionFormFieldConfigs.get(conditionId + "");
           as formFieldConfig
         ) {
-          @if (isReferenceRow(conditionId)) {
+          @if (reference.mode !== "value") {
             <mat-form-field class="value-input" floatLabel="always">
-              <mat-label i18n>Field of the edited record</mat-label>
+              @if (reference.mode === "user") {
+                <mat-label i18n>Field of the current user</mat-label>
+              } @else {
+                <mat-label i18n>Field of the edited record</mat-label>
+              }
               <app-entity-field-select
-                [options]="referenceFieldOptions()"
-                [value]="getReferencedField(conditionId)"
+                [options]="
+                  reference.mode === 'user'
+                    ? userFieldOptions()
+                    : referenceFieldOptions()
+                "
+                [value]="reference.referencedField"
                 [hideOption]="referenceFieldFilters.get(conditionId + '')"
                 (valueChange)="onReferencedFieldChange(conditionId, $event)"
               ></app-entity-field-select>
@@ -121,8 +135,8 @@
     <div class="hint margin-top-regular">{{ combinatorHint() }}</div>
 
     <div class="button-row flex-row gap-small">
-      <app-icon-button icon="plus" (buttonClick)="addCondition()" i18n>
-        Add Condition
+      <app-icon-button icon="plus" (buttonClick)="addCondition()"
+        >&ngsp;<ng-container i18n>Add Condition</ng-container>
       </app-icon-button>
 
       <app-icon-button icon="code" (buttonClick)="openJsonEditor()">
@@ -132,19 +146,19 @@
   </div>
 </div>
 
-<!-- whether a row compares with a fixed value or with a field of the edited record -->
+<!-- whether a row compares with a fixed value, a field of the edited record or a field of the current user -->
 <ng-template #compareMode let-conditionId>
   <mat-button-toggle-group
     class="compare-mode"
-    [value]="isReferenceRow(conditionId)"
-    (change)="setReferenceRow(conditionId, $event.value)"
+    [value]="rowReferences()[conditionId].mode"
+    (change)="setCompareMode(conditionId, $event.value)"
     [disabled]="disabled"
     hideSingleSelectionIndicator
     aria-label="Compared with"
     i18n-aria-label
   >
     <mat-button-toggle
-      [value]="false"
+      value="value"
       aria-label="a fixed value"
       i18n-aria-label
       matTooltip="a fixed value"
@@ -153,7 +167,7 @@
       <app-fa-dynamic-icon icon="circle"></app-fa-dynamic-icon>
     </mat-button-toggle>
     <mat-button-toggle
-      [value]="true"
+      value="record"
       aria-label="a field of the edited record"
       i18n-aria-label
       matTooltip="a field of the edited record"
@@ -163,6 +177,15 @@
         icon="circle-left"
         class="mirror-in-rtl"
       ></app-fa-dynamic-icon>
+    </mat-button-toggle>
+    <mat-button-toggle
+      value="user"
+      aria-label="a field of the current user"
+      i18n-aria-label
+      matTooltip="a field of the current user"
+      i18n-matTooltip
+    >
+      <app-fa-dynamic-icon icon="user"></app-fa-dynamic-icon>
     </mat-button-toggle>
   </mat-button-toggle-group>
 </ng-template>

@@ -368,6 +368,17 @@ describe("HierarchyDataSource", () => {
     );
   });
 
+  it("names the active hierarchy field to be exported, none in a flat list", async () => {
+    await createDataSource();
+    expect(dataSource.extraExportFieldIds()).toEqual(["parent"]);
+
+    dataSource.selectField("dependsOn");
+    expect(dataSource.extraExportFieldIds()).toEqual(["dependsOn"]);
+
+    dataSource.selectField(undefined);
+    expect(dataSource.extraExportFieldIds()).toEqual([]);
+  });
+
   it("shows another field fully expanded", async () => {
     await createDataSource();
     dataSource.collapseAll();
@@ -548,8 +559,13 @@ describe("HierarchyDataSource", () => {
         { forEntity: root, relationProperty: "parent" },
       );
       // as set by the section: only the direct sub-records are linked to the record
+      const section = TestBed.createComponent(RelatedEntitiesComponent<Action>);
+      section.componentRef.setInput("entity", root);
+      section.componentRef.setInput("entityType", "HierarchyTestAction");
+      section.componentRef.setInput("property", "parent");
+      section.detectChanges();
       dataSource.dataFilter.set(
-        restrictToNotArchived({ parent: root.getId() } as DataFilter<Action>),
+        restrictToNotArchived(section.componentInstance.filterObj()),
       );
       await settle();
 

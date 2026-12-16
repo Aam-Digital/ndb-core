@@ -44,6 +44,8 @@ import { ConfirmationDialogService } from "../../common-components/confirmation-
 import { OkButton } from "../../common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
 import { InMemoryDataSource } from "#src/app/core/common-components/entities-table/data-source/in-memory-data-source";
 import { Sort } from "@angular/material/sort";
+import { isInheritingFromParent } from "#src/app/features/inherited-field/inherited-field-config";
+import { isEmptyValue } from "#src/app/utils/is-empty-value";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -176,22 +178,44 @@ export class ImportReviewDataComponent implements OnChanges {
       this.transformationErrorColumns.set([]);
     }
 
+    const mappedFields = this.columnMapping
+      // remove unmapped columns:
+      .filter(({ propertyName }) => !!propertyName)
+      // show multi-mapped columns only once:
+      .filter(
+        (c) =>
+          this.columnMapping.find((x) => x.propertyName === c.propertyName) ===
+          c,
+      )
+      .map(({ propertyName }) => propertyName);
     this.displayColumns.set([
       this.IMPORT_STATUS_COLUMN,
-      ...this.columnMapping
-        // remove unmapped columns:
-        .filter(({ propertyName }) => !!propertyName)
-        // show multi-mapped columns only once:
-        .filter(
-          (c) =>
-            this.columnMapping.find(
-              (x) => x.propertyName === c.propertyName,
-            ) === c,
-        )
-        .map(({ propertyName }) => propertyName),
+      ...mappedFields,
+      ...this.getInheritedFields(mappedFields),
     ]);
 
     this.isLoading.set(false);
+  }
+
+  /**
+   * The fields that new records inherit through a mapped link field and that got a value,
+   * so that the user can review the inherited values as well.
+   */
+  private getInheritedFields(mappedFields: string[]): string[] {
+    const newRecords = this.dataSource
+      .allRecords()
+      .filter((record) => record.isNew);
+    return [...(this.entityConstructor?.schema.entries() ?? [])]
+      .filter(
+        ([fieldId, field]) =>
+          isInheritingFromParent(field) &&
+          mappedFields.includes(
+            field.defaultValue.config.sourceReferenceField,
+          ) &&
+          !mappedFields.includes(fieldId) &&
+          newRecords.some((record) => !isEmptyValue(record[fieldId])),
+      )
+      .map(([fieldId]) => fieldId);
   }
 
   async startImport() {

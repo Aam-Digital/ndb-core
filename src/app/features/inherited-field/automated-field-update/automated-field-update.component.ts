@@ -26,7 +26,14 @@ import { FormFieldConfig } from "#src/app/core/common-components/entity-form/For
 import { EntityFieldViewComponent } from "#src/app/core/entity/entity-field-view/entity-field-view.component";
 import { HelpButtonComponent } from "#src/app/core/common-components/help-button/help-button.component";
 import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
-import { differenceWith, groupBy, isEqual, uniq, uniqWith } from "lodash-es";
+import {
+  differenceWith,
+  groupBy,
+  isEqual,
+  sortBy,
+  uniq,
+  uniqWith,
+} from "lodash-es";
 import { asArray } from "#src/app/utils/asArray";
 import {
   catchError,
@@ -85,8 +92,16 @@ interface TriggerWithChanges {
 interface UpdateGroup {
   sourceFieldId: string;
   triggers: TriggerWithChanges[];
+  /** The name of the type of the changed entities, to show how many of them caused the update */
+  triggerTypeLabel: string;
   rows: DialogRow[];
 }
+
+/**
+ * How many rows the dialog shows until the user asks for all of them,
+ * as thousands of rows take minutes to render. All rows are updated in any case.
+ */
+export const MAX_ROWS_SHOWN = 50;
 
 /** How long to wait for further changes of the user before the entities above are updated */
 const RECALCULATION_DELAY_MS = 300;
@@ -179,15 +194,60 @@ export class AutomatedFieldUpdateComponent {
   /** The affected entities, grouped by the field of the changed entity that the update is based on */
   readonly groups = computed(() => this.groupByTriggerField(this.rows()));
 
+  /** Whether the user asked to see all rows, also above {@link MAX_ROWS_SHOWN} */
+  readonly showAllRows = signal(false);
+
+  /**
+   * The rows that are shown: the first {@link MAX_ROWS_SHOWN} rows, and the rows the user edited,
+   * which stay visible also if a recalculation moves them further down.
+   * Rows suggesting a change are picked first, so that rows only listed for their hints do not hide them,
+   * but the picked rows keep their order (by level).
+   */
+  private readonly shownRows = computed(() => {
+    const rows = this.rows();
+    if (this.showAllRows()) return new Set(rows);
+    const changesFirst = sortBy(rows, (row) =>
+      isSameValue(row.newValue, row.savedValue),
+    );
+    return new Set(
+      changesFirst.filter((row, i) => i < MAX_ROWS_SHOWN || row.edited),
+    );
+  });
+
+  /** The groups with only the rows that are shown */
+  readonly shownGroups = computed<UpdateGroup[]>(() => {
+    const shown = this.shownRows();
+    return this.groups()
+      .map((group) => ({
+        ...group,
+        rows: group.rows.filter((row) => shown.has(row)),
+      }))
+      .filter((group) => group.rows.length > 0);
+  });
+
+  /** The rows that are not shown */
+  readonly hiddenRows = computed<DialogRow[]>(() => {
+    const shown = this.shownRows();
+    return this.rows().filter((row) => !shown.has(row));
+  });
+
+  /** How many changes are saved without being shown (a record has a row for each updated field) */
+  readonly hiddenChangeCount = computed(
+    () =>
+      this.hiddenRows().filter((row) => !isSameValue(row.value, row.savedValue))
+        .length,
+  );
+
+  /** Whether the user can hide the rows above {@link MAX_ROWS_SHOWN} again */
+  readonly canShowFewerRows = computed(
+    () => this.showAllRows() && this.rows().length > MAX_ROWS_SHOWN,
+  );
+
   /**
    * The change of a field of a changed entity, by entity id and field, which does not depend on the values
    * the user enters, so that it is calculated once although the groups are made again for each entered value.
    */
   private readonly triggerChanges = new Map<string, TriggerChange>();
-
-  /** The name of the type of the changed entities, to show how many of them caused the update */
-  readonly triggerTypeLabel =
-    this.data.triggers?.[0]?.entity.getConstructor().labelPlural;
 
   /**
    * Whether all entities directly linked to the changed entity are linked through the same field
@@ -215,17 +275,26 @@ export class AutomatedFieldUpdateComponent {
           })),
         isEqual,
       );
+      // a changed entity that the rows are not reached from did not cause their update
+      const triggers = (this.data.triggers ?? []).filter((trigger) =>
+        reachedFrom.has(trigger.entity.getId()),
+      );
+      // e.g. a merge changes records of several types
+      const triggerTypes = uniq(
+        triggers.map((trigger) => trigger.entity.getConstructor()),
+      );
       return {
         sourceFieldId,
-        // a changed entity that the rows are not reached from did not cause their update
-        triggers: (this.data.triggers ?? [])
-          .filter((trigger) => reachedFrom.has(trigger.entity.getId()))
-          .map((trigger) => ({
-            trigger,
-            changes: computed(() =>
-              this.getTriggerChanges(trigger, sourceFieldId, links),
-            ),
-          })),
+        triggers: triggers.map((trigger) => ({
+          trigger,
+          changes: computed(() =>
+            this.getTriggerChanges(trigger, sourceFieldId, links),
+          ),
+        })),
+        triggerTypeLabel:
+          triggerTypes.length === 1
+            ? triggerTypes[0].labelPlural
+            : $localize`records`,
         rows: groupRows,
       };
     });
@@ -284,7 +353,10 @@ export class AutomatedFieldUpdateComponent {
     field: FormFieldConfig,
   ): Pick<TriggerChange, "removed" | "added"> {
     const oldValues = this.getValues(trigger.before, field);
-    const newValues = this.getValues(trigger.entity, field);
+    // a removed record no longer has any of its values
+    const newValues = trigger.removed
+      ? []
+      : this.getValues(trigger.entity, field);
 
     return {
       removed: this.withOnlyValues(

@@ -16,8 +16,8 @@ import {
   MatFormFieldModule,
 } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { BasicAutocompleteComponent } from "#src/app/core/common-components/basic-autocomplete/basic-autocomplete.component";
 import { CustomFormControlDirective } from "#src/app/core/common-components/basic-autocomplete/custom-form-control.directive";
 import { FormFieldConfig } from "#src/app/core/common-components/entity-form/FormConfig";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
@@ -33,10 +33,9 @@ import {
   isHierarchyField,
   canBeUsedInPlaceholder,
   getRelatedRecordsPlaceholder,
-  RELATED_RECORDS_MAX_LEVELS,
-  clampRelatedRecordsLevels,
   TemplateExportRelatedRecords,
 } from "./template-export-related-records";
+import { clampLevels, MAX_LEVELS } from "../template-export-levels";
 
 /**
  * A relationship that can be selected to include related records in a template:
@@ -50,6 +49,8 @@ interface RelatedRecordsOption {
   label: string;
   /** whether the related records can link among themselves through this field, forming a hierarchy */
   isHierarchy: boolean;
+  /** marks a saved selection that is not available anymore (highlighted in the dropdown) */
+  isInvalid?: boolean;
 }
 
 /**
@@ -61,6 +62,8 @@ interface RelatedRecordsRow {
   optionId: string | undefined;
   /** the selected option, if it is (still) available for the applicable record types */
   option: RelatedRecordsOption | undefined;
+  /** the options to offer in this row's dropdown, including an unavailable selection so that it stays visible */
+  selectableOptions: RelatedRecordsOption[];
   levels: number;
   /** example placeholder(s) to copy into the template file */
   examples: string[];
@@ -83,7 +86,7 @@ function getOptionId(config: { entityType?: string; property?: string }) {
   styleUrl: "./edit-template-export-related-records.component.scss",
   imports: [
     MatFormFieldModule,
-    MatSelectModule,
+    BasicAutocompleteComponent,
     MatInputModule,
     MatButtonModule,
     MatTooltipModule,
@@ -108,7 +111,7 @@ export class EditTemplateExportRelatedRecordsComponent
   formFieldConfig = input<FormFieldConfig>();
   entity = input<Entity>();
 
-  readonly maxLevels = RELATED_RECORDS_MAX_LEVELS;
+  readonly maxLevels = MAX_LEVELS;
 
   /**
    * The record types the template is applicable for, as currently selected in the form.
@@ -141,11 +144,15 @@ export class EditTemplateExportRelatedRecordsComponent
         config,
         optionId,
         option,
+        selectableOptions: this.getSelectableOptions(config, optionId, option),
         levels,
         examples: this.getExamples(config, option, levels),
       };
     }),
   );
+
+  readonly optionToId = (option: RelatedRecordsOption) => option.id;
+  readonly optionToLabel = (option: RelatedRecordsOption) => option.label;
 
   ngOnInit() {
     // which related records are available depends on the record types selected in the same form
@@ -193,7 +200,26 @@ export class EditTemplateExportRelatedRecordsComponent
     this.updateValue(this.currentValue().filter((_, i) => i !== index));
   }
 
-  selectOption(index: number, optionId: string) {
+  selectOption(index: number, selected: string | string[] | undefined) {
+    // the dropdown emits the value type of a multi select, but only one option can be selected here
+    const optionId = asArray(selected)[0];
+
+    // the dropdown also emits the value it is given, which must not mark the form as changed
+    if (optionId === getOptionId(this.currentValue()[index] ?? {})) {
+      return;
+    }
+
+    if (!optionId) {
+      // the user cleared the text: empty the selection, so the validation asks to select or remove it
+      // (keeping the other settings of the entry for when the user selects again)
+      this.updateRow(index, (config) => ({
+        ...config,
+        entityType: "",
+        property: "",
+      }));
+      return;
+    }
+
     const option = this.options().find((o) => o.id === optionId);
     if (!option) {
       return;
@@ -219,7 +245,7 @@ export class EditTemplateExportRelatedRecordsComponent
    * (the input keeps the entered number if the saved value does not change)
    */
   setLevels(index: number, value: string): number {
-    const levels = clampRelatedRecordsLevels(value);
+    const levels = clampLevels(value);
     this.updateRow(index, (config) => {
       const { levels: _previous, ...updated } = config;
       return levels > 1 ? { ...updated, levels } : updated;
@@ -294,6 +320,31 @@ export class EditTemplateExportRelatedRecordsComponent
     }
 
     return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  /**
+   * The available options, plus a selection that does not fit the record types anymore:
+   * the dropdown only displays a selection that is among its options.
+   * The unavailable one goes last, so that it is not the option the dropdown highlights to select.
+   */
+  private getSelectableOptions(
+    config: TemplateExportRelatedRecords,
+    optionId: string | undefined,
+    option: RelatedRecordsOption | undefined,
+  ): RelatedRecordsOption[] {
+    if (!optionId || option) {
+      return this.options();
+    }
+
+    const unavailable: RelatedRecordsOption = {
+      id: optionId,
+      entityType: config.entityType,
+      property: config.property,
+      label: $localize`${config.entityType}:entityType:.${config.property}:field: (not available)`,
+      isHierarchy: false,
+      isInvalid: true,
+    };
+    return [...this.options(), unavailable];
   }
 
   private getExamples(
