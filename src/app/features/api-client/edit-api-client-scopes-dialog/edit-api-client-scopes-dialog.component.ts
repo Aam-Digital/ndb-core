@@ -7,13 +7,9 @@ import {
 } from "@angular/material/dialog";
 import { MatButtonModule } from "@angular/material/button";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
-import {
-  ApiClient,
-  ApiClientService,
-  errorMessageOf,
-} from "../api-client.service";
+import { ApiClient, ApiClientService } from "../api-client.service";
 import { ApiClientScopeSelectionComponent } from "../api-client-scope-selection/api-client-scope-selection.component";
-import { logRequestError } from "#src/app/utils/log-request-error";
+import { errorMessageOf, logRequestError } from "#src/app/utils/request-error";
 
 /**
  * Change the access (client scopes) of an existing API client.

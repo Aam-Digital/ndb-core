@@ -8,6 +8,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import type { Mock } from "vitest";
 import { MockedTestingModule } from "#src/app/utils/mocked-testing.module";
 import { AlertService } from "#src/app/core/alerts/alert.service";
+import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
 import { PowerBiRefreshListComponent } from "./powerbi-refresh-list.component";
 import { PowerBiRefreshState, PowerBiService } from "../powerbi.service";
 
@@ -53,6 +54,10 @@ describe("PowerBiRefreshListComponent", () => {
       providers: [
         { provide: PowerBiService, useValue: powerBiService },
         { provide: AlertService, useValue: { addDanger } },
+        {
+          provide: UserAdminService,
+          useValue: { canManageAccounts: () => true },
+        },
         { provide: MatDialog, useValue: { open: vi.fn() } },
       ],
     }).compileComponents();

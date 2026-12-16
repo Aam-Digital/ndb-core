@@ -17,9 +17,8 @@ import { HintBoxComponent } from "#src/app/core/common-components/hint-box/hint-
 import { HorizontalScrollComponent } from "#src/app/core/common-components/horizontal-scroll/horizontal-scroll.component";
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { CustomDatePipe } from "#src/app/core/basic-datatypes/date/custom-date.pipe";
-import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
-import { logRequestError } from "#src/app/utils/log-request-error";
+import { logRequestError } from "#src/app/utils/request-error";
 import {
   PowerBiDashboard,
   PowerBiRefreshState,
@@ -70,11 +69,8 @@ export class PowerBiRefreshListComponent {
   /** `undefined` while it is still being checked */
   readonly isAvailable = this.powerBiService.isAvailable;
 
-  private readonly userRoles = inject(SessionSubject).value?.roles ?? [];
   /** only account managers may see and change the credentials */
-  readonly canEditSettings = UserAdminService.CREDENTIAL_MANAGER_ROLES.every(
-    (role) => this.userRoles.includes(role),
-  );
+  readonly canEditSettings = inject(UserAdminService).canManageAccounts();
 
   /** the dashboards, loaded once the backend is known to offer them */
   readonly rows = resource({
@@ -111,17 +107,23 @@ export class PowerBiRefreshListComponent {
   }
 
   private async loadRow(dashboard: PowerBiDashboard): Promise<DashboardRow> {
-    const row: DashboardRow = {
+    return {
       dashboard,
       canUpdate: this.powerBiService.canUpdate(dashboard),
+      ...(await this.readState(dashboard.key)),
     };
+  }
+
+  /** The latest state of the dashboard, or why it could not be read. */
+  private async readState(
+    key: string,
+  ): Promise<Pick<DashboardRow, "state" | "error">> {
     try {
-      row.state = await this.powerBiService.getRefreshState(dashboard.key);
+      return { state: await this.powerBiService.getRefreshState(key) };
     } catch (err) {
       logRequestError("Could not read the Power BI update status", err);
-      row.error = powerBiErrorMessage(err);
+      return { error: powerBiErrorMessage(err) };
     }
-    return row;
   }
 
   private updateRow(key: string, change: Partial<DashboardRow>) {
@@ -157,12 +159,9 @@ export class PowerBiRefreshListComponent {
   }
 
   private async refreshState(key: string) {
-    try {
-      this.updateRow(key, {
-        state: await this.powerBiService.getRefreshState(key),
-      });
-    } catch (err) {
-      logRequestError("Could not read the Power BI update status", err);
+    const { state } = await this.readState(key);
+    if (state) {
+      this.updateRow(key, { state });
     }
   }
 

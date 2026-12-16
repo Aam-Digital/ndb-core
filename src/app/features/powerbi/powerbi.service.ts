@@ -4,6 +4,7 @@ import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { failedHttpResponse } from "#src/app/utils/failed-http-response";
+import { errorMessageOf } from "#src/app/utils/request-error";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { PowerBiRefresh } from "./powerbi-refresh";
 
@@ -65,6 +66,8 @@ export class PowerBiService {
   private readonly ability = inject(EntityAbility);
 
   private readonly API_URL = environment.API_PROXY_PREFIX + "/v1/powerbi";
+  private readonly SETTINGS_URL =
+    environment.API_PROXY_PREFIX + "/v1/admin/powerbi/settings";
 
   private readonly featureFlagsResource = resource({
     loader: async () => {
@@ -121,19 +124,12 @@ export class PowerBiService {
   }
 
   getSettings(): Promise<PowerBiSettings> {
-    return firstValueFrom(
-      this.http.get<PowerBiSettings>(
-        environment.API_PROXY_PREFIX + "/v1/admin/powerbi/settings",
-      ),
-    );
+    return firstValueFrom(this.http.get<PowerBiSettings>(this.SETTINGS_URL));
   }
 
   saveSettings(settings: PowerBiSettingsUpdate): Promise<PowerBiSettings> {
     return firstValueFrom(
-      this.http.put<PowerBiSettings>(
-        environment.API_PROXY_PREFIX + "/v1/admin/powerbi/settings",
-        settings,
-      ),
+      this.http.put<PowerBiSettings>(this.SETTINGS_URL, settings),
     );
   }
 
@@ -149,8 +145,6 @@ export function powerBiErrorMessage(err: unknown): string {
   const response = failedHttpResponse(err);
   const backendMessage: string | undefined = response?.error?.errorMessage;
   switch (response?.status) {
-    case 0:
-      return $localize`Could not connect to the server. Please check your network connection and try again.`;
     case 403:
       return $localize`You are not allowed to do this.`;
     case 409:
@@ -160,8 +154,6 @@ export function powerBiErrorMessage(err: unknown): string {
         ? $localize`Power BI did not start the update: ${backendMessage}`
         : $localize`Power BI did not start the update.`;
     default:
-      return backendMessage
-        ? $localize`Something went wrong: ${backendMessage}`
-        : $localize`Something went wrong. Please try again later or contact support.`;
+      return errorMessageOf(err);
   }
 }

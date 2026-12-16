@@ -189,17 +189,3 @@ export class ApiClientService {
     ].join("\n");
   }
 }
-
-/**
- * The message for the user of a failed request to the api-client module of the backend.
- */
-export function errorMessageOf(err: unknown): string {
-  const response = failedHttpResponse(err);
-  if (response?.status === 0) {
-    return $localize`Could not connect to the server. Please check your network connection and try again.`;
-  }
-  const backendMessage = response?.error?.errorMessage;
-  return backendMessage
-    ? $localize`Something went wrong: ${backendMessage}`
-    : $localize`Something went wrong. Please try again later or contact support.`;
-}

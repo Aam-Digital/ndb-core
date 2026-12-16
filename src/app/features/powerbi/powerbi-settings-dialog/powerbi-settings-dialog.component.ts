@@ -15,7 +15,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatExpansionModule } from "@angular/material/expansion";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
-import { logRequestError } from "#src/app/utils/log-request-error";
+import { logRequestError } from "#src/app/utils/request-error";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import {
   POWERBI_DASHBOARD_KEY_PATTERN,
@@ -28,12 +28,11 @@ import {
 } from "../powerbi.service";
 
 function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
-  const required = [Validators.required];
   return new FormGroup({
     key: new FormControl(dashboard?.key ?? "", {
       nonNullable: true,
       validators: [
-        ...required,
+        Validators.required,
         Validators.pattern(POWERBI_DASHBOARD_KEY_PATTERN),
         uniqueKey,
       ],
@@ -41,18 +40,18 @@ function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
     name: new FormControl(dashboard?.name ?? "", {
       nonNullable: true,
       validators: [
-        ...required,
+        Validators.required,
         Validators.pattern(/\S/),
         Validators.maxLength(POWERBI_MAX_NAME_LENGTH),
       ],
     }),
     workspaceId: new FormControl(dashboard?.workspaceId ?? "", {
       nonNullable: true,
-      validators: [...required, Validators.pattern(POWERBI_ID_PATTERN)],
+      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
     }),
     datasetId: new FormControl(dashboard?.datasetId ?? "", {
       nonNullable: true,
-      validators: [...required, Validators.pattern(POWERBI_ID_PATTERN)],
+      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
     }),
   });
 }

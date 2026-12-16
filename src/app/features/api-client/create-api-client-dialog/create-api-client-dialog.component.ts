@@ -16,14 +16,10 @@ import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { MatButtonModule } from "@angular/material/button";
 import { MatInputModule } from "@angular/material/input";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
-import {
-  API_CLIENT_ID_PREFIX,
-  ApiClientService,
-  errorMessageOf,
-} from "../api-client.service";
+import { API_CLIENT_ID_PREFIX, ApiClientService } from "../api-client.service";
 import { ApiClientScopeSelectionComponent } from "../api-client-scope-selection/api-client-scope-selection.component";
 import { ApiClientCredentialsDialogData } from "../api-client-credentials-dialog/api-client-credentials-dialog.component";
-import { logRequestError } from "#src/app/utils/log-request-error";
+import { errorMessageOf, logRequestError } from "#src/app/utils/request-error";
 
 /**
  * Create an API client, with a name and the access (client scopes) the user selects.

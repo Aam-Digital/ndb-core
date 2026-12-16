@@ -15,8 +15,7 @@ export abstract class UserAdminService {
   static readonly ACCOUNT_MANAGER_ROLE = "account_manager";
 
   /**
-   * A user needs all of these roles to manage credentials of external systems
-   * (API clients, the connection to Power BI).
+   * A user needs all of these roles to manage API clients (credentials of external systems).
    */
   static readonly CREDENTIAL_MANAGER_ROLES = [
     ADMIN_APP_ROLE,
