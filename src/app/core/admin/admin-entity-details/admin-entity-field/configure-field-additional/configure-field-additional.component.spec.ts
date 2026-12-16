@@ -23,6 +23,12 @@ class DatatypeWithoutSettings extends DefaultDatatype {
   static override readonly dataType = "without-settings";
 }
 
+class DatatypeNeedingSettings extends DefaultDatatype {
+  static override readonly dataType = "needs-settings";
+  override readonly additionalConfigComponent = "NotRegistered";
+  override readonly additionalConfigRequired = true;
+}
+
 describe("ConfigureFieldAdditionalComponent", () => {
   let fixture: ComponentFixture<ConfigureFieldAdditionalComponent>;
   let registry: ComponentRegistry;
@@ -44,6 +50,11 @@ describe("ConfigureFieldAdditionalComponent", () => {
           useClass: DatatypeWithoutSettings,
           multi: true,
         },
+        {
+          provide: DefaultDatatype,
+          useClass: DatatypeNeedingSettings,
+          multi: true,
+        },
       ],
     }).compileComponents();
 
@@ -52,9 +63,12 @@ describe("ConfigureFieldAdditionalComponent", () => {
     );
   });
 
+  let control: FormControl;
+
   async function render(dataType: string, additional: unknown = null) {
+    control = new FormControl(additional);
     fixture = TestBed.createComponent(ConfigureFieldAdditionalComponent);
-    fixture.componentRef.setInput("control", new FormControl(additional));
+    fixture.componentRef.setInput("control", control);
     fixture.componentRef.setInput("dataType", dataType);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -75,5 +89,28 @@ describe("ConfigureFieldAdditionalComponent", () => {
 
   it("shows nothing for an unknown datatype", async () => {
     expect(await render("not-a-datatype")).toBe("");
+  });
+
+  it("requires the settings of a datatype that is unusable without them", async () => {
+    await render("needs-settings");
+
+    expect(control.hasError("required")).toBe(true);
+  });
+
+  it("requires them even if the settings component cannot be loaded", async () => {
+    // the registry has no "NotRegistered", so the component never appears:
+    // the field must not become saveable because of that
+    await render("needs-settings");
+    control.setValue(null);
+
+    expect(control.hasError("required")).toBe(true);
+  });
+
+  it("stops requiring them once another datatype is selected", async () => {
+    await render("needs-settings");
+    fixture.componentRef.setInput("dataType", "without-settings");
+    fixture.detectChanges();
+
+    expect(control.hasError("required")).toBe(false);
   });
 });

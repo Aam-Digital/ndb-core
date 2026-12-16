@@ -57,6 +57,7 @@ export class EntityDatatype extends StringDatatype {
   override viewComponent = "DisplayEntity";
 
   override additionalConfigComponent = "EntityAdditionalConfig";
+  override additionalConfigRequired = true;
   override importConfigComponent = "EntityImportConfig";
   override importAllowsMultiMapping = true;
   override offersOptions = true;

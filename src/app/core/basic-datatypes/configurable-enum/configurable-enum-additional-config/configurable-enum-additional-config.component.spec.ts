@@ -82,19 +82,4 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
 
     expect(control.value).toBeNull();
   });
-
-  it("makes the field invalid while no options set is chosen", () => {
-    const control = render(null);
-    control.setValue(null);
-
-    expect(control.hasError("required")).toBe(true);
-  });
-
-  it("stops requiring an options set once the field is no longer a dropdown", () => {
-    const control = render(null);
-    fixture.destroy();
-    control.setValue(null);
-
-    expect(control.hasError("required")).toBe(false);
-  });
 });

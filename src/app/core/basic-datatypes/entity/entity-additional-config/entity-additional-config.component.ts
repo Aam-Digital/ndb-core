@@ -1,5 +1,5 @@
 import { Component, inject, input, OnInit, signal } from "@angular/core";
-import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
+import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import {
@@ -79,8 +79,6 @@ export class EntityAdditionalConfigComponent
   ngOnInit() {
     const configured = this.formControl().value;
 
-    // a field of this type is only usable with a record type to link to
-    this.formControl().addValidators(Validators.required);
     this.multiSelect.set(Array.isArray(configured));
 
     // a record type that no longer exists cannot be offered, so it is dropped

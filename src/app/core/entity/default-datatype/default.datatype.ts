@@ -375,6 +375,16 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   additionalConfigDescription?: string;
 
   /**
+   * Whether a field of this datatype is unusable without its `additional` config
+   * (e.g. a dropdown without a set of options, a link without a record type).
+   *
+   * The field editor then requires it, independently of the settings component:
+   * that component is loaded asynchronously, so a field could otherwise be saved
+   * before it appears, or if it fails to load at all.
+   */
+  additionalConfigRequired: boolean = false;
+
+  /**
    * A dialog component in which the import transformation is configured
    * (see {@link MappingDialogData} for the data it receives).
    *

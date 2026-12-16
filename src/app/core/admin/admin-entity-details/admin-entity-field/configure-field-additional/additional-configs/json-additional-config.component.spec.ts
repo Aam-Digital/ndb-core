@@ -45,6 +45,8 @@ describe("JsonAdditionalConfigComponent", () => {
     ["saves the edited options", { rows: 12 }, { rows: 12 }],
     // an empty object is no config at all, so the property is removed
     ["removes the options when they are cleared", {}, null],
+    // an empty list is a meaningful config (e.g. "no presets"), unlike an empty object
+    ["keeps an empty list as it is", [], []],
     ["keeps the options when the editor is cancelled", null, { rows: 4 }],
   ])("%s", async (_name, dialogResult, expected) => {
     const control = await clickEdit({ rows: 4 }, dialogResult);

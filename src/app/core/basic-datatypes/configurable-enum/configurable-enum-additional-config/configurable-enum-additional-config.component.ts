@@ -1,12 +1,5 @@
-import {
-  Component,
-  DestroyRef,
-  inject,
-  input,
-  OnInit,
-  signal,
-} from "@angular/core";
-import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, inject, input, OnInit, signal } from "@angular/core";
+import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltipModule } from "@angular/material/tooltip";
@@ -70,7 +63,6 @@ export class ConfigurableEnumAdditionalConfigComponent
 {
   private readonly enumService = inject(ConfigurableEnumService);
   private readonly dialog = inject(MatDialog);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly formControl = input.required<FormControl<string | null>>();
 
@@ -92,12 +84,6 @@ export class ConfigurableEnumAdditionalConfigComponent
         label: Entity.extractEntityIdFromId(id),
         value: Entity.extractEntityIdFromId(id),
       })),
-    );
-
-    // a field of this type is only usable with a set of options
-    this.formControl().addValidators(Validators.required);
-    this.destroyRef.onDestroy(() =>
-      this.formControl().removeValidators(Validators.required),
     );
 
     this.suggestOptionsSetFromLabel();

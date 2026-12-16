@@ -1,5 +1,5 @@
-import { Component, computed, inject, input } from "@angular/core";
-import { FormControl } from "@angular/forms";
+import { Component, computed, effect, inject, input } from "@angular/core";
+import { FormControl, Validators } from "@angular/forms";
 import { DynamicComponentDirective } from "#src/app/core/config/dynamic-components/dynamic-component.directive";
 import { DynamicComponentConfig } from "#src/app/core/config/dynamic-components/dynamic-component-config.interface";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
@@ -58,4 +58,28 @@ export class ConfigureFieldAdditionalComponent {
     };
     return { component: datatype.additionalConfigComponent, config: inputs };
   });
+
+  constructor() {
+    this.requireConfigOfDatatypesThatNeedIt();
+  }
+
+  /**
+   * Some datatypes are unusable without their `additional` (see
+   * {@link DefaultDatatype.additionalConfigRequired}). That is enforced here rather than in the
+   * settings component, which the registry loads asynchronously: otherwise the field could be
+   * saved in the moment before that component appears, or if it fails to load at all.
+   */
+  private requireConfigOfDatatypesThatNeedIt() {
+    effect(() => {
+      const control = this.control();
+      const datatype = this.schemaService.getDatatypeOrDefault(this.dataType());
+
+      if (datatype?.additionalConfigRequired) {
+        control.addValidators(Validators.required);
+      } else {
+        control.removeValidators(Validators.required);
+      }
+      control.updateValueAndValidity({ emitEvent: false });
+    });
+  }
 }

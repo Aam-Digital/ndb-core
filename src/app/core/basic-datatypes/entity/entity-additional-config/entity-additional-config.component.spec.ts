@@ -66,12 +66,6 @@ describe("EntityAdditionalConfigComponent", () => {
     expect(control.value).toBeNull();
   });
 
-  it("makes the field invalid while no record type is chosen", () => {
-    const control = render(null);
-
-    expect(control.hasError("required")).toBe(true);
-  });
-
   it("stores a list once several record types can be mixed", async () => {
     const control = render(TestEntity.ENTITY_TYPE);
 

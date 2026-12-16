@@ -21,6 +21,7 @@ export class ConfigurableEnumDatatype extends DiscreteDatatype<
   public override readonly offersOptions = true;
 
   override additionalConfigComponent = "ConfigurableEnumAdditionalConfig";
+  override additionalConfigRequired = true;
 
   /**
    * transforms Objects of InteractionType to strings to save in DB
