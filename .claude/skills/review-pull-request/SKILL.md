@@ -92,6 +92,10 @@ worktree), not the user's working copy, which may be on another branch.
 ## Output format
 
 ```
+## Summary
+<n> should fix, <n> minor, <n> edge cases. <One sentence: safe to merge after the
+should-fix items, or what the biggest risk is.>
+
 ## Linked issue
 #<n> — <title>
 - <what it asks for, 1-3 bullets, plain language>
@@ -101,18 +105,32 @@ worktree), not the user's working copy, which may be on another branch.
 - **S1 · `<file>`, ~line <n>** — <what is wrong> when <the concrete input, state, or
   timing that triggers it>. Fix: <what to change>.
 
+## Minor
+- **M1 · `<file>`, ~line <n>** — <what to change and which rule it follows>.
+
 ## Edge cases to verify
 - **E1 · <the situation in plain terms>** — <why the diff does not rule it out>.
   Check: <what to test or look at>.
 ```
 
-Rules for both sections:
+What goes where:
+
+- **Should fix:** something breaks for a user, for data, or for the next developer
+  (a bug, a missing regression test, a broken pattern from patterns.md with a real effect).
+- **Minor:** nothing breaks, but a rule in `AGENTS.md` or patterns.md is not followed, or a
+  name or a duplicate makes the code harder to read. No taste-only nits. Leave the section
+  out when it is empty.
+- **Edge cases to verify:** written for someone deciding whether this is safe to ship, not
+  for someone reading the code. Keep at most 5, most likely to break first, each
+  answerable with "checked" or "intended". Leave out what a test in the PR already covers.
+
+Rules for all sections:
 
 - One bullet per finding. Never merge two findings into one bullet.
 - Keep a bullet to 1-3 sentences. If it needs more, it is two findings.
-- Number items `S1`, `S2`, … and `E1`, `E2`, … so the user can say which to fix, post or
-  ignore (e.g. "fix S1 S3, post E2, ignore the rest"). The numbers are for the conversation
-  and the working file only; leave them out of anything posted to GitHub.
+- Number items `S1`, `M1`, `E1`, … so the user can say which to fix, post or ignore (e.g.
+  "fix S1 S3 and all minor, post E2, ignore the rest"). The numbers are for the
+  conversation and the working file only; leave them out of anything posted to GitHub.
 - Lead with the ID and location in bold (``**S1 · `file.ts`, ~line 243**``) so anyone can
   jump to the code, then the problem, then the fix.
 - Plain words over jargon, so a teammate skimming gets the problem without opening the diff.
@@ -121,33 +139,33 @@ Rules for both sections:
 - Never write "consider improving X". Say what breaks and when.
 - If nothing is left under **Should fix**, write exactly this one line:
   `- No blocking issues found — nothing needs to change before merge.`
-- **Edge cases to verify** is written for someone deciding whether this is safe to ship,
-  not for someone reading the code. Keep at most 5, most likely to break first, each
-  answerable with "checked" or "intended". Leave out what a test in the PR already covers.
 
 No praise, no restating the diff.
 
 ## After the report
 
-The report is the overview. Each item can then be worked on separately, in this conversation
-or a new one ("work on S3 of the review of PR 1234"), without losing track of the rest:
+The report is the overview. Then decide on each item, without losing track of the rest:
 
+- **Walk through.** Unless the user already said what to do (e.g. "fix S1, ignore the
+  rest"), offer to go through the items one at a time: should-fix items first, then edge
+  cases, then all minor items as one batch. For each, show the bullet with the code it
+  points to and ask: fix, post as a comment, ignore (with a reason), or discuss. Discuss
+  until the user decides, then move on. The user can stop or jump ("back to S2") anytime.
 - **Working file.** `.review/pr-<n>.md` holds the report with a status after each item:
-  `open`, `fixed (<sha>)`, `commented`, `dismissed: <reason>` or `intended`. Whoever works on an
-  item updates its status there.
-- **Fix, post or ignore.** After the report, ask which items to fix in the PR, which to
-  post as comments and which to ignore, unless the user already said. Then set each
-  item's status in the working file.
+  `open`, `fixed (<sha>)`, `commented`, `dismissed: <reason>` or `intended`. Update it after
+  each decision. An item can also be refined in a separate conversation ("work on S3 of
+  the review of PR 1234"), which updates its status there.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
-  anchored at its line and labelled by kind (``**Should fix:** …``, ``**Edge case to
-  verify:** …``), so each gets its own thread and reply. Inline items get answers,
-  a list of bullets in one top-level comment mostly does not. Keep the review body to the
-  linked-issue part and one line saying the comments are AI-assisted and checked by the
-  poster. For a small, self-contained fix, add a GitHub `suggestion` block the author can
-  apply with one click.
+  anchored at its line and labelled by kind (``**Should fix:** …``, ``**Minor:** …``,
+  ``**Edge case to verify:** …``), so each gets its own thread and reply. Inline items get
+  answers, a list of bullets in one top-level comment mostly does not. Keep the review body
+  to the linked-issue part and one line saying the comments are AI-assisted and checked by
+  the poster. For a small, self-contained fix, add a GitHub `suggestion` block the author
+  can apply with one click.
 - **Review notes in the PR description.** When the review round is done, carry over what
   others need to know into a `## Review notes` section of the PR description: open
   questions and items dismissed or left as intended, each with a short label and one-line
-  reason. Fixed
-  items need no entry. This section is what the next review (human or this skill) reads
-  first, so dismissed points are not raised again.
+  reason. Fixed items need no entry. This section is what the next review (human or this
+  skill) reads first, so dismissed points are not raised again. Also post a short PR
+  comment with what was added or changed there, so the decision shows up in the timeline
+  and notifications, not only as a silent edit of the description.
