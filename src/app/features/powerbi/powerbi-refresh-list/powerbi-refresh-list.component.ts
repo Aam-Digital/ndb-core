@@ -119,7 +119,10 @@ export class PowerBiRefreshListComponent {
     key: string,
   ): Promise<Pick<DashboardRow, "state" | "error">> {
     try {
-      return { state: await this.powerBiService.getRefreshState(key) };
+      return {
+        state: await this.powerBiService.getRefreshState(key),
+        error: undefined,
+      };
     } catch (err) {
       logRequestError("Could not read the Power BI update status", err);
       return { error: powerBiErrorMessage(err) };
@@ -151,7 +154,7 @@ export class PowerBiRefreshListComponent {
     } catch (err) {
       logRequestError("Could not start a Power BI update", err);
       this.alertService.addDanger(powerBiErrorMessage(err));
-      this.updateRow(key, { state: row.state });
+      this.updateRow(key, { state: row.state, error: row.error });
       // e.g. "already running": show what Power BI is doing now
       await this.refreshState(key);
     }
@@ -159,10 +162,7 @@ export class PowerBiRefreshListComponent {
   }
 
   private async refreshState(key: string) {
-    const { state } = await this.readState(key);
-    if (state) {
-      this.updateRow(key, { state });
-    }
+    this.updateRow(key, await this.readState(key));
   }
 
   /** Read the state again every few seconds as long as the update is running. */

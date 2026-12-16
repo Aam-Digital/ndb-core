@@ -37,6 +37,7 @@ describe("PowerBiRefreshListComponent", () => {
   async function render(options: {
     initialState: PowerBiRefreshState;
     canUpdate?: boolean;
+    stateError?: HttpErrorResponse;
   }) {
     powerBiService = {
       isAvailable: signal<boolean | undefined>(true),
@@ -44,7 +45,9 @@ describe("PowerBiRefreshListComponent", () => {
       getDashboards: vi
         .fn()
         .mockResolvedValue([{ key: "results", name: "Programme results" }]),
-      getRefreshState: vi.fn().mockResolvedValue(options.initialState),
+      getRefreshState: options.stateError
+        ? vi.fn().mockRejectedValue(options.stateError)
+        : vi.fn().mockResolvedValue(options.initialState),
       startRefresh: vi.fn().mockResolvedValue(running),
     };
     addDanger = vi.fn();
@@ -132,5 +135,23 @@ describe("PowerBiRefreshListComponent", () => {
 
     expect(addDanger).toHaveBeenCalled();
     expect(await (await updateButtons())[0].isDisabled()).toBe(true);
+  });
+
+  it("keeps showing that the state cannot be read if starting an update fails too", async () => {
+    await render({
+      initialState: completed,
+      stateError: new HttpErrorResponse({ status: 502 }),
+    });
+    powerBiService.startRefresh.mockRejectedValue(
+      new HttpErrorResponse({ status: 502 }),
+    );
+    expect(fixture.nativeElement.textContent).toContain("Something went wrong");
+
+    await (await updateButtons())[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain("Something went wrong");
+    expect(fixture.nativeElement.textContent).not.toContain("Not updated yet");
   });
 });
