@@ -147,7 +147,8 @@ No praise, no restating the diff.
 The report is the overview. Then decide on each item, without losing track of the rest:
 
 - **Walk through.** Unless the user already said what to do (e.g. "fix S1, ignore the
-  rest"), offer to go through the items one at a time: should-fix items first, then edge
+  rest"), end the report with one line offering to go through the items one at a time, and
+  start only if the user accepts: should-fix items first, then edge
   cases, then all minor items as one batch. For each, show the bullet with the code it
   points to and ask: fix, post as a comment, ignore (with a reason), or discuss. Discuss
   until the user decides, then move on. The user can stop or jump ("back to S2") anytime.
