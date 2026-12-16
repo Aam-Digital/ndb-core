@@ -53,6 +53,17 @@ interface AttendanceAdditional {
       ></app-entity-type-select>
     </mat-form-field>
   `,
+
+  styles: `
+    :host {
+      display: block;
+    }
+
+    mat-form-field {
+      width: 100%;
+      max-width: 864px;
+    }
+  `,
 })
 export class AttendanceAdditionalConfigComponent
   implements AdditionalConfigComponent<AttendanceAdditional>, OnInit

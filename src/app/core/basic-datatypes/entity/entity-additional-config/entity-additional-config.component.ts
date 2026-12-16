@@ -64,6 +64,17 @@ type LinkTarget = string | string[];
       </mat-hint>
     </mat-form-field>
   `,
+
+  styles: `
+    :host {
+      display: block;
+    }
+
+    mat-form-field {
+      width: 100%;
+      max-width: 864px;
+    }
+  `,
 })
 export class EntityAdditionalConfigComponent
   implements AdditionalConfigComponent<LinkTarget>, OnInit

@@ -57,6 +57,17 @@ import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-e
       </button>
     </mat-form-field>
   `,
+
+  styles: `
+    :host {
+      display: block;
+    }
+
+    mat-form-field {
+      width: 100%;
+      max-width: 864px;
+    }
+  `,
 })
 export class ConfigurableEnumAdditionalConfigComponent
   implements AdditionalConfigComponent<string>, OnInit

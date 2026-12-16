@@ -1,11 +1,24 @@
-import { Component, computed, effect, inject, input } from "@angular/core";
-import { FormControl, Validators } from "@angular/forms";
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from "@angular/core";
+import { FormControl, ValidatorFn, Validators } from "@angular/forms";
 import { DynamicComponentDirective } from "#src/app/core/config/dynamic-components/dynamic-component.directive";
 import { DynamicComponentConfig } from "#src/app/core/config/dynamic-components/dynamic-component-config.interface";
+import { ComponentRegistry } from "#src/app/dynamic-components";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { AdditionalConfigInputs } from "./additional-config";
+
+/** blocks saving a field whose settings are not editable (yet), so that none are lost */
+const settingsNotReady: ValidatorFn = () => ({ settingsNotReady: true });
 
 /**
  * The settings of a field that are specific to its datatype, held in the field's `additional` config.
@@ -22,9 +35,18 @@ import { AdditionalConfigInputs } from "./additional-config";
       <ng-template [appDynamicComponent]="config"></ng-template>
     }
   `,
+  // the settings stretch like the other fields of the form group around them,
+  // whose styles do not reach into this component's own view
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
 })
 export class ConfigureFieldAdditionalComponent {
   private readonly schemaService = inject(EntitySchemaService);
+  private readonly components = inject(ComponentRegistry);
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * the `additional` config of the field, as the datatype's component writes it.
@@ -41,11 +63,16 @@ export class ConfigureFieldAdditionalComponent {
   /** the record type the field belongs to */
   readonly entityType = input<EntityConstructor>();
 
+  /** the datatype currently selected for the field */
+  private readonly datatype = computed(() =>
+    this.schemaService.getDatatypeOrDefault(this.dataType()),
+  );
+
   /** created once per change of the inputs, as a new object recreates the component */
   protected readonly configComponent = computed<
     DynamicComponentConfig | undefined
   >(() => {
-    const datatype = this.schemaService.getDatatypeOrDefault(this.dataType());
+    const datatype = this.datatype();
     if (!datatype?.additionalConfigComponent) {
       return undefined;
     }
@@ -59,27 +86,76 @@ export class ConfigureFieldAdditionalComponent {
     return { component: datatype.additionalConfigComponent, config: inputs };
   });
 
+  /** whether the settings component of the selected datatype is displayed already */
+  private readonly settingsLoaded = signal(true);
+
   constructor() {
-    this.requireConfigOfDatatypesThatNeedIt();
+    this.awaitSettingsComponent();
+    this.blockSavingUnsetSettings();
+  }
+
+  /**
+   * The settings component is loaded from the registry asynchronously, and the one of the
+   * previous datatype is still displayed until it is there. This waits for it, to not treat
+   * what that outgoing component holds as the settings of the new datatype.
+   */
+  private awaitSettingsComponent() {
+    effect(() => {
+      const name = this.configComponent()?.component;
+      this.settingsLoaded.set(!name);
+      if (name) {
+        untracked(() => this.loadSettingsComponent(name));
+      }
+    });
+  }
+
+  private async loadSettingsComponent(name: string) {
+    try {
+      await this.components.get(name)();
+    } catch {
+      // the settings cannot be edited at all, so the field keeps blocking (the directive logs it)
+      return;
+    }
+    if (
+      this.destroyRef.destroyed ||
+      this.configComponent()?.component !== name
+    ) {
+      return;
+    }
+    this.settingsLoaded.set(true);
   }
 
   /**
    * Some datatypes are unusable without their `additional` (see
-   * {@link DefaultDatatype.additionalConfigRequired}). That is enforced here rather than in the
-   * settings component, which the registry loads asynchronously: otherwise the field could be
-   * saved in the moment before that component appears, or if it fails to load at all.
+   * {@link DefaultDatatype.additionalConfigRequired}). Both that and waiting for the settings
+   * component are enforced here rather than in the component itself, which is loaded
+   * asynchronously: the field could otherwise be saved in the moment before it appears,
+   * with the settings of the previous datatype or without any at all.
    */
-  private requireConfigOfDatatypesThatNeedIt() {
+  private blockSavingUnsetSettings() {
     effect(() => {
       const control = this.control();
-      const datatype = this.schemaService.getDatatypeOrDefault(this.dataType());
+      const required = !!this.datatype()?.additionalConfigRequired;
 
-      if (datatype?.additionalConfigRequired) {
-        control.addValidators(Validators.required);
-      } else {
-        control.removeValidators(Validators.required);
-      }
+      toggleValidator(control, Validators.required, required);
+      toggleValidator(
+        control,
+        settingsNotReady,
+        required && !this.settingsLoaded(),
+      );
       control.updateValueAndValidity({ emitEvent: false });
     });
+  }
+}
+
+function toggleValidator(
+  control: FormControl,
+  validator: ValidatorFn,
+  active: boolean,
+) {
+  if (active) {
+    control.addValidators(validator);
+  } else {
+    control.removeValidators(validator);
   }
 }

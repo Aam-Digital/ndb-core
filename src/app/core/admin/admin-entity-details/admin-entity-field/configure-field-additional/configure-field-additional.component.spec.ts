@@ -23,6 +23,14 @@ class DatatypeWithoutSettings extends DefaultDatatype {
   static override readonly dataType = "without-settings";
 }
 
+/** its settings component is registered, so it is only missing while that one loads */
+class DatatypeNeedingLoadedSettings extends DefaultDatatype {
+  static override readonly dataType = "needs-loaded-settings";
+  override readonly additionalConfigComponent = "TestAdditionalConfig";
+  override readonly additionalConfigRequired = true;
+}
+
+/** its settings component is not registered at all, so it never appears */
 class DatatypeNeedingSettings extends DefaultDatatype {
   static override readonly dataType = "needs-settings";
   override readonly additionalConfigComponent = "NotRegistered";
@@ -53,6 +61,11 @@ describe("ConfigureFieldAdditionalComponent", () => {
         {
           provide: DefaultDatatype,
           useClass: DatatypeNeedingSettings,
+          multi: true,
+        },
+        {
+          provide: DefaultDatatype,
+          useClass: DatatypeNeedingLoadedSettings,
           multi: true,
         },
       ],
@@ -104,6 +117,23 @@ describe("ConfigureFieldAdditionalComponent", () => {
     control.setValue(null);
 
     expect(control.hasError("required")).toBe(true);
+  });
+
+  it("does not let a field be saved while its settings are still loading", () => {
+    control = new FormControl("left over from the previous datatype");
+    fixture = TestBed.createComponent(ConfigureFieldAdditionalComponent);
+    fixture.componentRef.setInput("control", control);
+    fixture.componentRef.setInput("dataType", "needs-loaded-settings");
+    fixture.detectChanges();
+
+    expect(control.hasError("settingsNotReady")).toBe(true);
+  });
+
+  it("lets it be saved once the settings are there", async () => {
+    await render("needs-loaded-settings", "configured");
+
+    expect(control.hasError("settingsNotReady")).toBe(false);
+    expect(control.valid).toBe(true);
   });
 
   it("stops requiring them once another datatype is selected", async () => {
