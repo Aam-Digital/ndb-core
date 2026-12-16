@@ -24,7 +24,7 @@ types inherits the value they share.
 | Form of a saved record (field's button) | ⬆ re-runs the rules of this field for all its related records, whether the field was changed or not                                                                   | ⬇ shows where the value comes from, replaced by a warning icon if it differs from the source; a click resets an inherited value |
 
 The ⬆ button shows for inherit rules without looking up the records that link to the record (that would cost a database
-query per field); if none needs an update, the dialog says so. It only shows if the user may update the target field.
+query per field); if none needs an update, the user is informed. It only shows if the user may update the target field.
 The ⬇ hint of an automation rule replacing the value only shows in forms of saved records, as no records link to a new
 one yet.
 
