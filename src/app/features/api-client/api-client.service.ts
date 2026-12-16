@@ -5,6 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { getScopeDocumentation } from "./api-client-scopes";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 /**
  * A Keycloak client that an external system uses to access the API (client credentials flow).
@@ -51,14 +52,6 @@ export interface ApiConnectionDetails {
 export const API_CLIENT_ID_PREFIX = "api-";
 
 /**
- * Feature flags from the backend's `/actuator/features` endpoint;
- * sub-features are nested under their parent feature (e.g. `admin.api-client`).
- */
-type BackendFeatureFlags = Record<string, { enabled: boolean }> & {
-  admin?: { enabled: boolean; "api-client"?: { enabled: boolean } };
-};
-
-/**
  * Self-service management of API clients, through the admin module of the aam-services backend.
  * see https://github.com/Aam-Digital/aam-services/blob/main/docs/api-specs/admin-api-v1.yaml
  */
@@ -71,35 +64,21 @@ export class ApiClientService {
   private readonly API_URL =
     environment.API_PROXY_PREFIX + "/v1/admin/api-client";
 
-  private readonly featureFlagsResource = resource({
-    loader: async () => {
-      try {
-        return await firstValueFrom(
-          this.http.get<BackendFeatureFlags>(
-            environment.API_PROXY_PREFIX + "/actuator/features",
-          ),
-        );
-      } catch (err) {
-        // without the backend (usually a 504) the feature is just not available
-        Logging.debug("API client management not available", err);
-        return {};
-      }
-    },
-  });
+  private readonly apiClientFeature = inject(
+    BackendFeatureFlagsService,
+  ).enabled("admin", "api-client");
 
   /**
    * Whether it is still being checked if the backend can manage API clients ({@link isAvailable}).
    */
-  readonly isCheckingAvailability = this.featureFlagsResource.isLoading;
+  readonly isCheckingAvailability = computed(
+    () => this.apiClientFeature() === undefined,
+  );
 
   /**
    * Whether the backend of this system can manage API clients.
    */
-  readonly isAvailable = computed(
-    () =>
-      this.featureFlagsResource.value()?.["admin"]?.["api-client"]?.enabled ??
-      false,
-  );
+  readonly isAvailable = computed(() => this.apiClientFeature() ?? false);
 
   getApiClients(): Promise<ApiClient[]> {
     return firstValueFrom(this.http.get<ApiClient[]>(this.API_URL));

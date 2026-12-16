@@ -7,6 +7,7 @@ import { failedHttpResponse } from "#src/app/utils/failed-http-response";
 import { errorMessageOf } from "#src/app/utils/request-error";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { PowerBiRefresh } from "./powerbi-refresh";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 /** A Power BI dashboard the user may see. */
 export interface PowerBiDashboard {
@@ -69,31 +70,11 @@ export class PowerBiService {
   private readonly SETTINGS_URL =
     environment.API_PROXY_PREFIX + "/v1/admin/powerbi/settings";
 
-  private readonly featureFlagsResource = resource({
-    loader: async () => {
-      try {
-        return await firstValueFrom(
-          this.http.get<Record<string, { enabled: boolean }>>(
-            environment.API_PROXY_PREFIX + "/actuator/features",
-          ),
-        );
-      } catch (err) {
-        // without the backend (usually a 504) the feature is just not available
-        Logging.debug("Power BI module not available", err);
-        return {};
-      }
-    },
-  });
-
   /**
    * Whether the backend of this system offers the Power BI module;
    * `undefined` while that is still being checked.
    */
-  readonly isAvailable = computed(() =>
-    this.featureFlagsResource.hasValue()
-      ? (this.featureFlagsResource.value()?.["powerbi"]?.enabled ?? false)
-      : undefined,
-  );
+  readonly isAvailable = inject(BackendFeatureFlagsService).enabled("powerbi");
 
   /** The dashboards the user may see. */
   getDashboards(): Promise<PowerBiDashboard[]> {

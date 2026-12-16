@@ -12,6 +12,7 @@ import { Logging } from "../../../core/logging/logging.service";
 import { AlertService } from "../../../core/alerts/alert.service";
 import { Skill } from "../skill";
 import { environment } from "#src/environments/environment";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 /**
  * Interaction with Aam Digital backend providing access to external profiles
@@ -22,23 +23,12 @@ export class SkillApiService {
   private readonly http = inject(HttpClient);
   private readonly escoApi = inject(EscoApiService);
   private readonly alertService = inject(AlertService);
+  private readonly backendFeatures = inject(BackendFeatureFlagsService);
 
   private readonly BASE_URL = "/api/v1/skill/";
 
-  async isSkillApiEnabled(): Promise<boolean> {
-    return firstValueFrom(
-      this.http.get(environment.API_PROXY_PREFIX + "/actuator/features").pipe(
-        map((res) => {
-          return res?.["skill"]?.enabled ?? false;
-        }),
-        catchError((err) => {
-          // if aam-services backend is not running --> 502
-          // if aam-services module API disabled --> 404
-          Logging.debug("Skill API not available", err);
-          return of(false);
-        }),
-      ),
-    );
+  isSkillApiEnabled(): Promise<boolean> {
+    return this.backendFeatures.isEnabled("skill");
   }
 
   /**
