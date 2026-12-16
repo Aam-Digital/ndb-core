@@ -1,9 +1,8 @@
 import {
-  ErrorClassification,
-  registerTypedError,
   TypedError,
   TypedErrorOptions,
 } from "../../logging/error-classification";
+import { NamedError } from "../../logging/reported-errors";
 
 /**
  * The typed errors of the database: converted from PouchDB's and IndexedDB's
@@ -13,24 +12,29 @@ import {
 
 /** A write was rejected because the document has changed in the meantime (409). */
 export class WriteConflictError extends TypedError {
-  static readonly errorName = "WriteConflictError";
-  static override readonly classification: ErrorClassification =
-    "write-conflict";
-
   constructor(message: string, options?: TypedErrorOptions) {
-    super(WriteConflictError.errorName, message, options);
+    super("WriteConflictError", "write-conflict", message, options);
   }
 }
-registerTypedError(WriteConflictError);
 
 /** The device's local database (IndexedDB underneath PouchDB) is broken. */
 export class LocalStorageError extends TypedError {
-  static readonly errorName = "LocalStorageError";
-  static override readonly classification: ErrorClassification =
-    "local-storage";
-
   constructor(message: string, options?: TypedErrorOptions) {
-    super(LocalStorageError.errorName, message, options);
+    super("LocalStorageError", "local-storage", message, options);
   }
 }
-registerTypedError(LocalStorageError);
+
+/**
+ * A query ran into a missing database index, after creating that index had failed
+ * (e.g. not permitted to write design documents to the server in online-only mode).
+ * The failure of the creation is its `cause`.
+ */
+export class MissingDatabaseIndexError extends NamedError {
+  constructor(index: string, creationError: unknown) {
+    super(
+      "MissingDatabaseIndexError",
+      "Database index is missing because it could not be created",
+      { cause: creationError, details: { index } },
+    );
+  }
+}

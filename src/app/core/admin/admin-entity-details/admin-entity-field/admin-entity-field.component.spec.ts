@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { SiteSettingsService } from "#src/app/core/site-settings/site-settings.service";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ConfigureEntityFieldValidatorComponent } from "./configure-entity-field-validator/configure-entity-field-validator.component";
 import { AdminEntityFieldComponent } from "./admin-entity-field.component";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { CoreTestingModule } from "../../../../utils/core-testing.module";
@@ -27,8 +28,16 @@ import { ConfirmationDialogService } from "app/core/common-components/confirmati
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { AttendanceDatatype } from "#src/app/features/attendance/model/attendance.datatype";
+import { MatButtonHarness } from "@angular/material/button/testing";
+import { MatSelectHarness } from "@angular/material/select/testing";
+import { MatTabGroupHarness } from "@angular/material/tabs/testing";
+import { By } from "@angular/platform-browser";
+import { AdminModule } from "../../admin.module";
+import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { EntityConfigService } from "../../../entity/entity-config.service";
 import { TranslatableText } from "../../../config/multi-lingual-config";
+import { JsonEditorService } from "../../json-editor/json-editor.service";
+import { of } from "rxjs";
 
 describe("AdminEntityFieldComponent", () => {
   let component: AdminEntityFieldComponent;
@@ -42,6 +51,7 @@ describe("AdminEntityFieldComponent", () => {
 
   let mockEnumService: any;
   let confirmationDialog: any;
+  let mockJsonEditor: { openJsonEditorDialog: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockEnumService = {
@@ -54,6 +64,7 @@ describe("AdminEntityFieldComponent", () => {
       getConfirmation: vi.fn(),
     };
     confirmationDialog.getConfirmation.mockResolvedValue(true);
+    mockJsonEditor = { openJsonEditorDialog: vi.fn() };
     mockEnumService.listEnums.mockReturnValue([]);
     dialogData = {
       entitySchemaField: { datatype: "" } as unknown as EntitySchemaField,
@@ -81,9 +92,12 @@ describe("AdminEntityFieldComponent", () => {
         { provide: MatDialogRef, useValue: { close: () => null } },
         { provide: ConfigurableEnumService, useValue: mockEnumService },
         { provide: ConfirmationDialogService, useValue: confirmationDialog },
+        { provide: JsonEditorService, useValue: mockJsonEditor },
         { provide: DefaultDatatype, useClass: AttendanceDatatype, multi: true },
       ],
     });
+    // the components that edit the settings of the validation rules
+    TestBed.runInInjectionContext(() => new AdminModule());
     fixture = TestBed.createComponent(AdminEntityFieldComponent);
     loader = TestbedHarnessEnvironment.loader(fixture);
     component = fixture.componentInstance;
@@ -113,6 +127,48 @@ describe("AdminEntityFieldComponent", () => {
     component.schemaFieldsForm.get("label").setValue("Changed Label");
     await fixture.whenStable();
     expect(component.fieldIdForm.value).toBe("new_id");
+  });
+
+  it.each([
+    ["saved", { rows: 4 }, { rows: 12 }],
+    ["cleared", { rows: 4 }, null],
+    ["cancelled", { rows: 4 }, { rows: 4 }],
+  ])(
+    "should edit the 'additional' of a long-text field as raw JSON (%s)",
+    async (action, initial, expected) => {
+      await recreateComponentWithData({
+        id: "description",
+        dataType: LongTextDatatype.dataType,
+        additional: initial,
+      });
+      const dialogResult = {
+        saved: { rows: 12 },
+        cleared: {},
+        cancelled: null,
+      }[action];
+      mockJsonEditor.openJsonEditorDialog.mockReturnValue(of(dialogResult));
+
+      const button = await loader.getHarness(
+        MatButtonHarness.with({ text: /Edit Type Details \(JSON\)/ }),
+      );
+      await button.click();
+      await fixture.whenStable();
+
+      expect(mockJsonEditor.openJsonEditorDialog).toHaveBeenCalledWith(initial);
+      expect(component.additionalForm.value).toEqual(expected);
+    },
+  );
+
+  it("should not offer to edit 'additional' as raw JSON for datatypes without such options", async () => {
+    await recreateComponentWithData({
+      id: "name",
+      dataType: StringDatatype.dataType,
+    });
+
+    const buttons = await loader.getAllHarnesses(
+      MatButtonHarness.with({ text: /Edit Type Details \(JSON\)/ }),
+    );
+    expect(buttons).toHaveLength(0);
   });
 
   it("should include 'additional' field only for relevant datatypes", async () => {
@@ -157,6 +213,19 @@ describe("AdminEntityFieldComponent", () => {
     expect(component.additionalForm.hasValidator(Validators.required)).toBe(
       true,
     );
+  });
+
+  it("should keep 'additional' of datatypes without own Type Details UI when opening", async () => {
+    const additional = { name: { dataType: "string" } };
+    const field = {
+      label: "Docs",
+      dataType: "schema-embed-array",
+      additional,
+    } as EntitySchemaField;
+    await recreateComponentWithData(field);
+
+    expect(component.additionalForm.value).toEqual(additional);
+    expect(dialogData.entitySchemaField.additional).toEqual(additional);
   });
 
   it("should init 'additional' options for configurable-enum", async () => {
@@ -409,29 +478,29 @@ describe("AdminEntityFieldComponent", () => {
       mockEntityTypes.map((x) => ({ key: x.ENTITY_TYPE, value: x })),
     );
 
+    // the embedded fields can have more config, set in the JSON config
+    const additional = {
+      participant: {
+        dataType: "entity",
+        additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
+        validators: { selectionCondition: { other: { $in: ["X"] } } },
+      },
+      remarks: { label: "Comments" },
+    };
     await recreateComponentWithData({
       label: "Attendance",
       dataType: "attendance",
       isArray: true,
-      additional: {
-        participant: {
-          dataType: "entity",
-          additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-        },
-      },
+      additional,
     } as EntitySchemaField);
+    await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
 
     expect(component.attendanceParticipantTypesForm.value).toEqual([
       TestEntity.ENTITY_TYPE,
       Note.ENTITY_TYPE,
     ]);
-    expect(component.additionalForm.value).toEqual({
-      participant: {
-        dataType: "entity",
-        additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
-      },
-    });
+    expect(component.additionalForm.value).toEqual(additional);
   });
 
   it("should sync attendance participant type selection to nested additional format", async () => {
@@ -461,6 +530,46 @@ describe("AdminEntityFieldComponent", () => {
     component.attendanceParticipantTypesForm.setValue([]);
     await fixture.whenStable();
     expect(component.additionalForm.value).toBeNull();
+  });
+
+  it("keeps the config of embedded attendance fields when the participant types change, except a selection filter for the previous types", async () => {
+    const mockEntityTypes = [TestEntity, Note];
+    const entityRegistry = TestBed.inject(EntityRegistry);
+    vi.spyOn(entityRegistry, "getEntityTypes").mockReturnValue(
+      mockEntityTypes.map((x) => ({ key: x.ENTITY_TYPE, value: x })),
+    );
+    await recreateComponentWithData({
+      label: "Attendance",
+      dataType: "attendance",
+      isArray: true,
+      additional: {
+        participant: {
+          dataType: "entity",
+          additional: [TestEntity.ENTITY_TYPE],
+          validators: {
+            required: true,
+            selectionCondition: { other: { $in: ["X"] } },
+          },
+          label: "Child",
+        },
+        remarks: { label: "Comments" },
+      },
+    } as EntitySchemaField);
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    component.attendanceParticipantTypesForm.setValue([Note.ENTITY_TYPE]);
+    await fixture.whenStable();
+
+    expect(component.additionalForm.value).toEqual({
+      participant: {
+        dataType: "entity",
+        additional: [Note.ENTITY_TYPE],
+        validators: { required: true },
+        label: "Child",
+      },
+      remarks: { label: "Comments" },
+    });
   });
 
   describe("predefined periods of a date range", () => {
@@ -557,13 +666,13 @@ describe("AdminEntityFieldComponent", () => {
     labelControl.setValue("Existing Label 1");
     await fixture.whenStable();
     expect(labelControl.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
 
     labelControl.setValue("existing label 2");
     await fixture.whenStable();
     expect(labelControl.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
   });
 
@@ -595,7 +704,7 @@ describe("AdminEntityFieldComponent", () => {
     labelControl.setValue("Another Label");
     await fixture.whenStable();
     expect(labelControl.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
   });
 
@@ -622,19 +731,19 @@ describe("AdminEntityFieldComponent", () => {
     component.fieldIdForm.setValue("testField");
     await fixture.whenStable();
     expect(component.fieldIdForm.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
 
     component.fieldIdForm.setValue("TestField");
     await fixture.whenStable();
     expect(component.fieldIdForm.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
 
     component.fieldIdForm.setValue("TESTFIELD");
     await fixture.whenStable();
     expect(component.fieldIdForm.errors).toEqual({
-      uniqueProperty: expect.any(String),
+      uniqueProperty: { errorMessage: expect.any(String) },
     });
   });
 
@@ -650,6 +759,247 @@ describe("AdminEntityFieldComponent", () => {
     expect(component.fieldIdForm.errors).toBeNull();
   });
 
+  it.each([
+    ["Basics", ""],
+    ["Validation", "Phone"],
+  ])(
+    "shows the tab %s when Apply finds an invalid pattern and the label is '%s'",
+    async (expectedTab, label) => {
+      await recreateComponentWithData({
+        id: "phone",
+        label: "Phone",
+        dataType: "string",
+      });
+      const tabs = await loader.getHarness(MatTabGroupHarness);
+      await tabs.selectTab({ label: "Validation" });
+      await (
+        await loader.getHarness(
+          MatSelectHarness.with({ ancestor: ".add-rule-field" }),
+        )
+      ).clickOptions({ text: "Pattern (Regex)" });
+      // the setting of the rule is loaded when it is needed
+      const patternInput = await vi.waitFor(() =>
+        loader.getHarness(MatInputHarness.with({ ancestor: ".validator-row" })),
+      );
+      await patternInput.setValue("[a-z");
+      await tabs.selectTab({ label: "Advanced Options" });
+      component.schemaFieldsForm.get("label").setValue(label);
+
+      await component.save();
+
+      expect(await (await tabs.getSelectedTab()).getLabel()).toBe(expectedTab);
+    },
+  );
+
+  describe("selection filter", () => {
+    /** the filter is configured in the Validation tab, whose content is only displayed while it is open */
+    async function openValidationTab() {
+      const tabs = await loader.getHarness(MatTabGroupHarness);
+      await tabs.selectTab({ label: "Validation" });
+    }
+
+    async function addRuleSelect() {
+      await openValidationTab();
+      return loader.getHarnessOrNull(
+        MatSelectHarness.with({ ancestor: ".add-rule-field" }),
+      );
+    }
+
+    async function offersSelectionFilter() {
+      const select = await addRuleSelect();
+      if (!select) {
+        return false;
+      }
+      await select.open();
+      return (await select.getOptions({ text: "Selection Filter" })).length > 0;
+    }
+
+    const entityRef: EntitySchemaField = {
+      dataType: EntityDatatype.dataType,
+      additional: TestEntity.ENTITY_TYPE,
+    };
+
+    it.each<[string, EntitySchemaField, boolean]>([
+      ["a single record type", entityRef, true],
+      [
+        "a list of one record type",
+        { ...entityRef, additional: [TestEntity.ENTITY_TYPE] },
+        true,
+      ],
+      [
+        "multiple record types",
+        {
+          ...entityRef,
+          additional: [TestEntity.ENTITY_TYPE, Note.ENTITY_TYPE],
+        },
+        false,
+      ],
+      [
+        "one record type, whatever its edit component",
+        { ...entityRef, editComponent: "EditLegacyAttendance" },
+        true,
+      ],
+      [
+        "an attendance field (configured in the JSON config for now)",
+        {
+          dataType: AttendanceDatatype.dataType,
+          additional: {
+            participant: {
+              dataType: "entity",
+              additional: [TestEntity.ENTITY_TYPE],
+            },
+          },
+        },
+        false,
+      ],
+      [
+        "no record type (text field)",
+        { dataType: StringDatatype.dataType },
+        false,
+      ],
+    ])(
+      "offers the selection filter only for fields referencing exactly one record type (%s)",
+      async (_, field, expectedOffered) => {
+        await recreateComponentWithData({ label: "ref", ...field });
+
+        expect(await offersSelectionFilter()).toBe(expectedOffered);
+      },
+    );
+
+    it.each<[string, string | string[]]>([
+      ["a single record type", TestEntity.ENTITY_TYPE],
+      ["a list of one record type", [TestEntity.ENTITY_TYPE]],
+    ])(
+      "keeps the condition when the form is opened (%s)",
+      async (_, additional) => {
+        const condition = { other: { $in: ["X"] } };
+        await recreateComponentWithData({
+          label: "ref",
+          dataType: EntityDatatype.dataType,
+          additional,
+          validators: { selectionCondition: condition },
+        } as EntitySchemaField);
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+
+        expect(dialogData.entitySchemaField.validators).toEqual({
+          selectionCondition: condition,
+        });
+      },
+    );
+
+    describe("when the target of the field changes", () => {
+      const condition = { other: { $in: ["X"] } };
+
+      beforeEach(async () => {
+        await recreateComponentWithData({
+          label: "ref",
+          dataType: EntityDatatype.dataType,
+          additional: TestEntity.ENTITY_TYPE,
+          validators: { required: true, selectionCondition: condition },
+        } as EntitySchemaField);
+      });
+
+      async function settle() {
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+
+      it.each<[string, (c: AdminEntityFieldComponent) => void]>([
+        [
+          "to another record type",
+          (c) => c.additionalForm.setValue(Note.ENTITY_TYPE),
+        ],
+        [
+          "to several record types",
+          (c) =>
+            c.additionalForm.setValue([
+              TestEntity.ENTITY_TYPE,
+              Note.ENTITY_TYPE,
+            ]),
+        ],
+        [
+          "to a data type without records",
+          (c) =>
+            c.schemaFieldsForm
+              .get("dataType")
+              .setValue(StringDatatype.dataType),
+        ],
+      ])(
+        "clears the condition, but not the other validators, when switching %s",
+        async (_, change) => {
+          await openValidationTab();
+          change(component);
+          await settle();
+
+          expect(dialogData.entitySchemaField.validators).toEqual({
+            required: true,
+          });
+
+          // the validator settings do not bring the condition back with their next change
+          const validatorSettings = fixture.debugElement.query(
+            By.directive(ConfigureEntityFieldValidatorComponent),
+          ).componentInstance as ConfigureEntityFieldValidatorComponent;
+          validatorSettings.validatorForm().get("required").setValue(false);
+          await settle();
+
+          expect(dialogData.entitySchemaField.validators).toEqual({});
+        },
+      );
+
+      it("keeps the condition when only switching between single and multi mode of the same record type", async () => {
+        await component.onEntityAdditionalSelectionModeChange({
+          checked: true,
+          source: { checked: true },
+        } as any);
+        await settle();
+
+        expect(component.additionalForm.value).toEqual([
+          TestEntity.ENTITY_TYPE,
+        ]);
+        expect(dialogData.entitySchemaField.validators).toEqual({
+          required: true,
+          selectionCondition: condition,
+        });
+      });
+    });
+
+    it("filters the referenced records, comparing with fields of the record being edited", async () => {
+      await recreateComponentWithData(
+        {
+          label: "ref",
+          dataType: EntityDatatype.dataType,
+          additional: TestEntity.ENTITY_TYPE,
+        } as EntitySchemaField,
+        Note,
+      );
+      await (await addRuleSelect()).clickOptions({ text: "Selection Filter" });
+      const findButton = () =>
+        fixture.debugElement
+          .queryAll(By.directive(AdminDisplayConditionButtonComponent))
+          .map(
+            (el) =>
+              el.componentInstance as AdminDisplayConditionButtonComponent,
+          )
+          .find((b) => !!b.currentRecordType());
+      // the setting of the rule is loaded when it is needed
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(findButton()).toBeDefined();
+      });
+      const button = findButton();
+
+      expect(button.entityType()).toBe(TestEntity);
+      expect(button.currentRecordType()).toBe(Note);
+
+      const condition = { other: { $in: ["$current_record.other"] } };
+      button.conditionChange.emit(condition);
+
+      expect(dialogData.entitySchemaField.validators).toEqual({
+        selectionCondition: condition,
+      });
+    });
+  });
   describe("multi-lingual config", () => {
     const TRANSLATIONS = { "en-US": "Name", de: "Vorname" };
 

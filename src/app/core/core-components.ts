@@ -262,6 +262,20 @@ export const coreComponents: ComponentTuple[] = [
       ),
   ],
   [
+    "DisplayRelatedEmbeddedField",
+    () =>
+      import("./entity-details/related-entities/display-related-embedded-field/display-related-embedded-field.component").then(
+        (c) => c.DisplayRelatedEmbeddedFieldComponent,
+      ),
+  ],
+  [
+    "EmbeddedArrayData",
+    () =>
+      import("./entity-details/embedded-array-data/embedded-array-data.component").then(
+        (c) => c.EmbeddedArrayDataComponent,
+      ),
+  ],
+  [
     "RelatedTimePeriodEntities",
     () =>
       import("./entity-details/related-time-period-entities/related-time-period-entities.component").then(
@@ -280,6 +294,13 @@ export const coreComponents: ComponentTuple[] = [
     () =>
       import("./entity/edit-entity-type/edit-entity-type.component").then(
         (c) => c.EditEntityTypeComponent,
+      ),
+  ],
+  [
+    "EditCondition",
+    () =>
+      import("./admin/building-blocks/edit-condition/edit-condition.component").then(
+        (c) => c.EditConditionComponent,
       ),
   ],
 
@@ -337,6 +358,27 @@ export const coreComponents: ComponentTuple[] = [
     () =>
       import("./admin/json-editor/edit-json/edit-json.component").then(
         (c) => c.EditJsonComponent,
+      ),
+  ],
+  [
+    "FreeTextFilter",
+    () =>
+      import("./common-components/entities-table/free-text-filter/free-text-filter.component").then(
+        (c) => c.FreeTextFilterComponent,
+      ),
+  ],
+  [
+    "EditSchemaEmbedArray",
+    () =>
+      import("./basic-datatypes/schema-embed/edit-schema-embed-array/edit-schema-embed-array.component").then(
+        (c) => c.EditSchemaEmbedArrayComponent,
+      ),
+  ],
+  [
+    "DisplaySchemaEmbedArray",
+    () =>
+      import("./basic-datatypes/schema-embed/display-schema-embed-array/display-schema-embed-array.component").then(
+        (c) => c.DisplaySchemaEmbedArrayComponent,
       ),
   ],
 ];

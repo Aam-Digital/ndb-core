@@ -37,6 +37,9 @@ import {
   toFormFieldConfig,
 } from "../entity-form/FormConfig";
 import { EntityFormService } from "../entity-form/entity-form.service";
+import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import { resolveEmbeddedField } from "../../entity/schema/embedded-schema-field.util";
+import { toEmbeddedFieldColumn } from "../../entity-details/related-entities/display-related-embedded-field/embedded-field-column";
 import { Logging } from "../../logging/logging.service";
 import { ListPaginatorComponent } from "./list-paginator/list-paginator.component";
 import {
@@ -45,6 +48,8 @@ import {
 } from "./entities-table-selection";
 import { EntitiesTableSortStore } from "./entities-table-sort.store";
 import { EntitiesTableDataSource } from "#src/app/core/common-components/entities-table/data-source/entities-table-data-source";
+import { DynamicComponentDirective } from "../../config/dynamic-components/dynamic-component.directive";
+import { HorizontalScrollComponent } from "#src/app/core/common-components/horizontal-scroll/horizontal-scroll.component";
 
 /**
  * A reusable table component for displaying, sorting, filtering, and selecting entities.
@@ -63,6 +68,8 @@ import { EntitiesTableDataSource } from "#src/app/core/common-components/entitie
     MatSortModule,
     MatTableModule,
     EntityCreateButtonComponent,
+    DynamicComponentDirective,
+    HorizontalScrollComponent,
   ],
   templateUrl: "./entities-table.component.html",
   styleUrl: "./entities-table.component.scss",
@@ -73,6 +80,7 @@ export class EntitiesTableComponent<T extends Entity>
   private readonly formDialog = inject(FormDialogService);
   private readonly router = inject(Router);
   private readonly entityFormService = inject(EntityFormService);
+  private readonly schemaService = inject(EntitySchemaService);
   protected readonly sortStore = inject(
     EntitiesTableSortStore,
   ) as EntitiesTableSortStore<T>;
@@ -128,10 +136,18 @@ export class EntitiesTableComponent<T extends Entity>
   readonly _customColumns = computed<FormFieldConfig[]>(() => {
     const entityType = this.entityType();
     const columns: FormFieldConfig[] = [];
-    for (const column of this.customColumns()) {
+    for (const column of [
+      ...this.customColumns(),
+      ...this.embeddedColumnIdsToDisplay(),
+    ]) {
       try {
         const resolved = entityType
-          ? this.entityFormService.extendFormFieldConfig(column, entityType)
+          ? (toEmbeddedFieldColumn(
+              this.schemaService,
+              entityType,
+              toFormFieldConfig(column),
+            ) ??
+            this.entityFormService.extendFormFieldConfig(column, entityType))
           : toFormFieldConfig(column);
         // toFormFieldConfig (used when no entityType is set) never throws, so a
         // malformed column (e.g. null) has to be caught here explicitly instead
@@ -149,6 +165,23 @@ export class EntitiesTableComponent<T extends Entity>
     }
     return columns;
   });
+  /** Displayed properties inside embedded fields (e.g. "created.at") that have no column config of their own. */
+  private readonly embeddedColumnIdsToDisplay = computed<string[]>(() => {
+    const entityType = this.entityType();
+    if (!entityType) {
+      return [];
+    }
+    const configuredIds = new Set(
+      this.customColumns().map((column) => toFormFieldConfig(column)?.id),
+    );
+    return (this.columnsToDisplay() ?? []).filter(
+      (id) =>
+        typeof id === "string" &&
+        !configuredIds.has(id) &&
+        !!resolveEmbeddedField(this.schemaService, entityType, id),
+    );
+  });
+
   /** All known columns (entity schema fields plus configured custom columns), used to validate ids and build columnDefs. */
   readonly _allColumns = computed<FormFieldConfig[]>(() => {
     const mappedCustomColumns = this._customColumns();
@@ -202,6 +235,19 @@ export class EntitiesTableComponent<T extends Entity>
     }
     return columns;
   });
+  /** The column whose cells show the prefix of the row options: the first one that holds record data. */
+  readonly firstDataColumn = computed(() =>
+    this._columnsToDisplay().find(
+      (column) =>
+        column !== this.ACTIONCOLUMN_SELECT &&
+        column !== this.ACTIONCOLUMN_CREATE,
+    ),
+  );
+
+  /** Whether a record can be selected for bulk actions. */
+  readonly isSelectable = (record: T): boolean =>
+    this.recordsDataSource().rowOptionsOf(record)?.selectable !== false;
+
   /** Columns with sorting rules applied (managed by the sort store). */
   readonly _columns = this.sortStore.columns;
   readonly idForSavingPagination = computed(() =>
@@ -247,11 +293,24 @@ export class EntitiesTableComponent<T extends Entity>
       this.recordsDataSource().sortValueFns.set(this.sortStore.sortValueFns());
     });
     effect(() => {
+      this.recordsDataSource().effectiveSort.set(
+        this.sortStore.effectiveSort(),
+      );
+    });
+    effect(() => {
       this.recordsDataSource().dataFilter();
-      this.recordsDataSource().displayedData();
+      this.recordsDataSource().filteredRecords();
       if (untracked(this.selectedRecords)?.length > 0) {
         // reset selection if filter or input data changes
         this.selectedRecords.set([]);
+      }
+    });
+    effect(() => {
+      // the one place that keeps records out of the selection that cannot be selected,
+      // however they got there (a click, a range, the host, or a row the data source has hidden since)
+      const selected = this.selectedRecords() ?? [];
+      if (!selected.every(this.isSelectable)) {
+        this.selectedRecords.set(selected.filter(this.isSelectable));
       }
     });
   }
@@ -267,8 +326,12 @@ export class EntitiesTableComponent<T extends Entity>
     // Connect selection store
     this.selectionStore.connect({
       selectedRecords: this.selectedRecords,
-      selectableRows: this.recordsDataSource().displayedData,
-      currentPageRows: this.recordsDataSource().renderedRows,
+      // read through the input, which may switch to another data source later on
+      filteredRows: computed(() => this.recordsDataSource().filteredRecords()),
+      currentPageRows: computed(() => this.recordsDataSource().renderedRows()),
+      isSelectable: this.isSelectable,
+      isInSelectAll: (record) =>
+        this.recordsDataSource().rowOptionsOf(record)?.inSelectAll !== false,
     });
   }
 

@@ -17,6 +17,7 @@
 
 import { inject, Injectable } from "@angular/core";
 import { Entity, EntityConstructor } from "../model/entity";
+import { EmbeddedEntity } from "../model/embedded-entity";
 import { EntitySchemaService } from "../schema/entity-schema.service";
 import { Observable } from "rxjs";
 import { UpdatedEntity } from "../model/entity-update";
@@ -265,6 +266,7 @@ export class EntityMapperService {
     entity: T,
     forceUpdate: boolean = false,
   ): Promise<any> {
+    this.assertSavable(entity);
     this.assertPermission(entity);
     this.setEntityMetadata(entity);
     const rawData =
@@ -295,6 +297,7 @@ export class EntityMapperService {
       return [];
     }
 
+    entities.forEach((e) => this.assertSavable(e));
     entities.forEach((e) => this.assertPermission(e));
     entities.forEach((e) => this.setEntityMetadata(e));
 
@@ -361,6 +364,15 @@ export class EntityMapperService {
     }
   }
 
+  private assertSavable(entity: Entity) {
+    if (entity instanceof EmbeddedEntity) {
+      // only a stand-in while editing an embedded entry, which is stored as part of its record
+      throw new Error(
+        "An embedded entry cannot be saved on its own, save the record holding it instead",
+      );
+    }
+  }
+
   private assertPermission(entity: Entity, action?: EntityActionPermission) {
     if (!this.ability) {
       return;
@@ -412,4 +424,27 @@ function applyStoredRevisions(entities: Entity[], results: any[]) {
       entity._rev = rev;
     }
   }
+}
+
+/**
+ * The records that were stored although the save as a whole was rejected.
+ *
+ * A rejected save reports what became of the records (see `Database.putAll`): the
+ * results array when individual records failed, a {@link PartialBulkWriteError} when
+ * the write stopped partway. Any other rejection means nothing was stored.
+ */
+export function storedRecordsOf(records: Entity[], error: unknown): Entity[] {
+  let results: any[];
+  if (Array.isArray(error)) {
+    results = error;
+  } else if (error instanceof PartialBulkWriteError) {
+    results = error.storedResults;
+  } else {
+    return [];
+  }
+
+  const storedIds = new Set(
+    results.filter((result) => result?.ok).map((result) => result.id),
+  );
+  return records.filter((entity) => storedIds.has(entity.getId()));
 }

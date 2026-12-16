@@ -340,15 +340,11 @@ test("Admin: edit list view config (filters, tabs, columns) and verify after sav
   await tabRemoveBtn.click();
   await page.getByRole("dialog").getByRole("button", { name: "Yes" }).click();
 
-  await expect(
-    page.locator("mat-tab-header").getByText("E2E Tab"),
-  ).toBeVisible();
-  await expect(
-    page.locator("mat-tab-header").getByText("E2E Status"),
-  ).toBeVisible();
-  await expect(
-    page.locator("mat-tab-header").getByText("Health", { exact: true }),
-  ).not.toBeVisible();
+  // Removing "Health" selects the tab before it, "E2E Status", which then shows its
+  // title in an input. getByText does not match input values, the tab's name does.
+  await expect(page.getByRole("tab", { name: "E2E Tab" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "E2E Status" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Health" })).toHaveCount(0);
 
   // --- COLUMNS (on Basic Info tab) ---
   await page.getByRole("tab", { name: "Basic Info" }).click();
@@ -454,8 +450,14 @@ test("Admin: edit details view config (panels, field label, required validator) 
     .fill("E2E Panel");
 
   // With [preserveContent]="true", each panel has an "Add Section" button in the DOM.
-  // E2E Panel is the last tab, so its button is last.
-  await page.locator("button.section-add-button").last().click();
+  // Adding a tab selects it, so use the button of the active tab (E2E Panel).
+  await expect(page.getByRole("tab", { name: "E2E Panel" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page
+    .locator("mat-tab-body.mat-mdc-tab-body-active button.section-add-button")
+    .click();
   const sectionDialog = page.getByRole("dialog");
   await sectionDialog.getByRole("combobox").click(); // open the widget-type select
   await page.getByRole("option", { name: "Form Fields Section" }).click();
@@ -531,11 +533,11 @@ test("Admin: edit details view config (panels, field label, required validator) 
 
   await expect(fieldDialog).toBeVisible();
   await fieldDialog.getByRole("tab", { name: "Validation" }).click();
-  const requiredCheckbox = fieldDialog.getByRole("checkbox", {
-    name: /Required Field/,
-  });
-  await requiredCheckbox.check();
-  await expect(requiredCheckbox).toBeChecked();
+  await fieldDialog
+    .getByRole("combobox", { name: "Add validation rule" })
+    .click();
+  await page.getByRole("option", { name: "Required Field" }).click();
+  await expect(fieldDialog.getByText("Required Field")).toBeVisible();
   await fieldDialog.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(fieldDialog).not.toBeVisible();
 
@@ -597,9 +599,7 @@ test("Admin: edit details view config (panels, field label, required validator) 
   await phoneFieldAfterSave.getByRole("button", { name: "Edit Field" }).click();
   await expect(fieldDialog).toBeVisible();
   await fieldDialog.getByRole("tab", { name: "Validation" }).click();
-  await expect(
-    fieldDialog.getByRole("checkbox", { name: /Required Field/ }),
-  ).toBeChecked();
+  await expect(fieldDialog.getByText("Required Field")).toBeVisible();
   await fieldDialog.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(fieldDialog).not.toBeVisible();
 

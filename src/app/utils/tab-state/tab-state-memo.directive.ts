@@ -1,8 +1,9 @@
-import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 import { MatTabGroup } from "@angular/material/tabs";
 import {
   ChangeDetectorRef,
   Directive,
+  DoCheck,
   Input,
   OnInit,
   inject,
@@ -10,6 +11,7 @@ import {
 import { UntilDestroy, untilDestroyed } from "@ngneat/until-destroy";
 import { ViewComponentContext } from "../../core/ui/abstract-view/view-component-context";
 import { filter, startWith } from "rxjs/operators";
+import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
 
 /**
  * Memorizes the current state of a `TabGroup` (i.e. which tab currently is selected)
@@ -23,10 +25,21 @@ import { filter, startWith } from "rxjs/operators";
  * </mat-tab-group>
  * ```
  *
+ * Navigating to another page without a tab index in the URL starts on the first tab,
+ * also if the router reuses the component (e.g. "go to details" of another record
+ * of the same type from a popup on a details page).
+ *
  * When tab groups are nested within the same route (e.g. an entity-details tab
  * group containing a component that itself uses a tab group), each must use a
  * distinct `tabIndexKey`. Otherwise they share the same query param and reset
  * each other on every navigation.
+ *
+ * Tabs rendered only later (e.g. once the record of a details page is loaded) still open
+ * on the tab from the URL, as long as they all appear in one change detection run.
+ * A tab group that renders some tabs first and more of them later starts on the first tab.
+ *
+ * The key starts with "_" like all URL state other than filters (see {@link UrlStateService}),
+ * so a list on the same page does not treat the selected tab as a filter value.
  */
 @UntilDestroy()
 @Directive({
@@ -34,9 +47,9 @@ import { filter, startWith } from "rxjs/operators";
   // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
 })
-export class TabStateMemoDirective implements OnInit {
+export class TabStateMemoDirective implements OnInit, DoCheck {
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
+  private readonly urlState = inject(UrlStateService);
   private tab = inject(MatTabGroup);
   private cdr = inject(ChangeDetectorRef);
   private viewContext = inject(ViewComponentContext, { optional: true });
@@ -45,8 +58,9 @@ export class TabStateMemoDirective implements OnInit {
    * The query param key under which this tab group's selected index is stored.
    * Override this for tab groups nested within another tab group on the same
    * route so they don't clobber each other's state.
+   * Start it with "_", like all URL state other than filters (see {@link UrlStateService}).
    */
-  @Input() tabIndexKey = "tabIndex";
+  @Input() tabIndexKey = "_tabIndex";
 
   ngOnInit() {
     if (this.viewContext?.isDialog) {
@@ -54,8 +68,12 @@ export class TabStateMemoDirective implements OnInit {
       return;
     }
 
+    // The router updates its url before it creates the components of a navigation,
+    // so this already is the path of the page this tab group is created for.
+    let currentPath = this.getPath(this.router.url);
+
     // React to NavigationEnd (not just snapshot) so that navigating to
-    // ?tabIndex=N while already on this page also updates the tab.
+    // ?_tabIndex=N while already on this page also updates the tab.
     // startWith(null) covers the initial load synchronously.
     this.router.events
       .pipe(
@@ -63,11 +81,20 @@ export class TabStateMemoDirective implements OnInit {
         startWith(null),
         untilDestroyed(this),
       )
-      .subscribe((navigationEvent) => {
-        const potentialNextTabIndex = parseInt(
-          this.route.snapshot.queryParamMap.get(this.tabIndexKey),
-          10,
-        );
+      .subscribe((navigationEvent: NavigationEnd | null) => {
+        const tabIndexParam = this.urlState.getUrlParam(this.tabIndexKey);
+        let potentialNextTabIndex = parseInt(tabIndexParam, 10);
+
+        const previousPath = currentPath;
+        if (navigationEvent) {
+          currentPath = this.getPath(navigationEvent.urlAfterRedirects);
+        }
+        if (tabIndexParam === null && currentPath !== previousPath) {
+          // The router reuses this component for another page of the same route
+          // (e.g. the details of another record): start on the first tab
+          // instead of keeping the tab of the previous page.
+          potentialNextTabIndex = 0;
+        }
         if (
           !Number.isNaN(potentialNextTabIndex) &&
           this.tab.selectedIndex !== potentialNextTabIndex
@@ -89,6 +116,22 @@ export class TabStateMemoDirective implements OnInit {
   }
 
   /**
+   * MatTabGroup reports selectedIndex -1 exactly while it has no tabs, and discards the
+   * index it was given. So keep re-applying the index from the URL until the tabs are
+   * rendered (e.g. once the record of a details page is loaded): this runs before the tab
+   * group checks its tabs, so the tabs rendered in this run open with that index.
+   */
+  ngDoCheck() {
+    if (this.viewContext?.isDialog || this.tab.selectedIndex !== -1) {
+      return;
+    }
+    const tabIndex = parseInt(this.urlState.getUrlParam(this.tabIndexKey), 10);
+    if (!Number.isNaN(tabIndex)) {
+      this.tab.selectedIndex = tabIndex;
+    }
+  }
+
+  /**
    * MatTabGroup does not emit `selectedIndexChange` for the very first index it applies,
    * so a parent binding `[(selectedIndex)]` would not learn about the tab restored from the URL.
    * Emit it like MatTabGroup does for later changes: in a microtask, after the current
@@ -104,23 +147,24 @@ export class TabStateMemoDirective implements OnInit {
   }
 
   // Update the URL
-  private async updateURLQueryParams(value: number) {
+  private updateURLQueryParams(value: number) {
     if (this.viewContext?.isDialog) {
       // does not apply if opened in popup
       return;
     }
-    if (
-      this.route.snapshot.queryParamMap.get(this.tabIndexKey) === String(value)
-    ) {
+    if (this.urlState.getUrlParam(this.tabIndexKey) === String(value)) {
       // URL already holds this state (e.g. the index was just restored from it)
       return;
     }
 
-    await this.router.navigate(["."], {
-      relativeTo: this.route,
-      queryParams: { [this.tabIndexKey]: value },
-      replaceUrl: true,
-      queryParamsHandling: "merge",
-    });
+    this.urlState.updateUrlParams({ [this.tabIndexKey]: String(value) });
+  }
+
+  /** The path of a URL, without query params and fragment. */
+  private getPath(url: string): string {
+    const urlTree = this.router.parseUrl(url);
+    urlTree.queryParams = {};
+    urlTree.fragment = null;
+    return this.router.serializeUrl(urlTree);
   }
 }

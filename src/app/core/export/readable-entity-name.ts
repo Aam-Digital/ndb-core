@@ -1,8 +1,8 @@
 import { HttpStatusCode } from "@angular/common/http";
-import { isNotPermittedError } from "#src/app/utils/is-not-permitted-error";
 import { Entity } from "../entity/model/entity";
 import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
 import { EntityPermissionError } from "../entity/entity-mapper/entity-permission-error";
+import { isNotPermittedError } from "../logging/error-classification";
 import { RegistryLookupError } from "../config/registry/dynamic-registry";
 
 /** Placeholder exported for a referenced entity that does not exist (or cannot be read). */
@@ -19,7 +19,7 @@ export const EXPORT_BATCH_SIZE = 20;
 /**
  * Load a referenced entity and return its human-readable name for exports.
  *
- * Only a reference that really cannot be resolved (deleted, no permission, unknown type)
+ * Only a reference that really cannot be resolved (deleted, no permission, unknown type, or no type at all)
  * results in {@link ENTITY_NOT_FOUND_PLACEHOLDER}. Any other failure (connection problem,
  * expired session, server error) is NOT disguised as "not found" - it is rethrown, so that the export
  * fails visibly instead of silently containing wrong data for an entity that does exist.
@@ -36,6 +36,9 @@ export function loadReadableEntityName(
   cache?: Map<string, Promise<string>>,
 ): Promise<string> {
   const type = safeExtractType(entityId) || entityType;
+  if (!type) {
+    return Promise.resolve(ENTITY_NOT_FOUND_PLACEHOLDER);
+  }
   const cacheKey = type ? Entity.createPrefixedId(type, entityId) : entityId;
 
   const cached = cache?.get(cacheKey);

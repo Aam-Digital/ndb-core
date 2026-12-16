@@ -10,6 +10,8 @@ import {
 } from "./condition-editor-dialog.component";
 import { ConditionsEditorComponent } from "../conditions-editor/conditions-editor.component";
 import { mockMatDialogRef } from "#src/app/utils/test-utils/dialog-mocks";
+import { EntityRelationsService } from "../../entity/entity-mapper/entity-relations.service";
+import { EntityRegistry } from "../../entity/database-entity.decorator";
 
 describe("ConditionEditorDialogComponent", () => {
   const mockDialogRef = mockMatDialogRef();
@@ -30,6 +32,9 @@ describe("ConditionEditorDialogComponent", () => {
           provide: MAT_DIALOG_DATA,
           useValue: { ...defaultData, ...data },
         },
+        // dependencies of the embedded ConditionsEditorComponent, which are not used without a record type
+        { provide: EntityRelationsService, useValue: {} },
+        { provide: EntityRegistry, useValue: {} },
       ],
     });
     const fixture = TestBed.createComponent(ConditionEditorDialogComponent);

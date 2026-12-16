@@ -1,11 +1,14 @@
-import { DestroyRef } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormGroup } from "@angular/forms";
-import { FormFieldConfig } from "../../common-components/entity-form/FormConfig";
+import { inject, Injectable } from "@angular/core";
 import { AsyncPromiseValidatorFn } from "../../common-components/entity-form/dynamic-form-validators/validator-types";
 import { WithinParentConfig } from "../../common-components/entity-form/dynamic-form-validators/form-validator-config";
 import { Entity } from "../../entity/model/entity";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
+import { getCurrentRecordOfControl } from "../../common-components/entity-form/current-record-state";
+import {
+  FieldValidator,
+  ValidatorContext,
+} from "../../common-components/entity-form/dynamic-form-validators/field-validator";
+import { DateRangeDatatype } from "./date-range.datatype";
 import {
   findParentOutside,
   getParentIds,
@@ -14,7 +17,7 @@ import {
 
 /**
  * Validator for a date range that should lie within the range of the parent record(s) it links to.
- * Its error is only a warning (`warning: true`): the record can still be saved after confirming it.
+ * Its error is only a warning (see `WithinParentValidator.warning`): the record can still be saved after confirming it.
  * The parent link is taken from the form, or from the saved record if the form has no field for it.
  */
 export function withinParentValidator(
@@ -26,8 +29,7 @@ export function withinParentValidator(
   return async (control) => {
     const parentIds = getParentIds(
       config,
-      record,
-      control.parent?.get(config.parentReferenceField),
+      getCurrentRecordOfControl(control, record),
     );
     if (!parentIds.length) {
       return null;
@@ -44,31 +46,33 @@ export function withinParentValidator(
     }
     return {
       withinParent: {
-        warning: true,
         errorMessage: $localize`Outside the period of ${parentName}`,
       },
     };
   };
 }
 
-/**
- * Validate the fields with a `withinParent` validator again whenever their parent link changes in the same form,
- * as the validator reads that link from the form.
- */
-export function revalidateOnParentLinkChange(
-  form: FormGroup,
-  fields: FormFieldConfig[],
-  destroyRef: DestroyRef,
-) {
-  for (const field of fields) {
-    const linkField = field.validators?.withinParent?.parentReferenceField;
-    const control = form.get(field.id);
-    const link = linkField && form.get(linkField);
-    if (!control || !link) {
-      continue;
-    }
-    link.valueChanges
-      .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe(() => control.updateValueAndValidity());
+/** `withinParent: { parentReferenceField: "parent" }`: the date range should lie within the one of the linked parent record */
+@Injectable()
+export class WithinParentValidator extends FieldValidator<WithinParentConfig> {
+  static override readonly key = "withinParent";
+  readonly label = $localize`Must lie within the period of a linked record`;
+  override readonly configComponent = "WithinParentValidatorSetting";
+  override readonly datatypesSupported = [DateRangeDatatype];
+  override readonly warning = "always";
+  override readonly checkOnBlur = true;
+  override readonly requiresFieldId = true;
+
+  private readonly entityMapper = inject(EntityMapperService);
+
+  build(
+    value: WithinParentConfig,
+    { entity, field }: ValidatorContext,
+  ): AsyncPromiseValidatorFn {
+    return withinParentValidator(value, field.id, entity, this.entityMapper);
+  }
+
+  override dependsOn(value: WithinParentConfig): string[] {
+    return value?.parentReferenceField ? [value.parentReferenceField] : [];
   }
 }

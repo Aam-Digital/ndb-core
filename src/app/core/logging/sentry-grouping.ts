@@ -1,8 +1,14 @@
 import type * as Sentry from "@sentry/angular";
-import { ErrorClassification, isTypedErrorName } from "./error-classification";
-import { classifyReportedError } from "./uncaught-error-classification";
-import { LoggedError, NamedError } from "./reported-errors";
-import { errorText, textOf } from "#src/app/utils/backend-response";
+import { classifyError, ErrorClassification } from "./error-classification";
+import {
+  classifyReportedError,
+  isAppCodeLoadFailure,
+} from "./uncaught-error-classification";
+import {
+  APP_BOOTSTRAP_ERROR,
+  LoggedError,
+  NamedError,
+} from "./reported-errors";
 
 /**
  * Set a grouping fingerprint (and a matching title) where Sentry's default
@@ -17,16 +23,25 @@ export function groupSentryEvent(
   hint: Sentry.EventHint,
   classification?: ErrorClassification,
 ): Sentry.ErrorEvent {
+  groupByCause(event, hint, classification);
+  if (classification === "server-error") {
+    groupByStatusAndEndpoint(event);
+  }
+  return event;
+}
+
+function groupByCause(
+  event: Sentry.ErrorEvent,
+  hint: Sentry.EventHint,
+  classification?: ErrorClassification,
+): Sentry.ErrorEvent {
   const values = event.exception?.values;
-  if (!values?.length) {
-    if (event.message) {
-      event.fingerprint = [fingerprintKey(event.message)];
-    }
-    return event;
+  const original = hint?.originalException;
+  if (!values?.length || (event.message && !(original instanceof Error))) {
+    return groupByMessage(event);
   }
 
   const thrown = values[values.length - 1];
-  const original = hint?.originalException;
   const errors = errorsOfExceptions(values, original);
   const chainClassifications = errors
     ? errors.map((error) => classifyReportedError(error))
@@ -37,28 +52,10 @@ export function groupSentryEvent(
       : rewrappedNamedError(values, original);
 
   if (reportedError) {
-    const failedRequest = failedRequestPassedOn(
-      reportedError,
-      values,
+    return groupReportedError(event, values, reportedError, {
       chainClassifications,
-      original,
-    );
-    if (!failedRequest) {
-      return groupByRootCause(
-        event,
-        values,
-        chainClassifications,
-        reportedError,
-        rootCauseIndex(values, errors),
-      );
-    }
-    if (original instanceof LoggedError) {
-      event.tags = {
-        ...event.tags,
-        logged_message: truncateTag(normalizeErrorValue(thrown.value)),
-      };
-    }
-    return groupAsNetworkError(event, thrown, failedRequest);
+      rootIndex: rootCauseIndex(errors),
+    });
   }
 
   if (classification === "connectivity") {
@@ -71,6 +68,67 @@ export function groupSentryEvent(
     reportNormalized(event, thrown);
   }
   return event;
+}
+
+/**
+ * Group a message (e.g. `Logging.warn()` without an error, or a thrown string) by
+ * its normalized text, also where Sentry attached a stack to it: grouped by the
+ * stack, every message would end up in the issue of `Logging`'s call site.
+ * The synthetic exception Sentry builds for the attached stack would title the
+ * issue by a function name; its stack is kept as the event's stack trace
+ * instead, so that the message stays the title (an unhandled one is left as is,
+ * to keep its `handled` flag).
+ */
+function groupByMessage(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+  if (!event.message) {
+    return event;
+  }
+  event.fingerprint = [fingerprintKey(event.message)];
+  const values = event.exception?.values;
+  if (
+    values?.length === 1 &&
+    values[0].mechanism?.synthetic &&
+    !isUnhandled(event)
+  ) {
+    // Sentry's `stacktrace` interface, which the SDK's event type leaves out
+    (event as { stacktrace?: Sentry.Exception["stacktrace"] }).stacktrace =
+      values[0].stacktrace;
+    delete event.exception;
+  }
+  return event;
+}
+
+/**
+ * Group an event whose error chain holds a named error that we reported
+ * (`NamedError` / `LoggedError`), by what made it fail.
+ */
+function groupReportedError(
+  event: Sentry.ErrorEvent,
+  values: Sentry.Exception[],
+  reportedError: Sentry.Exception,
+  {
+    chainClassifications,
+    rootIndex,
+  }: {
+    chainClassifications: (ErrorClassification | undefined)[];
+    rootIndex: number;
+  },
+): Sentry.ErrorEvent {
+  const thrown = values[values.length - 1];
+  if (isAppCodeNotLoadedAtStartup(values, reportedError)) {
+    return groupAsAppCodeLoadFailure(event, thrown, values[0]);
+  }
+  // a connectivity failure itself (e.g. an unhandled `ConnectivityError`)
+  if (chainClassifications[values.indexOf(reportedError)] === "connectivity") {
+    return groupAsNetworkError(event, thrown, reportedError);
+  }
+  return groupByRootCause(
+    event,
+    values,
+    chainClassifications,
+    reportedError,
+    rootIndex,
+  );
 }
 
 /**
@@ -97,17 +155,11 @@ function errorsOfExceptions(
 
 /**
  * The index of the root cause: the innermost of our typed errors, as the foreign
- * error a boundary converted into it (its `cause`) only details it; else the
- * innermost exception.
+ * error a boundary converted into it (its `cause`) only details it; else (also
+ * without the error objects) the innermost exception.
  */
-function rootCauseIndex(
-  values: Sentry.Exception[],
-  errors: Error[] | undefined,
-): number {
-  const index = errors
-    ? errors.findIndex((error) => isTypedErrorName(error.name))
-    : values.findIndex((value) => isTypedErrorName(value.type));
-  return Math.max(index, 0);
+function rootCauseIndex(errors: Error[] | undefined): number {
+  return Math.max(errors?.findIndex((error) => classifyError(error)) ?? 0, 0);
 }
 
 /** The classification of an exception as Sentry serialized it, without the error object. */
@@ -123,50 +175,6 @@ export function classifyException(
 /** Whether nothing caught the reported error: it reached Angular's `ErrorHandler` or the window. */
 export function isUnhandled(event: Sentry.ErrorEvent): boolean {
   return event.exception?.values?.at(-1)?.mechanism?.handled === false;
-}
-
-/**
- * The failed request that our error only passes on, if that is all it reports:
- * a `DatabaseException` that is a connectivity failure itself, or one logged
- * with a message (whatever component logged it, it is the same dropped connection).
- */
-function failedRequestPassedOn(
-  reportedError: Sentry.Exception,
-  values: Sentry.Exception[],
-  chainClassifications: (ErrorClassification | undefined)[],
-  original: unknown,
-): Sentry.Exception | undefined {
-  if (chainClassifications[values.indexOf(reportedError)] === "connectivity") {
-    return reportedError;
-  }
-  if (!(original instanceof LoggedError)) {
-    return undefined;
-  }
-  if (!(original.cause instanceof Error)) {
-    return loggedForeignFailedRequest(original.cause);
-  }
-  const causeIndex = values.length - 2;
-  return causeIndex >= 0 && chainClassifications[causeIndex] === "connectivity"
-    ? values[causeIndex]
-    : undefined;
-}
-
-/**
- * A logged failure that is not an `Error` (e.g. an `HttpErrorResponse` of a request
- * to another service without response), which Sentry does not serialize as an
- * exception of the event: as the exception it would be, if it is a failed request.
- */
-function loggedForeignFailedRequest(
-  cause: unknown,
-): Sentry.Exception | undefined {
-  if (classifyReportedError(cause) !== "connectivity") {
-    return undefined;
-  }
-  const { name, message } = (cause ?? {}) as Record<string, unknown>;
-  return {
-    type: textOf(name) || "Error",
-    value: textOf(message) || errorText(cause),
-  };
 }
 
 /**
@@ -234,16 +242,6 @@ function groupByRootCause(
     thrown.value = reportedError.value;
     return event;
   }
-  // as is one passing on the classification of the typed error it wraps (a DatabaseException)
-  if (
-    rootClassification &&
-    chainClassifications[reportedIndex] === rootClassification
-  ) {
-    event.fingerprint = rootKey;
-    thrown.type = rootCause.type;
-    thrown.value = normalizeErrorValue(rootCause.value);
-    return event;
-  }
 
   if (!rootClassification || rootClassification === "connectivity") {
     const rootText =
@@ -263,6 +261,32 @@ function groupByRootCause(
   thrown.type = rootCause.type;
   thrown.value = normalizeErrorValue(rootCause.value);
   return event;
+}
+
+/**
+ * A server fault (whoever logged it) gets an issue per status and endpoint: grouped by the
+ * root cause alone, a new failing endpoint would otherwise not open an issue
+ * of its own. The endpoint is the masked `requestPath` the boundaries add.
+ */
+function groupByStatusAndEndpoint(event: Sentry.ErrorEvent) {
+  const status = event.extra?.status;
+  if (typeof status !== "number") {
+    return;
+  }
+  const requestPath = event.extra?.requestPath;
+  const key = [String(status)];
+  if (typeof requestPath === "string") {
+    key.push(requestPath);
+    event.tags = { ...event.tags, request_path: truncateTag(requestPath) };
+  }
+  event.tags = { ...event.tags, http_status: truncateTag(String(status)) };
+  if (event.fingerprint?.length) {
+    event.fingerprint = [...event.fingerprint, ...key];
+  }
+  const thrown = event.exception?.values?.at(-1);
+  if (thrown) {
+    thrown.value = `${thrown.value} (HTTP ${key.join(" ")})`;
+  }
 }
 
 /**
@@ -287,6 +311,57 @@ function groupAsNetworkError(
 
   thrown.type = "NetworkError";
   thrown.value = "Failed to reach the server";
+  return event;
+}
+
+/**
+ * Whether the app could not start because a part of its code did not load: a
+ * chunk (offline, or a stale chunk after a deployment, served as the HTML page),
+ * or the polyfills script, after which `main` still runs and fails on the first
+ * use of `$localize` (only at startup does a missing `$localize` mean that).
+ */
+function isAppCodeNotLoadedAtStartup(
+  values: Sentry.Exception[],
+  reportedError: Sentry.Exception,
+): boolean {
+  const rootCause = values[0];
+  if (
+    reportedError.type !== APP_BOOTSTRAP_ERROR ||
+    rootCause === reportedError
+  ) {
+    return false;
+  }
+  // Chrome, Firefox: "$localize is not defined"; Safari: "Can't find variable: $localize"
+  const polyfillsMissing =
+    rootCause.type === "ReferenceError" &&
+    !!rootCause.value?.includes("$localize");
+  return (
+    polyfillsMissing ||
+    isAppCodeLoadFailure({ name: rootCause.type, message: rootCause.value })
+  );
+}
+
+/**
+ * Collect every start of the app that failed for code that did not load into one
+ * issue, whichever browser wording or follow-up error reported it. The browser's
+ * message is kept as a tag (normalized) and as extra data.
+ */
+function groupAsAppCodeLoadFailure(
+  event: Sentry.ErrorEvent,
+  thrown: Sentry.Exception,
+  rootCause: Sentry.Exception,
+): Sentry.ErrorEvent {
+  event.fingerprint = [APP_BOOTSTRAP_ERROR, "app-code-load-failed"];
+  event.tags = {
+    ...event.tags,
+    code_load_error: truncateTag(
+      `${rootCause.type ?? "Error"}: ${normalizeErrorValue(rootCause.value)}`,
+    ),
+  };
+  event.extra = { ...event.extra, originalError: rootCause.value };
+
+  thrown.type = APP_BOOTSTRAP_ERROR;
+  thrown.value = "Application code could not be loaded";
   return event;
 }
 

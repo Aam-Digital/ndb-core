@@ -44,16 +44,12 @@
               sheet.name
             }}</span>
             <span class="sheet-option-meta">
-              {{ sheet.rowCount }}&nbsp;<ng-container
-                i18n="Row count label in xlsx sheet picker"
-                >{sheet.rowCount, plural, =1 {row} other {rows}}</ng-container
+              <ng-container i18n="Row count in xlsx sheet picker"
+                >Rows: {{ sheet.rowCount }}</ng-container
               >
-              &middot; {{ sheet.columnCount }}&nbsp;<ng-container
-                i18n="Column count label in xlsx sheet picker"
-                >{sheet.columnCount, plural,
-                  =1 {col}
-                  other {cols}
-                }</ng-container
+              &middot;
+              <ng-container i18n="Column count in xlsx sheet picker"
+                >Columns: {{ sheet.columnCount }}</ng-container
               >
             </span>
           </span>

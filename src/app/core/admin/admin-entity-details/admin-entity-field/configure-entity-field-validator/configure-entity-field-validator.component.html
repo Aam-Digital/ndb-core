@@ -1,136 +1,77 @@
-<form class="validator-form-cell flex-column" [formGroup]="validatorForm()">
-  @if (entitySchemaField().dataType === "number") {
-    <mat-form-field class="number-field">
-      <mat-label i18n>Minimum Value</mat-label>
-      <input formControlName="min" matInput type="number" />
-    </mat-form-field>
-    <mat-form-field class="number-field">
-      <mat-label i18n>Maximum Value</mat-label>
-      <input formControlName="max" matInput type="number" />
-    </mat-form-field>
-  }
-
-  @if (isDateLikeValidatorType()) {
-    @if (isDateWithAgeType()) {
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Minimum Age (Years)</mat-label>
-        <input formControlName="minAge" matInput type="number" />
-        <app-help-button
-          matSuffix
-          text="Enter the minimum allowed age in years. This is independent from the date limits."
-          i18n-text
-        ></app-help-button>
-      </mat-form-field>
-
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Maximum Age (Years)</mat-label>
-        <input formControlName="maxAge" matInput type="number" />
-        <app-help-button
-          matSuffix
-          text="Enter the maximum allowed age in years. This is independent from the date limits."
-          i18n-text
-        ></app-help-button>
-      </mat-form-field>
-    }
-
-    @if (isMonthType()) {
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Minimum Month</mat-label>
-        <app-edit-month formControlName="minDate"></app-edit-month>
-      </mat-form-field>
-
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Maximum Month</mat-label>
-        <app-edit-month formControlName="maxDate"></app-edit-month>
-      </mat-form-field>
-    } @else {
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Minimum Date</mat-label>
-        <app-edit-date formControlName="minDate"></app-edit-date>
-      </mat-form-field>
-
-      <mat-form-field floatLabel="always">
-        <mat-label i18n>Maximum Date</mat-label>
-        <app-edit-date formControlName="maxDate"></app-edit-date>
-      </mat-form-field>
-    }
-  }
-
-  @if (parentRangeOptions().length) {
-    <mat-form-field floatLabel="always">
-      <mat-label i18n>Must lie within the period of a linked record</mat-label>
-      <mat-select
-        formControlName="withinParent"
-        [compareWith]="isSameParentRange"
-      >
-        <mat-option [value]="null" i18n>none</mat-option>
-        @for (option of parentRangeOptions(); track option.label) {
-          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+<div class="flex-column">
+  @for (row of rows(); track row.rule.key) {
+    <div class="validator-row">
+      <div class="validator-setting">
+        @if (settingComponents().get(row.rule.key); as setting) {
+          <ng-template [appDynamicComponent]="setting"></ng-template>
+        } @else {
+          <div class="validator-name">
+            <span>{{ row.label }}</span>
+            @if (row.rule.description) {
+              <app-help-button [text]="row.rule.description"></app-help-button>
+            }
+          </div>
         }
-      </mat-select>
-      <mat-hint i18n>Only a warning: users can still save.</mat-hint>
-    </mat-form-field>
+      </div>
+
+      <div class="validator-warning">
+        @if (row.rule.warning === "always") {
+          <span class="hint-text" i18n
+            >Only a warning: users can still save.</span
+          >
+        } @else if (row.rule.warning === "optional") {
+          <mat-checkbox
+            [checked]="row.warningOnly"
+            [disabled]="!row.hasValue"
+            [aria-label]="row.warningOnlyLabel"
+            (change)="setWarningOnly(row.rule.key, $event.checked)"
+            i18n
+            >Only a warning</mat-checkbox
+          >
+          <app-help-button
+            text="Users see the error, but can still save after confirming it."
+            i18n-text
+          ></app-help-button>
+        }
+      </div>
+
+      <button
+        mat-icon-button
+        class="validator-remove input-embedded-icon-button"
+        type="button"
+        (click)="removeRule(row.rule)"
+        matTooltip="Remove"
+        i18n-matTooltip
+        [attr.aria-label]="row.removeLabel"
+      >
+        <app-fa-dynamic-icon icon="xmark"></app-fa-dynamic-icon>
+      </button>
+    </div>
+  } @empty {
+    <div class="hint-text" i18n>no validation rules</div>
   }
 
-  @if (isStringType()) {
-    <div class="flex-row flex-wrap gap-small">
-      <mat-form-field floatLabel="always" class="flex-grow">
-        <mat-label i18n>Pattern (Regex)</mat-label>
-        <input formControlName="pattern" matInput />
-        <app-help-button
-          matSuffix
-          text="Define a format (-> regular expression) that text values have to match to be valid."
-          i18n-text
-        ></app-help-button>
-        <mat-error i18n>Not a valid regular expression</mat-error>
-        <mat-hint align="start" i18n>
-          Learn about regular expressions at
-          <a
-            href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions"
-            target="_blank"
-            rel="noopener"
-          >
-            developer.mozilla.org
-          </a>
-        </mat-hint>
-      </mat-form-field>
-
-      <mat-form-field floatLabel="always" class="flex-grow">
-        <mat-label i18n>Validation Error Text for Pattern</mat-label>
-        <input formControlName="patternMessage" matInput />
-        <app-help-button
-          matSuffix
-          text="Optional custom message shown to users when their input does not match the pattern. If empty, a generic error message is displayed."
-          i18n-text
-        ></app-help-button>
-        <mat-hint align="start" i18n>
-          Shown when the entered value does not match the pattern above
-        </mat-hint>
-      </mat-form-field>
+  @if (hiddenRulesText()) {
+    <div class="hint-text" i18n>
+      Not used for this type of field: {{ hiddenRulesText() }}
     </div>
   }
 
-  <div>
-    <mat-checkbox i18n formControlName="required">
-      Required Field
-    </mat-checkbox>
-    <app-help-button
-      text="Users always must provide a value in this field"
-      i18n-text
-    ></app-help-button>
-  </div>
+  @if (addableRules().length > 0) {
+    <mat-form-field class="add-rule-field">
+      <mat-label i18n>Add validation rule</mat-label>
+      <mat-select
+        #addRuleSelect
+        (selectionChange)="addRule($event.value); addRuleSelect.value = null"
+      >
+        @for (item of addableRules(); track item.rule.key) {
+          <mat-option [value]="item.rule">{{ item.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
 
-  <div>
-    <mat-checkbox i18n formControlName="uniqueId">
-      Unique ID [experimental]</mat-checkbox
-    >
-    <app-help-button
-      text="Ensures the value is not used as an ID for another existing record already. (Experimental Feature: Does not support advanced edge cases)"
-      i18n-text
-    ></app-help-button>
-  </div>
-
-  @if (entitySchemaField().dataType === "string") {
+  @if (dataTypeName() === "string") {
     <div>
       <mat-checkbox i18n [formControl]="trimControl()">
         Trim leading/trailing spaces automatically
@@ -141,4 +82,4 @@
       ></app-help-button>
     </div>
   }
-</form>
+</div>

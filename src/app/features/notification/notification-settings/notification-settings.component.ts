@@ -78,7 +78,9 @@ export class NotificationSettingsComponent {
   readonly accountEmail = toSignal(this.sessionInfo.pipe(map((s) => s?.email)));
 
   private readonly notificationConfigResource = resource({
-    loader: () => untracked(() => this.loadNotificationConfig()),
+    params: () => this.notificationService.isNotificationServerEnabled(),
+    loader: ({ params: serverEnabled }) =>
+      untracked(() => this.loadNotificationConfig(serverEnabled)),
   });
   notificationConfig = linkedSignal(
     () => this.notificationConfigResource.value() ?? null,
@@ -101,24 +103,27 @@ export class NotificationSettingsComponent {
     return this.sessionInfo.value?.id;
   }
 
-  private async loadNotificationConfig() {
+  private async loadNotificationConfig(serverEnabled: boolean) {
     let notificationConfig: NotificationConfig;
     try {
       notificationConfig =
         await this.notificationService.loadNotificationConfig(this.userId);
     } catch (err) {
       if (err.status === 404) {
-        notificationConfig = await this.createNewNotificationConfig();
+        notificationConfig =
+          await this.createNewNotificationConfig(serverEnabled);
       } else {
-        Logging.warn(err);
+        Logging.warn("Could not load the notification config", err);
       }
     }
 
     return notificationConfig;
   }
 
-  private async createNewNotificationConfig(): Promise<NotificationConfig> {
-    if (!this.notificationService.isNotificationServerEnabled()) {
+  private async createNewNotificationConfig(
+    serverEnabled: boolean,
+  ): Promise<NotificationConfig> {
+    if (!serverEnabled) {
       // do not create a new config if the API is not enabled
       return;
     }
@@ -198,7 +203,7 @@ export class NotificationSettingsComponent {
       await this.entityMapper.save(config);
       return true;
     } catch (err) {
-      Logging.error(err.message);
+      Logging.error("Could not save the notification config", err);
       return false;
     }
   }
@@ -278,9 +283,7 @@ export class NotificationSettingsComponent {
    */
   testNotification() {
     this.notificationService.testNotification().catch((reason) => {
-      Logging.error("Could not send test notification", {
-        reason: reason.message,
-      });
+      Logging.error("Could not send test notification", reason);
     });
   }
 }

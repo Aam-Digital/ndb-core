@@ -26,7 +26,9 @@ exists.
 5. If the logged-in account isn't linked to any profile yet, a second step offers to create one and
    link the account to it (see below) before showing "Start Exploring".
 6. From then on, the Assistant instead shows context-aware guidance and, until it's marked finished,
-   the multi-step [Setup Wizard](../admin/setup-wizard/) for further onboarding.
+   the multi-step [Setup Wizard](../admin/setup-wizard/) for further onboarding. The wizard is only
+   offered (and opened on start) to users who may update the `Config`, because finishing it saves the
+   wizard's config document.
 
 ## Linking the initial admin's account to a profile
 
@@ -91,6 +93,11 @@ the scenarios. Ticking it clears the dropdown, which then reads "empty system".
 - Setup can be driven entirely by a `?useCase=<id>` URL parameter, skipping the picker — this is how
   e2e tests bootstrap a system. Any new step must work on this fully-automated path too. An unknown id
   fails silently (the picker just stays on screen), by design.
+  `&locale=<id>` (e.g. `?useCase=education&locale=de`) opens the setup in that language: the app switches
+  to it and reloads before anything is loaded or imported, the other query params are kept. The id is
+  matched by base language too (`en` for `en-US`), an unknown one is logged and ignored. The param is
+  removed from the URL right away, so it cannot override the language select on later reloads.
+  A use case is not filtered by locale on this path, so combine it with a use case that exists in that language.
 - Config-derived entity types and metadata (e.g. the `User` entity type) only exist once the app has
   finished reacting to the new config — code that reads config-derived entity info needs to wait for
   that, not just for the config document itself.

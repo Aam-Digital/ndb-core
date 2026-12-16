@@ -27,8 +27,9 @@ export interface DynamicComponentConfig<T = any> {
   config?: T;
 
   /**
-   * Restricts the route to users with **at least one** of these roles ("any of").
-   * If not set, all logged-in users can visit the route.
+   * Restricts the route (or, for a dashboard widget, the widget) to users with **at least one** of these roles ("any of").
+   * If not set, all logged-in users can visit the route
+   * (a widget is then shown to everyone with read permission for the records it relates to).
    */
   permittedUserRoles?: string[];
 

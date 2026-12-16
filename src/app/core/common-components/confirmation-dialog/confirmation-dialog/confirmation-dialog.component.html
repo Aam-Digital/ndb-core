@@ -29,7 +29,7 @@
     <button
       mat-stroked-button
       [disabled]="isBlocked(button)"
-      (click)="button.click()"
+      (click)="button.click?.()"
       [mat-dialog-close]="button.dialogResult"
     >
       {{ button.text }}

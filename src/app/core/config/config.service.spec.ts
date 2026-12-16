@@ -7,7 +7,7 @@ import { UpdatedEntity } from "../entity/model/entity-update";
 import { HttpStatusCode } from "@angular/common/http";
 import { Config } from "./config";
 import { ConfigService } from "./config.service";
-import { DatabaseException } from "../database/pouchdb/database-exception";
+import { databaseError } from "../database/pouchdb/database-exception";
 import { Logging } from "../logging/logging.service";
 import { ConfigValidationService } from "./config-validation/config-validation.service";
 
@@ -291,7 +291,7 @@ describe("ConfigService", () => {
 
     it.each([
       [{ status: 500, message: "Internal Server Error" }, true],
-      [new DatabaseException({ status: 0, message: "Failed to fetch" }), false], // offline
+      [databaseError({ status: 0, message: "Failed to fetch" }), false], // offline
     ])(
       "should abort app on non-404 config load error %j, reporting only unexpected failures",
       async (dbError, reported) => {
@@ -394,8 +394,29 @@ describe("ConfigService", () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(service.hasConfig()).toBe(false);
+        expect(service.isSystemUninitialized()).toBe(true);
         expect(window.alert).not.toHaveBeenCalled();
         expect(reloadMock).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+      }
+    });
+
+    it("should not report the system as uninitialized when the config could not be loaded", async () => {
+      vi.useFakeTimers();
+      try {
+        await setupReloadTest();
+
+        // an existing system whose server answers 50*: a missing config here only
+        // means we could not find out, so the setup must not be offered
+        entityMapper.load.mockRejectedValue({ status: 503 });
+
+        service.loadOnce();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(service.hasConfig()).toBe(false);
+        expect(service.isSystemUninitialized()).toBe(false);
       } finally {
         vi.useRealTimers();
         vi.restoreAllMocks();

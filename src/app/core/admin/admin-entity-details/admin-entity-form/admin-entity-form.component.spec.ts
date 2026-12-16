@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { EntityForm } from "#src/app/core/common-components/entity-form/entity-form";
 import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
 import { FormGroup } from "@angular/forms";
+import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
@@ -124,7 +125,7 @@ describe("AdminEntityFormComponent", () => {
     await fixture.whenStable();
 
     const noteUserFacingFields = Array.from(TestEntity.schema.entries())
-      .filter(([key, value]) => !value.isInternalField)
+      .filter(([key, value]) => !value.internalField)
       .sort(([aId, a], [bId, b]) => a.label.localeCompare(b.label))
       .map(([key]) => key);
     expect(component.availableFields()).toEqual([
@@ -144,7 +145,7 @@ describe("AdminEntityFormComponent", () => {
     await fixture.whenStable();
 
     const noteUserFacingFields = Array.from(TestEntity.schema.entries())
-      .filter(([key, value]) => !value.isInternalField)
+      .filter(([key, value]) => !value.internalField)
       .sort(([aId, a], [bId, b]) => a.label.localeCompare(b.label))
       .map(([key]) => key);
     // identical to a config without the empty entries: they are dropped, everything else still works
@@ -416,11 +417,7 @@ describe("AdminEntityFormComponent", () => {
       fixture.detectChanges();
       mockDialog.open.mockReturnValue({ afterClosed: () => of(dialogResult) });
 
-      const conditionButton: HTMLButtonElement =
-        fixture.nativeElement.querySelector(
-          'app-admin-section-header button[aria-label$="Display Condition"]',
-        );
-      conditionButton.click();
+      component.editGroupDisplayCondition(0);
       await fixture.whenStable();
 
       expect(mockDialog.open).toHaveBeenCalledWith(
@@ -437,7 +434,7 @@ describe("AdminEntityFormComponent", () => {
     },
   );
 
-  it("should highlight a group's display condition button in the accent color only while a condition is configured", async () => {
+  it("should highlight a group's options button in the accent color only while a display condition or full width is configured", async () => {
     fixture.componentRef.setInput("config", {
       fieldGroups: [
         { header: "Plain", fields: ["name"] },
@@ -446,31 +443,43 @@ describe("AdminEntityFormComponent", () => {
           fields: ["other"],
           displayCondition: { name: "x" },
         },
+        { header: "Wide", fields: ["category"], fullWidth: true },
       ],
     });
     fixture.detectChanges();
 
-    const buttons: HTMLButtonElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll(
-        'app-admin-section-header button[aria-label$="Display Condition"]',
+    const buttons = fixture.debugElement.queryAll(
+      By.css(
+        'app-admin-section-header button[aria-label="Field group options"]',
       ),
     );
 
-    expect(buttons.map((b) => b.classList.contains("mat-accent"))).toEqual([
-      false,
-      true,
+    expect(buttons.map((b) => b.injector.get(MatIconButton).color)).toEqual([
+      undefined,
+      "accent",
+      "accent",
     ]);
+  });
+
+  it("should not let the group options be opened while the editor is readonly", () => {
+    fixture.componentRef.setInput("isDisabled", true);
+    fixture.detectChanges();
+
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'app-admin-section-header button[aria-label="Field group options"]',
+      ),
+    );
+
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
   });
 
   it("should apply the condition dialog's result to the group it was opened for, even if the groups were reordered meanwhile", async () => {
     const dialogResult = new Subject<unknown>();
     mockDialog.open.mockReturnValue({ afterClosed: () => dialogResult });
 
-    fixture.nativeElement
-      .querySelector(
-        'app-admin-section-header button[aria-label$="Display Condition"]',
-      )
-      .click();
+    component.editGroupDisplayCondition(0);
     component.dropFieldGroups({
       previousIndex: 0,
       currentIndex: 1,
@@ -487,6 +496,18 @@ describe("AdminEntityFormComponent", () => {
         displayCondition: { name: "x" },
       },
     ]);
+  });
+
+  it("should switch a group to full width and back, without leaving the setting in the config", () => {
+    component.toggleGroupFullWidth(1);
+    expect(component.fieldGroups()[1]).toEqual({
+      fields: ["category"],
+      fullWidth: true,
+    });
+
+    component.toggleGroupFullWidth(1);
+    expect(component.fieldGroups()[1]).toEqual({ fields: ["category"] });
+    expect(component.fieldGroups()[0]).toEqual(testConfig.fieldGroups[0]);
   });
 
   it("should update the global schema when updateEntitySchema is true", async () => {

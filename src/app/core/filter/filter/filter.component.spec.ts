@@ -9,6 +9,8 @@ import { TestEntity } from "../../../utils/test-utils/TestEntity";
 import { StringFilter } from "../filters/stringFilter";
 import { FilterGeneratorService } from "../filter-generator/filter-generator.service";
 import { Logging } from "../../logging/logging.service";
+import { InMemoryDataSource } from "../../common-components/entities-table/data-source/in-memory-data-source";
+import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
 
 class ActivatedRouteMock {
   public snapshot = {
@@ -166,18 +168,41 @@ describe("FilterComponent", () => {
     expect(customStatusFilter.selectedOptionValues).toEqual(["A", "B,C"]);
   });
 
-  it("should encode filter values containing commas before storing them in the url", () => {
-    const tableStateUrl = (component as any).tableStateUrl;
-    const updateFilterParamSpy = vi.spyOn(tableStateUrl, "updateFilterParam");
-    fixture.componentRef.setInput("useUrlQueryParams", true);
-    fixture.detectChanges();
+  it("should encode filter values containing commas before storing them in the url", async () => {
+    const urlState = TestBed.inject(UrlStateService);
+    const updateUrlParamsSpy = vi.spyOn(urlState, "updateUrlParams");
+    await setComponentInputs({
+      entityType: TestEntity,
+      useUrlQueryParams: true,
+      filterConfig: [{ id: "other" }],
+    });
 
-    const filter = new StringFilter("other", "Other");
-    component.filterOptionSelected(filter, ["Doe, John"]);
+    component.filterOptionSelected(component.filterSelections()[0], [
+      "Doe, John",
+    ]);
 
-    expect(updateFilterParamSpy).toHaveBeenCalledWith(
-      "other",
-      encodeURIComponent("Doe, John"),
+    expect(updateUrlParamsSpy).toHaveBeenCalledWith(
+      { other: encodeURIComponent("Doe, John") },
+      false,
+    );
+  });
+
+  it("should store filters set by their default in the url when the user changes another filter", async () => {
+    const urlState = TestBed.inject(UrlStateService);
+    const updateUrlParamsSpy = vi.spyOn(urlState, "updateUrlParams");
+    await setComponentInputs({
+      entityType: Note,
+      useUrlQueryParams: true,
+      filterConfig: [{ id: "date", default: "0" }, { id: "category" }],
+    });
+    const categoryFilter = component
+      .filterSelections()
+      .find((f) => f.name === "category");
+
+    component.filterOptionSelected(categoryFilter, ["someCategory"]);
+
+    expect(updateUrlParamsSpy).toHaveBeenCalledWith(
+      { date: "0", category: "someCategory" },
       false,
     );
   });
@@ -312,12 +337,7 @@ describe("FilterComponent", () => {
     expect((avilableOptions as any).options.length).toBe(2);
 
     // each option matches the value stored as single value or inside an array
-    const optionFilter = (id: string) => ({
-      $or: [
-        { "category.id": id },
-        { "category.id": { $elemMatch: { $eq: id } } },
-      ],
-    });
+    const optionFilter = (id: string) => ({ "category.id": { $in: [id] } });
 
     component.filterOptionSelected(avilableOptions, [t1.id]);
 
@@ -346,5 +366,24 @@ describe("FilterComponent", () => {
     expect(component.filterSelections()).toEqual([]);
     expect(errorLog).toHaveBeenCalled();
     errorLog.mockRestore();
+  });
+
+  it("clears the free-text search of the data source with the other filters", async () => {
+    const dataSource = TestBed.runInInjectionContext(
+      () => new InMemoryDataSource<Note>(),
+    );
+    fixture.componentRef.setInput("dataSource", dataSource);
+    await setComponentInputs({ entityType: Note, filterConfig: [] });
+    const clearButton = () =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll("button"),
+      ).find((button) => button.textContent.includes("Clear"));
+    expect(clearButton()).toBeUndefined();
+
+    dataSource.searchText.set("Alipore");
+    fixture.detectChanges();
+    clearButton().click();
+
+    expect(dataSource.searchText()).toBe("");
   });
 });

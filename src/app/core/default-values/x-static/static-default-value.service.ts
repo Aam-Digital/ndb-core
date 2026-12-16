@@ -1,5 +1,4 @@
 import { inject, Injectable } from "@angular/core";
-import { AbstractControl } from "@angular/forms";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import {
   AdminDefaultValueContext,
@@ -7,6 +6,7 @@ import {
 } from "../default-value-strategy.interface";
 import { DefaultValueConfigStatic } from "./default-value-config-static";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import { Entity } from "../../entity/model/entity";
 
 /**
  * A simple default-value strategy that replaces placeholder strings with dynamic values, like the current date or user.
@@ -33,17 +33,18 @@ export class StaticDefaultValueService extends DefaultValueStrategy {
     };
   }
 
-  override setDefaultValue(
-    targetFormControl: AbstractControl<any, any>,
+  override async getDefaultValue(
+    record: Entity,
     fieldConfig: EntitySchemaField,
-  ) {
+  ): Promise<unknown> {
     const config: DefaultValueConfigStatic = fieldConfig.defaultValue.config;
     if (!config?.value) {
-      return;
+      return undefined;
     }
 
-    const transformedDefaultValue =
-      this.entitySchemaService.valueToEntityFormat(config.value, fieldConfig);
-    targetFormControl.setValue(transformedDefaultValue);
+    return this.entitySchemaService.valueToEntityFormat(
+      config.value,
+      fieldConfig,
+    );
   }
 }

@@ -194,10 +194,10 @@ export class BasicAutocompleteComponent<O, V = O>
     option: CreateOptionConfig<O>,
     input: string,
   ): string {
-    return $localize`:ARIA label for adding an option in a dropdown:Add new ${this.createOptionLabel(
+    return $localize`:ARIA label for adding an option in a dropdown. The placeholder is the new option text or an entity type name and may have any grammatical gender:Add new: ${this.createOptionLabel(
       option,
       input,
-    )}`;
+    )}:OPTION:`;
   }
 
   /**
@@ -231,7 +231,8 @@ export class BasicAutocompleteComponent<O, V = O>
     { initialValue: [] as SelectableOption<O, V>[] },
   );
   autocompleteFilterFunction: (option: O) => boolean;
-  autocompleteFilterChange = output<(o: O) => boolean>();
+  /** the text by which the options are filtered (empty when all options are shown) */
+  searchTextChange = output<string>();
 
   /** whether the "add new" option is logically allowed in the current context (e.g. not creating a duplicate) */
   showAddOption = signal(false);
@@ -347,10 +348,11 @@ export class BasicAutocompleteComponent<O, V = O>
   ) => o?.asValue;
 
   /**
-   * Height of the virtual scroll viewport, capped to fit within the panel.
-   * Material's default panel max-height is 256px. We reserve space for footer elements
-   * ("type to filter" hint, "show inactive" toggle, padding) and cap the viewport accordingly
-   * so that virtual scrolling actually virtualizes (instead of rendering all items).
+   * Height of the virtual scroll viewport, capped so that virtual scrolling actually virtualizes
+   * (instead of rendering all items) and the panel stays about as high as Material's default (256px)
+   * together with its footer ("type to filter" hint, "show inactive" toggle, padding).
+   * The panel itself has no max-height and grows if the footer needs more space (see _mat-autocomplete.scss);
+   * on small screens the viewport is capped further in CSS.
    */
   private static readonly PANEL_MAX_HEIGHT = 256;
   private static readonly FOOTER_RESERVE = 56;
@@ -382,8 +384,11 @@ export class BasicAutocompleteComponent<O, V = O>
         this._options = options.map((o) => this.toSelectableOption(o));
         this.setInitialInputValue();
         if (this.autocomplete()?.panelOpen) {
-          // if new options have been added, update the visible autocomplete options
-          this.showAutocomplete(this.autocompleteForm.value);
+          // filter the new options by the current search text, without writing it to the input again,
+          // as the options can change while the user is typing
+          this.autocompleteForm.setValue(this.autocompleteForm.value, {
+            emitModelToViewChange: false,
+          });
         }
       });
     });
@@ -541,6 +546,7 @@ export class BasicAutocompleteComponent<O, V = O>
       inputText === this.displayText
         ? ""
         : inputText;
+    this.searchTextChange.emit(filterText);
 
     let filteredOptions = this._options.filter(
       (o) => !this.hideOption()(o.initial) && !o.isHidden,
@@ -550,7 +556,6 @@ export class BasicAutocompleteComponent<O, V = O>
         this.optionAsString(option)
           .toLowerCase()
           .includes(filterText.toLowerCase());
-      this.autocompleteFilterChange.emit(this.autocompleteFilterFunction);
 
       filteredOptions = filteredOptions.filter((o) =>
         this.autocompleteFilterFunction(o.initial),

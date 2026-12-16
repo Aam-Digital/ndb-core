@@ -19,6 +19,7 @@ import moment from "moment";
 import { Subscription } from "rxjs";
 import { filter } from "rxjs/operators";
 import { DataFilter } from "#src/app/core/filter/filters/filters";
+import { createCurrentRecordState } from "../current-record-state";
 import { FieldGroup } from "../../../entity-details/form/field-group";
 import { ColumnConfig } from "../FormConfig";
 import { EntityFieldEditComponent } from "../../../entity/entity-field-edit/entity-field-edit.component";
@@ -28,7 +29,6 @@ import { EntityAbility } from "../../../permissions/ability/entity-ability";
 import { FilterService } from "../../../filter/filter.service";
 import { ConfirmationDialogService } from "../../confirmation-dialog/confirmation-dialog.service";
 import { Logging } from "#src/app/core/logging/logging.service";
-import { AlertService } from "../../../alerts/alert.service";
 import { LocaleTextPipe } from "../../../language/locale-text.pipe";
 
 /**
@@ -60,7 +60,6 @@ export class EntityFormComponent<T extends Entity = Entity> {
   private confirmationDialog = inject(ConfirmationDialogService);
   private ability = inject(EntityAbility);
   private filterService = inject(FilterService);
-  private alertService = inject(AlertService);
   private automatedFieldUpdateConfigService = inject(
     AutomatedFieldUpdateConfigService,
   );
@@ -149,20 +148,11 @@ export class EntityFormComponent<T extends Entity = Entity> {
           filter((event) => event instanceof EntityFormSavedEvent),
         )
         .subscribe(async (event: EntityFormSavedEvent) => {
-          try {
-            await this.automatedFieldUpdateConfigService.applyRulesToDependentEntities(
-              event.newEntity,
-              event.previousEntity,
-            );
-          } catch (error) {
-            Logging.error(
-              "EntityForm could not update the linked records after saving",
-              error,
-            );
-            this.alertService.addDanger(
-              $localize`The linked records could not be updated.`,
-            );
-          }
+          // reports and shows a failure itself
+          await this.automatedFieldUpdateConfigService.applyRulesToDependentEntities(
+            event.newEntity,
+            event.previousEntity,
+          );
         });
       onCleanup(() => sub.unsubscribe());
     });
@@ -214,8 +204,7 @@ export class EntityFormComponent<T extends Entity = Entity> {
       return;
     }
 
-    const currentEntityState = entity.copy();
-    Object.assign(currentEntityState, form.formGroup.getRawValue());
+    const currentEntityState = createCurrentRecordState(entity, form.formGroup);
 
     const hiddenFieldIds = new Set<string>();
     for (const group of groupsWithCondition) {
@@ -333,8 +322,9 @@ export class EntityFormComponent<T extends Entity = Entity> {
 
     // re-apply user-edited fields
     userEditsWithoutConflicts.forEach(([key, value]) => {
-      this.form().formGroup.get(key).setValue(value);
+      // marked dirty first: validators only checking changed fields (e.g. `selectionCondition`) run on `setValue`
       this.form().formGroup.get(key).markAsDirty();
+      this.form().formGroup.get(key).setValue(value);
     });
   }
 

@@ -22,10 +22,20 @@
   flex: 0 0 110px;
 }
 
+.compare-mode {
+  margin-inline-start: 8px;
+  --mat-standard-button-toggle-height: 36px;
+}
+
 .value-input {
   // wraps to its own line rather than being squeezed unreadably narrow
   flex: 1 1 220px;
   min-width: 200px;
+
+  // the buttons choosing what a row compares with take part of its width
+  .has-compare-mode & {
+    flex-grow: 2;
+  }
 }
 
 .hint {

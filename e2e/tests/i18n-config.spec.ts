@@ -85,7 +85,7 @@ test("translates the whole app when the user picks a language on the welcome scr
     .getByRole("button", { name: "System erstellen" })
     .scrollIntoViewIfNeeded();
 
-  await argosScreenshot(page, "i18n-de_init");
+  await argosScreenshot(page, "i18n-de_init", { keepDialogScroll: true });
 
   await page.getByRole("button", { name: "System erstellen" }).click();
 
@@ -99,12 +99,11 @@ test("translates the whole app when the user picks a language on the welcome scr
 
   await page.getByRole("navigation").getByText("Schüler:innen").click();
 
-  // Extract the count from the paginator (e.g., "1 – 10 von 99" in German)
-  // Wait for the paginator to load
-  await page.locator(".mat-mdc-paginator-range-label").waitFor();
-  const paginatorText = await page
-    .locator(".mat-mdc-paginator-range-label")
-    .textContent();
+  // Extract the count from the paginator (e.g., "1 – 10 von 99" in German).
+  // Wait for the records to be loaded: before that, the paginator shows "0 von 0".
+  const paginator = page.locator(".mat-mdc-paginator-range-label");
+  await expect(paginator).toHaveText(/von [1-9]\d*/, { timeout: 10_000 });
+  const paginatorText = await paginator.textContent();
   const countMatch = paginatorText?.match(/von (\d+)/);
   const studentCount = countMatch ? countMatch[1] : "0";
 

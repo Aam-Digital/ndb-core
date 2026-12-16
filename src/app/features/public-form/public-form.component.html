@@ -89,12 +89,18 @@
         <button
           mat-raised-button
           (click)="submit()"
+          [disabled]="isSubmitting()"
           color="accent"
           i18n="Submit form button"
         >
           Submit Form
         </button>
-        <button mat-stroked-button (click)="reset()" i18n="Reset form button">
+        <button
+          mat-stroked-button
+          (click)="reset()"
+          [disabled]="isSubmitting()"
+          i18n="Reset form button"
+        >
           Reset
         </button>
       </mat-card-footer>

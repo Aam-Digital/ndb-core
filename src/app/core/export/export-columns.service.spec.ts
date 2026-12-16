@@ -13,6 +13,9 @@ import { DefaultDatatype } from "../entity/default-datatype/default.datatype";
 import { StringDatatype } from "../basic-datatypes/string/string.datatype";
 import { DateWithAgeDatatype } from "../basic-datatypes/date-with-age/date-with-age.datatype";
 import { EntityDatatype } from "../basic-datatypes/entity/entity.datatype";
+import { DateDatatype } from "../basic-datatypes/date/date.datatype";
+import { UpdateMetadataDatatype } from "../entity/model/update-metadata.datatype";
+import { SchemaEmbedArrayDatatype } from "../basic-datatypes/schema-embed/schema-embed-array.datatype";
 import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
 import { EntityActionsService } from "../entity/entity-actions/entity-actions.service";
 
@@ -27,6 +30,12 @@ class ExportColumnsTestEntity extends Entity {
     additional: "ExportColumnsTestEntity",
   })
   schoolId: string;
+  @DatabaseField({
+    label: "Contacts",
+    dataType: "schema-embed-array",
+    additional: { role: { dataType: "string", label: "Role" } },
+  })
+  contacts: { role: string }[];
 }
 
 describe("ExportColumnsService", () => {
@@ -45,6 +54,17 @@ describe("ExportColumnsService", () => {
           multi: true,
         },
         { provide: DefaultDatatype, useClass: EntityDatatype, multi: true },
+        {
+          provide: DefaultDatatype,
+          useClass: SchemaEmbedArrayDatatype,
+          multi: true,
+        },
+        { provide: DefaultDatatype, useClass: DateDatatype, multi: true },
+        {
+          provide: DefaultDatatype,
+          useClass: UpdateMetadataDatatype,
+          multi: true,
+        },
         // EntityDatatype only uses these to resolve values, which the export column definitions don't
         { provide: EntityMapperService, useValue: {} },
         { provide: EntityActionsService, useValue: {} },
@@ -92,7 +112,7 @@ describe("ExportColumnsService", () => {
     expect(idColumn.label).toBe("School (internal id)");
   });
 
-  it("should offer the record's internal id for selection but not preselect it", () => {
+  it("should offer the record's internal id and the dates of its creation and update for selection but not preselect them", () => {
     const { allAvailableColumns, preselectedExportConfig } =
       service.buildExportColumns({
         schema: ExportColumnsTestEntity.schema,
@@ -100,12 +120,39 @@ describe("ExportColumnsService", () => {
         availableColumns: [],
       });
 
-    expect(queryKeys(allAvailableColumns)).toContain("_id");
-    expect(queryKeys(preselectedExportConfig)).not.toContain("_id");
-    // the other internal fields have no label and stay hidden
+    const offered = [
+      "_id",
+      "created_at",
+      "created_by",
+      "updated_at",
+      "updated_by",
+    ];
+    expect(queryKeys(allAvailableColumns)).toEqual(
+      expect.arrayContaining(offered),
+    );
+    offered.forEach((key) =>
+      expect(queryKeys(preselectedExportConfig)).not.toContain(key),
+    );
+    // the other internal fields stay hidden
     expect(queryKeys(allAvailableColumns)).not.toContain("_rev");
-    expect(queryKeys(allAvailableColumns)).not.toContain("created");
   });
+
+  it.each([
+    ["updated.at", "updated_at"],
+    // the columns of the entries of an embedded table are otherwise not preselected
+    ["contacts.role", "contacts_role"],
+  ])(
+    "preselects only the export column of a visible property inside an embedded field (%s)",
+    (visibleColumn, expected) => {
+      const { preselectedExportConfig } = service.buildExportColumns({
+        schema: ExportColumnsTestEntity.schema,
+        visibleColIds: [visibleColumn],
+        availableColumns: [],
+      });
+
+      expect(queryKeys(preselectedExportConfig)).toEqual([expected]);
+    },
+  );
 
   it("should preselect both the age and date columns for a virtual DisplayAge column", () => {
     const { preselectedExportConfig } = service.buildExportColumns({
@@ -148,6 +195,39 @@ describe("ExportColumnsService", () => {
     );
     expect(readableColumn.label).toBe("School");
     expect(idColumn.label).toBe("School (internal id)");
+  });
+
+  it("offers the detail columns of a visible embedded table without preselecting them", () => {
+    const schema = new Map([
+      [
+        "documents",
+        {
+          label: "Documents",
+          dataType: SchemaEmbedArrayDatatype.dataType,
+          isArray: true,
+          // an inner field "count" must not clash with the number of entries column
+          additional: { type: { label: "Type" }, count: { label: "Count" } },
+        },
+      ],
+    ]);
+
+    const { allAvailableColumns, preselectedExportConfig } =
+      service.buildExportColumns({
+        schema,
+        visibleColIds: ["documents"],
+        availableColumns: [],
+      });
+
+    expect(queryKeys(allAvailableColumns)).toEqual([
+      "documents",
+      "documents_type",
+      "documents_count",
+      "documents#count",
+    ]);
+    expect(queryKeys(preselectedExportConfig)).toEqual([
+      "documents",
+      "documents#count",
+    ]);
   });
 
   it("should offer and preselect a visible column that is not a schema field", () => {

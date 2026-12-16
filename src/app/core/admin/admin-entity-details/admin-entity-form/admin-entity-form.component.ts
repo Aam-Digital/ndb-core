@@ -1,5 +1,7 @@
+import { HorizontalScrollComponent } from "../../../common-components/horizontal-scroll/horizontal-scroll.component";
 import { EntityForm } from "#src/app/core/common-components/entity-form/entity-form";
 import { TranslatableText } from "../../../config/multi-lingual-config";
+import { resolveLocaleText } from "../../../language/active-locale";
 import {
   CdkDragDrop,
   DragDropModule,
@@ -18,7 +20,7 @@ import {
   signal,
   untracked,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
@@ -30,6 +32,9 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { FaIconComponent } from "@fortawesome/angular-fontawesome";
 import { UntilDestroy, untilDestroyed } from "@ngneat/until-destroy";
 import { FieldGroup } from "app/core/entity-details/form/field-group";
+import { MatMenuModule } from "@angular/material/menu";
+import { DisplayConditionDialogService } from "../../building-blocks/admin-display-condition-button/display-condition-dialog.service";
+import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { EntitySchemaField } from "app/core/entity/schema/entity-schema-field";
 import { lastValueFrom } from "rxjs";
 import { DataFilter } from "../../../filter/filters/filters";
@@ -45,7 +50,6 @@ import { EntityFieldLabelComponent } from "../../../entity/entity-field-label/en
 import { Entity, EntityConstructor } from "../../../entity/model/entity";
 import { AdminEntityService } from "../../admin-entity.service";
 import { AdminSectionHeaderComponent } from "../../building-blocks/admin-section-header/admin-section-header.component";
-import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { AdminEditDescriptionOnlyFieldComponent } from "../admin-entity-field/admin-edit-description-only-field/admin-edit-description-only-field.component";
 import {
   AdminEntityFieldComponent,
@@ -88,7 +92,9 @@ type FieldDragDropEvent = CdkDragDrop<
     EntityFieldLabelComponent,
     EntityFieldEditComponent,
     AdminSectionHeaderComponent,
-    AdminDisplayConditionButtonComponent,
+    MatMenuModule,
+    HorizontalScrollComponent,
+    FaDynamicIconComponent,
   ],
 })
 export class AdminEntityFormComponent {
@@ -96,6 +102,7 @@ export class AdminEntityFormComponent {
   private matDialog = inject(MatDialog);
   private adminEntityService = inject(AdminEntityService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly conditionDialog = inject(DisplayConditionDialogService);
 
   // migrate inputs to Angular `input()` signals
   readonly entityType = input<EntityConstructor>();
@@ -285,8 +292,13 @@ export class AdminEntityFormComponent {
     );
     const unusedFields = Array.from(entityType.schema.entries())
       .filter(([key]) => !usedFields.some((x) => x.id === key))
-      .filter(([key, value]) => !value.isInternalField && value.label) // no technical, internal fields and must have label
-      .sort(([aId, a], [bId, b]) => a.label.localeCompare(b.label))
+      .filter(([key, value]) => !value.internalField && value.label) // no technical, internal fields and must have label
+      // a label edited on this page can still be a translation map, which has no `localeCompare`
+      .sort(([aId, a], [bId, b]) =>
+        (resolveLocaleText(a.label) ?? "").localeCompare(
+          resolveLocaleText(b.label) ?? "",
+        ),
+      )
       .map(([key]) => key);
 
     return [
@@ -568,6 +580,37 @@ export class AdminEntityFormComponent {
     this.fieldGroups.update((groups) =>
       groups.map((g, idx) => (idx === i ? { ...g, header } : g)),
     );
+  }
+
+  protected readonly fullWidthOffTooltip = $localize`Display this field group across the whole width of the form, e.g. for long text fields.`;
+  protected readonly fullWidthOnTooltip = $localize`Display this field group as a column next to other field groups again, instead of across the whole width of the form.`;
+  protected readonly displayConditionOffTooltip = $localize`Only show this field group in forms if the record currently matches a condition, based on the values of other fields.`;
+  protected readonly displayConditionOnTooltip = $localize`Condition configured: this field group is only shown while the record matches it.`;
+
+  /** Switch whether the group spans the whole width of the form instead of being one of its columns. */
+  toggleGroupFullWidth(i: number) {
+    this.fieldGroups.update((groups) =>
+      groups.map((g, idx) => {
+        if (idx !== i) return g;
+        const { fullWidth, ...updated } = g;
+        return fullWidth ? updated : { ...updated, fullWidth: true };
+      }),
+    );
+  }
+
+  /** Open the editor for the display condition of the group at the given index. */
+  editGroupDisplayCondition(i: number) {
+    const group = this.fieldGroups()[i];
+    this.conditionDialog
+      .editCondition({
+        condition: group.displayCondition,
+        entityType: this.entityType(),
+        target: "fieldGroup",
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((condition) =>
+        this.updateGroupDisplayCondition(group, condition),
+      );
   }
 
   updateGroupDisplayCondition(

@@ -15,16 +15,50 @@ export interface UnresolvedEntityStub {
 }
 
 /**
+ * The records loaded to resolve relations, by entity type and id.
+ * Pass the same instance to several {@link EntityRelationResolverService.resolveRelations} calls
+ * to load each type only once for all of them.
+ */
+export type LoadedEntitiesCache = Map<string, Promise<Map<string, Entity>>>;
+
+/**
+ * Options for {@link EntityRelationResolverService.resolveRelations}.
+ */
+export interface ResolveRelationsOptions {
+  /**
+   * Entity-reference fields of the given record(s) that only get the ids, as {@link UnresolvedEntityStub}s,
+   * instead of the linked records (e.g. because the linked record is already available elsewhere).
+   */
+  idsOnly?: string[];
+
+  /**
+   * How many levels of linked records to resolve: 1 (default) for only the records linked directly
+   * from the given record(s), 2 to also resolve the links of those, and so on (0 resolves none).
+   */
+  levels?: number;
+}
+
+/**
+ * Where a value is resolved: the options, and the ids of the records above the value, whose links are being resolved.
+ * `idsOnly` applies to the fields of the value itself only, not to nested values.
+ * With `levels` 0 (a linked record at the last level, or in a circle), the value is only copied and its links stay plain ids.
+ */
+interface ResolveContext extends ResolveRelationsOptions {
+  path?: string[];
+}
+
+/**
  * Resolve entity-reference fields (`dataType: "entity"`) within a record's data,
  * replacing the plain id string(s) with the actual referenced {@link Entity} objects.
  *
  * This is used to give file/PDF templates access to the details of linked records
  * (e.g. a Note's related Child) instead of only their id.
  *
- * Only the relations found directly on the given data (including relations nested
+ * The relations found directly on the given data (including relations nested
  * inside embedded objects/arrays that have their own schema, e.g. `AttendanceItem`)
- * are resolved. The relations *of* a newly resolved entity are deliberately left
- * untouched, to avoid pulling in an ever-growing tree of linked records.
+ * are resolved. The relations *of* a resolved entity are only resolved further
+ * up to the given number of `levels` (by default not at all), to avoid pulling in an ever-growing tree of linked records.
+ * A record linking back to a record above it (a circle) is not resolved any further.
  *
  * The input data is never modified - resolved data is always built as a new,
  * deep copy so that entity objects still in use elsewhere in the app remain unaffected.
@@ -41,24 +75,35 @@ export class EntityRelationResolverService {
   /**
    * Resolve entity-reference fields within the given record (or array of records).
    * @param data A single record or an array of records to resolve relations for.
+   * @param loadedEntitiesByType The records already loaded, to share between several calls
+   *          that belong together (e.g. for the levels of a hierarchy).
+   *          By default, each call loads every referenced type (once) itself.
    */
-  async resolveRelations<T = any>(data: T): Promise<T>;
-  async resolveRelations<T = any>(data: T[]): Promise<T[]>;
-  async resolveRelations(data: any): Promise<any> {
-    // cache loaded entities per type for the duration of this call,
-    // so that every referenced type is loaded via `loadType` at most once,
-    // no matter how many records or ids reference it.
-    const loadedEntitiesByType = new Map<
-      string,
-      Promise<Map<string, Entity>>
-    >();
-
+  async resolveRelations<T = any>(
+    data: T,
+    loadedEntitiesByType?: LoadedEntitiesCache,
+    options?: ResolveRelationsOptions,
+  ): Promise<T>;
+  async resolveRelations<T = any>(
+    data: T[],
+    loadedEntitiesByType?: LoadedEntitiesCache,
+    options?: ResolveRelationsOptions,
+  ): Promise<T[]>;
+  async resolveRelations(
+    data: any,
+    // every referenced type is loaded via `loadType` at most once,
+    // no matter how many records or ids reference it
+    loadedEntitiesByType: LoadedEntitiesCache = new Map(),
+    options: ResolveRelationsOptions = {},
+  ): Promise<any> {
     if (Array.isArray(data)) {
       return Promise.all(
-        data.map((item) => this.resolveValue(item, loadedEntitiesByType)),
+        data.map((item) =>
+          this.resolveValue(item, loadedEntitiesByType, options),
+        ),
       );
     }
-    return this.resolveValue(data, loadedEntitiesByType);
+    return this.resolveValue(data, loadedEntitiesByType, options);
   }
 
   /**
@@ -68,7 +113,8 @@ export class EntityRelationResolverService {
    */
   private async resolveValue(
     value: any,
-    loadedEntitiesByType: Map<string, Promise<Map<string, Entity>>>,
+    loadedEntitiesByType: LoadedEntitiesCache,
+    { idsOnly = [], levels = 1, path = [] }: ResolveContext = {},
   ): Promise<any> {
     if (value === null || typeof value !== "object") {
       return value;
@@ -78,6 +124,7 @@ export class EntityRelationResolverService {
     if (!schema) {
       return value;
     }
+    const branch = value instanceof Entity ? [...path, value.getId()] : path;
 
     // start from a full copy so enumerable properties that aren't part of the
     // schema (e.g. runtime-attached/computed values) are preserved as-is;
@@ -89,20 +136,50 @@ export class EntityRelationResolverService {
         continue;
       }
 
-      if (fieldSchema.dataType === EntityDatatype.dataType) {
+      if (
+        fieldSchema.dataType === EntityDatatype.dataType &&
+        idsOnly.includes(fieldId)
+      ) {
+        resolved[fieldId] = Array.isArray(raw)
+          ? raw.map((id) => toStub(id))
+          : toStub(raw);
+      } else if (
+        fieldSchema.dataType === EntityDatatype.dataType &&
+        levels > 0
+      ) {
         resolved[fieldId] = Array.isArray(raw)
           ? await Promise.all(
               raw.map((id) =>
-                this.resolveReference(id, fieldSchema, loadedEntitiesByType),
+                this.resolveReference(
+                  id,
+                  fieldSchema,
+                  loadedEntitiesByType,
+                  levels,
+                  branch,
+                ),
               ),
             )
-          : await this.resolveReference(raw, fieldSchema, loadedEntitiesByType);
+          : await this.resolveReference(
+              raw,
+              fieldSchema,
+              loadedEntitiesByType,
+              levels,
+              branch,
+            );
       } else if (Array.isArray(raw)) {
         resolved[fieldId] = await Promise.all(
-          raw.map((item) => this.resolveValue(item, loadedEntitiesByType)),
+          raw.map((item) =>
+            this.resolveValue(item, loadedEntitiesByType, {
+              levels,
+              path: branch,
+            }),
+          ),
         );
       } else if (typeof raw === "object") {
-        resolved[fieldId] = await this.resolveValue(raw, loadedEntitiesByType);
+        resolved[fieldId] = await this.resolveValue(raw, loadedEntitiesByType, {
+          levels,
+          path: branch,
+        });
       } else {
         resolved[fieldId] = raw;
       }
@@ -113,12 +190,15 @@ export class EntityRelationResolverService {
   /**
    * Resolve a single entity-reference id to the actual entity
    * (or an {@link UnresolvedEntityStub} if it cannot be resolved).
-   * Deliberately does *not* resolve the relations of the returned entity itself.
+   * The relations of the returned entity are resolved with the levels left,
+   * but never for an entity already on the `path` (a circle), which would repeat it within itself.
    */
   private async resolveReference(
     id: unknown,
     fieldSchema: EntitySchemaField,
-    loadedEntitiesByType: Map<string, Promise<Map<string, Entity>>>,
+    loadedEntitiesByType: LoadedEntitiesCache,
+    levels: number,
+    path: string[],
   ): Promise<Entity | UnresolvedEntityStub | unknown> {
     if (typeof id !== "string" || !id) {
       return id;
@@ -126,22 +206,26 @@ export class EntityRelationResolverService {
 
     const entityType = this.getReferencedEntityType(id, fieldSchema);
     if (!entityType) {
-      return { _id: id };
+      return toStub(id);
     }
 
     try {
       const match = await this.getEntity(entityType, id, loadedEntitiesByType);
-      // a shallow, one-level copy: protects the entity instance still held
-      // elsewhere in the app from being mutated through the resolved data,
-      // without resolving (and thereby recursing into) its own relations.
-      return match ? this.copySchemaFieldsShallow(match) : { _id: id };
+      if (!match) {
+        return toStub(id);
+      }
+      // a copy, so that the entity instance still held elsewhere in the app is not mutated through the resolved data
+      return await this.resolveValue(match, loadedEntitiesByType, {
+        levels: path.includes(match.getId()) ? 0 : levels - 1,
+        path,
+      });
     } catch (err) {
       Logging.warn(
         "EntityRelationResolverService: failed to load entities to resolve a relation field",
         err,
         { entityType, field: fieldSchema.id },
       );
-      return { _id: id };
+      return toStub(id);
     }
   }
 
@@ -180,7 +264,7 @@ export class EntityRelationResolverService {
   private getEntity(
     entityType: string,
     id: string,
-    loadedEntitiesByType: Map<string, Promise<Map<string, Entity>>>,
+    loadedEntitiesByType: LoadedEntitiesCache,
   ): Promise<Entity> {
     if (!loadedEntitiesByType.has(entityType)) {
       loadedEntitiesByType.set(
@@ -190,28 +274,20 @@ export class EntityRelationResolverService {
           .then((entities) => new Map(entities.map((e) => [e.getId(), e]))),
       );
     }
-    return loadedEntitiesByType.get(entityType).then((res) => res.get(id));
-  }
-
-  /**
-   * Copy every schema field's current value onto a new plain object, one level deep.
-   * Relation fields are copied as their raw (unresolved) id(s) - used for a resolved
-   * related entity, which must not have its own relations resolved further.
-   */
-  private copySchemaFieldsShallow(value: Entity): Record<string, any> {
-    const schema = this.getSchema(value);
-    const copy: Record<string, any> = {};
-    for (const [fieldId] of schema) {
-      const raw = value[fieldId];
-      if (raw !== undefined) {
-        copy[fieldId] = raw;
-      }
-    }
-    return copy;
+    return loadedEntitiesByType
+      .get(entityType)
+      .then((res) => res.get(Entity.createPrefixedId(entityType, id)));
   }
 
   private getSchema(value: object): EntitySchema | undefined {
     const schema = (value.constructor as { schema?: unknown })?.schema;
     return schema instanceof Map ? (schema as EntitySchema) : undefined;
   }
+}
+
+/**
+ * An id in the shape of an unresolved relation; any other value (e.g. empty) unchanged.
+ */
+function toStub(id: unknown): UnresolvedEntityStub | unknown {
+  return typeof id === "string" && id ? { _id: id } : id;
 }

@@ -16,6 +16,7 @@
  */
 
 import { Entity } from "../../entity/model/entity";
+import { PLACEHOLDERS } from "../../entity/schema/entity-schema-field";
 import { MongoQuery } from "@casl/ability";
 import { ListFilterComponent } from "../list-filter/list-filter.component";
 import { EventEmitter, Type } from "@angular/core";
@@ -53,6 +54,121 @@ export function combineFilterConditions<T>(
   }
 
   return { $and: relevant } as DataFilter<T>;
+}
+
+/**
+ * Prefix of a placeholder in a condition value that stands for the value of a field
+ * of the record currently being edited, e.g. `"$current_record.location"`.
+ */
+export const CURRENT_RECORD_PLACEHOLDER_PREFIX = "$current_record.";
+
+/**
+ * Where the value of a placeholder comes from: the record being edited (`$current_record.<fieldId>`),
+ * or the logged-in user's profile record (`$current_user` for its id, `$current_user.<fieldId>` for one of its fields).
+ */
+export type PlaceholderSource = "record" | "user";
+
+/** whether a condition value is a `$current_record.<fieldId>` or `$current_user` placeholder */
+export function isConditionPlaceholder(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (value.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX) ||
+      value === PLACEHOLDERS.CURRENT_USER ||
+      value.startsWith(PLACEHOLDERS.CURRENT_USER + "."))
+  );
+}
+
+/**
+ * What a placeholder refers to (without its prefix): the id of a field of the source record
+ * (`_id` for the user's profile record itself), or for the current record also a path through a link field
+ * to a field of the linked record(s), e.g. `parentAction.locations`.
+ */
+export function conditionPlaceholderFieldId(placeholder: string): string {
+  if (placeholder === PLACEHOLDERS.CURRENT_USER) {
+    return "_id";
+  }
+  return placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)
+    ? placeholder.substring(CURRENT_RECORD_PLACEHOLDER_PREFIX.length)
+    : placeholder.substring(PLACEHOLDERS.CURRENT_USER.length + 1);
+}
+
+/** the placeholder standing for the given field of the source record (see {@link conditionPlaceholderFieldId}) */
+export function createConditionPlaceholder(
+  source: PlaceholderSource,
+  fieldId: string,
+): string {
+  if (source === "record") {
+    return CURRENT_RECORD_PLACEHOLDER_PREFIX + fieldId;
+  }
+  return fieldId === "_id"
+    ? PLACEHOLDERS.CURRENT_USER
+    : `${PLACEHOLDERS.CURRENT_USER}.${fieldId}`;
+}
+
+/** what a placeholder refers to (see {@link conditionPlaceholderFieldId}) */
+export interface PlaceholderReference {
+  /** the placeholder itself, e.g. `"$current_record.parentAction.locations"` */
+  placeholder: string;
+  source: PlaceholderSource;
+  /** the field of the source record */
+  fieldId: string;
+  /**
+   * the field of the record(s) linked in that field, if a `$current_record` placeholder goes through a link field
+   * (empty for a placeholder ending with the link field and a ".", which refers to no field)
+   */
+  linkedFieldId?: string;
+}
+
+/** what a placeholder refers to, with the path of a `$current_record` placeholder split at the first "." */
+export function parseConditionPlaceholder(
+  placeholder: string,
+): PlaceholderReference {
+  const path = conditionPlaceholderFieldId(placeholder);
+  if (!placeholder.startsWith(CURRENT_RECORD_PLACEHOLDER_PREFIX)) {
+    return { placeholder, source: "user", fieldId: path };
+  }
+  const separator = path.indexOf(".");
+  return separator < 0
+    ? { placeholder, source: "record", fieldId: path }
+    : {
+        placeholder,
+        source: "record",
+        fieldId: path.substring(0, separator),
+        linkedFieldId: path.substring(separator + 1),
+      };
+}
+
+/** what the placeholders in a condition refer to (optionally only those of one source) */
+export function getPlaceholderReferences(
+  condition: unknown,
+  source?: PlaceholderSource,
+): PlaceholderReference[] {
+  if (isConditionPlaceholder(condition)) {
+    const reference = parseConditionPlaceholder(condition);
+    return !source || reference.source === source ? [reference] : [];
+  }
+  if (condition && typeof condition === "object") {
+    return Object.values(condition).flatMap((value) =>
+      getPlaceholderReferences(value, source),
+    );
+  }
+  return [];
+}
+
+/**
+ * The ids of the fields of the current record that the `$current_record.<fieldId>` placeholders in a condition refer to
+ * (the link field, if a placeholder refers to a field of a linked record).
+ */
+export function getCurrentRecordPlaceholderFields(
+  condition: unknown,
+): string[] {
+  return [
+    ...new Set(
+      getPlaceholderReferences(condition, "record").map(
+        ({ fieldId }) => fieldId,
+      ),
+    ),
+  ];
 }
 
 export function createEmptyValueFilter<T extends Entity>(

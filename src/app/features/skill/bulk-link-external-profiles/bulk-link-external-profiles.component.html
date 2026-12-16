@@ -28,7 +28,12 @@
 
 <table mat-table matSort [dataSource]="records">
   <ng-container matColumnDef="entity">
-    <th mat-header-cell *matHeaderCellDef i18n>Record</th>
+    <!-- prettier-ignore -->
+    <th
+      mat-header-cell
+      *matHeaderCellDef
+      i18n="Column or field label for a record (one data entry, e.g. a person)"
+    >Record</th>
     <td mat-cell *matCellDef="let element">
       <app-entity-block [entity]="element.entity"></app-entity-block>
     </td>

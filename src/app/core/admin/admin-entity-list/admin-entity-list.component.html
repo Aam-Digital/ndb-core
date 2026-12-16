@@ -11,6 +11,10 @@
 </app-view-title>
 
 <div>
+  @for (settings of featureSettings(); track settings.component) {
+    <ng-container [appDynamicComponent]="settings"></ng-container>
+  }
+
   <app-admin-list-manager
     [items]="filters()"
     [additionalFields]="filterAdditionalFields()"
@@ -31,7 +35,7 @@
       <ng-template [appAdminTabTemplate]="columnGroups().groups" let-item>
         <app-admin-list-manager
           [items]="item.columns"
-          [additionalFields]="config().columns"
+          [additionalFields]="columnAdditionalFields()"
           [entityType]="entityConstructor()"
           fieldLabel="Drag & drop table column headers. Add columns:"
           i18n-fieldLabel

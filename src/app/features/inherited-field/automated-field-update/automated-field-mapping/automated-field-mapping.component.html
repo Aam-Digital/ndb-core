@@ -101,13 +101,8 @@
 </mat-dialog-content>
 
 <mat-dialog-actions class="flex-row flex-wrap">
-  <button
-    mat-button
-    (click)="save()"
-    [disabled]="!selectedSourceValueField()"
-    i18n
-  >
-    Save
+  <button mat-button (click)="save()" [disabled]="!selectedSourceValueField()">
+    <ng-container i18n>Save</ng-container>
   </button>
 
   <button mat-button mat-dialog-close i18n>Cancel</button>

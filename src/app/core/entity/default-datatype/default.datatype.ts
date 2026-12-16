@@ -61,6 +61,13 @@ export interface ExportColumnMapping<EntityType = any> {
   label: string;
 
   /**
+   * Whether this column is selected by default in the export dialog when its field
+   * is shown in the list (default: true).
+   * Set to false for detail columns that are offered but rarely needed.
+   */
+  preselect?: boolean;
+
+  /**
    * Resolve the value for this export column.
    */
   resolveValue: (
@@ -70,20 +77,20 @@ export interface ExportColumnMapping<EntityType = any> {
   ) => Promise<any> | any;
 }
 
+/** see {@link DefaultDatatype.storedFormat} */
+export type StoredFormat = "as-is" | "serialized" | "id";
+
 /**
- * The Mango conditions matching the given document path against a reference id,
- * covering both shapes it may have been stored in: the id itself or an array containing it.
- *
- * This is the same pair of conditions {@link EntityFilter} builds for list filters.
+ * The Mango condition matching the given document path against any of the reference ids.
+ * It covers both shapes the value may have been stored in, the id itself or an array
+ * containing it, because `$in` also matches any element of an array
+ * (in CouchDB's `_find` as well as in pouchdb-find).
  */
-export function referenceIdConditions(
+export function referenceIdCondition(
   path: string,
-  referencedId: string,
-): DataFilter<any>[] {
-  return [
-    { [path]: referencedId },
-    { [path]: { $elemMatch: { $eq: referencedId } } },
-  ];
+  referencedIds: string[],
+): DataFilter<any> {
+  return { [path]: { $in: referencedIds } };
 }
 
 /**
@@ -161,6 +168,12 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   readonly importAllowsMultiMapping: boolean = false;
 
   /**
+   * Whether a value is one of a list of options (like a dropdown option or a linked record),
+   * so that a condition on the field can match any of several selected values.
+   */
+  readonly offersOptions: boolean = false;
+
+  /**
    * Validators that every value of this datatype has to pass in entity forms,
    * in addition to the `validators` configured for the field.
    */
@@ -168,6 +181,20 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
 
   get dataType(): string {
     return (this.constructor as typeof DefaultDatatype).dataType;
+  }
+
+  /**
+   * How the database format of a value relates to the value the entity holds,
+   * which conditions on the field depend on (see the README of the filter module):
+   * - `"as-is"`: the database holds the value as the entity does (also a link to a record, which is the id on both sides)
+   * - `"serialized"`: the database holds a text for an object of the entity (like a `Date`),
+   *   so a condition on a property of the value (like `dateOfBirth.age`) can only be matched against the entity, in memory
+   * - `"id"`: the database holds only the id of the object of the entity (a dropdown option),
+   *   so a condition on `<field>.id` means that id in the database format
+   */
+  static readonly storedFormat: StoredFormat = "as-is";
+  get storedFormat(): StoredFormat {
+    return (this.constructor as typeof DefaultDatatype).storedFormat;
   }
 
   /**
@@ -387,38 +414,27 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   }
 
   /**
+   * A day ("YYYY-MM-DD") that a condition compares a value with (`$gte`, `$gt`, `$lte`, `$lt`), in the database format,
+   * so that the database compares by day like the matching in memory does.
+   *
+   * @param atEndOfDay whether the value is compared with the end of the day (`$lte`, `$gt`) instead of its start
+   */
+  toStoredDayBound(day: string, atEndOfDay: boolean): unknown {
+    return day;
+  }
+
+  /** A day ("YYYY-MM-DD") as a value of this datatype in the database format, e.g. to pre-fill a field with the day a condition requires. */
+  toStoredDay(day: string): unknown {
+    return day;
+  }
+
+  /**
    * Return a comparable primitive for sorting this field's value in a list column.
    * Return `undefined` to fall through to the default sort logic.
    * Override this in datatypes that store arrays or complex objects where the
    * raw value cannot be sorted meaningfully.
    */
   sortValue(_fieldValue: EntityType): number | string | undefined {
-    return undefined;
-  }
-
-  /**
-   * Mango conditions matching documents whose `fieldId` references the given entity id,
-   * used to query related entities instead of loading a whole entity type (see
-   * {@link EntityRelationsService.loadAllLinkingToEntity}).
-   *
-   * The conditions are matched against the *database* format, so only the datatype that
-   * writes that format can build them - which is why this lives here rather than in the
-   * calling service. Return every shape the value may have been stored in rather than
-   * branching on `schemaField.isArray`: existing documents may have been written while the
-   * field had the other setting (see {@link FilterService} and {@link EntityFilter}).
-   *
-   * The caller treats these as candidates only and still post-filters in memory, so
-   * matching too much is harmless - matching too little silently loses references.
-   *
-   * @returns the conditions to OR together, or `undefined` if this datatype's stored format
-   *          cannot be expressed as a query, which makes the caller load the whole type.
-   *          Never return an empty array: `{$or: []}` matches nothing.
-   */
-  getReferenceSelector(
-    fieldId: string,
-    schemaField: EntitySchemaField,
-    referencedId: string,
-  ): DataFilter<any>[] | undefined {
     return undefined;
   }
 

@@ -6,7 +6,7 @@
       placeholder="Title"
     ></app-translatable-text-input>
     @if (title.hasError("required")) {
-      <mat-error i18n> This field is required </mat-error>
+      <mat-error i18n>This field is required</mat-error>
     }
   </mat-form-field>
 
@@ -23,7 +23,7 @@
           placeholder="Task"
         ></app-translatable-text-input>
         @if (control.hasError("required", "label")) {
-          <mat-error i18n> This field is required </mat-error>
+          <mat-error i18n>This field is required</mat-error>
         }
       </mat-form-field>
       <button mat-icon-button color="accent" (click)="removePart(index)">
@@ -46,7 +46,7 @@
           [errorStateMatcher]="currentErrorStateMatcher"
         />
         @if (control.hasError("required", "currentValue")) {
-          <mat-error i18n> This field is required </mat-error>
+          <mat-error i18n>This field is required</mat-error>
         }
         @if (control.hasError("min", "currentValue")) {
           <mat-error i18n> Must be greater than 0 </mat-error>
@@ -73,9 +73,8 @@
         @if (control.hasError("required", "targetValue")) {
           <mat-error
             i18n="A field entered in a form is required and wasn't provided"
+            >This field is required</mat-error
           >
-            This field is required
-          </mat-error>
         }
         @if (control.hasError("min", "targetValue")) {
           <mat-error i18n="A field entered in a form must be greater than 0">

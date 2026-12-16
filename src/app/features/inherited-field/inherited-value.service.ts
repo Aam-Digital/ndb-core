@@ -21,6 +21,7 @@ import { AutomatedFieldUpdateConfigService } from "./automated-field-update/auto
 import { CommonValueOfParents } from "./automated-field-update/automated-field-update.types";
 import { Logging } from "../../core/logging/logging.service";
 import { isSameValue } from "./get-common-value";
+import { isEmptyValue } from "../../utils/is-empty-value";
 import {
   distinctUntilChanged,
   firstValueFrom,
@@ -138,8 +139,8 @@ export class InheritedValueService extends DefaultValueStrategy {
             .catch((error) => {
               Logging.warn(
                 "InheritedValueService could not load linked records for collected field",
-                { field: field.id },
                 error,
+                { field: field.id },
               );
               return undefined;
             }),
@@ -149,13 +150,39 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
-   * Set up the inheritance value for a field, triggering an initial inheritance
-   * and watching future changes of the source (parent) field for automatic updates.
+   * The value the new record inherits from the parent records it links to.
+   */
+  override async getDefaultValue(
+    record: Entity,
+    fieldConfig: EntitySchemaField,
+  ): Promise<unknown> {
+    // automation rules are handled by the AutomatedFieldUpdateConfigService instead
+    if (!isInheritingFromParent(fieldConfig)) {
+      return undefined;
+    }
+    const config: DefaultValueConfigInheritedField =
+      fieldConfig.defaultValue.config;
+
+    const parentIds = toParentIds(record[config.sourceReferenceField]);
+    if (parentIds.length === 0) {
+      return undefined;
+    }
+    const inherited = await this.loadInheritedValue(
+      parentIds,
+      config,
+      fieldConfig.id,
+    );
+    return this.toEntityFormat(inherited.value, fieldConfig);
+  }
+
+  /**
+   * Watch changes of the source (parent) field in the form
+   * to inherit the value of the newly linked parents automatically.
    * @param targetFormControl
    * @param fieldConfig
    * @param form
    */
-  override async setDefaultValue(
+  override async watchDefaultValue(
     targetFormControl: AbstractControl<any, any>,
     fieldConfig: EntitySchemaField,
     form: EntityForm<any>,
@@ -206,21 +233,75 @@ export class InheritedValueService extends DefaultValueStrategy {
       return;
     }
 
+    targetFormControl.setValue(
+      this.toEntityFormat(inherited.value, fieldConfig),
+    );
     if (inherited.value === undefined) {
-      targetFormControl.setValue(undefined);
       return;
     }
 
-    // always wrap a single source value in an array if the target field holds several values
-    targetFormControl.setValue(
-      this.entitySchemaService.valueToEntityFormat(
-        fieldConfig.isArray ? asArray(inherited.value) : inherited.value,
-        fieldConfig,
-      ),
-    );
-
     targetFormControl.markAsUntouched();
     targetFormControl.markAsPristine();
+  }
+
+  /**
+   * Set the inherited values of new records that are not created in a form (e.g. imported ones),
+   * as for a new record in a form: only in empty fields, and only a value that all linked parents share.
+   */
+  async inheritIntoNewRecords(entities: Entity[]): Promise<void> {
+    // many records link to the same parents (e.g. imported children of one school)
+    const loaded = new Map<string, Promise<unknown>>();
+    const inheriting = entities
+      .filter((entity) => entity.isNew)
+      .flatMap((entity) =>
+        [...entity.getSchema().entries()]
+          .map(([id, field]) => ({ id, ...field }))
+          .filter(isInheritingFromParent)
+          .map((field) => this.inheritIntoEmptyField(entity, field, loaded)),
+      );
+    // the parents of all records are loaded at the same time, not one record after another
+    await Promise.all(inheriting);
+  }
+
+  /**
+   * Set the value that all linked parents share in the field of the new record, if it is empty.
+   * @param loaded the values loaded for earlier records, by type, field and parents
+   */
+  private async inheritIntoEmptyField(
+    entity: Entity,
+    field: EntitySchemaField,
+    loaded: Map<string, Promise<unknown>>,
+  ): Promise<void> {
+    const config: DefaultValueConfigInheritedField = field.defaultValue.config;
+    const parentIds = toParentIds(entity[config.sourceReferenceField]);
+    if (parentIds.length === 0 || !isEmptyValue(entity[field.id])) return;
+
+    const key = [entity.getType(), field.id, ...parentIds].join("|");
+    if (!loaded.has(key)) {
+      loaded.set(key, this.getDefaultValue(entity, field));
+    }
+    const value = await loaded.get(key);
+    if (value === undefined) return;
+    // each record gets its own list, as the loaded value is shared
+    entity[field.id] = Array.isArray(value) ? [...value] : value;
+  }
+
+  /**
+   * Transform the inherited value (in database format) to the entity format of the target field.
+   */
+  private toEntityFormat(
+    inheritedValue: unknown,
+    fieldConfig: EntitySchemaField,
+  ): unknown {
+    if (inheritedValue === undefined) {
+      return undefined;
+    }
+
+    // always wrap a single source value in an array if the target field holds several values
+    return this.entitySchemaService.valueToEntityFormat(
+      fieldConfig.isArray ? asArray(inheritedValue) : inheritedValue,
+      fieldConfig,
+    );
   }
 
   /**
@@ -425,8 +506,8 @@ export class InheritedValueService extends DefaultValueStrategy {
       // a bug, but later changes of the linked parents are still watched
       Logging.error(
         "InheritedValueService could not determine the inherited value",
-        { field: fieldId },
         error,
+        { field: fieldId },
       );
       return { parentIds, noCommonValue: "unavailable" };
     }
@@ -451,8 +532,31 @@ export class InheritedValueService extends DefaultValueStrategy {
       ? sourceFormControl.value
       : form.entity?.[defaultConfig.sourceReferenceField];
 
-    return asArray(linkedFieldValue ?? []).filter((id) => !!id);
+    return toParentIds(linkedFieldValue);
   }
+}
+
+/**
+ * The ids of the parent records linked in the given value of the reference field (empty if none are linked).
+ * Values that are not an id string (e.g. an object in imported data) are skipped,
+ * so that the other linked parents are still loaded.
+ */
+function toParentIds(referenceFieldValue: unknown): string[] {
+  const values = asArray(referenceFieldValue ?? []);
+  const ids = values.filter(
+    (id): id is string => typeof id === "string" && id.length > 0,
+  );
+  const invalidValues = values.filter(
+    (value) => !!value && typeof value !== "string",
+  );
+  if (invalidValues.length > 0) {
+    // caused by the data or config of the instance, not a bug to report
+    Logging.debug(
+      "InheritedValueService: skipped linked values that are not an entity id",
+      invalidValues.map((value) => typeof value),
+    );
+  }
+  return ids;
 }
 
 /**

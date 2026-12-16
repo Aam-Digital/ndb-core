@@ -218,7 +218,7 @@ describe("ConfigureEnumPopupComponent", () => {
     expect(labels.length).toBe(4);
 
     expect(snackSpy).toHaveBeenCalledWith(
-      expect.stringMatching(/Skipped 2 duplicate/),
+      expect.stringMatching(/Skipped duplicate entries: 2/),
       undefined,
       expect.any(Object),
     );
@@ -244,7 +244,7 @@ describe("ConfigureEnumPopupComponent", () => {
     expect(confirmationSpy).toHaveBeenCalledWith(
       expect.any(String),
       expect.stringMatching(
-        /Skipped 2 entries without usable letters or numbers for ID/,
+        /Skipped entries without usable letters or numbers for ID \(2\)/,
       ),
       expect.any(Object),
     );

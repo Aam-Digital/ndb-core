@@ -4,8 +4,10 @@ import { EntityFormService } from "./entity-form.service";
 import {
   EntityForm,
   EntityFormGroup,
+  EntityFormSavedEvent,
 } from "#src/app/core/common-components/entity-form/entity-form";
 import {
+  AbstractControl,
   FormControl,
   UntypedFormControl,
   UntypedFormGroup,
@@ -40,6 +42,7 @@ import {
 } from "../../../utils/test-utils/dialog-mocks";
 import { DatabaseEntity } from "../../entity/database-entity.decorator";
 import { DateRangeValue } from "../../basic-datatypes/date-range/date-range.datatype";
+import { createEmbeddedEntity } from "../../entity/model/embedded-entity";
 
 @DatabaseEntity("EntityFormServiceTestAction")
 class EntityFormServiceTestAction extends Entity {
@@ -56,6 +59,42 @@ class EntityFormServiceTestAction extends Entity {
     validators: { withinParent: { parentReferenceField: "parent" } },
   })
   period: DateRangeValue;
+  @DatabaseField() center: string;
+  @DatabaseField({
+    dataType: "entity",
+    additional: "EntityFormServiceTestAction",
+    isArray: true,
+    validators: {
+      selectionCondition: { center: { $in: ["$current_record.center"] } },
+    },
+  })
+  participants: string[];
+}
+
+@DatabaseEntity("EntityFormServiceTestDefaults")
+class EntityFormServiceTestDefaults extends Entity {
+  @DatabaseField() name: string;
+  @DatabaseField({
+    dataType: "entity",
+    additional: "EntityFormServiceTestDefaults",
+  })
+  parent: string;
+  @DatabaseField() category: string;
+  @DatabaseField({
+    defaultValue: {
+      mode: "inherited-field",
+      config: { sourceReferenceField: "parent", sourceValueField: "category" },
+    },
+  })
+  inheritedCategory: string;
+  @DatabaseField({
+    defaultValue: { mode: "static", config: { value: "open" } },
+  })
+  status: string;
+
+  static create(values: Partial<EntityFormServiceTestDefaults>) {
+    return Object.assign(new EntityFormServiceTestDefaults(), values);
+  }
 }
 
 describe("EntityFormService", () => {
@@ -69,6 +108,7 @@ describe("EntityFormService", () => {
     entity: T,
     withPermissionCheck?: boolean,
     withDefaultValues?: boolean,
+    singleRecord?: boolean,
   ) =>
     service.createEntityForm(
       formFields,
@@ -76,6 +116,7 @@ describe("EntityFormService", () => {
       destroyRef,
       withPermissionCheck,
       withDefaultValues,
+      singleRecord,
     );
 
   beforeEach(waitForAsync(() => {
@@ -173,14 +214,20 @@ describe("EntityFormService", () => {
     const formFields = [{ id: "name" }, { id: "result" }];
     const form = await createForm(formFields, new TestEntity());
 
+    // the configured validators run as async validators
+    const settled = () =>
+      vi.waitFor(() => expect(form.formGroup.pending).toBe(false));
+    await settled();
     expect(form.formGroup.valid).toBe(false);
 
     // @ts-ignore "result" field was temporarily added for this test
     form.formGroup.patchValue({ result: 100 });
+    await settled();
     expect(form.formGroup.valid).toBe(true);
 
     // @ts-ignore "result" field was temporarily added for this test
     form.formGroup.patchValue({ result: 101 });
+    await settled();
     expect(form.formGroup.valid).toBe(false);
 
     TestEntity.schema.delete("result");
@@ -239,6 +286,27 @@ describe("EntityFormService", () => {
     expect(nameControl.errors["permissionCondition"]).toBeTruthy();
 
     nameControl.setValue("any other name");
+    expect(nameControl.valid).toBe(true);
+  });
+
+  it("should not add permission condition validators to the inner fields of an embedded entry", async () => {
+    TestBed.inject(EntityAbility).update([
+      { subject: "all", action: "manage", conditions: { name: "permitted" } },
+    ]);
+    const record = new TestEntity();
+    record.name = "permitted";
+    record._rev = "1";
+    const entry = createEmbeddedEntity(
+      new Map([["name", { dataType: "string" }]]),
+      { record, field: "entries", existing: true },
+    );
+
+    const form = await createForm([{ id: "name" }], entry);
+    // the entry's inner fields are not known to the type of the form
+    const nameControl: AbstractControl = form.formGroup.get("name");
+    nameControl.setValue("any value of the entry");
+
+    expect(nameControl.enabled).toBe(true);
     expect(nameControl.valid).toBe(true);
   });
 
@@ -344,6 +412,85 @@ describe("EntityFormService", () => {
     });
   });
 
+  describe("link fields with a selectionCondition", () => {
+    const fromBerlin = Object.assign(
+      new EntityFormServiceTestAction("berlin"),
+      { name: "Anna", center: "BERLIN" },
+    );
+    const recordInHamburg = () =>
+      Object.assign(new EntityFormServiceTestAction(), { center: "HAMBURG" });
+
+    beforeEach(() =>
+      (TestBed.inject(EntityMapperService) as MockEntityMapperService).add(
+        fromBerlin,
+      ),
+    );
+
+    it("warns about a selected record not matching the condition, and checks again when the field it compares with changes", async () => {
+      const form = await createForm(
+        [{ id: "center" }, { id: "participants" }],
+        recordInHamburg(),
+      );
+      // a field following the record holds its state from before the change while the validator checks it
+      form.currentRecord();
+      // the value of a multi-select field is one array, not a FormArray as typed
+      const participants: AbstractControl = form.formGroup.get("participants");
+
+      participants.markAsDirty(); // like a user selecting a record
+      participants.setValue([fromBerlin.getId()]);
+      await vi.waitFor(() =>
+        expect(participants.errors?.selectionCondition?.warning).toBe(true),
+      );
+
+      form.formGroup.get("center").setValue("BERLIN");
+      await vi.waitFor(() => expect(participants.errors).toBeNull());
+    });
+
+    it("does not warn about records linked before, until the field the condition compares with is changed", async () => {
+      const loadType = vi.spyOn(
+        TestBed.inject(EntityMapperService),
+        "loadType",
+      );
+      const record = Object.assign(recordInHamburg(), {
+        participants: [fromBerlin.getId()],
+      });
+      const form = await createForm(
+        [{ id: "center" }, { id: "participants" }],
+        record,
+      );
+      const participants: AbstractControl = form.formGroup.get("participants");
+      await vi.waitFor(() => expect(participants.pending).toBe(false));
+      expect(participants.errors).toBeNull();
+      expect(loadType).not.toHaveBeenCalled();
+
+      const center = form.formGroup.get("center");
+      center.markAsDirty(); // like a user changing it
+      center.setValue("MUNICH");
+      await vi.waitFor(() =>
+        expect(participants.errors?.selectionCondition?.warning).toBe(true),
+      );
+    });
+
+    it("does not compare with a record if the form edits several records at once (bulk edit)", async () => {
+      const form = await createForm(
+        [{ id: "participants" }],
+        recordInHamburg(),
+        true,
+        true,
+        false,
+      );
+      expect(form.currentRecord()).toBeUndefined();
+      // the value of a multi-select field is one array, not a FormArray as typed
+      const participants: AbstractControl = form.formGroup.get("participants");
+
+      participants.markAsDirty(); // like a user selecting a record
+      participants.setValue([fromBerlin.getId()]);
+      await vi.waitFor(() => expect(participants.pending).toBe(false));
+
+      expect(participants.errors).toBeNull();
+    });
+  });
+
   describe("warnings (validation errors marked with `warning: true`)", () => {
     const warning = () => ({
       withinParent: {
@@ -379,6 +526,25 @@ describe("EntityFormService", () => {
         expect.anything(),
       );
       expect(entityForm.formGroup.disabled).toBe(true);
+    });
+
+    it("reports changes synced in while confirming the warnings as the previous state, not as changes of this save", async () => {
+      const { entity, entityForm } = entityFormWith({
+        period: new FormControl("x", { validators: warning }),
+      });
+      confirmationDialog.getConfirmation.mockImplementation(async () => {
+        entity["synced"] = "by another user";
+        return true;
+      });
+      const events: unknown[] = [];
+      entityForm.onFormStateChange.subscribe((e) => events.push(e));
+
+      await service.saveChanges(entityForm, entity);
+
+      const saved = events.find(
+        (e): e is EntityFormSavedEvent => e instanceof EntityFormSavedEvent,
+      );
+      expect(saved.previousEntity["synced"]).toBe("by another user");
     });
 
     it("does not save if the warnings are not confirmed", async () => {
@@ -480,6 +646,31 @@ describe("EntityFormService", () => {
     expect(form.formGroup.get("emptyField").value).toBeUndefined();
   });
 
+  it("provides the record with the current, possibly unsaved values of the form", async () => {
+    const entity = TestEntity.create({ name: "Saved", other: "BERLIN" });
+    const form = await createForm(["name", "other"], entity);
+    expect(form.currentRecord().other).toBe("BERLIN");
+
+    form.formGroup.get("other").setValue("HAMBURG");
+    form.formGroup.get("other").disable(); // disabled fields still count, like for display conditions
+
+    expect(form.currentRecord().other).toBe("HAMBURG");
+    expect(form.currentRecord().name).toBe("Saved");
+    expect(entity.other, "the saved record is not changed").toBe("BERLIN");
+  });
+
+  it("builds one record state per change, shared by all fields following the form", async () => {
+    const form = await createForm(["name"], new TestEntity());
+    const before = form.currentRecord();
+    expect(form.currentRecord()).toBe(before);
+
+    form.formGroup.get("name").patchValue("changed");
+
+    expect(form.currentRecord()).not.toBe(before);
+    expect(form.currentRecord().name).toBe("changed");
+    expect(form.currentRecord()).toBe(form.currentRecord());
+  });
+
   it("should clear pending changes and stop tracking once the DestroyRef is destroyed (no leak)", async () => {
     const unsavedChanged = TestBed.inject(UnsavedChangesService);
     const formFields = [{ id: "inactive" }];
@@ -551,6 +742,69 @@ describe("EntityFormService", () => {
     ]);
 
     TestEntity.schema.delete("test");
+  });
+
+  describe("default values of fields that are not part of the form", () => {
+    let parentA: EntityFormServiceTestDefaults;
+    let parentB: EntityFormServiceTestDefaults;
+
+    beforeEach(async () => {
+      TestBed.inject(EntityAbility).update([
+        { action: "manage", subject: "all" },
+      ]);
+      parentA = EntityFormServiceTestDefaults.create({ category: "A" });
+      parentB = EntityFormServiceTestDefaults.create({ category: "B" });
+      await TestBed.inject(EntityMapperService).saveAll([parentA, parentB]);
+    });
+
+    it("saves them with the new record, e.g. one created from the view of its parent", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: parentA.getId(),
+      });
+
+      const form = await createForm([{ id: "name" }], entity);
+      await service.saveChanges(form, entity);
+
+      expect(entity.status).toBe("open");
+      expect(entity.inheritedCategory).toBe("A");
+    });
+
+    it("inherits the value of the parent selected in the form", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: parentA.getId(),
+      });
+
+      const form = await createForm([{ id: "parent" }], entity);
+      form.formGroup.get("parent").setValue(parentB.getId());
+      await vi.waitFor(() => expect(entity.inheritedCategory).toBe("B"));
+      await service.saveChanges(form, entity);
+
+      expect(entity.inheritedCategory).toBe("B");
+    });
+
+    it("leaves an inherited field empty if the parent cannot be loaded, still saving the other default values", async () => {
+      const entity = EntityFormServiceTestDefaults.create({
+        parent: `${EntityFormServiceTestDefaults.ENTITY_TYPE}:missing`,
+      });
+
+      const form = await createForm([{ id: "name" }], entity);
+      await service.saveChanges(form, entity);
+
+      const saved = await TestBed.inject(EntityMapperService).load(
+        EntityFormServiceTestDefaults,
+        entity.getId(),
+      );
+      expect(saved.inheritedCategory).toBeUndefined();
+      expect(saved.status).toBe("open");
+    });
+
+    it("does not set them in a form that does not edit one single record (bulk edit)", async () => {
+      const entity = new EntityFormServiceTestDefaults();
+
+      await createForm([{ id: "name" }], entity, true, true, false);
+
+      expect(entity.status).toBeUndefined();
+    });
   });
 
   it("should allow creating a form without applying default values", async () => {

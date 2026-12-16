@@ -157,10 +157,17 @@ type ModelSignal<T> = ReadSignal<T> & { set(value: T): void };
  */
 export interface EntitiesTableSelectionContext<T extends Entity> {
   selectedRecords: ModelSignal<T[]>;
-  /** records that "select all" applies to, i.e. all filtered records across all pages */
-  selectableRows: ReadSignal<T[]>;
+  /** all filtered records across all pages, which "select all" applies to unless they are not selectable */
+  filteredRows: ReadSignal<T[]>;
   /** records of the currently displayed page, in displayed order */
   currentPageRows: ReadSignal<T[]>;
+  /**
+   * whether a record can be selected (e.g. not if its row options say so);
+   * the table unselects every record that is not, whoever selected it
+   */
+  isSelectable: (record: T) => boolean;
+  /** whether "select all" selects a selectable record */
+  isInSelectAll: (record: T) => boolean;
 }
 
 /**
@@ -176,17 +183,30 @@ export class EntitiesTableSelectionStore<T extends Entity> {
   private readonly lastSelectedRecord = signal<T | null>(null);
   private readonly lastSelection = signal<boolean | null>(null);
 
-  readonly allRowsSelected = computed(() => {
-    const selected = this.context?.selectedRecords() ?? [];
-    const total = this.context?.selectableRows().length ?? 0;
-    return selected.length > 0 && selected.length === total;
+  /** the records that "select all" selects */
+  private readonly selectableRows = computed(() => {
+    if (!this.context) return [];
+    return this.context
+      .filteredRows()
+      .filter(
+        (record) =>
+          this.context.isSelectable(record) &&
+          this.context.isInSelectAll(record),
+      );
   });
 
-  readonly selectionIndeterminate = computed(() => {
-    const selected = this.context?.selectedRecords() ?? [];
-    const total = this.context?.selectableRows().length ?? 0;
-    return selected.length > 0 && selected.length < total;
+  /** whether all records of "select all" are selected (the selection may hold others "select all" leaves out) */
+  readonly allRowsSelected = computed(() => {
+    const selected = new Set(this.context?.selectedRecords() ?? []);
+    const rows = this.selectableRows();
+    return rows.length > 0 && rows.every((record) => selected.has(record));
   });
+
+  readonly selectionIndeterminate = computed(
+    () =>
+      (this.context?.selectedRecords() ?? []).length > 0 &&
+      !this.allRowsSelected(),
+  );
 
   /** Connects component input/model signals to this store. Must be called once from component constructor. */
   connect(context: EntitiesTableSelectionContext<T>) {
@@ -202,9 +222,7 @@ export class EntitiesTableSelectionStore<T extends Entity> {
 
   /** Selects or unselects all rows loaded into the table. */
   selectAllRows(checked: boolean) {
-    this.context.selectedRecords.set(
-      checked ? [...this.context.selectableRows()] : [],
-    );
+    this.context.selectedRecords.set(checked ? [...this.selectableRows()] : []);
   }
 
   /**

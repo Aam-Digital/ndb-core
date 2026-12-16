@@ -1,4 +1,4 @@
-import { DatabaseException } from "../../database/pouchdb/database-exception";
+import { databaseError } from "../../database/pouchdb/database-exception";
 import { TestBed } from "@angular/core/testing";
 import { DownloadService } from "./download.service";
 import { EXPORT_BATCH_SIZE } from "../readable-entity-name";
@@ -24,6 +24,10 @@ import { parse, unparse } from "papaparse";
 import { DefaultDatatype } from "../../entity/default-datatype/default.datatype";
 import { EntityActionsService } from "../../entity/entity-actions/entity-actions.service";
 import { AttendanceDatatype } from "../../../features/attendance/model/attendance.datatype";
+import { SchemaEmbedDatatype } from "../../basic-datatypes/schema-embed/schema-embed.datatype";
+import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
+import { UpdateMetadata } from "../../entity/model/update-metadata";
+import { UpdateMetadataDatatype } from "../../entity/model/update-metadata.datatype";
 
 describe("DownloadService", () => {
   let service: DownloadService;
@@ -46,7 +50,7 @@ describe("DownloadService", () => {
         case testSchool.getId():
           return testSchool as any;
         default:
-          throw new DatabaseException({ message: "missing", status: 404 });
+          throw databaseError({ message: "missing", status: 404 });
       }
     });
 
@@ -71,6 +75,17 @@ describe("DownloadService", () => {
         {
           provide: DefaultDatatype,
           useClass: AttendanceDatatype,
+          multi: true,
+        },
+        {
+          provide: DefaultDatatype,
+          useClass: SchemaEmbedDatatype,
+          multi: true,
+        },
+        { provide: DefaultDatatype, useClass: DateDatatype, multi: true },
+        {
+          provide: DefaultDatatype,
+          useClass: UpdateMetadataDatatype,
           multi: true,
         },
         {
@@ -102,6 +117,44 @@ describe("DownloadService", () => {
     expect(clickSpy).toHaveBeenCalled();
     // reset createElement otherwise results in: 'an Error was thrown after all'
     document.createElement = oldCreateElement;
+  });
+
+  describe("triggerFileDownload", () => {
+    let link: HTMLAnchorElement;
+    let createObjectUrlSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      link = document.createElement("a");
+      vi.spyOn(link, "click").mockImplementation(() => {});
+      vi.spyOn(document, "createElement").mockReturnValue(link);
+      createObjectUrlSpy = vi.spyOn(globalThis.URL, "createObjectURL");
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("downloads a ready-made file unchanged", () => {
+      service.triggerFileDownload(
+        new Uint8Array([80, 75, 3, 4]).buffer,
+        "letter.docx",
+        "docx",
+      );
+
+      expect(link.download).toBe("letter.docx");
+      expect((createObjectUrlSpy.mock.calls[0][0] as Blob).size).toBe(4);
+      expect(link.click).toHaveBeenCalled();
+    });
+
+    it.each([
+      ["letter", "docx", "letter.docx"],
+      ["letter.DOCX", "docx", "letter.DOCX"],
+      ["report.pdf", "zip", "report.pdf.zip"],
+    ])("names %s of type %s as %s", (filename, extension, expectedFilename) => {
+      service.triggerFileDownload(new ArrayBuffer(1), filename, extension);
+
+      expect(link.download).toBe(expectedFilename);
+    });
   });
 
   it("should contain a column for every property", async () => {
@@ -307,7 +360,7 @@ describe("DownloadService", () => {
     );
   });
 
-  it("should add participant count and participation details columns in export", async () => {
+  it("exports each entry of an embedded table readably, plus one column per inner field and the number of entries", async () => {
     class AttendanceDownloadTestEntity extends Entity {
       @DatabaseField({
         dataType: AttendanceDatatype.dataType,
@@ -338,14 +391,72 @@ describe("DownloadService", () => {
     });
 
     expect(parsed.errors).toHaveLength(0);
-    expect(parsed.data).toHaveLength(1);
-    expect(parsed.meta.fields).toContain("attendance (number of participants)");
-    expect(parsed.meta.fields).toContain("attendance (participation details)");
+    expect(parsed.data[0]).toEqual({
+      attendance: `${testSchool.toString()}, Present; ${testChild.toString()}, Absent, Sick`,
+      "attendance (Participant)": `${testSchool.toString()}; ${testChild.toString()}`,
+      "attendance (Status)": "Present; Absent",
+      // an empty value keeps its position, so that values of one entry line up across the columns
+      "attendance (Remarks)": "; Sick",
+      "attendance (number of entries)": "2",
+    });
+  });
 
-    expect(parsed.data[0]["attendance (number of participants)"]).toBe("2");
-    expect(parsed.data[0]["attendance (participation details)"]).toBe(
-      `${testSchool.toString()} (Present), ${testChild.toString()} (Absent)`,
-    );
+  it("keeps the number of entries of an embedded table apart from an inner field with the id 'count'", async () => {
+    class EmbeddedCountDownloadTestEntity extends Entity {
+      @DatabaseField({
+        dataType: SchemaEmbedDatatype.dataType,
+        isArray: true,
+        label: "items",
+        additional: { count: { dataType: "number", label: "Count" } },
+      })
+      items: any[];
+    }
+
+    const testEntity = new EmbeddedCountDownloadTestEntity();
+    testEntity.items = [{ count: 5 }, { count: 7 }];
+
+    const csvExport = await service.createCsv([testEntity]);
+    const parsed = parse<Record<string, string>>(csvExport, {
+      header: true,
+      skipEmptyLines: true,
+    });
+
+    expect(parsed.data[0]).toEqual({
+      items: "5; 7",
+      "items (Count)": "5; 7",
+      "items (number of entries)": "2",
+    });
+  });
+
+  it("exports a single embedded object with one column per inner field", async () => {
+    class EmbeddedObjectDownloadTestEntity extends Entity {
+      @DatabaseField({
+        dataType: SchemaEmbedDatatype.dataType,
+        label: "contact",
+        additional: {
+          person: { dataType: EntityDatatype.dataType, label: "Person" },
+          since: { label: "Since" },
+        },
+      })
+      contact: any;
+    }
+
+    const testEntity = new EmbeddedObjectDownloadTestEntity();
+    testEntity.contact = {
+      person: testChild.getId(),
+      since: moment("2020-01-15").toDate(),
+    };
+
+    const csvExport = await service.createCsv([testEntity]);
+    const parsed = parse<Record<string, string>>(csvExport, {
+      header: true,
+      skipEmptyLines: true,
+    });
+
+    expect(parsed.data[0]).toEqual({
+      "contact (Person)": testChild.toString(),
+      "contact (Since)": "2020-01-15",
+    });
   });
 
   it("should stringify object values when csv output would otherwise be [object Object]", async () => {
@@ -365,6 +476,23 @@ describe("DownloadService", () => {
     expect(rows[1]).not.toContain("[object Object]");
     expect(rows[1]).toContain('""a"":1');
     expect(rows[1]).toContain('""nested"":{');
+  });
+
+  it("should export when a record was last updated only if that column is selected", async () => {
+    const testEntity = new TestEntity();
+    testEntity.updated = new UpdateMetadata(
+      "User:1",
+      new Date(2026, 10, 26, 10, 30),
+    );
+
+    const selectedCsv = await service.createCsv(
+      [testEntity],
+      [{ query: "updated_at" }],
+    );
+    const defaultCsv = await service.createCsv([testEntity]);
+
+    expect(selectedCsv).toContain("2026-11-26");
+    expect(defaultCsv).not.toContain("2026-11-26");
   });
 
   it("should export all properties using object keys as headers, if no schema is available", async () => {

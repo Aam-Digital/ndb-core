@@ -15,9 +15,11 @@ export interface UniquePropertyValidatorConfig {
   normalize?: boolean;
   /**
    * Label of the field being validated, used to generate the error message.
-   * The error message will be: "A record with this {fieldLabel} already exists."
+   * The error message will be: `Another record already has this value for "{fieldLabel}".`
    */
   fieldLabel: string;
+  /** key of the error in the form control's errors (default: {@link UNIQUE_PROPERTY_ERROR_KEY}) */
+  errorKey?: string;
 }
 
 function normalizeValue(value: unknown): unknown {
@@ -76,7 +78,9 @@ export function uniquePropertyValidator(
 
     return hasDuplicate
       ? {
-          uniqueProperty: $localize`:form field validation error:A record with this ${config.fieldLabel} already exists.`,
+          [config.errorKey ?? UNIQUE_PROPERTY_ERROR_KEY]: {
+            errorMessage: $localize`:form field validation error. FIELD is a field name and may have any grammatical gender:Another record already has this value for "${config.fieldLabel}:FIELD:".`,
+          },
         }
       : null;
   };

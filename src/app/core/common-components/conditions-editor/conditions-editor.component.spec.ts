@@ -9,6 +9,9 @@ import { JsonEditorDialogComponent } from "app/core/admin/json-editor/json-edito
 import { Entity } from "app/core/entity/model/entity";
 import { DatabaseEntity } from "app/core/entity/database-entity.decorator";
 import { DatabaseField } from "app/core/entity/database-field.decorator";
+import { SchemaEmbedDatatype } from "app/core/basic-datatypes/schema-embed/schema-embed.datatype";
+import { EntityFieldSelectComponent } from "app/core/entity/entity-field-select/entity-field-select.component";
+import { DefaultDatatype } from "app/core/entity/default-datatype/default.datatype";
 
 @DatabaseEntity("ConditionsEditorTestEntity")
 class ConditionsEditorTestEntity extends Entity {
@@ -25,7 +28,66 @@ class ConditionsEditorTestEntity extends Entity {
     additional: "genders",
   })
   genderSingle: string;
+  @DatabaseField({
+    label: "Responsible",
+    dataType: "entity",
+    additional: "ConditionsEditorProfileTestEntity",
+  })
+  responsible: string;
 }
+
+@DatabaseEntity("ConditionsEditorProfileTestEntity")
+class ConditionsEditorProfileTestEntity extends Entity {
+  @DatabaseField({
+    label: "Projects",
+    dataType: "entity",
+    additional: "ConditionsEditorTestEntity",
+    isArray: true,
+  })
+  projects: string[];
+}
+
+@DatabaseEntity("ConditionsEditorRecordTestEntity")
+class ConditionsEditorRecordTestEntity extends Entity {
+  @DatabaseField({ label: "Record name" })
+  recordName: string;
+  @DatabaseField({ label: "Record names", isArray: true })
+  recordNames: string[];
+  @DatabaseField({
+    label: "Record gender",
+    dataType: "configurable-enum",
+    additional: "genders",
+  })
+  recordGender: string;
+  @DatabaseField({
+    label: "Parent",
+    dataType: "entity",
+    additional: "ConditionsEditorRecordTestEntity",
+  })
+  parent: string;
+  @DatabaseField({
+    label: "Items",
+    dataType: "entity",
+    additional: "ConditionsEditorTestEntity",
+    isArray: true,
+  })
+  items: string[];
+  @DatabaseField({
+    label: "Related",
+    dataType: "entity",
+    additional: [
+      "ConditionsEditorRecordTestEntity",
+      "ConditionsEditorTestEntity",
+    ],
+  })
+  related: string;
+}
+
+/** a dropdown field offers options, other fields of the test entities do not */
+const datatypeStub = (dataType?: string) =>
+  Object.assign(new DefaultDatatype(), {
+    offersOptions: dataType === "configurable-enum",
+  });
 
 describe("ConditionsEditorComponent", () => {
   let component: ConditionsEditorComponent;
@@ -44,7 +106,8 @@ describe("ConditionsEditorComponent", () => {
       getComponent: vi.fn().mockName("EntitySchemaService.getComponent"),
       getDatatypeOrDefault: vi
         .fn()
-        .mockName("EntitySchemaService.getDatatypeOrDefault"),
+        .mockName("EntitySchemaService.getDatatypeOrDefault")
+        .mockImplementation(datatypeStub),
     };
     mockDialog = {
       open: vi.fn().mockName("MatDialog.open"),
@@ -60,7 +123,10 @@ describe("ConditionsEditorComponent", () => {
 
     fixture = TestBed.createComponent(ConditionsEditorComponent);
     component = fixture.componentInstance;
-    component.entityConstructor = ConditionsEditorTestEntity;
+    fixture.componentRef.setInput(
+      "entityConstructor",
+      ConditionsEditorTestEntity,
+    );
     component.conditions = { $or: [] };
     mockEntitySchemaService.getComponent.mockImplementation(
       (fieldConfig: { dataType?: string }) =>
@@ -166,7 +232,7 @@ describe("ConditionsEditorComponent", () => {
 
   it("should handle condition field change", () => {
     component.addCondition();
-    const fieldConfig = component.entityConstructor.schema.get("name");
+    const fieldConfig = component.entityConstructor().schema.get("name");
 
     component.onConditionFieldChange(0, "name");
 
@@ -367,6 +433,368 @@ describe("ConditionsEditorComponent", () => {
     });
   });
 
+  it("treats a placeholder as plain value if no current record type is given", () => {
+    component.conditions = { $or: [{ name: "$current_record.recordName" }] };
+    component.ngOnInit();
+
+    expect(component.isReferenceRow(0)).toBe(false);
+  });
+
+  describe("comparing with a field of the current record", () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput(
+        "currentRecordType",
+        ConditionsEditorRecordTestEntity,
+      );
+    });
+
+    function compareRowWithRecordField(field: string, recordField: string) {
+      component.conditions = { $or: [{ [field]: null }] };
+      component.ngOnInit();
+      component.setCompareMode(0, "record");
+      component.onReferencedFieldChange(0, recordField);
+    }
+
+    it.each([
+      [
+        "a text field as plain value",
+        "name",
+        "recordName",
+        { name: "$current_record.recordName" },
+      ],
+      [
+        "a text field with a multi-value field of the record in an $in list",
+        "name",
+        "recordNames",
+        { name: { $in: ["$current_record.recordNames"] } },
+      ],
+      [
+        "a dropdown field in an $in list",
+        "genderSingle",
+        "recordGender",
+        { genderSingle: { $in: ["$current_record.recordGender"] } },
+      ],
+      [
+        "a multi-value field in an $elemMatch.$in list",
+        "gender",
+        "recordGender",
+        { gender: { $elemMatch: { $in: ["$current_record.recordGender"] } } },
+      ],
+      [
+        "a text field with a multi-value field of a linked record in an $in list",
+        "name",
+        "parent.recordNames",
+        { name: { $in: ["$current_record.parent.recordNames"] } },
+      ],
+      [
+        "the record itself with the records linked in a field of a linked record",
+        "_id",
+        "parent.items",
+        { _id: { $in: ["$current_record.parent.items"] } },
+      ],
+    ])("saves the comparison of %s", (_, field, recordField, expected) => {
+      compareRowWithRecordField(field, recordField);
+
+      expect(component.conditionsArray()[0]).toEqual(expected);
+      expect(component.rowReferences()[0].referencedField).toBe(recordField);
+    });
+
+    it("offers the fields of the records linked in a field with a single record type", () => {
+      const offered = component.linkedRecordFields();
+
+      expect(offered).toContainEqual(
+        expect.objectContaining({
+          id: "parent.recordNames",
+          label: "Parent › Record names",
+        }),
+      );
+      // a link to several record types has no single set of fields
+      expect(offered.filter(({ id }) => id.startsWith("related."))).toEqual([]);
+    });
+
+    it("keeps 'is not' when the compared record field changes", () => {
+      compareRowWithRecordField("genderSingle", "recordGender");
+      component.setNegated(0, true);
+
+      component.onReferencedFieldChange(0, "otherGender");
+
+      expect(component.conditionsArray()[0]).toEqual({
+        genderSingle: { $not: { $in: ["$current_record.otherGender"] } },
+      });
+    });
+
+    it("recognizes a saved comparison without loading the placeholder as a value", () => {
+      component.conditions = {
+        $or: [
+          { genderSingle: { $not: { $in: ["$current_record.recordGender"] } } },
+        ],
+      };
+      component.ngOnInit();
+
+      expect(component.isReferenceRow(0)).toBe(true);
+      expect(component.rowReferences()[0].referencedField).toBe("recordGender");
+      expect(component.isNegated(0)).toBe(true);
+      expect(
+        mockEntitySchemaService.valueToEntityFormat,
+      ).not.toHaveBeenCalledWith(
+        ["$current_record.recordGender"],
+        expect.anything(),
+      );
+    });
+
+    it.each([
+      [
+        "genderSingle",
+        "the same dropdown options",
+        "configurable-enum",
+        "genders",
+        false,
+      ],
+      [
+        "genderSingle",
+        "other dropdown options",
+        "configurable-enum",
+        "other-enum",
+        true,
+      ],
+      ["genderSingle", "another data type", "string", undefined, true],
+      [
+        "_id",
+        "a link to the record type of the condition",
+        "entity",
+        "ConditionsEditorTestEntity",
+        false,
+      ],
+      [
+        "_id",
+        "a link to another record type",
+        "entity",
+        "ConditionsEditorRecordTestEntity",
+        true,
+      ],
+      ["_id", "a field of another data type", "string", undefined, true],
+    ])(
+      "offers only record fields with values comparable to %s (%s)",
+      (field, _, dataType, additional, expectedHidden) => {
+        component.conditions = { $or: [{ [field]: null }] };
+        component.ngOnInit();
+        component.setCompareMode(0, "record");
+        const hideOption = component.referenceFieldFilters.get("0");
+
+        expect(hideOption({ id: "x", dataType, additional })).toBe(
+          expectedHidden,
+        );
+      },
+    );
+
+    /** the labels a field select of the first row offers (0: the row's field, 1: the compared field) */
+    function offeredLabels(fieldSelectIndex: number): string[] {
+      fixture.detectChanges();
+      const fieldSelect = fixture.debugElement.queryAll(
+        By.directive(EntityFieldSelectComponent),
+      )[fieldSelectIndex].componentInstance as EntityFieldSelectComponent;
+      fieldSelect.autocompleteForm.setValue("");
+      return fieldSelect.autocompleteOptions().map((o) => o.asString);
+    }
+
+    it("offers the record itself (_id) as field of a row", () => {
+      component.conditions = { $or: [{ name: null }] };
+      component.ngOnInit();
+
+      expect(offeredLabels(0)).toContain("ID (internal unique ID)");
+    });
+
+    it("offers the fields of the edited record before those of its linked records", () => {
+      compareRowWithRecordField("name", "recordName");
+
+      const offered = offeredLabels(1);
+
+      expect(offered).toContain("Parent › Record name");
+      expect(offered.indexOf("Record name")).toBeGreaterThanOrEqual(0);
+      expect(offered.indexOf("Record name")).toBeLessThan(
+        offered.indexOf("Parent › Record name"),
+      );
+    });
+
+    it("clears the comparison when switching back to a fixed value", () => {
+      compareRowWithRecordField("genderSingle", "recordGender");
+
+      component.setCompareMode(0, "value");
+
+      expect(component.isReferenceRow(0)).toBe(false);
+      expect(component.conditionsArray()[0]).toEqual({ genderSingle: null });
+    });
+
+    it("switches a row to a field of the edited record with the mode buttons in its value field", () => {
+      component.conditions = { $or: [{ name: null }] };
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      const modeButton = fixture.debugElement
+        .queryAll(By.css("button"))
+        .find(
+          (b) =>
+            b.nativeElement.getAttribute("aria-label") ===
+            "a field of the edited record",
+        );
+      expect(modeButton).toBeTruthy();
+      modeButton.nativeElement.click();
+      fixture.detectChanges();
+
+      expect(component.isReferenceRow(0)).toBe(true);
+      expect(fixture.nativeElement.textContent).toContain(
+        "Field of the edited record",
+      );
+    });
+
+    it("keeps 'is not' when switching between a fixed value and a field of the edited record", () => {
+      component.conditions = {
+        $or: [{ genderSingle: { $not: { $in: ["M"] } } }],
+      };
+      component.ngOnInit();
+      const emit = vi.spyOn(component.conditionsChange, "emit");
+
+      component.setCompareMode(0, "record");
+
+      expect(component.isNegated(0)).toBe(true);
+      // the row is not complete yet, so it must not be stored (as "is not empty")
+      expect(emit).toHaveBeenLastCalledWith({});
+
+      component.onReferencedFieldChange(0, "recordGender");
+      expect(component.conditionsArray()[0]).toEqual({
+        genderSingle: { $not: { $in: ["$current_record.recordGender"] } },
+      });
+
+      component.setCompareMode(0, "value");
+      expect(component.isNegated(0)).toBe(true);
+    });
+  });
+
+  describe("comparing with a field of the current user", () => {
+    beforeEach(() => {
+      ConditionsEditorProfileTestEntity.enableUserAccounts = true;
+      fixture.componentRef.setInput(
+        "currentRecordType",
+        ConditionsEditorRecordTestEntity,
+      );
+    });
+
+    afterEach(() => {
+      ConditionsEditorProfileTestEntity.enableUserAccounts = undefined;
+      ConditionsEditorRecordTestEntity.enableUserAccounts = undefined;
+    });
+
+    it("offers the user itself for a field linking to one of several user profile types", () => {
+      ConditionsEditorRecordTestEntity.enableUserAccounts = true;
+      component.conditions = { $or: [{ responsible: null }] };
+      component.ngOnInit();
+      component.setCompareMode(0, "user");
+      const hideOption = component.referenceFieldFilters.get("0");
+      const [userItself] = component.userFieldOptions();
+
+      expect(userItself.additional).toEqual(
+        expect.arrayContaining([
+          "ConditionsEditorProfileTestEntity",
+          "ConditionsEditorRecordTestEntity",
+        ]),
+      );
+      expect(hideOption(userItself)).toBe(false);
+      expect(hideOption({ ...userItself, additional: ["Other"] })).toBe(true);
+    });
+
+    it.each([
+      [
+        "the records linked in a field of the user",
+        "_id",
+        "projects",
+        { _id: { $in: ["$current_user.projects"] } },
+      ],
+      [
+        "the user itself",
+        "responsible",
+        "_id",
+        { responsible: "$current_user" },
+      ],
+    ])("saves the comparison with %s", (_, field, userField, expected) => {
+      component.conditions = { $or: [{ [field]: null }] };
+      component.ngOnInit();
+      component.setCompareMode(0, "user");
+      component.onReferencedFieldChange(0, userField);
+
+      expect(component.conditionsArray()[0]).toEqual(expected);
+      expect(component.rowReferences()[0]).toEqual({
+        mode: "user",
+        referencedField: userField,
+      });
+    });
+
+    it("recognizes a saved comparison with the user", () => {
+      component.conditions = {
+        $or: [{ _id: { $not: { $in: ["$current_user.projects"] } } }],
+      };
+      component.ngOnInit();
+
+      expect(component.rowReferences()[0]).toEqual({
+        mode: "user",
+        referencedField: "projects",
+      });
+      expect(component.isNegated(0)).toBe(true);
+    });
+
+    it("removes the compared field of a row when it is cleared, keeping the mode and the negation", () => {
+      component.conditions = {
+        $or: [{ _id: { $not: { $in: ["$current_user.projects"] } } }],
+      };
+      component.ngOnInit();
+      vi.spyOn(component.conditionsChange, "emit");
+
+      component.onReferencedFieldChange(0, undefined);
+
+      expect(component.rowReferences()[0]).toEqual({ mode: "user" });
+      expect(component.isNegated(0)).toBe(true);
+      expect(component.conditionsChange.emit).toHaveBeenCalledWith({});
+    });
+
+    it("offers the user itself and the fields of the user profile types", () => {
+      const [user, ...fields] = component.userFieldOptions();
+
+      expect(user).toEqual(
+        expect.objectContaining({
+          id: "_id",
+          dataType: "entity",
+          additional: expect.arrayContaining([
+            "ConditionsEditorProfileTestEntity",
+          ]),
+        }),
+      );
+      expect(fields).toContainEqual(
+        expect.objectContaining({ id: "projects", label: "Projects" }),
+      );
+      expect(fields.map(({ id }) => id)).not.toContain("_id");
+    });
+
+    it("switches a row to a field of the current user with the mode buttons in its value field", () => {
+      component.conditions = { $or: [{ name: null }] };
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      fixture.debugElement
+        .queryAll(By.css("button"))
+        .find(
+          (b) =>
+            b.nativeElement.getAttribute("aria-label") ===
+            "a field of the current user",
+        )
+        .nativeElement.click();
+      fixture.detectChanges();
+
+      expect(component.rowReferences()[0].mode).toBe("user");
+      expect(fixture.nativeElement.textContent).toContain(
+        "Field of the current user",
+      );
+    });
+  });
+
   describe("combinator", () => {
     it("should default a new condition to all", () => {
       expect(component.combinator()).toBe("all");
@@ -471,5 +899,171 @@ describe("ConditionsEditorComponent", () => {
         $and: [{ name: "A" }, { name: "B" }],
       });
     });
+
+    it("keeps the rows of the JSON editor's result while no record type is chosen", () => {
+      fixture.componentRef.setInput("entityConstructor", undefined);
+      const conditions = {
+        log: { $elemMatch: { status: "M" } },
+        "log.status": "F",
+      };
+      mockDialog.open.mockReturnValue({ afterClosed: () => of(conditions) });
+      const emit = vi.spyOn(component.conditionsChange, "emit");
+
+      component.openJsonEditor();
+
+      expect(emit).toHaveBeenLastCalledWith(conditions);
+    });
+  });
+
+  describe("properties of embedded fields", () => {
+    @DatabaseEntity("ConditionsEditorEmbedTestEntity")
+    class ConditionsEditorEmbedTestEntity extends Entity {
+      @DatabaseField({
+        label: "Log",
+        dataType: "schema-embed",
+        isArray: true,
+        additional: {
+          status: {
+            label: "Status",
+            dataType: "configurable-enum",
+            additional: "genders",
+          },
+          date: { label: "Date", dataType: "date" },
+        },
+      })
+      log: object[];
+    }
+
+    let embedDatatype: SchemaEmbedDatatype;
+
+    beforeEach(() => {
+      embedDatatype = TestBed.runInInjectionContext(
+        () => new SchemaEmbedDatatype(),
+      );
+      mockEntitySchemaService.getDatatypeOrDefault.mockImplementation(
+        (dataType: string) =>
+          dataType === "schema-embed" ? embedDatatype : datatypeStub(dataType),
+      );
+      fixture.componentRef.setInput(
+        "entityConstructor",
+        ConditionsEditorEmbedTestEntity,
+      );
+    });
+
+    it("offers the properties of an embedded field instead of the field itself", () => {
+      expect(component.conditionFields().options.map((o) => o.id)).toEqual([
+        "log.status",
+        "log.date",
+      ]);
+      expect(component.conditionFields().excludedFields).toEqual(["log"]);
+    });
+
+    it("offers an embedded field only whole for conditions on the stored documents (e.g. permissions)", () => {
+      // a change of the input after the editor started updates the fields
+      fixture.componentRef.setInput("onStoredDocuments", true);
+
+      expect(component.conditionFields().options.map((o) => o.id)).toEqual([
+        "log",
+      ]);
+      expect(component.conditionFields().excludedFields).toEqual([]);
+    });
+
+    it("keeps a saved condition on an entry of an embedded field as stored for conditions on the stored documents", () => {
+      fixture.componentRef.setInput("onStoredDocuments", true);
+      const stored = { log: { $elemMatch: { status: "M" } } };
+      component.conditions = stored;
+      component.ngOnInit();
+
+      expect(component.conditionsArray()).toEqual([stored]);
+    });
+
+    it("keeps a saved condition on a property of an embedded field as stored for conditions on the stored documents, also after an edit", () => {
+      fixture.componentRef.setInput("onStoredDocuments", true);
+      vi.spyOn(component.conditionsChange, "emit");
+      component.conditions = { "log.status": "M" };
+      component.ngOnInit();
+
+      component.addCondition();
+
+      expect(component.conditionsChange.emit).toHaveBeenLastCalledWith({
+        "log.status": "M",
+      });
+    });
+
+    it("keeps a condition on an entry of an embedded field as stored if the field has another operator", () => {
+      const stored = { log: { $elemMatch: { status: "M" }, $size: 2 } };
+      component.conditions = stored;
+      component.ngOnInit();
+
+      expect(component.conditionsArray()).toEqual([stored]);
+    });
+
+    it.each([
+      [{ log: { $elemMatch: { status: "M" } }, name: "Ann" }],
+      [{ "log.status": "M", name: "Ann" }],
+    ])(
+      "keeps a row with conditions on an embedded field and on another field as stored: %j",
+      (row) => {
+        component.conditions = { $or: [row] };
+        component.ngOnInit();
+        mockDialog.open.mockReturnValue({ afterClosed: () => of(undefined) });
+
+        component.openJsonEditor();
+
+        expect(mockDialog.open).toHaveBeenCalledWith(
+          JsonEditorDialogComponent,
+          { data: { value: { $or: [row] }, closeButton: true } },
+        );
+      },
+    );
+
+    it("offers the properties of embedded fields also when the record type is chosen later", () => {
+      const editor = TestBed.createComponent(ConditionsEditorComponent);
+      editor.componentRef.setInput("entityConstructor", null);
+      editor.detectChanges();
+
+      editor.componentRef.setInput(
+        "entityConstructor",
+        ConditionsEditorEmbedTestEntity,
+      );
+      editor.detectChanges();
+
+      expect(
+        editor.componentInstance.conditionFields().options.map((o) => o.id),
+      ).toEqual(["log.status", "log.date"]);
+    });
+
+    it.each([
+      ["status", { $in: ["M"] }, ["F"], { $in: ["F"] }],
+      [
+        "date",
+        new Date(2026, 0, 5),
+        new Date(2026, 1, 1),
+        new Date(2026, 1, 1),
+      ],
+    ])(
+      "edits a condition on one entry of an embedded field as a row of its property %s",
+      (property, stored, edited, expectedStored) => {
+        mockEntitySchemaService.valueToEntityFormat.mockImplementation(
+          (value) => value,
+        );
+        mockEntitySchemaService.valueToDatabaseFormat.mockImplementation(
+          (value) => value,
+        );
+        component.conditions = { log: { $elemMatch: { [property]: stored } } };
+        component.ngOnInit();
+        const emit = vi.spyOn(component.conditionsChange, "emit");
+
+        expect(component.conditionsArray()).toEqual([
+          { [`log.${property}`]: stored },
+        ]);
+
+        component.conditionFormControls.get("0").setValue(edited);
+
+        expect(emit).toHaveBeenLastCalledWith({
+          log: { $elemMatch: { [property]: expectedStored } },
+        });
+      },
+    );
   });
 });

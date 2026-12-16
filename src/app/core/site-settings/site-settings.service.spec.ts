@@ -108,6 +108,27 @@ describe("SiteSettingsService", () => {
     },
   );
 
+  it("gives every enabled locale a string id, also if a malformed value is stored", () => {
+    // a whole locale object stored where its id belongs, as loaded into an "invalid option"
+    const nestedDE = { id: DE, label: "[invalid option]" };
+    entityMapper.add(
+      SiteSettings.create({
+        availableLocales: [
+          nestedDE,
+          { id: 42 },
+          null,
+          FR,
+        ] as unknown as SiteSettings["availableLocales"],
+        defaultLanguage: {
+          id: EN,
+        } as unknown as SiteSettings["defaultLanguage"],
+      }),
+    );
+
+    expect(service.enabledLocales()).toEqual([DE, FR, EN]);
+    expect(service.defaultLocale()).toEqual(EN);
+  });
+
   describe("translationsEnabled", () => {
     const originalFlag = environment.multiLingualConfigEnabled;
 

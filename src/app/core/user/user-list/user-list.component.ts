@@ -1,3 +1,4 @@
+import { HorizontalScrollComponent } from "../../common-components/horizontal-scroll/horizontal-scroll.component";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,6 +31,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
   selector: "app-user-list",
   imports: [
     ViewTitleComponent,
+    HorizontalScrollComponent,
     MatTableModule,
     MatButtonModule,
     FaIconComponent,
@@ -89,7 +91,7 @@ export class UserListComponent implements OnInit {
         this.dataSource.paginator?.firstPage();
       },
       error: (err) => {
-        Logging.error("Failed to load users:", err);
+        Logging.error("Failed to load users", err);
         this.alertService.addWarning(
           $localize`Failed to load users. Please try again later or contact your server administrator.`,
         );

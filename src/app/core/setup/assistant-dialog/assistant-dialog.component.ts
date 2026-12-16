@@ -20,6 +20,8 @@ import { Angulartics2OnModule } from "angulartics2";
 import { AssistantService } from "#src/app/core/setup/assistant.service";
 import { RouterLink } from "@angular/router";
 import { MatTooltip } from "@angular/material/tooltip";
+import { EntityAbility } from "../../permissions/ability/entity-ability";
+import { Config } from "../../config/config";
 
 /**
  * The Assistant Panel shown by the AssistantButton,
@@ -53,6 +55,12 @@ export class AssistantDialogComponent implements OnInit {
   private readonly configService = inject(ConfigService);
   private readonly setupWizardService = inject(SetupWizardService);
 
+  /** only users who may save the Config can complete the wizard, so it is not offered to others by default */
+  private readonly mayEditSetupWizard = inject(EntityAbility).can(
+    "update",
+    Config,
+  );
+
   /**
    * Lists all available assistants and whether they are enabled.
    */
@@ -67,7 +75,10 @@ export class AssistantDialogComponent implements OnInit {
   protected readonly showSetupWizard = computed(() => {
     switch (this.setupWizardService.state()) {
       case "loaded":
-        return this.manuallyVisible() ?? this.setupWizardService.isPending();
+        return (
+          this.manuallyVisible() ??
+          (this.setupWizardService.isPending() && this.mayEditSetupWizard)
+        );
       case "error":
         return true;
       default:
@@ -83,7 +94,9 @@ export class AssistantDialogComponent implements OnInit {
   }
 
   private detectAssistantModes() {
-    if (!this.configService.hasConfig()) {
+    // deliberately not `!hasConfig()`: a config that could not be loaded must not
+    // offer to set up a system that already exists (see isSystemUninitialized())
+    if (this.configService.isSystemUninitialized()) {
       this.assistants.initDemo = true;
     } else {
       this.assistants.initDemo = false;

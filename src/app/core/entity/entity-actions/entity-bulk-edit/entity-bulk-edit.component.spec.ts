@@ -3,7 +3,12 @@ import { EntityBulkEditComponent } from "./entity-bulk-edit.component";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+} from "@angular/forms";
 import { AdminEntityService } from "app/core/admin/admin-entity.service";
 import { EntityFormService } from "app/core/common-components/entity-form/entity-form.service";
 import {
@@ -23,6 +28,7 @@ type DialogRefMock = {
 type EntityFormServiceMock = {
   createEntityForm: Mock;
   extendFormFieldConfig: Mock;
+  confirmValidity: Mock;
 };
 
 describe("EntityBulkEditComponent", () => {
@@ -59,6 +65,7 @@ describe("EntityBulkEditComponent", () => {
       extendFormFieldConfig: vi
         .fn()
         .mockName("EntityFormService.extendFormFieldConfig"),
+      confirmValidity: vi.fn().mockName("EntityFormService.confirmValidity"),
     };
     mockUnsavedChanges = { pending: signal(false) };
 
@@ -103,10 +110,74 @@ describe("EntityBulkEditComponent", () => {
     expect(component.selectedFieldFormControl.value).toBe("");
   });
 
-  it("should not save if the form is invalid", () => {
+  it("edits the value for several records, so there is no single record other fields could refer to", async () => {
+    mockEntityFormService.extendFormFieldConfig.mockReturnValue({ id: "name" });
+    mockEntityFormService.createEntityForm.mockResolvedValue({
+      formGroup: new FormGroup({ name: new FormControl("") }),
+    });
+
+    component.selectedFieldFormControl.setValue("name");
+    await vi.waitFor(() => expect(component.showValueForm).toBe(true));
+
+    const [, , , , , singleRecord] =
+      mockEntityFormService.createEntityForm.mock.calls.at(-1);
+    expect(singleRecord).toBe(false);
+  });
+
+  it("should not save if the form is invalid", async () => {
     component.selectedFieldFormControl.setValue("");
 
-    component.save();
+    await component.save();
+
+    expect(mockDialogRef.close).not.toHaveBeenCalled();
+  });
+
+  async function selectNameField() {
+    mockEntityFormService.extendFormFieldConfig.mockReturnValue({ id: "name" });
+    mockEntityFormService.createEntityForm.mockResolvedValue({
+      formGroup: new FormGroup({ name: new FormControl("") }),
+    });
+    component.selectedFieldFormControl.setValue("name");
+    await vi.waitFor(() => expect(component.showValueForm).toBe(true));
+  }
+
+  it.each([
+    [true, "new"],
+    [true, 0],
+    [true, false],
+    [false, "new"],
+  ])(
+    "closes the dialog with the unchanged value only after it is confirmed valid (confirmed: %s, value: %j)",
+    async (confirmed, value) => {
+      await selectNameField();
+      mockEntityFormService.confirmValidity.mockResolvedValue(confirmed);
+      component.fieldValueForm.formGroup.controls["name"].setValue(value);
+
+      await component.save();
+
+      expect(mockEntityFormService.confirmValidity).toHaveBeenCalledWith(
+        component.fieldValueForm,
+      );
+      if (confirmed) {
+        expect(mockDialogRef.close).toHaveBeenCalledWith({
+          selectedField: "name",
+          value,
+        });
+      } else {
+        expect(mockDialogRef.close).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("does not save while the value form of the selected field is not created yet", async () => {
+    await selectNameField();
+    mockEntityFormService.confirmValidity.mockResolvedValue(true);
+    mockEntityFormService.createEntityForm.mockReturnValue(
+      new Promise(() => undefined),
+    );
+    component.selectedFieldFormControl.setValue("gender");
+
+    await component.save();
 
     expect(mockDialogRef.close).not.toHaveBeenCalled();
   });

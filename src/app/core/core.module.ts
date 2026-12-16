@@ -24,7 +24,9 @@ import { PercentageDatatype } from "./basic-datatypes/number/display-percentage/
 import { UrlDatatype } from "./basic-datatypes/string/url.datatype";
 import { EmailDatatype } from "./basic-datatypes/string/email.datatype";
 import { SchemaEmbedDatatype } from "./basic-datatypes/schema-embed/schema-embed.datatype";
+import { SchemaEmbedArrayDatatype } from "./basic-datatypes/schema-embed/schema-embed-array.datatype";
 import { EntityActionsService } from "./entity/entity-actions/entity-actions.service";
+import { standardFieldValidatorProviders } from "./common-components/entity-form/dynamic-form-validators/standard-field-validators";
 
 /**
  * Core module registering basic parts like datatypes and components.
@@ -35,6 +37,11 @@ import { EntityActionsService } from "./entity/entity-actions/entity-actions.ser
     CurrentUserSubject,
     // base dataTypes
     { provide: DefaultDatatype, useClass: SchemaEmbedDatatype, multi: true },
+    {
+      provide: DefaultDatatype,
+      useClass: SchemaEmbedArrayDatatype,
+      multi: true,
+    },
     { provide: DefaultDatatype, useClass: StringDatatype, multi: true },
     { provide: DefaultDatatype, useClass: LongTextDatatype, multi: true },
     {
@@ -54,6 +61,7 @@ import { EntityActionsService } from "./entity/entity-actions/entity-actions.ser
     { provide: DefaultDatatype, useClass: PercentageDatatype, multi: true },
     { provide: DefaultDatatype, useClass: UrlDatatype, multi: true },
     { provide: DefaultDatatype, useClass: EmailDatatype, multi: true },
+    ...standardFieldValidatorProviders,
   ],
   imports: [CommonModule],
 })

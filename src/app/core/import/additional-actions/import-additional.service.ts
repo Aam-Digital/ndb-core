@@ -19,6 +19,17 @@ import { EntityRelationsService } from "../../entity/entity-mapper/entity-relati
 import { asArray } from "../../../utils/asArray";
 import { EntityConfigReadyService } from "../../entity/entity-config-ready.service";
 import { Logging } from "../../logging/logging.service";
+import {
+  entityToFieldReferenceLabel,
+  fieldReferenceLabel,
+} from "../../entity/schema/entity-field-reference-label";
+import {
+  StartingChange,
+  stateBeforeCreation,
+} from "../../../features/inherited-field/automated-field-update/change-set";
+
+/** A record that an additional import action created or changed, with its state before */
+type LinkChange = Pick<StartingChange, "entity" | "before">;
 
 /**
  * Service to handle additional import actions
@@ -190,9 +201,13 @@ export class ImportAdditionalService {
    * linking entities.
    * @param entities
    * @param settings
+   * @return the records that the actions created or changed, with their state before
    */
-  public executeImport(entities: Entity[], settings: ImportSettings) {
-    const actionFuncs = [];
+  public async executeImport(
+    entities: Entity[],
+    settings: ImportSettings,
+  ): Promise<LinkChange[]> {
+    const actionFuncs: Promise<LinkChange[]>[] = [];
 
     for (const additionalImport of settings.additionalActions ?? []) {
       let action;
@@ -209,7 +224,7 @@ export class ImportAdditionalService {
       if (action) actionFuncs.push(action);
     }
 
-    return Promise.all(actionFuncs);
+    return (await Promise.all(actionFuncs)).flat();
   }
 
   public async undoImport(importMeta: ImportMetadata): Promise<void> {
@@ -246,10 +261,10 @@ export class ImportAdditionalService {
    * @param action Details of the specific action to be performed
    * @private
    */
-  private linkIndirectly(
+  private async linkIndirectly(
     entitiesToBeLinked: Entity[],
     action: AdditionalIndirectLinkAction,
-  ) {
+  ): Promise<LinkChange[]> {
     const relationCtr = this.entityRegistry.get(action.relationshipEntityType);
 
     const relations = entitiesToBeLinked.map((entity) => {
@@ -258,7 +273,11 @@ export class ImportAdditionalService {
       relation[action.relationshipTargetProperty] = action.targetId;
       return relation;
     });
-    return this.entityMapper.saveAll(relations);
+    await this.entityMapper.saveAll(relations);
+    return relations.map((entity) => ({
+      entity,
+      before: stateBeforeCreation(entity),
+    }));
   }
 
   /**
@@ -290,11 +309,12 @@ export class ImportAdditionalService {
   private async linkDirectly(
     entitiesToBeLinked: Entity[],
     action: AdditonalDirectLinkAction,
-  ) {
+  ): Promise<LinkChange[]> {
     const targetEntity = await this.entityMapper.load(
       action.targetType,
       action.targetId,
     );
+    const before = targetEntity.copy();
 
     if (!targetEntity[action.targetProperty]) {
       targetEntity[action.targetProperty] = [];
@@ -313,7 +333,8 @@ export class ImportAdditionalService {
       targetEntity[action.targetProperty].push(...ids);
     }
 
-    return this.entityMapper.save(targetEntity);
+    await this.entityMapper.save(targetEntity);
+    return [{ entity: targetEntity, before }];
   }
 
   /**
@@ -356,35 +377,68 @@ export class ImportAdditionalService {
     importAction: AdditionalImportAction,
     forTargetType: boolean = false,
   ): string {
-    const sourceType = this.entityRegistry.get(importAction.sourceType);
-    const targetTypes = importAction["targetType"]
-      ? asArray(importAction["targetType"]).map((type) =>
-          this.entityRegistry.get(type),
-        )
-      : [];
-    const relationshipType = importAction["relationshipEntityType"]
-      ? this.entityRegistry.get(importAction["relationshipEntityType"])
-      : null;
+    const { sourceType, targetTypes, relationshipType } =
+      this.resolveActionTypes(importAction);
 
     // normally just one type; join with " / " if several
     const targetTypeLabel = targetTypes.map((t) => t.toString()).join(" / ");
+    const sourceTypeLabel = sourceType.toString();
 
-    let label: string;
-    if (!forTargetType) {
-      label = $localize`Link imported ${sourceType.toString(true)} to a ${targetTypeLabel}`;
-    } else {
-      label = $localize`Import related ${sourceType.toString(true)} for this ${targetTypeLabel}`;
-    }
+    // the texts agree with the fixed word "record", as a type label can have any gender
+    const label = forTargetType
+      ? $localize`:import action in the context menu of a record. SOURCE_TYPE and TARGET_TYPE are record type labels (any gender):Import related ${sourceTypeLabel}:SOURCE_TYPE: records for this ${targetTypeLabel}:TARGET_TYPE: record`
+      : $localize`:import action option below "Link all imported records to". TARGET_TYPE is a record type label (any gender):${targetTypeLabel}:TARGET_TYPE: record`;
 
-    label += this.getAdditionalContextDetailsForActionLabel(
-      importAction,
-      targetTypes,
-      relationshipType,
+    return (
+      label +
+      this.getAdditionalContextDetailsForActionLabel(
+        importAction,
+        targetTypes,
+        relationshipType,
+      )
     );
-
-    return label;
   }
 
+  createGroupedActionLabel(importAction: AdditionalImportAction): string {
+    const { sourceType, targetTypes, relationshipType } =
+      this.resolveActionTypes(importAction);
+
+    const sourceLabel = sourceType.toString(true);
+    // the parent menu item already names the record, so the target types are only
+    // added where they tell two actions of the same relationship type apart
+    const baseLabel =
+      targetTypes.length > 1
+        ? $localize`:import action in the context menu of a record. recordTypes and targetTypes are record type labels (any gender):${sourceLabel}:recordTypes: for ${targetTypes.map((t) => t.toString()).join(" / ")}:targetTypes:`
+        : sourceLabel;
+
+    return (
+      baseLabel +
+      this.getAdditionalContextDetailsForActionLabel(
+        importAction,
+        targetTypes,
+        relationshipType,
+      )
+    );
+  }
+
+  private resolveActionTypes(importAction: AdditionalImportAction) {
+    return {
+      sourceType: this.entityRegistry.get(importAction.sourceType),
+      targetTypes: importAction["targetType"]
+        ? asArray(importAction["targetType"]).map((type) =>
+            this.entityRegistry.get(type),
+          )
+        : [],
+      relationshipType: importAction["relationshipEntityType"]
+        ? this.entityRegistry.get(importAction["relationshipEntityType"])
+        : null,
+    };
+  }
+
+  /**
+   * The field or relationship record type through which the records are linked,
+   * as a self-contained part appended to the action label.
+   */
   private getAdditionalContextDetailsForActionLabel(
     importAction: AdditonalDirectLinkAction | AdditionalIndirectLinkAction,
     targetTypes: EntityConstructor[],
@@ -405,13 +459,23 @@ export class ImportAdditionalService {
         )
         .filter(Boolean) as string[];
       if (targetProps?.length) {
-        labelExtension = ` (as ${targetProps.join(", ")})`;
+        labelExtension = ` (${targetProps.map((p) => fieldReferenceLabel(p)).join(", ")})`;
       }
     } else if (
       (importAction as AdditionalIndirectLinkAction).relationshipEntityType &&
       relationshipType?.label
     ) {
-      labelExtension = ` (through ${relationshipType?.toString(true)})`;
+      const relationshipLabel = relationshipType.toString(true);
+      const targetFieldLabel = relationshipType.schema.get(
+        (importAction as AdditionalIndirectLinkAction)
+          .relationshipTargetProperty,
+      )?.label;
+      const relationship = targetFieldLabel
+        ? entityToFieldReferenceLabel(relationshipLabel, targetFieldLabel)
+        : relationshipLabel;
+      labelExtension =
+        " " +
+        $localize`:import action label part. RELATIONSHIP is a record type label (any gender), maybe followed by '> field "<field label>"':(through ${relationship}:RELATIONSHIP:)`;
     }
 
     return labelExtension;

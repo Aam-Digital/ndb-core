@@ -6,7 +6,7 @@ import { EntityActionsService } from "../../entity/entity-actions/entity-actions
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { EntityRegistry } from "../../entity/database-entity.decorator";
-import { DatabaseException } from "../../database/pouchdb/database-exception";
+import { databaseError } from "../../database/pouchdb/database-exception";
 import { RegistryLookupError } from "../../config/registry/dynamic-registry";
 
 describe("Schema data type: entity", () => {
@@ -62,27 +62,42 @@ describe("Schema data type: entity", () => {
       expect(result).toEqual(["Alice"]);
     });
 
+    it("should export <not_found> without loading for an id that has no type, neither as prefix nor from the field", async () => {
+      const schemaField: EntitySchemaField = {
+        id: "relatedEntity",
+        dataType: "entity",
+        label: "Related Entity",
+      };
+      const readableColumn = datatype
+        .getExportColumns(schemaField)
+        .find((column) => column.keySuffix === "_readable");
+
+      const result = await readableColumn.resolveValue(
+        "old-login",
+        schemaField,
+      );
+
+      expect(result).toEqual(["<not_found>"]);
+      expect(mockEntityMapper.load).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["load resolves to nothing", () => Promise.resolve(undefined)],
       [
         "entity does not exist (404)",
         () =>
-          Promise.reject(
-            new DatabaseException({ message: "missing", status: 404 }),
-          ),
+          Promise.reject(databaseError({ message: "missing", status: 404 })),
       ],
       [
         "no permission (403)",
         () =>
-          Promise.reject(
-            new DatabaseException({ message: "forbidden", status: 403 }),
-          ),
+          Promise.reject(databaseError({ message: "forbidden", status: 403 })),
       ],
       [
         "no permission (401 not permitted)",
         () =>
           Promise.reject(
-            new DatabaseException({
+            databaseError({
               message: "unauthorized",
               reason: "User is not permitted",
               status: 401,
@@ -114,7 +129,7 @@ describe("Schema data type: entity", () => {
       ["connection error", new TypeError("Failed to fetch")],
       [
         "expired session (401)",
-        new DatabaseException({
+        databaseError({
           message: "unauthorized",
           reason: "exp not in future",
           status: 401,
@@ -122,7 +137,7 @@ describe("Schema data type: entity", () => {
       ],
       [
         "server error (500)",
-        new DatabaseException({ message: "server error", status: 500 }),
+        databaseError({ message: "server error", status: 500 }),
       ],
     ])(
       "should fail instead of exporting <not_found> on %s",

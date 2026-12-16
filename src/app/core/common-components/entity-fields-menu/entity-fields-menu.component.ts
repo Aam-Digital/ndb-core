@@ -61,7 +61,7 @@ export class EntityFieldsMenuComponent implements OnInit {
       })
       .filter(
         (field) =>
-          field["_customField"] || (!field.isInternalField && field.label),
+          field["_customField"] || (!field.internalField && field.label),
       );
 
     const deduplicatedFieldsById: Record<string, FormFieldConfig> = {};

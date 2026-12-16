@@ -98,6 +98,22 @@ describe("SearchService", () => {
     delete TestEntity.schema.get("other").searchable;
   });
 
+  it.each([
+    ["División de Recursos Naturales (DRN)", "drn"],
+    ['the "Sunrise" school', "sunrise"],
+    ["[draft] report", "draft"],
+    ["Jean-Pierre", "pierre"],
+    ["first;second", "second"],
+  ])(
+    "should find a word enclosed in or joined by punctuation in '%s'",
+    async (name, searchTerm) => {
+      TestEntity.toStringAttributes = ["name"];
+      const child = TestEntity.create(name);
+
+      await runSearchTest(searchTerm, [child], [child]);
+    },
+  );
+
   it("should support search terms with multiple words", async () => {
     TestEntity.toStringAttributes = ["name", "other"];
     const child = TestEntity.create("test");

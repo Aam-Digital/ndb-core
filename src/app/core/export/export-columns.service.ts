@@ -4,8 +4,9 @@ import {
   normalizeQueryKey,
 } from "./data-transformation-service/export-column-config";
 import { EntitySchemaService } from "../entity/schema/entity-schema.service";
+import { EMBEDDED_FIELD_ID_SEPARATOR } from "../entity/schema/embedded-schema-field.util";
 import { FormFieldConfig } from "../common-components/entity-form/FormConfig";
-import { buildExportColumnResolvers } from "./download-service/download.service";
+import { buildExportColumnResolvers } from "./export-column-resolvers";
 
 export interface BuildExportColumnsOptions {
   schema: Map<string, any> | undefined;
@@ -39,7 +40,7 @@ export class ExportColumnsService {
     // export columns contributed by each schema field, keyed by field id
     const columnsByField = new Map<
       string,
-      { columnId: string; keySuffix: string }[]
+      { columnId: string; keySuffix: string; preselect: boolean }[]
     >();
     if (schema) {
       const resolvers = buildExportColumnResolvers(
@@ -56,7 +57,11 @@ export class ExportColumnsService {
         if (this.appendUnique(allAvailableColumns, col)) {
           columnById.set(columnId, col);
           const fieldColumns = columnsByField.get(r.sourceFieldId) ?? [];
-          fieldColumns.push({ columnId, keySuffix });
+          fieldColumns.push({
+            columnId,
+            keySuffix,
+            preselect: r.column.preselect ?? true,
+          });
           columnsByField.set(r.sourceFieldId, fieldColumns);
         }
       }
@@ -78,20 +83,24 @@ export class ExportColumnsService {
     }
 
     // For each visible list column preselect ALL export columns of its
-    // underlying field, so e.g. an entity field exports both its readable name
-    // and its raw id by default (the "usual additional columns" of #4057).
+    // underlying field (except those the datatype marks with `preselect: false`),
+    // so e.g. an entity field exports both its readable name and its raw id
+    // by default (the "usual additional columns" of #4057).
     // The primary column (the human-readable name for entity references, the
     // derived value for virtual display columns such as a `DisplayAge` column,
     // otherwise the raw value) keeps the label shown in the list view so the
     // export header matches what the user sees (e.g. "Age", "School").
     const preselectedKeys = new Set<string>();
     for (const colId of visibleColIds) {
-      const { fieldId, isVirtual } = this.resolveUnderlyingField(
+      const { fieldId, isVirtual, keySuffix } = this.resolveUnderlyingField(
         colId,
         schema,
         availableColumns,
       );
       let fieldColumns = columnsByField.get(fieldId);
+      if (keySuffix) {
+        fieldColumns = fieldColumns?.filter((c) => c.keySuffix === keySuffix);
+      }
 
       // Visible columns that are not part of the schema (e.g. runtime-attached
       // fields like a Child's `schoolId`, populated by a loaderMethod) still
@@ -109,11 +118,14 @@ export class ExportColumnsService {
         if (this.appendUnique(allAvailableColumns, col)) {
           columnById.set(colId, col);
         }
-        fieldColumns = [{ columnId: colId, keySuffix: "" }];
+        fieldColumns = [{ columnId: colId, keySuffix: "", preselect: true }];
         columnsByField.set(colId, fieldColumns);
       }
 
-      for (const c of fieldColumns) preselectedKeys.add(c.columnId);
+      for (const c of fieldColumns) {
+        // the column of a visible property inside an embedded field is preselected even if the datatype marks it otherwise
+        if (c.preselect || keySuffix) preselectedKeys.add(c.columnId);
+      }
 
       const base = fieldColumns.find((c) => c.keySuffix === "");
       const readable = fieldColumns.find((c) => c.keySuffix === "_readable");
@@ -166,8 +178,18 @@ export class ExportColumnsService {
     colId: string,
     schema: Map<string, any> | undefined,
     availableColumns: Array<string | ExportColumnConfig | FormFieldConfig>,
-  ): { fieldId: string; isVirtual: boolean } {
+  ): { fieldId: string; isVirtual: boolean; keySuffix?: string } {
     if (schema?.has(colId)) return { fieldId: colId, isVirtual: false };
+
+    // a property inside an embedded field (e.g. "created.at") is exported as its own column of that field
+    const [outerProp, innerProp] = colId.split(EMBEDDED_FIELD_ID_SEPARATOR, 2);
+    if (innerProp && schema?.has(outerProp)) {
+      return {
+        fieldId: outerProp,
+        isVirtual: true,
+        keySuffix: `_${innerProp}`,
+      };
+    }
 
     const colConfig = availableColumns.find(
       (c) => this.isFormFieldConfig(c) && c.id === colId,

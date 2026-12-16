@@ -14,6 +14,7 @@ import { ConfigurableEnumDatatype } from "#src/app/core/basic-datatypes/configur
 import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.service.js";
 import { DateDatatype } from "#src/app/core/basic-datatypes/date/date.datatype.js";
 import { DateOnlyDatatype } from "#src/app/core/basic-datatypes/date-only/date-only.datatype.js";
+import { DateRangeDatatype } from "#src/app/core/basic-datatypes/date-range/date-range.datatype.js";
 import { DateWithAgeDatatype } from "#src/app/core/basic-datatypes/date-with-age/date-with-age.datatype.js";
 import { EntityDatatype } from "#src/app/core/basic-datatypes/entity/entity.datatype.js";
 import { LongTextDatatype } from "#src/app/core/basic-datatypes/string/long-text.datatype.js";
@@ -55,6 +56,7 @@ faker.setDefaultRefDate(E2E_REF_DATE);
 const KNOWN_CONSOLE_ERRORS: RegExp[] = [
   // The app first requests the translations of its own version, which don't
   // exist for the e2e build (version 0.0.0), and then falls back to the latest.
+  // The browser logs the 404 (stubbed in `stubExternalRequests`) as an error.
   /^Failed to load resource: .*404.*\/locale\/0\.0\.0\/messages\.\w+\.json/,
 ];
 
@@ -72,6 +74,10 @@ export const test = base.extend<{ forEachTest: void } & E2eOptions>({
 
   forEachTest: [
     async ({ page, baseURL, allowedConsoleErrors }, use) => {
+      // A worker runs several test files after each other, all using this faker instance.
+      // Reseed it, so a test generates the same data however the tests are spread across workers.
+      faker.seed(1);
+
       await page.clock.install();
       await page.clock.setFixedTime(E2E_REF_DATE);
       // The mock clock replaces `Date` with a function that always returns a
@@ -96,7 +102,7 @@ export const test = base.extend<{ forEachTest: void } & E2eOptions>({
         globalThis.NDB_E2E_REF_DATE = new Date(E2E_REF_DATE);
       }, E2E_REF_DATE);
 
-      await stubExternalImages(page, baseURL);
+      await stubExternalRequests(page, baseURL);
       const consoleErrors = collectConsoleErrors(page);
 
       await use();
@@ -138,69 +144,280 @@ const EMPTY_PNG = Buffer.from(
 );
 
 /**
- * Serve an empty image for images from external hosts (e.g. map tiles),
- * so that the tests neither depend on these servers being reachable
- * nor fail on "Failed to load resource" console errors.
+ * Translations of the e2e build's version (0.0.0), which are never published.
+ * The app requests them first and then falls back to the latest translations.
+ */
+const UNPUBLISHED_TRANSLATIONS = /\/locale\/0\.0\.0\/messages\.\w+\.json$/;
+
+/**
+ * Stub requests to external hosts that the tests should not depend on:
+ * - images (e.g. map tiles) get an empty image,
+ * - the unpublished translations of version 0.0.0 get a 404 right away.
+ *   The CDN sometimes sends its 404 without a CORS header, which the browser
+ *   logs as a CORS error instead of the known 404.
  *
- * Other external requests (e.g. translations) are needed by the app and still go through.
+ * Other external requests (e.g. the latest translations) are needed by the app and still go through.
  * Routes that a test registers itself take precedence over this one.
  */
-async function stubExternalImages(page: Page, baseURL: string | undefined) {
+async function stubExternalRequests(page: Page, baseURL: string | undefined) {
   const appOrigin = new URL(baseURL ?? "http://localhost:4200").origin;
   await page.route(
     (url) => url.origin !== appOrigin,
-    (route) =>
-      route.request().resourceType() === "image"
-        ? route.fulfill({ contentType: "image/png", body: EMPTY_PNG })
-        : route.fallback(),
+    (route) => {
+      if (route.request().resourceType() === "image") {
+        return route.fulfill({ contentType: "image/png", body: EMPTY_PNG });
+      }
+      if (UNPUBLISHED_TRANSLATIONS.test(route.request().url())) {
+        return route.fulfill({
+          status: 404,
+          headers: { "Access-Control-Allow-Origin": "*" },
+        });
+      }
+      return route.fallback();
+    },
   );
 }
 
-const ARGOS_BASE_CSS =
+/**
+ * Marks the elements that a screenshot shows in their full height, see `expandScrollContainers()`
+ * (set as `dataset.e2eFullHeight`).
+ */
+const FULL_HEIGHT_ATTRIBUTE = "data-e2e-full-height";
+
+const ARGOS_BASE_CSS = [
   // Hide Material tooltips, which can appear from prior hover interactions and cause flaky screenshots
-  ".mat-mdc-tooltip { display: none !important; }";
+  ".mat-mdc-tooltip { display: none !important; }",
+  // Hide the hover and focus highlight of buttons. Whether the button a dialog focuses on opening
+  // is highlighted depends on how soon after the click that opened the dialog it gets the focus.
+  ".mat-mdc-button-persistent-ripple::before { opacity: 0 !important; }",
+  // Jump CSS transitions (e.g. of the dashboard widgets) to their end state
+  "*, *::before, *::after { transition: none !important; }",
+  // Let scroll containers marked by `expandScrollContainers()` grow to their full content height
+  `[${FULL_HEIGHT_ATTRIBUTE}] { height: auto !important; max-height: none !important; overflow-y: visible !important; }`,
+].join("\n");
+
+export interface E2eScreenshotOptions extends ArgosScreenshotOptions {
+  /**
+   * Keep the scroll position within an open dialog, for a screenshot that deliberately
+   * shows a part further down in the dialog. By default, dialogs are scrolled to the top.
+   */
+  keepDialogScroll?: boolean;
+}
 
 export async function argosScreenshot(
   page: Page,
   name: string,
-  options?: ArgosScreenshotOptions,
+  options?: E2eScreenshotOptions,
 ): Promise<void> {
   if (process.env.CI || process.env.SCREENSHOT) {
-    const { argosCSS, ...restOptions } = options || {};
-    await resetMainContentScroll(page);
-    await argosScreenshotBase(page, name, {
-      fullPage: true,
-      argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
-      ...restOptions,
-    });
+    const { argosCSS, keepDialogScroll, ...restOptions } = options || {};
+    const fullPage = restOptions.fullPage ?? true;
+    await waitForOpenDialogs(page);
+    await alignContentWithSideNavigation(page);
+    if (fullPage) {
+      await expandScrollContainers(page);
+    }
+    await resetScroll(page, keepDialogScroll ?? false);
+    const viewport = page.viewportSize();
+    const fitViewport =
+      fullPage && !restOptions.element && !restOptions.viewports && !!viewport;
+    try {
+      await argosScreenshotBase(page, name, {
+        argosCSS: argosCSS ? `${ARGOS_BASE_CSS}\n${argosCSS}` : ARGOS_BASE_CSS,
+        ...restOptions,
+        fullPage,
+        // runs after Argos applied its CSS (which lets scroll containers grow) and right before the capture
+        beforeScreenshot: async (helpers) => {
+          await restOptions.beforeScreenshot?.(helpers);
+          if (fitViewport && (await fitViewportToPage(page))) {
+            await alignContentWithSideNavigation(page);
+          }
+        },
+      });
+    } finally {
+      if (fitViewport && viewport) {
+        await page.setViewportSize(viewport);
+      }
+      // restore the layout for the next steps of the test
+      await page.evaluate((attribute) => {
+        for (const element of document.querySelectorAll<HTMLElement>(
+          `[${attribute}]`,
+        )) {
+          delete element.dataset.e2eFullHeight;
+        }
+      }, FULL_HEIGHT_ATTRIBUTE);
+    }
   }
 }
 
 /**
- * Pin the main content area to the top before capturing a screenshot.
+ * Make the viewport as tall as the page, so that the full page screenshot fits into it.
  *
- * The app scrolls inside `mat-sidenav-content` rather than the window, so the
- * document itself never overflows and a `fullPage` screenshot effectively
- * captures just the viewport. Neither Playwright's `fullPage` nor Argos reset
- * the scroll offset of such an inner container. Actions like `fill()` call
- * `scrollIntoViewIfNeeded()`, which can leave the container scrolled by a few
- * pixels whenever the content is just slightly taller than the viewport. That
- * stray, timing-dependent offset shifts the whole content pane and produces
- * flaky screenshot diffs (notably the `site-settings-edited` screenshot).
+ * For a page taller than the viewport, Chromium enlarges the viewport only while it captures the
+ * full page screenshot. The app reacts to that resize (e.g. the side navigation container measures
+ * the navigation again and shifts the content), and depending on the timing the screenshot shows
+ * the page in the middle of that change. Resizing beforehand lets the page settle first.
  *
- * Skip resetting while an interactive overlay is open: dialogs, selects and
- * menus create a `.cdk-overlay-backdrop`, and some screenshots intentionally
- * scroll within a dialog (e.g. `i18n-de_init`) or show an open panel. Tooltips
- * do not create a backdrop, so lingering tooltips don't block the reset.
+ * Measures the page height as Playwright does for full page screenshots.
+ * Repeats the measurement as long as the page grows with the viewport (a few times at most).
+ *
+ * @returns whether the viewport was changed
  */
-async function resetMainContentScroll(page: Page): Promise<void> {
+async function fitViewportToPage(page: Page): Promise<boolean> {
+  let resized = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const viewport = page.viewportSize();
+    const pageHeight = await page.evaluate(() =>
+      Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body.offsetHeight,
+        document.documentElement.offsetHeight,
+        document.body.clientHeight,
+        document.documentElement.clientHeight,
+      ),
+    );
+    if (!viewport || pageHeight <= viewport.height) {
+      break;
+    }
+    await page.setViewportSize({ width: viewport.width, height: pageHeight });
+    await page.waitForFunction(
+      (height) => globalThis.innerHeight === height,
+      pageHeight,
+    );
+    resized = true;
+  }
+  return resized;
+}
+
+/**
+ * Let the main content start exactly where the side navigation ends.
+ *
+ * The side navigation container sets the margin of the content from the width of the navigation
+ * when it changes during change detection. The navigation can become a little wider afterwards
+ * (e.g. once the font is loaded), leaving the content shifted by a few pixels in some runs only.
+ * A resize event makes it measure the navigation again.
+ */
+async function alignContentWithSideNavigation(page: Page): Promise<void> {
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("resize")));
+  await page
+    .waitForFunction(
+      () => {
+        const nav = document.querySelector("mat-sidenav.mat-drawer-side");
+        const content = document.querySelector("mat-sidenav-content");
+        if (!nav || !content || !nav.classList.contains("mat-drawer-opened")) {
+          return true;
+        }
+        const navRect = nav.getBoundingClientRect();
+        const contentRect = content.getBoundingClientRect();
+        // the navigation is on the right in right-to-left languages
+        return (
+          Math.abs(contentRect.left - navRect.right) < 1 ||
+          Math.abs(contentRect.right - navRect.left) < 1
+        );
+      },
+      undefined,
+      { timeout: 2_000 },
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Mark scroll containers of the main content whose content is taller than they are,
+ * together with their parents, so that the screenshot CSS lets them grow to the full height
+ * of their content.
+ *
+ * A full page screenshot shows the whole page, but not what is scrolled out of view within
+ * a container of a fixed height (e.g. the "Configure Data Structure" admin page).
+ * Growing the containers makes the page itself as tall as the content.
+ *
+ * The side navigation and overlays (dialogs, menus) keep their size,
+ * and so does the page while an overlay is open, as the screenshot is about the overlay then.
+ */
+async function expandScrollContainers(page: Page): Promise<void> {
   await page.evaluate(() => {
-    if (document.querySelector(".cdk-overlay-backdrop")) return;
-    document
-      .querySelectorAll(".mat-drawer-content")
-      .forEach((el) => ((el as HTMLElement).scrollTop = 0));
-    window.scrollTo(0, 0);
+    const content = document.querySelector("mat-sidenav-content");
+    if (!content || document.querySelector(".cdk-overlay-backdrop")) {
+      return;
+    }
+    for (const element of content.querySelectorAll<HTMLElement>("*")) {
+      const { overflowY } = globalThis.getComputedStyle(element);
+      const scrollsVertically =
+        (overflowY === "auto" || overflowY === "scroll") &&
+        element.scrollHeight > element.clientHeight;
+      if (!scrollsVertically) {
+        continue;
+      }
+      let current: HTMLElement | null = element;
+      while (current && current !== content) {
+        current.dataset.e2eFullHeight = "";
+        current = current.parentElement;
+      }
+    }
   });
+}
+
+/**
+ * Wait until open dialogs have finished opening and moved the focus into them.
+ *
+ * A dialog focuses its first element only after its opening animation. Call this before
+ * filling a field of a dialog that was just opened: otherwise the dialog can take the focus
+ * in the middle of `fill()`, so that the text ends up in its first field instead.
+ */
+export async function waitForOpenDialogs(page: Page): Promise<void> {
+  // Wait for the focus rather than the end of the animation: a dialog opened without animation
+  // (e.g. the assistant panel) keeps its "mdc-dialog--opening" class.
+  // Some dialogs (also the assistant panel) do not take the focus at all,
+  // so give up waiting for it after a while.
+  await page
+    .waitForFunction(
+      () => {
+        // only the topmost of several stacked dialogs holds the focus
+        const dialogs = document.querySelectorAll("mat-dialog-container");
+        const topDialog = dialogs[dialogs.length - 1];
+        return !topDialog || topDialog.contains(document.activeElement);
+      },
+      undefined,
+      { timeout: 1_000 },
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Scroll everything back to the start before capturing a screenshot:
+ * the page, its scroll containers (e.g. the side navigation) and the content of open dialogs.
+ *
+ * Actions like `fill()` call `scrollIntoViewIfNeeded()`, which can leave the
+ * page, a container or a dialog scrolled by a few pixels whenever its content is just slightly
+ * larger than the visible area. That stray, timing-dependent offset shifts the whole
+ * content and produces flaky screenshot diffs (e.g. `site-settings-edited`,
+ * `api-access-create-dialog` and `template-export-related-records`).
+ *
+ * Other overlays (e.g. the options of a select) keep their scroll position. So does the page itself
+ * while an overlay is open: dialogs, selects and menus create a `.cdk-overlay-backdrop`,
+ * and scrolling the page could move or close an open panel.
+ * Tooltips do not create a backdrop, so lingering tooltips don't block the reset.
+ */
+async function resetScroll(
+  page: Page,
+  keepDialogScroll: boolean,
+): Promise<void> {
+  await page.evaluate((keepDialogScroll) => {
+    const overlayOpen = !!document.querySelector(".cdk-overlay-backdrop");
+    for (const element of Array.from(document.querySelectorAll("*"))) {
+      if (element.scrollTop === 0 && element.scrollLeft === 0) {
+        continue;
+      }
+      if (element === document.documentElement || element === document.body) {
+        if (overlayOpen) continue;
+      } else if (element.closest(".cdk-overlay-container")) {
+        if (keepDialogScroll || !element.closest("mat-dialog-container")) {
+          continue;
+        }
+      }
+      element.scrollTo(0, 0);
+    }
+  }, keepDialogScroll);
 }
 
 /**
@@ -295,7 +512,9 @@ export async function loadApp(page: Page, entities?: Entity[]) {
 
   await page.goto("/?useCase=all-features");
 
-  await page.getByText("Start Exploring").click({ timeout: 10_000 });
+  // Setting up the demo system (importing the base config and, without `entities`,
+  // generating the default demo data) takes 5-10s on a CI runner shared by two workers.
+  await page.getByText("Start Exploring").click({ timeout: 30_000 });
 }
 
 /**
@@ -321,6 +540,7 @@ function serializeEntities(entities: Entity[]): unknown[] {
       { provide: DefaultDatatype, useClass: DateDatatype, multi: true },
       { provide: DefaultDatatype, useClass: DateWithAgeDatatype, multi: true },
       { provide: DefaultDatatype, useClass: DateOnlyDatatype, multi: true },
+      { provide: DefaultDatatype, useClass: DateRangeDatatype, multi: true },
       { provide: DefaultDatatype, useClass: LongTextDatatype, multi: true },
       { provide: DefaultDatatype, useClass: NumberDatatype, multi: true },
       {

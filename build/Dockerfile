@@ -1,4 +1,4 @@
-FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS app
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24-slim AS app
 COPY ./build/default.conf /etc/nginx/templates/default.conf
 
 # Not under /etc/nginx/templates/: the base image auto-envsubsts every

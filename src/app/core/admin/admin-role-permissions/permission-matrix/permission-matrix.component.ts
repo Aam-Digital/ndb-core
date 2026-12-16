@@ -1,3 +1,4 @@
+import { HorizontalScrollComponent } from "../../../common-components/horizontal-scroll/horizontal-scroll.component";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -85,6 +86,7 @@ interface CellState extends PermissionCellState {
   selector: "app-permission-matrix",
   imports: [
     MatTableModule,
+    HorizontalScrollComponent,
     MatButtonModule,
     MatTooltipModule,
     MatFormFieldModule,
@@ -480,7 +482,7 @@ export class PermissionMatrixComponent {
     }
     const schema = this.entityRegistry.get(subject).schema;
     return [...schema.values()].some(
-      (field) => !field.isInternalField && !!field.label,
+      (field) => !field.internalField && !!field.label,
     );
   }
 
@@ -500,6 +502,7 @@ export class PermissionMatrixComponent {
           conditions,
           explanation: this.buildConditionSentence(action, entityLabel),
           showInternalIdField: true,
+          onStoredDocuments: true,
         } satisfies ConditionEditorDialogData,
       })
       .afterClosed()

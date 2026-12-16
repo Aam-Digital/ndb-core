@@ -9,13 +9,11 @@ import {
   model,
   signal,
 } from "@angular/core";
-import { UntilDestroy, untilDestroyed } from "@ngneat/until-destroy";
 import { CustomFormLinkButtonComponent } from "app/features/public-form/custom-form-link-button/custom-form-link-button.component";
 import {
-  ScreenSize,
-  ScreenWidthObserver,
-} from "../../../utils/media/screen-size-observer.service";
-import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
+  getVisibleColumnIds,
+  injectCurrentScreenSize,
+} from "../../../utils/media/visible-columns";
 import { EntitiesTableComponent } from "../../common-components/entities-table/entities-table.component";
 import {
   ColumnConfig,
@@ -26,18 +24,23 @@ import { DynamicComponent } from "../../config/dynamic-components/dynamic-compon
 import { EntityRegistry } from "../../entity/database-entity.decorator";
 import { LoaderMethod } from "../../entity/entity-special-loader/entity-special-loader.service";
 import { Entity, EntityConstructor } from "../../entity/model/entity";
-import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
+import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import { toEmbeddedFieldColumn } from "./display-related-embedded-field/embedded-field-column";
 import { FilterService } from "../../filter/filter.service";
-import { DataFilter } from "../../filter/filters/filters";
-import { DataSourceType } from "#src/app/core/common-components/entities-table/data-source/available-data-sources";
+import {
+  combineFilterConditions,
+  DataFilter,
+} from "../../filter/filters/filters";
+import { EntityRelationsService } from "../../entity/entity-mapper/entity-relations.service";
+import { asArray } from "../../../utils/asArray";
 import { LoadRecordConfig } from "#src/app/core/common-components/entities-table/data-source/entities-table-data-source";
 import { resolveDataSource } from "#src/app/core/common-components/entities-table/data-source/data-source-resolver";
+import { DataSourceConfig } from "#src/app/core/common-components/entities-table/data-source/data-source-registry";
 
 /**
  * Load and display a list of entity subrecords (entities related to the current entity details view).
  */
 @DynamicComponent("RelatedEntities")
-@UntilDestroy()
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-related-entities",
@@ -46,8 +49,9 @@ import { resolveDataSource } from "#src/app/core/common-components/entities-tabl
 })
 export class RelatedEntitiesComponent<E extends Entity> {
   private entityRegistry = inject(EntityRegistry);
-  private screenWidthObserver = inject(ScreenWidthObserver);
+  private readonly entitySchemaService = inject(EntitySchemaService);
   protected filterService = inject(FilterService);
+  private readonly entityRelations = inject(EntityRelationsService);
   private readonly injector = inject(Injector);
 
   /** currently viewed/main entity for which related entities are displayed in this component */
@@ -79,7 +83,11 @@ export class RelatedEntitiesComponent<E extends Entity> {
    */
   columns = input<ColumnConfig[]>([]);
 
-  dataSource = input<DataSourceType>();
+  /**
+   * name of a data source in the {@link DataSourceRegistry}, or its name with options
+   * (default: chosen by session type and loader)
+   */
+  dataSource = input<string | DataSourceConfig>();
   recordsDataSource = computed(() =>
     resolveDataSource<E>(
       this.injector,
@@ -91,7 +99,9 @@ export class RelatedEntitiesComponent<E extends Entity> {
 
   readonly _columns = computed(() => {
     const entity = this.entity();
-    const rawCols = this.getColumns(this.columns());
+    const rawCols = this.getColumns(this.columns()).map((column) =>
+      this.toRelatedEmbeddedFieldColumn(column),
+    );
     if (!entity) return rawCols;
     return rawCols.map((column) => {
       if (typeof column.additional === "object" && column.additional !== null) {
@@ -105,14 +115,7 @@ export class RelatedEntitiesComponent<E extends Entity> {
   });
 
   readonly columnsToDisplay = computed(() =>
-    this._columns()
-      .filter((column) => {
-        if (column?.hideFromTable) return false;
-        const numericValue = ScreenSize[column?.visibleFrom];
-        if (numericValue === undefined) return true;
-        return this.currentScreenSize() >= numericValue;
-      })
-      .map((c) => c.id),
+    getVisibleColumnIds(this._columns(), this.currentScreenSize()),
   );
 
   /**
@@ -153,20 +156,9 @@ export class RelatedEntitiesComponent<E extends Entity> {
       : resolvedProperty.map((p) => this.resolvePropertyPath(p));
   });
   readonly filterObj = signal<DataFilter<E>>({});
-  private readonly currentScreenSize = signal(
-    this.screenWidthObserver.currentScreenSize(),
-  );
+  private readonly currentScreenSize = injectCurrentScreenSize();
 
   constructor() {
-    this.screenWidthObserver
-      .shared()
-      .pipe(untilDestroyed(this))
-      .subscribe(() => {
-        this.currentScreenSize.set(
-          this.screenWidthObserver.currentScreenSize(),
-        );
-      });
-
     effect(() => {
       this.filterObj.set(this.initFilter());
     });
@@ -199,20 +191,10 @@ export class RelatedEntitiesComponent<E extends Entity> {
     if (!entity || !entityCtr) {
       return [];
     }
-    const relType = entity.getType();
-    const found: string[] = [];
-
-    for (const [key, field] of entityCtr.schema) {
-      if (this.fieldReferencesType(field, relType)) {
-        found.push(key);
-        continue;
-      }
-
-      for (const innerProp of this.findEmbeddedEntityRefs(field, relType)) {
-        found.push(`${key}.${innerProp}`);
-      }
-    }
-
+    const found = this.entityRelations.getReferencingFieldPaths(
+      entityCtr,
+      entity.getType(),
+    );
     return found.length === 1 ? found[0] : found;
   }
 
@@ -221,102 +203,65 @@ export class RelatedEntitiesComponent<E extends Entity> {
    * into dot-paths (e.g. "attendance" → "attendance.participant").
    */
   private resolvePropertyPath(property: string): string {
-    if (property.includes(".")) {
-      return property;
-    }
     const entityCtr = this.entityCtr();
-    if (!entityCtr) {
-      return property;
-    }
-    const field = entityCtr.schema.get(property);
-    if (!field) {
-      return property;
-    }
     const entity = this.entity();
-    if (!entity) {
+    if (property.includes(".") || !entityCtr || !entity) {
       return property;
     }
-    const refs = this.findEmbeddedEntityRefs(field, entity.getType());
-    return refs.length === 1 ? `${property}.${refs[0]}` : property;
+    return this.entityRelations.resolveReferencingFieldPath(
+      entityCtr,
+      property,
+      entity.getType(),
+    );
   }
 
   protected initFilter(): DataFilter<E> {
-    const filter: DataFilter<E> = { ...(this.filter() ?? {}) };
-    const relationProperty = this.relationProperty();
-    if (relationProperty) {
-      // only show related entities
-      if (typeof relationProperty === "string") {
-        Object.assign(filter, this.getFilterForProperty(relationProperty));
-      } else if (relationProperty.length > 0) {
-        filter["$or"] = relationProperty.map((prop) =>
-          this.getFilterForProperty(prop),
-        );
-      }
-    }
-
-    return filter;
-  }
-
-  private getFilterForProperty(property: string) {
+    // only show related entities: those linking to the entity through any of the relation properties
     const relatedEntityId = this.entity()?.getId();
     const entityCtr = this.entityCtr();
-    if (!relatedEntityId || !entityCtr) {
-      return {};
-    }
-    if (property.includes(".")) {
-      const [outerProp, innerProp] = property.split(".", 2);
-      const outerIsArray = entityCtr.schema.get(outerProp)?.isArray;
-      return outerIsArray
-        ? {
-            [outerProp]: { $elemMatch: { [innerProp]: relatedEntityId } },
-          }
-        : { [`${outerProp}.${innerProp}`]: relatedEntityId };
-    }
+    const conditions =
+      relatedEntityId && entityCtr
+        ? asArray(this.relationProperty())
+            .filter((property) => !!property)
+            .flatMap((property) =>
+              this.entityRelations.referenceConditions(entityCtr, property, [
+                relatedEntityId,
+              ]),
+            )
+        : [];
+    const relationFilter = (
+      conditions.length > 0 ? { $or: conditions } : {}
+    ) as DataFilter<E>;
 
-    const isArray = entityCtr.schema.get(property)?.isArray;
-    return {
-      [property]: isArray
-        ? { $elemMatch: { $eq: relatedEntityId } }
-        : relatedEntityId,
-    };
-  }
-
-  /** Check whether a schema field directly references the given entity type. */
-  private fieldReferencesType(
-    field: EntitySchemaField,
-    entityType: string,
-  ): boolean {
-    if (field.dataType !== EntityDatatype.dataType) {
-      return false;
-    }
-    return Array.isArray(field.additional)
-      ? field.additional.includes(entityType)
-      : field.additional === entityType;
+    return combineFilterConditions(this.filter() ?? {}, relationFilter);
   }
 
   /**
-   * Find inner field names in an embedded schema's `additional` config
-   * that reference the given entity type.
+   * A column id referencing a property inside an embedded field (e.g. "contactPersons.role")
+   * shows that property of the embedded entries that link the record to the current entity.
    */
-  private findEmbeddedEntityRefs(
-    field: EntitySchemaField,
-    entityType: string,
-  ): string[] {
-    const additional = field?.additional;
-    if (
-      typeof additional !== "object" ||
-      additional === null ||
-      Array.isArray(additional)
-    ) {
-      return [];
+  private toRelatedEmbeddedFieldColumn(
+    column: FormFieldConfig,
+  ): FormFieldConfig {
+    const entityCtr = this.entityCtr();
+    if (!entityCtr) {
+      return column;
     }
-    return Object.entries<any>(additional)
-      .filter(
-        ([, inner]) =>
-          inner?.dataType === EntityDatatype.dataType &&
-          this.fieldReferencesType(inner, entityType),
-      )
-      .map(([key]) => key);
+    const outerProp = column.id?.split(".")[0];
+    // only the entries linking the entity through the property that selects the records
+    const linkProps = [this.relationProperty()]
+      .flat()
+      .map((property) => property.split(".", 2))
+      .filter(([outer, inner]) => outer === outerProp && inner)
+      .map(([, inner]) => inner);
+    return (
+      toEmbeddedFieldColumn(
+        this.entitySchemaService,
+        entityCtr,
+        column,
+        linkProps,
+      ) ?? column
+    );
   }
 
   createNewRecordFactory() {

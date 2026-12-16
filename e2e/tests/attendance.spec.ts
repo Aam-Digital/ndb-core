@@ -1,6 +1,6 @@
 import { times } from "lodash-es";
 
-import { argosScreenshot, expect, loadApp, test } from "#e2e/fixtures.js";
+import { argosScreenshot, expect, loadApp, Page, test } from "#e2e/fixtures.js";
 import { generateActivity } from "#src/app/features/attendance/demo-data/demo-activity-generator.service.js";
 import { generateChild } from "#src/app/child-dev-project/children/demo-data-generators/demo-child-generator.service.js";
 import { faker } from "#src/app/core/demo-data/faker.js";
@@ -83,59 +83,28 @@ test("Record attendance for one activity", async ({ page }) => {
   await expect(page.getByTitle("Absent")).toBeVisible();
 });
 
-test("View and download attendance report", async ({ page }) => {
+test("Attendance views of the generated demo data", async ({ page }) => {
+  // Default demo data includes recurring activities AND their generated events,
+  // which is what the calendar needs to render highlighted days.
   await loadApp(page);
-  await page.getByRole("navigation").getByText("Reports").click();
-  await page.getByRole("combobox", { name: "Select Report" }).click();
-  await page.getByRole("option", { name: "Attendance Report" }).click();
-  await page.getByRole("button", { name: "Open calendar" }).click();
-  await page.getByRole("button", { name: "January 12," }).click();
-  await page.getByRole("button", { name: "January 18," }).click();
-  await page.getByRole("button", { name: "Calculate" }).click();
 
-  // Verify the names , class , school , total , present , rate and late columns are visible
-  await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Class" })).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "School" }),
-  ).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Total" })).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Present" }),
-  ).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Rate" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Late" })).toBeVisible();
-
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download", exact: true }).click();
-  // export dialog: select CSV format and confirm
-  // (scoped to the dialog because the page's own "Download" button may still be
-  // exposed to the accessibility tree while the dialog is opening)
-  const exportDialog = page.getByRole("dialog");
-  await exportDialog.getByRole("radio", { name: "CSV" }).click();
-  await exportDialog
-    .getByRole("button", { name: "Download", exact: true })
-    .click();
-  const filename = (await downloadPromise).suggestedFilename();
-  expect(filename).toBe("Attendance Report 2025-01-12_2025-01-18.csv");
+  await test.step("Children list displays monthly attendance percentage", () =>
+    showChildrenAttendancePercentage(page));
+  await test.step("Recurring activities list and calendar navigation", () =>
+    browseRecurringActivityCalendar(page));
+  await test.step("View and download attendance report", () =>
+    downloadAttendanceReport(page));
 });
 
-test("Children list displays monthly attendance percentage", async ({
-  page,
-}) => {
-  await loadApp(page);
+async function showChildrenAttendancePercentage(page: Page) {
   await page.getByRole("navigation").getByText("Children").click();
   await page.getByRole("tab", { name: "School Info" }).click();
   // wait for the table to load with data
   await expect(page.locator("tr.mat-mdc-row")).toHaveCount(10);
   await argosScreenshot(page, "children-school-info");
-});
+}
 
-test("Recurring activities list and calendar navigation", async ({ page }) => {
-  // Default demo data includes recurring activities AND their generated events,
-  // which is what the calendar needs to render highlighted days.
-  await loadApp(page);
-
+async function browseRecurringActivityCalendar(page: Page) {
   await page.getByRole("navigation").getByText("Attendance").click();
   await page.getByRole("button", { name: "Recurring Activities" }).click();
 
@@ -173,7 +142,47 @@ test("Recurring activities list and calendar navigation", async ({ page }) => {
 
   // The calendar grid is still present after the change.
   await expect(calendar.getByRole("grid")).toBeVisible();
-});
+}
+
+async function downloadAttendanceReport(page: Page) {
+  await page.getByRole("navigation").getByText("Reports").click();
+  await page.getByRole("combobox", { name: "Select Report" }).click();
+  await page.getByRole("option", { name: "Attendance Report" }).click();
+  await page.getByRole("button", { name: "Open calendar" }).click();
+  await page.getByRole("button", { name: "January 12," }).click();
+  await page.getByRole("button", { name: "January 18," }).click();
+  await page.getByRole("button", { name: "Calculate" }).click();
+
+  // Verify the names , class , school , total , present , rate and late columns are visible
+  await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Class" })).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "School" }),
+  ).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Total" })).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Present" }),
+  ).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Rate" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Late" })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  // export dialog: select CSV format and confirm
+  // (scoped to the dialog because the page's own "Download" button may still be
+  // exposed to the accessibility tree while the dialog is opening)
+  const exportDialog = page.getByRole("dialog");
+  await exportDialog.getByRole("radio", { name: "CSV" }).click();
+  await exportDialog
+    .getByRole("button", { name: "Download", exact: true })
+    .click();
+  const filename = (await downloadPromise).suggestedFilename();
+  expect(filename).toBe("Attendance Report 2025-01-12_2025-01-18.csv");
+}
+
+// Center enum values from configurable-enums.json (id: label)
+const CENTER_ALIPORE = { id: "C1", label: "Alipore" };
+const CENTER_TOLLYGUNGE = { id: "C2", label: "Tollygunge" };
 
 test("Edit participants of a recurring activity", async ({ page }) => {
   const [user] = generateUsers();
@@ -190,10 +199,17 @@ test("Edit participants of a recurring activity", async ({ page }) => {
   const childToRemove = generateChild({
     name: "Prayag Talwar",
   });
+  // the activity's "Center" limits which children are offered as participants
+  const childInCenter = generateChild({ name: "Ishaan Mehta" });
+  childInCenter["center"] = CENTER_ALIPORE;
+  const childInOtherCenter = generateChild({ name: "Rhea Kapoor" });
+  childInOtherCenter["center"] = CENTER_TOLLYGUNGE;
   const allChildren = [
     childToAdd,
     childToKeep,
     childToRemove,
+    childInCenter,
+    childInOtherCenter,
     ...times(6, () => generateChild()),
   ];
 
@@ -263,6 +279,63 @@ test("Edit participants of a recurring activity", async ({ page }) => {
 
   // And the "Participants" field does not contain "Abhisyanta Sharma."
   await expect(page.getByText(childToRemove.name)).not.toBeVisible();
+
+  // When I edit the activity again and select its center
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  await page.locator("#entity-field__center .fa-caret-down").click();
+  await page
+    .getByRole("option", { name: CENTER_ALIPORE.label, exact: true })
+    .click();
+
+  // Then only children of that center are offered as participants
+  await page
+    .locator("#entity-field__participants")
+    .locator(".fa-caret-down")
+    .click();
+  await expect(
+    page.getByRole("option", { name: childInCenter.name }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: childInOtherCenter.name }),
+  ).not.toBeVisible();
+
+  // And I can still show the children of other centers on request
+  await page.getByText(/not matching the selection conditions/).click();
+  await expect(
+    page.getByRole("option", { name: childInOtherCenter.name }),
+  ).toBeVisible();
+
+  // And they are marked with a warning
+  await expect(
+    page
+      .getByRole("option", { name: childInOtherCenter.name })
+      .locator(".ineligible-icon"),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("option", { name: childInCenter.name })
+      .locator(".ineligible-icon"),
+  ).toHaveCount(0);
+  await argosScreenshot(page, "edit-participants-ineligible");
+
+  // But when I select one of them and save, I am asked to confirm it
+  await page.getByRole("option", { name: childInOtherCenter.name }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByText(
+        new RegExp(
+          `Not matching the selection conditions of this field: .*${childInOtherCenter.name}`,
+        ),
+      ),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+
+  // When I discard these changes
+  await page.getByRole("button", { name: "Cancel" }).click();
 
   // When I navigate to the Record Attendance screen
   await page.getByRole("navigation").getByText("Attendance").click();

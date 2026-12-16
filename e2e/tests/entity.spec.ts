@@ -6,6 +6,7 @@ import {
   expect,
   loadApp,
   readCsvRows,
+  Page,
   selectFilterOption,
   test,
 } from "#e2e/fixtures.js";
@@ -25,10 +26,10 @@ test("Create, persist, delete and undo a Child entity end-to-end", async ({
   await page.getByRole("navigation").getByText("Children").click();
   await page.getByRole("button", { name: "Add New", exact: true }).click();
 
-  // The entity-details page opens in "Adding new Child" mode (full page,
+  // The entity-details page opens in "New record: Child" mode (full page,
   // not a popup — Child uses navigate clickMode).
   await expect(
-    page.getByRole("heading", { name: /Adding new Child/ }),
+    page.getByRole("heading", { name: /New record: Child/ }),
   ).toBeVisible();
 
   // Fill required name and a couple of other fields.
@@ -37,10 +38,15 @@ test("Create, persist, delete and undo a Child entity end-to-end", async ({
     .getByRole("textbox")
     .fill(NEW_CHILD_NAME);
 
-  await page.locator("#entity-field__phone").getByRole("textbox").fill("0123");
+  // The phone pattern of the demo config is only a warning:
+  // saving asks to confirm, but the record can still be saved.
+  await page.locator("#entity-field__phone").getByRole("textbox").fill("12ab");
 
-  // Save the new record.
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  const warningDialog = page.getByRole("dialog");
+  await expect(warningDialog).toContainText("Save anyway?");
+  await expect(warningDialog).toContainText("Enter a valid phone number");
+  await warningDialog.getByRole("button", { name: "Save anyway" }).click();
 
   // Save completes when the form switches back to view mode (Edit button
   // re-appears) and the page heading updates to the entity's toString.
@@ -58,7 +64,7 @@ test("Create, persist, delete and undo a Child entity end-to-end", async ({
   await page.getByRole("cell", { name: NEW_CHILD_NAME }).click();
   await expect(
     page.locator("#entity-field__phone").getByRole("textbox"),
-  ).toHaveValue("0123");
+  ).toHaveValue("12ab");
 
   // Delete the record via the entity actions menu (ellipsis button in
   // the entity-actions-menu component on the details page).
@@ -117,6 +123,20 @@ test("List filter narrows results and clears restore full list", async ({
   await expect(
     page.getByRole("cell", { name: "Tollygunge Child 0" }),
   ).toBeVisible();
+
+  // A wide table scrolls sideways on its own: its scrollbar stays at the bottom
+  // of the screen while the end of the table is still below it.
+  // Checked before the first screenshot: Argos leaves sticky elements
+  // positioned "relative" after a full-page screenshot.
+  const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+  // narrow, but wide enough to keep the desktop columns (the mobile column group fits the screen)
+  await page.setViewportSize({ width: 800, height: 400 });
+  const wideTable = page.locator("app-entities-table app-horizontal-scroll");
+  await expect(wideTable.locator("tbody tr").last()).not.toBeInViewport();
+  await expect(wideTable.locator(".sticky-scrollbar")).toBeInViewport({
+    ratio: 1,
+  });
+  await page.setViewportSize(viewport);
 
   // Apply the "Center" filter and pick Alipore.
   await page
@@ -226,6 +246,10 @@ const ARCHIVED_NAMES = ["Match 15 Archived", "Match 16 Archived"];
  */
 const EMAIL_HOLDER_NAME = "Decoy Center 1";
 
+/**
+ * The child and, if it has a school, its current enrolment there
+ * (the "School" column and filter of the list show the school of the current enrolment).
+ */
 function createChildForList(opts: {
   name: string;
   /** doubles as the entity id; the list sorts by this column initially */
@@ -234,20 +258,29 @@ function createChildForList(opts: {
   school?: Entity;
   archived?: boolean;
   email?: string;
-}) {
+}): Entity[] {
   const child = generateChild({
     id: opts.projectNumber,
     name: opts.name,
     inactive: opts.archived,
   });
   assignCenter(child, opts.center);
-  if (opts.school) {
-    child["schoolId"] = opts.school.getId();
-  }
   if (opts.email) {
     child["email"] = opts.email;
   }
-  return child;
+  if (!opts.school) {
+    return [child];
+  }
+  const enrolment = createEntityOfType(
+    "ChildSchoolRelation",
+    `enrolment-${opts.projectNumber}`,
+  );
+  Object.assign(enrolment, {
+    childId: child.getId(),
+    schoolId: opts.school.getId(),
+    start: new Date(2024, 0, 1),
+  });
+  return [child, enrolment];
 }
 
 test("Combining filters keeps sorting consistent across paginated pages", async ({
@@ -262,7 +295,7 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
   // Children matching both filters. Their projectNumber — the column the list
   // sorts by initially — runs opposite to the alphabetical name order, so
   // sorting by "Name" has to visibly reorder the rows.
-  const matchingChildren = MATCHING_NAMES.map((name, i) =>
+  const matchingChildren = MATCHING_NAMES.flatMap((name, i) =>
     createChildForList({
       name,
       projectNumber: `M${String(MATCHING_NAMES.length - i).padStart(2, "0")}`,
@@ -275,13 +308,13 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
   // names sort before "Match ...", so they would surface on the first page if
   // either filter were dropped; PAGE_TWO_DECOY_NAME sorts into the second page.
   const decoyChildren = [
-    createChildForList({
+    ...createChildForList({
       name: PAGE_TWO_DECOY_NAME,
       projectNumber: "DP1",
       center: CENTER_TOLLYGUNGE,
       school: matchingSchool,
     }),
-    ...range(3).map((i) =>
+    ...range(3).flatMap((i) =>
       createChildForList({
         name: `Decoy Center ${i}`,
         projectNumber: `DC${i}`,
@@ -293,7 +326,7 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
             : undefined,
       }),
     ),
-    ...range(3).map((i) =>
+    ...range(3).flatMap((i) =>
       createChildForList({
         name: `Decoy School ${i}`,
         projectNumber: `DS${i}`,
@@ -301,7 +334,7 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
         school: matchingSchool,
       }),
     ),
-    ...range(2).map((i) =>
+    ...range(2).flatMap((i) =>
       createChildForList({
         name: `Decoy None ${i}`,
         projectNumber: `DN${i}`,
@@ -313,7 +346,7 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
   // Archived records match both filters but are hidden until the list's
   // "Include archived records" toggle is switched on. Their names sort after
   // all the active matches, so they extend the second page.
-  const archivedChildren = ARCHIVED_NAMES.map((name, i) =>
+  const archivedChildren = ARCHIVED_NAMES.flatMap((name, i) =>
     createChildForList({
       name,
       projectNumber: `MA${i}`,
@@ -453,7 +486,7 @@ test("Combining filters keeps sorting consistent across paginated pages", async 
 const RELATED_CHILD_NAME = "<RELATED ENTITIES CHILD>";
 const SCHOOL_NAME = "Related Entities School";
 
-test("Add a child-school relation inline via the related-entities table", async ({
+test("Add related entries inline in the tables of a child's details", async ({
   page,
 }) => {
   const users = generateUsers();
@@ -509,21 +542,113 @@ test("Add a child-school relation inline via the related-entities table", async 
   await expect(
     page.getByRole("row", { name: /01\.09\.2024.*Related Entities School/ }),
   ).toBeVisible();
+
+  // Entries of a "schema-embed-array" field are stored within the child itself
+  // and edited one at a time in a popup.
+  await page
+    .getByRole("tab", { name: "Identification Documents", exact: true })
+    .click();
+  const documentsTable = page.getByRole("table");
+  await page.getByRole("button", { name: "add entry" }).click();
+  await dialog
+    .locator("#entity-field__documentType")
+    .getByRole("textbox")
+    .fill("<PASSPORT>");
+  await dialog
+    .locator("#entity-field__documentNumber")
+    .getByRole("textbox")
+    .fill("P-1234567");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+
+  // Clicking an entry opens it prefilled for editing.
+  await documentsTable.getByRole("cell", { name: "P-1234567" }).click();
+  await dialog
+    .locator("#entity-field__documentNumber")
+    .getByRole("textbox")
+    .fill("P-7654321");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+
+  // The entries were saved with the child: still there after reopening it.
+  await page.getByRole("navigation").getByText("Children").click();
+  await page.getByRole("cell", { name: RELATED_CHILD_NAME }).click();
+  await page
+    .getByRole("tab", { name: "Identification Documents", exact: true })
+    .click();
+  await expect(
+    documentsTable.getByRole("row", { name: /<PASSPORT>.*P-7654321/ }),
+  ).toBeVisible();
+  await argosScreenshot(page, "embedded-array-table");
+
+  // Delete the entry through the popup's menu, after confirming.
+  await documentsTable.getByRole("cell", { name: "P-7654321" }).click();
+  await dialog.getByRole("button", { name: "more actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Yes" }).click();
+  await expect(documentsTable.getByRole("row")).toHaveCount(1);
+
+  // The same field in a form: entries are managed in a dialog and only saved
+  // together with the form.
+  await page.getByRole("tab", { name: "Basic Information" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Manage entries" }).click();
+  const entriesDialog = page.getByRole("dialog", {
+    name: "Identification Documents",
+  });
+  await entriesDialog.getByRole("button", { name: "add entry" }).click();
+  const entryDialog = page.getByRole("dialog").last();
+  await entryDialog
+    .locator("#entity-field__documentNumber")
+    .getByRole("textbox")
+    .fill("V-1111111");
+  await entryDialog.getByRole("button", { name: "Apply" }).click();
+  await expect(
+    entriesDialog.getByRole("cell", { name: "V-1111111" }),
+  ).toBeVisible();
+  await entriesDialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+
+  await page
+    .getByRole("tab", { name: "Identification Documents", exact: true })
+    .click();
+  await expect(
+    documentsTable.getByRole("cell", { name: "V-1111111" }),
+  ).toBeVisible();
 });
 
 const UNSAVED_CHILD_NAME = "<UNSAVED CHANGES CHILD>";
 const ORIGINAL_PHONE = "1234567890";
 const EDITED_PHONE = "9999999999";
+const DIALOG_INITIAL_SUBJECT = "<DIALOG BUTTONS INITIAL>";
+const DIALOG_EDITED_SUBJECT = "<DIALOG BUTTONS EDITED>";
 
-test("Discard-changes guard: stay on edit then save and leave without prompt", async ({
+test("Unsaved changes are kept or discarded on leaving a form", async ({
   page,
 }) => {
   const users = generateUsers();
+  const [, demoAdmin] = users;
   const child = generateChild({ name: UNSAVED_CHILD_NAME });
   (child as unknown as { phone: string }).phone = ORIGINAL_PHONE;
+  const note = generateNote({
+    child,
+    author: demoAdmin,
+    date: new Date(E2E_REF_DATE),
+  });
+  note.subject = DIALOG_INITIAL_SUBJECT;
 
-  await loadApp(page, [...users, child]);
+  await loadApp(page, [...users, child, note]);
 
+  await test.step("Discard-changes guard: stay on edit then save and leave without prompt", () =>
+    stayOnEditedDetailsPage(page));
+  await test.step("Dialog Cancel discards edits; Dialog Save persists changes", () =>
+    cancelOrSaveDialog(page));
+  await test.step("Closing an untouched new-entity dialog does not prompt discard-changes, but an edited one does", () =>
+    closeNewEntityDialog(page));
+});
+
+async function stayOnEditedDetailsPage(page: Page) {
   // Open the child's details page from the Children list.
   await page.getByRole("navigation").getByText("Children").click();
   await page.getByRole("cell", { name: UNSAVED_CHILD_NAME }).click();
@@ -570,26 +695,9 @@ test("Discard-changes guard: stay on edit then save and leave without prompt", a
 
   // We navigated away from the child details page — the edited phone field is gone.
   await expect(page.locator("#entity-field__phone")).not.toBeVisible();
-});
+}
 
-const DIALOG_INITIAL_SUBJECT = "<DIALOG BUTTONS INITIAL>";
-const DIALOG_EDITED_SUBJECT = "<DIALOG BUTTONS EDITED>";
-
-test("Dialog Cancel discards edits; Dialog Save persists changes", async ({
-  page,
-}) => {
-  const users = generateUsers();
-  const [, demoAdmin] = users;
-  const child = generateChild({ name: "Dialog Buttons Child" });
-  const note = generateNote({
-    child,
-    author: demoAdmin,
-    date: new Date(E2E_REF_DATE),
-  });
-  note.subject = DIALOG_INITIAL_SUBJECT;
-
-  await loadApp(page, [...users, child, note]);
-
+async function cancelOrSaveDialog(page: Page) {
   await page.getByRole("navigation").getByText("Notes").click();
   await page.getByRole("cell", { name: DIALOG_INITIAL_SUBJECT }).click();
 
@@ -637,20 +745,11 @@ test("Dialog Cancel discards edits; Dialog Save persists changes", async ({
   await expect(
     page.getByRole("cell", { name: DIALOG_INITIAL_SUBJECT }),
   ).not.toBeVisible();
-});
+}
 
-const NO_CHANGES_CHILD_NAME = "<NO CHANGES CHILD>";
-
-test("Closing an untouched new-entity dialog does not prompt discard-changes, but an edited one does", async ({
-  page,
-}) => {
-  const users = generateUsers();
-  const child = generateChild({ name: NO_CHANGES_CHILD_NAME });
-
-  await loadApp(page, [...users, child]);
-
+async function closeNewEntityDialog(page: Page) {
   await page.getByRole("navigation").getByText("Children").click();
-  await page.getByRole("cell", { name: NO_CHANGES_CHILD_NAME }).click();
+  await page.getByRole("cell", { name: UNSAVED_CHILD_NAME }).click();
   await page.getByRole("tab", { name: "Education", exact: true }).click();
 
   const schoolHistoryHeaderRow = page
@@ -700,7 +799,7 @@ test("Closing an untouched new-entity dialog does not prompt discard-changes, bu
   await discardDialogContainer.getByRole("button", { name: "No" }).click();
   await expect(discardDialog).not.toBeVisible();
   await expect(dialog).toBeVisible();
-});
+}
 
 test("Display conditions show a single field and a whole field group only while the record matches", async ({
   page,
@@ -717,8 +816,9 @@ test("Display conditions show a single field and a whole field group only while 
   await page
     .locator(".admin-form-column")
     .filter({ hasText: "Date Only Field" })
-    .getByRole("button", { name: "Display Condition" })
+    .getByRole("button", { name: "Field group options" })
     .click();
+  await page.getByRole("menuitem", { name: "Edit Display Condition" }).click();
   const conditionDialog = page.getByRole("dialog");
   await expect(
     conditionDialog.getByText(

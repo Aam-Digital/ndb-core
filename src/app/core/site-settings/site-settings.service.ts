@@ -20,6 +20,39 @@ import { LOCAL_STORAGE_TOKEN } from "../../utils/di-tokens";
 import { CONNECTIVITY_ERROR_STATUS } from "../../utils/backend-response";
 
 /**
+ * Bring a stored locale setting into the shape every consumer expects:
+ * a `ConfigurableEnumValue` with a string `id`.
+ * Accepts a plain locale id and unwraps a locale object stored where its id belongs
+ * (`{ id: { id: "de", … } }`, which the enum datatype loads as an "invalid option").
+ * Anything else is dropped (`undefined`).
+ */
+export function normalizeLocale(value: unknown): ConfigurableEnumValue {
+  let current = value;
+  for (let depth = 0; depth < 5; depth++) {
+    if (typeof current === "string") {
+      return (
+        availableLocales.values.find(({ id }) => id === current) ?? {
+          id: current,
+          label: current,
+        }
+      );
+    }
+    if (current === null || typeof current !== "object") {
+      return undefined;
+    }
+    const id = (current as { id?: unknown }).id;
+    if (typeof id === "string") {
+      return current as ConfigurableEnumValue;
+    }
+    current = id;
+  }
+  return undefined;
+}
+
+/** Statuses with which pre-login access to the site settings is unavailable by design. */
+const PRE_LOGIN_UNAVAILABLE_STATUSES = new Set([401, 403, 404]);
+
+/**
  * Access to site settings stored in the database, like styling, site name and logo.
  */
 @Injectable({
@@ -54,7 +87,9 @@ export class SiteSettingsService extends LatestEntityLoader<SiteSettings> {
 
   /** The site's default language (system-wide), if one is set. */
   readonly defaultLocale = toSignal(
-    this.siteSettings.pipe(map((settings) => settings?.defaultLanguage)),
+    this.siteSettings.pipe(
+      map((settings) => normalizeLocale(settings?.defaultLanguage)),
+    ),
   );
 
   /**
@@ -70,8 +105,11 @@ export class SiteSettingsService extends LatestEntityLoader<SiteSettings> {
   readonly enabledLocales = toSignal(
     this.siteSettings.pipe(
       map((settings) => {
-        const selected = settings?.availableLocales ?? [];
-        const defaultLanguage = settings?.defaultLanguage;
+        // stored values are normalised, so a malformed setting cannot break the consumers
+        const selected = (settings?.availableLocales ?? [])
+          .map(normalizeLocale)
+          .filter((locale) => !!locale);
+        const defaultLanguage = normalizeLocale(settings?.defaultLanguage);
         if (!defaultLanguage?.id) {
           return selected.length ? selected : availableLocales.values;
         }
@@ -139,11 +177,7 @@ export class SiteSettingsService extends LatestEntityLoader<SiteSettings> {
 
     if (!response.ok) {
       // Pre-login access may be unavailable by design. Keep this best-effort only.
-      if (
-        response.status === 401 ||
-        response.status === 403 ||
-        response.status === 404
-      ) {
+      if (PRE_LOGIN_UNAVAILABLE_STATUSES.has(response.status)) {
         return;
       }
       const failure = { status: response.status };
@@ -153,9 +187,9 @@ export class SiteSettingsService extends LatestEntityLoader<SiteSettings> {
           "SiteSettingsService: anonymous fetch failed (connectivity)",
           failure,
         );
-        return;
+      } else {
+        Logging.warn("SiteSettingsService: anonymous fetch failed", failure);
       }
-      Logging.warn("SiteSettingsService: anonymous fetch failed", failure);
       return;
     }
 
@@ -271,10 +305,9 @@ export class SiteSettingsService extends LatestEntityLoader<SiteSettings> {
             ),
           );
         } catch (e) {
-          Logging.warn("SiteSettingsService: invalid color value", {
+          Logging.warn("SiteSettingsService: invalid color value", e, {
             property,
             color,
-            error: e,
           });
         }
       }

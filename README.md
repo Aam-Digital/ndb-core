@@ -11,7 +11,6 @@
 [<img src="https://argos-ci.com/badge-large.svg" alt="Covered by Argos Visual Testing" height="20" />](https://argos-ci.com?utm_source=aam-digital&utm_campaign=oss)
 [![Maintainability](https://qlty.sh/gh/Aam-Digital/projects/ndb-core/maintainability.svg)](https://qlty.sh/gh/Aam-Digital/projects/ndb-core)
 [![Code Coverage](https://qlty.sh/gh/Aam-Digital/projects/ndb-core/coverage.svg)](https://qlty.sh/gh/Aam-Digital/projects/ndb-core)
-[![Known Vulnerabilities](https://snyk.io/test/github/Aam-Digital/ndb-core/badge.svg)](https://snyk.io/test/github/Aam-Digital/ndb-core)
 [![Developer Guides](https://img.shields.io/badge/Tutorial%20%26%20Guides-available-blue)](https://aam-digital.github.io/ndb-core/documentation/additional-documentation/overview.html)
 
 # Aam Digital
@@ -128,6 +127,7 @@ A feature usually goes through them in this order: use cases, prototype, plan, t
 | `figma-mockups`          | Design screens in the Aam Digital Figma design system file     |
 | `plan-implementation`    | Write the implementation plan for an issue                     |
 | `review-pull-request`    | Review a pull request                                          |
+| `refactor-clean-code`    | Simplify existing code for readability ("Clean Code")          |
 | `translate-base-configs` | Translate the base configs of a use case into another language |
 
 Set up once: open Claude Code in this repository and trust the folder, and log in to the GitHub CLI

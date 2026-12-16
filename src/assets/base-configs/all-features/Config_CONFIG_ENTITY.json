@@ -70,6 +70,9 @@
           "entityType": "Todo"
         },
         {
+          "entityType": "Action"
+        },
+        {
           "label": "Import",
           "icon": "file-import",
           "link": "/import"
@@ -654,7 +657,8 @@
                   "fieldGroups": [
                     {
                       "fields": [
-                        "name"
+                        "name",
+                        "center"
                       ]
                     },
                     {
@@ -686,6 +690,23 @@
                     {
                       "id": "attendance"
                     }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Schools",
+            "components": [
+              {
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "School",
+                  "property": "contactPersons",
+                  "editable": false,
+                  "columns": [
+                    "name",
+                    "contactPersons.role"
                   ]
                 }
               }
@@ -758,7 +779,8 @@
                 "name",
                 "center",
                 "status",
-                "admissionDate"
+                "admissionDate",
+                "identificationDocuments"
               ]
             },
             {
@@ -815,7 +837,7 @@
                     {
                       "fields": [
                         "photo",
-                        "schoolId",
+                        "linkedSchool",
                         "projectSchool",
                         "projectPeriod"
                       ]
@@ -833,6 +855,7 @@
                       "fields": [
                         "dateOfBirth",
                         "birth_certificate",
+                        "identificationDocuments",
                         "gender",
                         "motherTongue"
                       ],
@@ -846,6 +869,26 @@
                         "phone"
                       ],
                       "header": "Scholar activities"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Identification Documents",
+            "components": [
+              {
+                "title": "",
+                "component": "EmbeddedArrayData",
+                "config": {
+                  "property": "identificationDocuments",
+                  "columns": [
+                    "documentType",
+                    "documentNumber",
+                    {
+                      "id": "issueDate",
+                      "visibleFrom": "md"
                     }
                   ]
                 }
@@ -1261,7 +1304,23 @@
           "label": "Participants",
           "dataType": "entity",
           "isArray": true,
-          "additional": "Child"
+          "additional": "Child",
+          "description": "Filtered to show only participants from the same center",
+          "validators": {
+            "selectionCondition": {
+              "center": {
+                "$in": [
+                  "$current_record.center"
+                ]
+              }
+            }
+          }
+        },
+        "center": {
+          "label": "Center",
+          "description": "Only children of this center are offered as participants.",
+          "dataType": "configurable-enum",
+          "additional": "center"
         },
         "assignedTo": {
           "label": "Assigned user(s)",
@@ -1326,6 +1385,7 @@
                   "fieldGroups": [
                     {
                       "fields": [
+                        "center",
                         "participants"
                       ]
                     }
@@ -1365,7 +1425,7 @@
         "image": "photo",
         "fields": [
           "phone",
-          "schoolId",
+          "linkedSchool",
           "schoolClass"
         ]
       },
@@ -1392,7 +1452,7 @@
           "defaultValue": {
             "mode": "inherited-field",
             "config": {
-              "sourceReferenceField": "schoolId",
+              "sourceReferenceField": "linkedSchool",
               "sourceValueField": "enumDropdown",
               "valueMapping": {
                 "C1": "1",
@@ -1408,7 +1468,7 @@
           "labelShort": "DoB",
           "anonymize": "retain-anonymized"
         },
-        "schoolId": {
+        "linkedSchool": {
           "dataType": "entity",
           "additional": "School",
           "label": "Linked School",
@@ -1421,7 +1481,7 @@
           "defaultValue": {
             "mode": "inherited-field",
             "config": {
-              "sourceReferenceField": "schoolId",
+              "sourceReferenceField": "linkedSchool",
               "sourceValueField": "enumDropdown"
             }
           },
@@ -1490,7 +1550,16 @@
         },
         "phone": {
           "dataType": "string",
-          "label": "Phone Number"
+          "label": "Phone Number",
+          "validators": {
+            "pattern": {
+              "pattern": "^[+0-9 ()/-]+$",
+              "message": "Enter a valid phone number"
+            },
+            "_warningOnly": [
+              "pattern"
+            ]
+          }
         },
         "address": {
           "dataType": "location",
@@ -1523,6 +1592,27 @@
         "email": {
           "dataType": "email",
           "label": "Email"
+        },
+        "identificationDocuments": {
+          "dataType": "schema-embed-array",
+          "label": "Identification Documents",
+          "additional": {
+            "documentType": {
+              "dataType": "string",
+              "label": "Document Type"
+            },
+            "documentNumber": {
+              "dataType": "string",
+              "label": "Document Number"
+            },
+            "issueDate": {
+              "dataType": "date",
+              "label": "Issue Date",
+              "validators": {
+                "readonlyAfterSet": true
+              }
+            }
+          }
         }
       }
     },
@@ -1574,7 +1664,7 @@
             "mode": "inherited-field",
             "config": {
               "sourceReferenceEntity": "Child",
-              "sourceReferenceField": "schoolId",
+              "sourceReferenceField": "linkedSchool",
               "sourceValueField": "center",
               "aggregation": "add"
             }
@@ -1607,6 +1697,9 @@
           "id": "numberField",
           "label": "Number Field",
           "dataType": "number",
+          "validators": {
+            "min": 0
+          },
           "displayCondition": {
             "enumDropdown": {
               "$in": [
@@ -1619,6 +1712,14 @@
           "id": "longTextField",
           "label": "Long Text Field",
           "dataType": "long-text"
+        },
+        "detailedDescriptionField": {
+          "id": "detailedDescriptionField",
+          "label": "Detailed Description (tall, full width)",
+          "dataType": "long-text",
+          "additional": {
+            "rows": 10
+          }
         },
         "dateOnlyField": {
           "id": "dateOnlyField",
@@ -1696,15 +1797,35 @@
         "entityField": {
           "id": "entityField",
           "label": "Entity Field",
+          "description": "Only offers the children of the logged-in user's \"Center\" (if the user has one)",
           "dataType": "entity",
-          "additional": "Child"
+          "additional": "Child",
+          "validators": {
+            "selectionCondition": {
+              "center": {
+                "$in": [
+                  "$current_user.center"
+                ]
+              }
+            }
+          }
         },
         "entityMultiField": {
           "id": "entityMultiField",
           "label": "Entity Multi Field",
+          "description": "Only offers the children linked in \"Entity Multi Field\" of the Parent school (if one is selected)",
           "dataType": "entity",
           "isArray": true,
-          "additional": "Child"
+          "additional": "Child",
+          "validators": {
+            "selectionCondition": {
+              "_id": {
+                "$in": [
+                  "$current_record.parentSchool.entityMultiField"
+                ]
+              }
+            }
+          }
         },
         "percentageField": {
           "id": "percentageField",
@@ -1759,7 +1880,7 @@
         "embeddedArrayOfObjects": {
           "id": "embeddedArrayOfObjects",
           "label": "Embedded Array of Objects",
-          "dataType": "schema-embed",
+          "dataType": "schema-embed-array",
           "additional": {
             "type": {
               "dataType": "string",
@@ -1773,8 +1894,55 @@
               "dataType": "date-range",
               "label": "embedded item period"
             }
+          }
+        },
+        "contactPersons": {
+          "id": "contactPersons",
+          "label": "Contact Persons",
+          "dataType": "schema-embed-array",
+          "additional": {
+            "user": {
+              "dataType": "entity",
+              "additional": "User",
+              "label": "User"
+            },
+            "role": {
+              "dataType": "string",
+              "label": "Role"
+            }
+          }
+        },
+        "childrenIdDocuments": {
+          "id": "childrenIdDocuments",
+          "label": "Identification Documents of Children",
+          "description": "Collects the Identification Documents of all children linked to this school",
+          "dataType": "schema-embed-array",
+          "additional": {
+            "documentType": {
+              "dataType": "string",
+              "label": "Document Type"
+            },
+            "documentNumber": {
+              "dataType": "string",
+              "label": "Document Number"
+            },
+            "issueDate": {
+              "dataType": "date",
+              "label": "Issue Date",
+              "validators": {
+                "readonlyAfterSet": true
+              }
+            }
           },
-          "isArray": true
+          "defaultValue": {
+            "mode": "inherited-field",
+            "config": {
+              "sourceReferenceEntity": "Child",
+              "sourceReferenceField": "linkedSchool",
+              "sourceValueField": "identificationDocuments",
+              "aggregation": "add"
+            }
+          }
         }
       },
       "hasPII": false
@@ -1832,6 +2000,7 @@
                         "childrenCenter",
                         "parentSchool",
                         "allCenters",
+                        "childrenIdDocuments",
                         "numberField",
                         "longTextField",
                         "percentageField",
@@ -1867,8 +2036,15 @@
                         "eventAttendanceField",
                         "eventAttendanceMapField",
                         "templateExportFileField",
-                        "embeddedArrayOfObjects"
+                        "embeddedArrayOfObjects",
+                        "contactPersons"
                       ]
+                    },
+                    {
+                      "fields": [
+                        "detailedDescriptionField"
+                      ],
+                      "fullWidth": true
                     }
                   ]
                 }
@@ -1905,10 +2081,70 @@
                 }
               }
             ]
+          },
+          {
+            "title": "Linked Children",
+            "components": [
+              {
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "Child",
+                  "property": "linkedSchool",
+                  "columns": [
+                    "name"
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
       "_id": "view:school/:id"
+    },
+    "entity:Todo": {
+      "attributes": {
+        "parentTask": {
+          "label": "Parent task",
+          "description": "The task that this task is a part (sub-task) of.",
+          "dataType": "entity",
+          "additional": "Todo",
+          "showInDetailsView": true
+        }
+      }
+    },
+    "view:todo/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "Todo",
+        "panels": [
+          {
+            "title": "Overview",
+            "components": [
+              {
+                "title": "",
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "subject",
+                        "deadline",
+                        "startDate",
+                        "description",
+                        "assignedTo",
+                        "relatedEntities",
+                        "parentTask",
+                        "repetitionInterval",
+                        "completed"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     "entity:HistoricalEntityData": {
       "label": "Observation",
@@ -1984,6 +2220,11 @@
         "email": {
           "dataType": "email",
           "label": "Email"
+        },
+        "center": {
+          "dataType": "configurable-enum",
+          "additional": "center",
+          "label": "Center"
         }
       },
       "enableUserAccounts": true
@@ -2190,6 +2431,141 @@
           }
         }
       }
+    },
+    "entity:Action": {
+      "label": "Action",
+      "labelPlural": "Actions",
+      "icon": "list-check",
+      "toStringAttributes": [
+        "title"
+      ],
+      "route": "action",
+      "attributes": {
+        "title": {
+          "label": "Title",
+          "dataType": "string",
+          "validators": {
+            "required": true
+          }
+        },
+        "parentAction": {
+          "label": "Parent action",
+          "dataType": "entity",
+          "additional": "Action"
+        },
+        "dependsOn": {
+          "label": "Depends on",
+          "dataType": "entity",
+          "additional": "Action"
+        },
+        "status": {
+          "label": "Status",
+          "dataType": "configurable-enum",
+          "additional": "action-status"
+        },
+        "responsible": {
+          "label": "Responsible",
+          "dataType": "entity",
+          "additional": "User"
+        },
+        "timeframe": {
+          "label": "Timeframe",
+          "dataType": "date-range"
+        }
+      }
+    },
+    "view:action": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "Action",
+        "columns": [
+          "title",
+          "status",
+          "responsible",
+          "timeframe"
+        ],
+        "filters": [
+          {
+            "id": "status"
+          },
+          {
+            "id": "responsible"
+          }
+        ],
+        "dataSource": {
+          "name": "hierarchy",
+          "config": {
+            "hierarchyFields": [
+              "parentAction",
+              "dependsOn"
+            ]
+          }
+        }
+      },
+      "_id": "view:action"
+    },
+    "view:action/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "Action",
+        "panels": [
+          {
+            "title": "Action",
+            "components": [
+              {
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "title",
+                        "status",
+                        "responsible",
+                        "timeframe"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "parentAction",
+                        "dependsOn"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Sub-actions",
+            "components": [
+              {
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "Action",
+                  "property": "parentAction",
+                  "dataSource": "hierarchy",
+                  "columns": [
+                    {
+                      "id": "title"
+                    },
+                    {
+                      "id": "status"
+                    },
+                    {
+                      "id": "responsible"
+                    },
+                    {
+                      "id": "timeframe",
+                      "visibleFrom": "md"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:action/:id"
     }
   }
 }

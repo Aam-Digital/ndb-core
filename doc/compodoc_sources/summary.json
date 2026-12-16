@@ -56,6 +56,10 @@
         "file": "../../src/app/core/config/README.md"
       },
       {
+        "title": "Filters and Conditions",
+        "file": "../../src/app/core/filter/README.md"
+      },
+      {
         "title": "User Roles and Permissions",
         "file": "../../src/app/core/permissions/README.md"
       },
@@ -78,6 +82,26 @@
       {
         "title": "Reports",
         "file": "../../src/app/features/reporting/README.md"
+      },
+      {
+        "title": "External Links",
+        "file": "../../src/app/features/external-links/README.md"
+      },
+      {
+        "title": "Template Export (File / PDF Generation)",
+        "file": "../../src/app/features/template-export/README.md"
+      },
+      {
+        "title": "Placeholders in Texts",
+        "file": "../../src/app/utils/placeholders/README.md"
+      },
+      {
+        "title": "Hierarchy of Records",
+        "file": "../../src/app/features/hierarchy/README.md"
+      },
+      {
+        "title": "Inherited Fields and Value Automation",
+        "file": "../../src/app/features/inherited-field/README.md"
       }
     ]
   },
@@ -116,6 +140,10 @@
         "file": "../../src/app/core/basic-datatypes/README.md"
       },
       {
+        "title": "Add a Form Validator",
+        "file": "../../src/app/core/common-components/entity-form/dynamic-form-validators/README.md"
+      },
+      {
         "title": "End-to-end tests",
         "file": "../../e2e/README.md"
       },
@@ -126,6 +154,10 @@
       {
         "title": "Display Related Entities",
         "file": "how-to-guides/entity-subrecord-component.md"
+      },
+      {
+        "title": "Extend Entity Lists and Tables",
+        "file": "../../src/app/core/common-components/entities-table/README.md"
       },
       {
         "title": "Log Errors",

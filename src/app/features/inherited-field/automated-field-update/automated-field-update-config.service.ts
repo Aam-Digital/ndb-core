@@ -1,6 +1,9 @@
 import { inject, Injectable } from "@angular/core";
 import { Entity, EntityConstructor } from "#src/app/core/entity/model/entity";
-import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
+import {
+  EntityMapperService,
+  storedRecordsOf,
+} from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { MatDialog } from "@angular/material/dialog";
 import {
@@ -11,26 +14,43 @@ import {
   UpdateTrigger,
 } from "./automated-field-update.types";
 import { lastValueFrom } from "rxjs";
+import { groupBy } from "lodash-es";
 import { DefaultValueConfigInheritedField } from "../inherited-field-config";
 import { Logging } from "#src/app/core/logging/logging.service";
+import { AlertService } from "#src/app/core/alerts/alert.service";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
-import { DatabaseIndexingService } from "#src/app/core/entity/database-indexing/database-indexing.service";
+import { EntityRelationsService } from "#src/app/core/entity/entity-mapper/entity-relations.service";
 import { asArray } from "#src/app/utils/asArray";
 import { addMissingValues } from "../add-missing-values";
 import { CommonValue, getCommonValue, isSameValue } from "../get-common-value";
-import { ChangeSet } from "./change-set";
+import { ChangeSet, getChangedFields, StartingChange } from "./change-set";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
-import { SessionSubject } from "#src/app/core/session/auth/session-info";
+import { EntityDatatype } from "#src/app/core/basic-datatypes/entity/entity.datatype";
 import {
   AffectedEntitiesCalculation,
   AffectedEntitiesContext,
   QueuedChange,
 } from "./affected-entities-calculation";
 
-/** the property of an entity that a reference index can be created for */
-type IndexedProperty = Parameters<
-  DatabaseIndexingService["generateIndexOnProperty"]
->[2];
+/** Whether the update changes the value of the record (not only listed to note that there is no value in common). */
+function changesValue(update: AffectedEntity): boolean {
+  return !isSameValue(update.newValue, update.savedValue);
+}
+
+/**
+ * Saving the updated records failed after some of them were already stored.
+ * Carries their previous versions, so that the caller can still undo what was saved.
+ */
+class PartiallySavedUpdatesError extends Error {
+  constructor(
+    readonly previousVersions: Entity[],
+    cause: unknown,
+  ) {
+    super("Some of the updated records were saved before the failure", {
+      cause,
+    });
+  }
+}
 
 /**
  * Service to automatically update related entities based on configured rules.
@@ -42,12 +62,9 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly entityMapper = inject(EntityMapperService);
   private readonly dialog = inject(MatDialog);
   private readonly entitySchemaService = inject(EntitySchemaService);
-  private readonly dbIndexing = inject(DatabaseIndexingService);
+  private readonly entityRelations = inject(EntityRelationsService);
   private readonly ability = inject(EntityAbility, { optional: true });
-  private readonly sessionInfo = inject(SessionSubject, { optional: true });
-
-  /** ids of the reference indexes that were already requested in this session */
-  private readonly requestedReferenceIndexes = new Set<string>();
+  private readonly alertService = inject(AlertService);
 
   /**
    * Track processed entity revisions to prevent duplicate automated status updates within the same save operation
@@ -55,21 +72,101 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   private readonly processedRevisions = new Set<string>();
 
   /**
-   * Applies rules to dependent entities based on changes in the provided entity.
-   * Also prompts user confirmation and saves updates if any changes were made.
-   * @param entity - The source entity whose changes should trigger updates
-   * @param entityBeforeChanges The state of the entity before changes were applied to identify what has changed
+   * Applies rules to dependent entities based on changes in the provided entities
+   * (see {@link applyRulesToChanges}).
+   * @param entities The changed entities (already saved)
+   * @param entitiesBeforeChanges The state of the entities before their change (in the same order)
+   * @return the updated entities as they were before the update (to undo it), without the changed entities themselves,
+   *   as the caller has them from before their change
    */
   public async applyRulesToDependentEntities(
-    entity: Entity,
-    entityBeforeChanges: Entity,
-  ): Promise<void> {
-    if (this.checkRefAlreadyProcessed(entity)) return;
-
-    await this.confirmAndSaveAffectedEntities({
+    entities: Entity | Entity[],
+    entitiesBeforeChanges: Entity | Entity[],
+  ): Promise<Entity[]> {
+    const before = asArray(entitiesBeforeChanges);
+    const changes = asArray(entities).map((entity, i) => ({
       entity,
-      before: entityBeforeChanges,
-    });
+      before: before[i],
+    }));
+    const previousVersions = await this.applyRulesToChanges(changes);
+
+    const changedIds = new Set(changes.map(({ entity }) => entity.getId()));
+    return previousVersions.filter((entity) => !changedIds.has(entity.getId()));
+  }
+
+  /**
+   * Applies rules to dependent entities based on the changes of the given records.
+   * Also prompts user confirmation and saves updates if any changes were made.
+   * Several changed records (e.g. of a bulk edit) are covered together in one dialog.
+   * A removed record (e.g. the discarded record of a merge) is given with its last state as `entity` and `before`.
+   * A failure is reported and shown to the user here, as the changed records themselves are already saved.
+   * @return the updated entities as they were before the update (to undo it),
+   *   including a changed record that the update changed again (as it was after its own change)
+   */
+  public async applyRulesToChanges(
+    changes: Pick<StartingChange, "entity" | "before" | "removed">[],
+  ): Promise<Entity[]> {
+    let previousVersions: Entity[];
+    try {
+      previousVersions = await this.updateEntitiesDependingOn(changes);
+    } catch (error) {
+      const failure =
+        error instanceof PartiallySavedUpdatesError ? error.cause : error;
+      Logging.error(
+        "AutomatedFieldUpdateConfigService: Could not update the linked records after saving",
+        failure,
+      );
+      this.alertService.addDanger(
+        $localize`The linked records could not be updated.`,
+      );
+      // the records that were saved before the failure can still be undone
+      previousVersions =
+        error instanceof PartiallySavedUpdatesError
+          ? error.previousVersions
+          : [];
+    }
+    return previousVersions;
+  }
+
+  private async updateEntitiesDependingOn(
+    changes: Pick<StartingChange, "entity" | "before" | "removed">[],
+  ): Promise<Entity[]> {
+    const triggers: UpdateTrigger[] = changes
+      .map(({ entity, before, removed }) => ({
+        entity,
+        before,
+        removed,
+        changedFields: getChangedFields(removed ? undefined : entity, before),
+      }))
+      .filter(
+        (trigger) =>
+          this.isTrigger(trigger) && !this.checkRefAlreadyProcessed(trigger),
+      );
+    if (triggers.length === 0) return [];
+
+    const { previousVersions } =
+      await this.confirmAndSaveAffectedEntities(triggers);
+    return previousVersions;
+  }
+
+  /**
+   * Whether the change starts an update: a change that is passed on (saving also changes e.g. the update time),
+   * or a new or removed record or changed links, as only these show which records link to them.
+   */
+  private isTrigger(trigger: UpdateTrigger): boolean {
+    if (trigger.removed || trigger.before.isNew) return true;
+    if (this.hasChangedLinks(trigger)) return true;
+    return (
+      this.getTriggeredRules(trigger.entity, { ...trigger, level: 0 }).length >
+      0
+    );
+  }
+
+  private hasChangedLinks({ entity, changedFields }: UpdateTrigger): boolean {
+    const schema = entity.getSchema();
+    return changedFields.some(
+      (field) => schema.get(field)?.dataType === EntityDatatype.dataType,
+    );
   }
 
   /**
@@ -90,30 +187,34 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    * regardless of whether the field was changed recently.
    * @return whether there were any linked entities to update
    */
-  public updateLinkedRecords(
+  public async updateLinkedRecords(
     entity: Entity,
     fieldId: string,
   ): Promise<boolean> {
-    return this.confirmAndSaveAffectedEntities({
-      entity,
-      before: entity,
-      fieldId,
-    });
+    const { hasAffectedEntities } = await this.confirmAndSaveAffectedEntities([
+      {
+        entity,
+        before: entity,
+        changedFields: [fieldId],
+        onlyLinkedEntities: true,
+      },
+    ]);
+    return hasAffectedEntities;
   }
 
   /**
    * Find the entities that the rules would update, level by level up the hierarchy
    * (see {@link AffectedEntitiesCalculation}).
-   * @param trigger the change that starts the update
+   * @param triggers the changes that start the update
    * @param enteredValues values the user entered for affected entities (database format),
    *   which the entities above are based on instead of the suggestions
    * @return the affected entities, ordered by level
    */
   private findAffectedEntities(
-    trigger: UpdateTrigger,
+    triggers: UpdateTrigger[],
     enteredValues: EnteredValue[] = [],
   ): Promise<AffectedEntity[]> {
-    return new AffectedEntitiesCalculation(this, trigger, enteredValues).run();
+    return new AffectedEntitiesCalculation(this, triggers, enteredValues).run();
   }
 
   /**
@@ -149,14 +250,6 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     );
   }
 
-  /**
-   * Whether the user may read records of the type.
-   * Until the permissions are loaded, this is not known (the server checks them anyway).
-   */
-  private canRead(entityType: EntityConstructor): boolean {
-    return !this.ability?.initialized || this.ability.can("read", entityType);
-  }
-
   private getRulesUsingFieldAsSource(
     entityType: EntityConstructor,
     fieldId: string,
@@ -169,9 +262,13 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   /**
    * skip if already processed this specific entity revision
    * Note views can otherwise open multiple overlapping dialogs (because the note-details component contains three components, all sharing the same form instance)
+   * A removed record keeps the revision of its last save, which may have been processed already (e.g. created in a form).
    */
-  private checkRefAlreadyProcessed(entity: Entity): boolean {
-    const entityKey = `${entity.getId()}-${entity._rev}`;
+  private checkRefAlreadyProcessed({
+    entity,
+    removed,
+  }: UpdateTrigger): boolean {
+    const entityKey = `${entity.getId()}-${entity._rev}${removed ? "-removed" : ""}`;
     const alreadyProcessed = this.processedRevisions.has(entityKey);
     this.processedRevisions.add(entityKey);
     return alreadyProcessed;
@@ -375,11 +472,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
 
   /**
    * Load the records of the given type that reference the given entity in the given field
-   * (a single reference or a list of references) through a database index,
-   * instead of loading and checking all records of the type.
-   * If the index cannot be used (e.g. it cannot be created in online-only mode,
-   * or for a visitor without an account, who the server does not let query indexes),
-   * all records of the type are loaded and checked instead.
+   * (see {@link EntityRelationsService.loadLinkingToEntities}).
    */
   public async loadRecordsLinkingTo(
     entityType: string | EntityConstructor,
@@ -390,70 +483,15 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       typeof entityType === "string"
         ? this.entityRegistry.get(entityType)
         : entityType;
-    if (!ctor?.schema.has(referenceField) || !this.canRead(ctor)) {
+    if (!ctor) {
       return [];
     }
-
-    if (this.sessionInfo && !this.sessionInfo.value) {
-      return this.loadAllRecordsLinkingTo(ctor, referenceField, entityId);
-    }
-
-    try {
-      return await this.queryLinkingRecordsIndex(
-        ctor,
-        referenceField,
-        entityId,
-      );
-    } catch (error) {
-      // the expected fallback described above, which still finds all linked records
-      Logging.debug(
-        "AutomatedFieldUpdateConfigService: Could not use the index of linked records, loading all records of the type instead",
-        { entityType: ctor.ENTITY_TYPE, referenceField },
-        error,
-      );
-      return this.loadAllRecordsLinkingTo(ctor, referenceField, entityId);
-    }
-  }
-
-  private async loadAllRecordsLinkingTo(
-    ctor: EntityConstructor,
-    referenceField: string,
-    entityId: string,
-  ): Promise<Entity[]> {
-    return (await this.entityMapper.loadType(ctor)).filter((record) =>
-      asArray(record[referenceField]).includes(entityId),
-    );
-  }
-
-  private async queryLinkingRecordsIndex(
-    ctor: EntityConstructor,
-    referenceField: string,
-    entityId: string,
-  ): Promise<Entity[]> {
-    const indexId = `linking_${ctor.ENTITY_TYPE}_${referenceField}`;
-    if (!this.requestedReferenceIndexes.has(indexId)) {
-      this.requestedReferenceIndexes.add(indexId);
-      // the query below waits until the index is ready
-      this.dbIndexing
-        .generateIndexOnProperty(
-          indexId,
-          ctor,
-          referenceField as IndexedProperty,
-        )
-        .catch((error) =>
-          Logging.warn(
-            "AutomatedFieldUpdateConfigService: Could not create the index of linked records",
-            { indexId },
-            error,
-          ),
-        );
-    }
-
-    return this.dbIndexing.queryIndexDocs(
+    const linking = await this.entityRelations.loadLinkingToEntities(
+      [entityId],
       ctor,
-      `${indexId}/by_${referenceField}`,
-      entityId,
+      referenceField,
     );
+    return linking.get(entityId) ?? [];
   }
 
   /**
@@ -533,22 +571,12 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
         entityId,
       );
     } catch (error) {
-      const context = { entityType: entityType?.ENTITY_TYPE, entityId };
-      const status = error?.["status"] ?? error?.["statusCode"];
-      if (status === 401 || status === 403) {
-        // the user simply has no read access to the linked entity - expected for some roles
-        Logging.debug(
-          "AutomatedFieldUpdateConfigService: No permission to load linked entity",
-          context,
-          error,
-        );
-      } else {
-        Logging.warn(
-          "AutomatedFieldUpdateConfigService: Failed to load linked entity",
-          context,
-          error,
-        );
-      }
+      // e.g. no read access to the linked entity - expected for some roles
+      Logging.warn(
+        "AutomatedFieldUpdateConfigService: Failed to load linked entity",
+        error,
+        { entityType: entityType?.ENTITY_TYPE, entityId },
+      );
       return undefined;
     }
   }
@@ -556,37 +584,45 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
   /**
    * Find the entities affected by the change and open a dialog to confirm their updates with the user.
    * Saves entities only if the user confirms the changes.
-   * @return whether there were any affected entities
+   * @return whether there were any affected entities, and the saved entities as they were before (to undo the update)
    */
   private async confirmAndSaveAffectedEntities(
-    trigger: UpdateTrigger,
-  ): Promise<boolean> {
-    const affectedEntities = await this.findAffectedEntities(trigger);
-    if (affectedEntities.length === 0) return false;
+    triggers: UpdateTrigger[],
+  ): Promise<{ hasAffectedEntities: boolean; previousVersions: Entity[] }> {
+    const affectedEntities = await this.findAffectedEntities(triggers);
+    if (affectedEntities.length === 0) {
+      return { hasAffectedEntities: false, previousVersions: [] };
+    }
 
     const userConfirmed = await this.showConfirmationDialog(
       affectedEntities,
-      trigger,
+      triggers,
     );
-    if (!userConfirmed) return true;
+    const previousVersions = userConfirmed
+      ? await this.saveUpdates(userConfirmed)
+      : [];
+    return { hasAffectedEntities: true, previousVersions };
+  }
 
+  /**
+   * Save the confirmed values of the affected entities.
+   * @return the updated entities as they were before (to undo the update)
+   */
+  private async saveUpdates(updates: AffectedEntity[]): Promise<Entity[]> {
     // Todo: Currently if there are multiple rule set for same entity and field, we are showing in UI as multiple entries,
     // we need a proper UI to show the same entity and field with multiple values
-    const updatesByEntityId = new Map<string, AffectedEntity[]>();
-    userConfirmed.forEach((update) => {
-      const existing = updatesByEntityId.get(update.id) || [];
-      existing.push(update);
-      updatesByEntityId.set(update.id, existing);
-    });
+    const updatesByEntityId = groupBy(updates, (update) => update.id);
 
     const entitiesToSave: Entity[] = [];
-    updatesByEntityId.forEach((updates) => {
+    const previousVersions: Entity[] = [];
+    Object.values(updatesByEntityId).forEach((updates) => {
       const entity = updates[0].affectedEntity;
       // e.g. records only listed to note that their linked records have no value in common
       const changes = updates.filter(
-        (update) => entity && !isSameValue(update.newValue, update.savedValue),
+        (update) => entity && changesValue(update),
       );
       if (changes.length > 0) {
+        previousVersions.push(entity.copy());
         changes.forEach((update) => {
           entity[update.targetFieldId] =
             this.entitySchemaService.valueToEntityFormat(
@@ -599,8 +635,19 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     });
 
     // together, so that none of them is saved if the user may not save one of them
-    await this.entityMapper.saveAll(entitiesToSave);
-    return true;
+    try {
+      await this.entityMapper.saveAll(entitiesToSave);
+    } catch (error) {
+      const storedIds = new Set(
+        storedRecordsOf(entitiesToSave, error).map((e) => e.getId()),
+      );
+      if (storedIds.size === 0) throw error;
+      throw new PartiallySavedUpdatesError(
+        previousVersions.filter((e) => storedIds.has(e.getId())),
+        error,
+      );
+    }
+    return previousVersions;
   }
 
   /**
@@ -609,7 +656,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
    */
   private async showConfirmationDialog(
     entitiesToUpdate: AffectedEntity[],
-    trigger: UpdateTrigger,
+    triggers: UpdateTrigger[],
   ): Promise<AffectedEntity[] | null> {
     // loaded lazily to avoid a circular import (dialog -> field edit -> inherited value button -> this service)
     const { AutomatedFieldUpdateComponent } =
@@ -618,9 +665,9 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
       maxHeight: "90vh",
       data: {
         entities: entitiesToUpdate,
-        trigger,
+        triggers,
         recalculate: (enteredValues: EnteredValue[]) =>
-          this.findAffectedEntities(trigger, enteredValues),
+          this.findAffectedEntities(triggers, enteredValues),
       },
     });
     return await lastValueFrom(dialogRef.afterClosed());

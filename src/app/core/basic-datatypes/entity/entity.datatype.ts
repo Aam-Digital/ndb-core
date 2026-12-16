@@ -28,9 +28,7 @@ import {
   ColumnImportInput,
   ExportColumnMapping,
   ExportContext,
-  referenceIdConditions,
 } from "../../entity/default-datatype/default.datatype";
-import type { DataFilter } from "../../filter/filters/filters";
 import {
   EXPORT_BATCH_SIZE,
   loadReadableEntityName,
@@ -59,15 +57,7 @@ export class EntityDatatype extends StringDatatype {
   override viewComponent = "DisplayEntity";
   override importConfigComponent = "EntityImportConfig";
   override importAllowsMultiMapping = true;
-
-  /** Stored as the plain id string, or as an array of them when `isArray` is set. */
-  override getReferenceSelector(
-    fieldId: string,
-    schemaField: EntitySchemaField,
-    referencedId: string,
-  ): DataFilter<any>[] {
-    return referenceIdConditions(fieldId, referencedId);
-  }
+  override offersOptions = true;
 
   override getExportColumns(
     schemaField: EntitySchemaField,
@@ -361,7 +351,7 @@ export class EntityDatatype extends StringDatatype {
             ),
           );
         } catch (error) {
-          Logging.error("Error loading entities for import mapping:", error);
+          Logging.error("Error loading entities for import mapping", error);
           // cache the empty result so the failing type is not retried for every
           // other field referencing it in this same import run
           context.setEntitiesOfType(type, []);

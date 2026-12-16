@@ -1,5 +1,6 @@
 import { EmailDatatype } from "#src/app/core/basic-datatypes/string/email.datatype";
 import { Entity, EntityConstructor } from "#src/app/core/entity/model/entity";
+import { getSavedRecord } from "#src/app/core/entity/model/embedded-entity";
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import {
@@ -62,9 +63,10 @@ export class EmailClientService {
       return false;
     }
 
-    const filteredEntities = entityList.filter(
-      (e) => !excludedEntities.includes(e),
-    );
+    // for an embedded entry (e.g. a row of an embedded table), the template and note refer to the record holding it
+    const filteredEntities = entityList
+      .filter((e) => !excludedEntities.includes(e))
+      .map(getSavedRecord);
 
     const result = await this.selectTemplate(
       filteredEntities[0],
@@ -134,7 +136,7 @@ export class EmailClientService {
         text: $localize`If nothing is happening, please check your default email client. <a href="https://chatwoot.help/hc/aam-digital/articles/1756720692-send-e_mail-and-use-mail-templates" target="_blank">link to user guide</a>`,
         closeButton: true,
         buttons: [{ text: $localize`Continue` }],
-      } as ConfirmationDialogConfig,
+      } satisfies ConfirmationDialogConfig,
     });
 
     setTimeout(() => {

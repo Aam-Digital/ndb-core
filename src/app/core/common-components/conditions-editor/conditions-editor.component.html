@@ -9,36 +9,47 @@
       value="any"
       matTooltip='A record matches as soon as one of the conditions below applies ("or").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (or)
+      "
     >
-      Any
+      Any condition matches
     </mat-button-toggle>
     <mat-button-toggle
       value="all"
       matTooltip='A record matches only if every one of the conditions below applies ("and").'
       i18n-matTooltip
-      i18n
+      i18n="
+        Option of a toggle choosing how several conditions are combined (and)
+      "
     >
-      All
+      All conditions match
     </mat-button-toggle>
   </mat-button-toggle-group>
-  <span i18n>of the following conditions match</span>
 </div>
 
-<div class="conditions-container">
+<div
+  class="conditions-container"
+  [class.has-compare-mode]="!!currentRecordType()"
+>
   <div class="conditions-list flex-column">
     @for (
       condition of conditionsArray();
       track $index;
       let conditionId = $index
     ) {
+      @let reference = rowReferences()[conditionId];
       <div class="condition-item flex-row flex-wrap gap-regular align-center">
         <mat-form-field class="field-selector">
           <mat-label i18n>Field</mat-label>
           <app-entity-field-select
-            [entityType]="entityConstructor"
+            [entityType]="entityConstructor()"
+            [options]="conditionFields().options"
+            [excludedFields]="conditionFields().excludedFields"
             [value]="getConditionField(condition)"
-            [showInternalIdField]="showInternalIdField()"
+            [showInternalIdField]="
+              showInternalIdField() || !!currentRecordType()
+            "
             (valueChange)="onConditionFieldChange(conditionId, $event)"
           ></app-entity-field-select>
         </mat-form-field>
@@ -59,13 +70,50 @@
           conditionFormFieldConfigs.get(conditionId + "");
           as formFieldConfig
         ) {
-          @if (conditionFormControls.get(conditionId + ""); as formControl) {
+          @if (reference.mode !== "value") {
+            <mat-form-field class="value-input" floatLabel="always">
+              @if (reference.mode === "user") {
+                <mat-label i18n>Field of the current user</mat-label>
+              } @else {
+                <mat-label i18n>Field of the edited record</mat-label>
+              }
+              <app-entity-field-select
+                [options]="
+                  reference.mode === 'user'
+                    ? userFieldOptions()
+                    : referenceFieldOptions()
+                "
+                [value]="reference.referencedField"
+                [hideOption]="referenceFieldFilters.get(conditionId + '')"
+                (valueChange)="onReferencedFieldChange(conditionId, $event)"
+              ></app-entity-field-select>
+              @if (currentRecordType()) {
+                <div matSuffix>
+                  <ng-container
+                    [ngTemplateOutlet]="compareMode"
+                    [ngTemplateOutletContext]="{ $implicit: conditionId }"
+                  ></ng-container>
+                </div>
+              }
+            </mat-form-field>
+          } @else if (
+            conditionFormControls.get(conditionId + "");
+            as formControl
+          ) {
             <mat-form-field class="value-input" floatLabel="always">
               <mat-label>{{ formFieldConfig.label }}</mat-label>
               <app-dynamic-edit
                 [formFieldConfig]="formFieldConfig"
                 [formControl]="formControl"
               ></app-dynamic-edit>
+              @if (currentRecordType()) {
+                <div matSuffix>
+                  <ng-container
+                    [ngTemplateOutlet]="compareMode"
+                    [ngTemplateOutletContext]="{ $implicit: conditionId }"
+                  ></ng-container>
+                </div>
+              }
             </mat-form-field>
           }
         }
@@ -87,8 +135,8 @@
     <div class="hint margin-top-regular">{{ combinatorHint() }}</div>
 
     <div class="button-row flex-row gap-small">
-      <app-icon-button icon="plus" (buttonClick)="addCondition()" i18n>
-        Add Condition
+      <app-icon-button icon="plus" (buttonClick)="addCondition()"
+        >&ngsp;<ng-container i18n>Add Condition</ng-container>
       </app-icon-button>
 
       <app-icon-button icon="code" (buttonClick)="openJsonEditor()">
@@ -97,3 +145,47 @@
     </div>
   </div>
 </div>
+
+<!-- whether a row compares with a fixed value, a field of the edited record or a field of the current user -->
+<ng-template #compareMode let-conditionId>
+  <mat-button-toggle-group
+    class="compare-mode"
+    [value]="rowReferences()[conditionId].mode"
+    (change)="setCompareMode(conditionId, $event.value)"
+    [disabled]="disabled"
+    hideSingleSelectionIndicator
+    aria-label="Compared with"
+    i18n-aria-label
+  >
+    <mat-button-toggle
+      value="value"
+      aria-label="a fixed value"
+      i18n-aria-label
+      matTooltip="a fixed value"
+      i18n-matTooltip
+    >
+      <app-fa-dynamic-icon icon="circle"></app-fa-dynamic-icon>
+    </mat-button-toggle>
+    <mat-button-toggle
+      value="record"
+      aria-label="a field of the edited record"
+      i18n-aria-label
+      matTooltip="a field of the edited record"
+      i18n-matTooltip
+    >
+      <app-fa-dynamic-icon
+        icon="circle-left"
+        class="mirror-in-rtl"
+      ></app-fa-dynamic-icon>
+    </mat-button-toggle>
+    <mat-button-toggle
+      value="user"
+      aria-label="a field of the current user"
+      i18n-aria-label
+      matTooltip="a field of the current user"
+      i18n-matTooltip
+    >
+      <app-fa-dynamic-icon icon="user"></app-fa-dynamic-icon>
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</ng-template>

@@ -20,7 +20,11 @@
   }
 
   <form [formGroup]="form">
-    <mat-tab-group formGroupName="schemaFields" [dynamicHeight]="true">
+    <mat-tab-group
+      formGroupName="schemaFields"
+      [dynamicHeight]="true"
+      [(selectedIndex)]="selectedTab"
+    >
       <mat-tab label="Basics" i18n-label>
         <div class="grid-layout margin-top-regular">
           <div class="entity-form-cell">
@@ -31,7 +35,10 @@
               ></app-translatable-text-input>
               @if (schemaFieldsForm.get("label").hasError("uniqueProperty")) {
                 <mat-error>
-                  {{ schemaFieldsForm.get("label").getError("uniqueProperty") }}
+                  {{
+                    schemaFieldsForm.get("label").getError("uniqueProperty")
+                      .errorMessage
+                  }}
                 </mat-error>
               }
             </mat-form-field>
@@ -62,7 +69,7 @@
 
             <mat-form-field>
               <mat-label>
-                <span i18n> Description</span>
+                <span i18n>Description</span>
                 <fa-icon
                   icon="question-circle"
                   matTooltip="The description provides additional explanation or context about this field. It is usually displayed as a help icon with tooltip."
@@ -101,7 +108,7 @@
               }
               @if (fieldIdForm.hasError("uniqueProperty")) {
                 <mat-error>
-                  {{ fieldIdForm.getError("uniqueProperty") }}
+                  {{ fieldIdForm.getError("uniqueProperty").errorMessage }}
                 </mat-error>
               }
             </mat-form-field>
@@ -236,6 +243,25 @@
                 Offer predefined periods
               </mat-checkbox>
             }
+
+            <!-- "additional" as raw JSON for datatypes without a specific UI for it -->
+            @if (rawJsonAdditionalTooltip(); as tooltip) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="margin-top-regular"
+                [color]="additionalValue() ? 'accent' : undefined"
+                [disabled]="additionalForm.disabled"
+                (click)="editAdditionalAsJson()"
+                [matTooltip]="tooltip"
+              >
+                <app-fa-dynamic-icon
+                  icon="code"
+                  class="standard-icon-with-text"
+                ></app-fa-dynamic-icon>
+                <span i18n>Edit Type Details (JSON)</span>
+              </button>
+            }
           </div>
         </div>
       </mat-tab>
@@ -274,8 +300,6 @@
 
             <app-admin-display-condition-button
               class="margin-top-regular"
-              target="field"
-              [showLabel]="true"
               [entityType]="data.entityType"
               [condition]="schemaFieldsForm.get('displayCondition').value"
               (conditionChange)="
@@ -293,6 +317,8 @@
               [entitySchemaField]="data.entitySchemaField"
               [entityType]="data.entityType"
               [dataType]="selectedDataType()"
+              [additional]="additionalValue()"
+              [linkedEntityType]="selectionConditionTargetType()"
               (entityValidatorChanges)="entityFieldValidatorChanges($event)"
               (entitySchemaFieldChanges)="onEntitySchemaFieldChanges($event)"
             ></app-configure-entity-field-validator>
