@@ -95,8 +95,8 @@ Register it in the component registry like other dynamic components
 (`@DynamicComponent("MyCustomAdditionalConfig")` and `components.addAll` in your module).
 
 Reuse `JsonAdditionalConfig` for options that have no specific UI yet:
-it edits `additional` as raw JSON, with `additionalConfigDescription` shown as the tooltip
-(the `long-text` datatype uses it for its `rows` and `maxRows`).
+it edits `additional` as raw JSON, with `additionalConfigDescription` shown as the tooltip.
+`long-text`, `file`, `photo` and `time-interval` use it.
 Always set that description when reusing it, with an example of the options:
 it is the only explanation admins get of what they can write there.
 
