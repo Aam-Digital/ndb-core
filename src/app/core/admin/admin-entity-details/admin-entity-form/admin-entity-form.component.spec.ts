@@ -125,7 +125,7 @@ describe("AdminEntityFormComponent", () => {
     await fixture.whenStable();
 
     const noteUserFacingFields = Array.from(TestEntity.schema.entries())
-      .filter(([key, value]) => !value.isInternalField)
+      .filter(([key, value]) => !value.internalField)
       .sort(([aId, a], [bId, b]) => a.label.localeCompare(b.label))
       .map(([key]) => key);
     expect(component.availableFields()).toEqual([
@@ -145,7 +145,7 @@ describe("AdminEntityFormComponent", () => {
     await fixture.whenStable();
 
     const noteUserFacingFields = Array.from(TestEntity.schema.entries())
-      .filter(([key, value]) => !value.isInternalField)
+      .filter(([key, value]) => !value.internalField)
       .sort(([aId, a], [bId, b]) => a.label.localeCompare(b.label))
       .map(([key]) => key);
     // identical to a config without the empty entries: they are dropped, everything else still works

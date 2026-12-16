@@ -1,9 +1,9 @@
 import { Injectable, Signal, computed, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { firstValueFrom, of } from "rxjs";
-import { catchError } from "rxjs/operators";
+import { firstValueFrom } from "rxjs";
 
 import { Config } from "../../config/config";
+import { Logging } from "../../logging/logging.service";
 import { PermissionsConfigService } from "../../permissions/permissions-config.service";
 import { SessionSubject } from "../../session/auth/session-info";
 import {
@@ -65,6 +65,21 @@ export interface RoleWithPermissions {
 }
 
 /**
+ * The result of {@link RolePermissionsService.loadRoles}.
+ */
+export interface LoadedRoles {
+  roles: RoleWithPermissions[];
+
+  /**
+   * Whether the roles could not be loaded from the authentication server
+   * (e.g. the account lacks the permission, or the server is unreachable).
+   * The roles then only contain the keys of the permissions config,
+   * so roles without own permission rules are missing.
+   */
+  authServerUnavailable: boolean;
+}
+
+/**
  * Load and update the roles and their permission rules
  * stored in the Config:Permissions document and the authentication server.
  */
@@ -112,13 +127,20 @@ export class RolePermissionsService {
    * All roles, merged from permissions config keys and realm roles:
    * always starting with the virtual "_default" and "_public" roles,
    * followed by all other config keys and remaining realm roles.
+   * If the authentication server fails, the config roles are still returned.
    */
-  async loadRoles(): Promise<RoleWithPermissions[]> {
+  async loadRoles(): Promise<LoadedRoles> {
     const rules: DatabaseRules =
       (await this.loadPermissionsConfig()).data ?? {};
-    const keycloakRoles: Role[] = await firstValueFrom(
-      this.userAdminService.getAllRoles().pipe(catchError(() => of([]))),
-    );
+    let keycloakRoles: Role[] = [];
+    let authServerUnavailable = false;
+    try {
+      keycloakRoles = await firstValueFrom(this.userAdminService.getAllRoles());
+    } catch (err) {
+      // the caller tells the user, e.g. the account lacks the "view-realm" role
+      Logging.debug("Could not load roles from the authentication server", err);
+      authServerUnavailable = true;
+    }
 
     const roles: RoleWithPermissions[] = RESERVED_ROLES.map((reservedRole) => ({
       name: reservedRole.key,
@@ -152,7 +174,7 @@ export class RolePermissionsService {
       });
     }
 
-    return roles;
+    return { roles, authServerUnavailable };
   }
 
   /**

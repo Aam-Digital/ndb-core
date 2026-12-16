@@ -67,7 +67,12 @@ test("Template-export action generates a file in the selected format, including 
   await page.getByRole("button", { name: "Edit" }).click();
 
   await page.getByRole("button", { name: "Add related records" }).click();
-  await page.getByRole("combobox", { name: "Related records" }).click();
+  await page.getByPlaceholder("Select related records").first().click();
+  // the selection is an autocomplete: typing narrows the options down to the matching ones
+  const options = page.getByRole("option");
+  await expect(options.filter({ hasNotText: "Notes" }).first()).toBeVisible();
+  await page.getByPlaceholder("Select related records").last().fill("Notes");
+  await expect(options.filter({ hasNotText: "Notes" })).toHaveCount(0);
   await page.getByRole("option", { name: /^Notes \(linked through/ }).click();
   await expect(
     page.getByText("{d._related.Note.relatedEntities[i].subject}"),

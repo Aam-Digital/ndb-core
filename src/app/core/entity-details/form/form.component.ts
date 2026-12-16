@@ -1,3 +1,4 @@
+import { errorMessageForUser } from "#src/app/core/common-components/entity-form/entity-save-error";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -97,7 +98,7 @@ export class FormComponent<E extends Entity> {
       }
     } catch (err) {
       if (!(err instanceof InvalidFormFieldError)) {
-        this.alertService.addDanger(err.message);
+        this.alertService.addDanger(errorMessageForUser(err));
       }
     }
   }

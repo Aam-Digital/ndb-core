@@ -8,7 +8,7 @@ import {
   shareReplay,
   tap,
 } from "rxjs/operators";
-import { from, Observable, of, throwError } from "rxjs";
+import { defer, EMPTY, from, Observable, of, throwError } from "rxjs";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FileService } from "./file.service";
 import { Logging } from "#src/app/core/logging/logging.service";
@@ -19,6 +19,7 @@ import { NAVIGATOR_TOKEN } from "#src/app/utils/di-tokens";
 import { NotAvailableOfflineError } from "#src/app/core/session/not-available-offline.error";
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { SyncedPouchDatabase } from "#src/app/core/database/pouchdb/synced-pouch-database";
+import { failedHttpResponse } from "#src/app/utils/failed-http-response";
 
 /**
  * Stores the files in the CouchDB.
@@ -45,11 +46,25 @@ export class CouchdbFileService extends FileService {
       this.runFileUpload(file, entity, property),
     );
     this.reportProgress($localize`Uploading "${file.name}"`, obs);
-    this.cache[`${entity.getId()}/${property}`] = obs.pipe(
+    const path = `${entity.getId()}/${property}`;
+    const cached: Observable<string> = obs.pipe(
       last(),
       map(() => URL.createObjectURL(file)),
+      // the uploader handles the failure; `loadFile` subscribers during the upload must not receive it
+      catchError(() => EMPTY),
       shareReplay(),
     );
+    this.cache[path] = cached;
+    // drop a failed upload right away (`obs` is already running, this starts no request):
+    // a later `loadFile` would run the upload again and then load nothing, instead of the stored file
+    obs.subscribe({
+      error: () => {
+        // a newer upload of the same file may have replaced this entry already
+        if (this.cache[path] === cached) {
+          delete this.cache[path];
+        }
+      },
+    });
     return obs;
   }
 
@@ -131,18 +146,54 @@ export class CouchdbFileService extends FileService {
 
   private runAllFilesRemoval(entity: Entity) {
     const attachmentPath = `${this.attachmentsUrl}/${entity.getId()}`;
-    return this.httpClient.get<{ _rev: string }>(attachmentPath).pipe(
-      concatMap(({ _rev }) =>
-        this.httpClient.delete(`${attachmentPath}?rev=${_rev}`),
-      ),
+    // deferred: the sync must only start when this job's turn in the queue comes
+    return defer(() => this.ensureDocIsSynced()).pipe(
+      concatMap(() => this.isDeletedOnServer(entity)),
+      concatMap((deleted) => {
+        if (!deleted) {
+          Logging.debug(
+            "keeping files: record still exists on the server",
+            entity.getId(),
+          );
+          return of({ ok: true });
+        }
+        return this.httpClient
+          .get<{ _rev: string }>(attachmentPath)
+          .pipe(
+            concatMap(({ _rev }) =>
+              this.httpClient.delete(`${attachmentPath}?rev=${_rev}`),
+            ),
+          );
+      }),
       catchError((err) => {
-        if (err.status === HttpStatusCode.NotFound) {
+        if (failedHttpResponse(err)?.status === HttpStatusCode.NotFound) {
           return of({ ok: true });
         } else {
           throw err;
         }
       }),
     );
+  }
+
+  /**
+   * A "remove" update of the local database is not always a deletion on the server
+   * (e.g. a local purge of records the user may no longer read).
+   * Deleting the files then would destroy them although their record still exists.
+   */
+  private isDeletedOnServer(entity: Entity): Observable<boolean> {
+    return this.httpClient
+      .get(
+        `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/${entity.getId()}`,
+      )
+      .pipe(
+        map(() => false),
+        catchError((err) => {
+          if (failedHttpResponse(err)?.status === HttpStatusCode.NotFound) {
+            return of(true);
+          }
+          throw err;
+        }),
+      );
   }
 
   protected override getShowFileUrl(entity: Entity, property: string): string {

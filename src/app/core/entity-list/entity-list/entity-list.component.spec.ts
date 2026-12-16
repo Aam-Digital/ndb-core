@@ -518,6 +518,34 @@ describe("EntityListComponent", () => {
     }
   });
 
+  it("should also preselect the fields the data source asks to export", async () => {
+    vi.useFakeTimers();
+    try {
+      createComponent();
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+
+      component.columnsToDisplay = ["name"];
+      vi.spyOn(
+        component.recordsDataSource(),
+        "extraExportFieldIds",
+      ).mockReturnValue(["ref"]);
+      const openSpy = vi
+        .spyOn(TestBed.inject(MatDialog), "open")
+        .mockImplementation(() => makeMatDialogRef());
+
+      component.openExportDialog();
+
+      const preselected = (openSpy.mock.calls[0][1] as any).data
+        .preselectedExportConfig as any[];
+      expect(preselected.map((c) => c.query)).toEqual(
+        expect.arrayContaining([".name", ".ref", ".ref_readable"]),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     {
       session: SessionType.synced,

@@ -108,7 +108,8 @@ All traffic between browser, application server, database and Keycloak is expect
 
 ## Keeping the code base secure
 
-- Dependencies are updated continuously through automated pull requests and scanned for known vulnerabilities on every push to `master` and weekly (Snyk, reported into GitHub code scanning).
+- Dependencies are updated continuously through automated pull requests (Renovate). When GitHub reports a vulnerability in a dependency, Renovate opens a pull request for the fix right away.
+- Every pull request is checked for vulnerable dependencies, leaked secrets and insecure configuration (Qlty). GitHub code scanning analyses the code for security issues (CodeQL), and the published Docker image is scanned for known vulnerabilities weekly (Trivy); both report into the repository's security overview.
 - Changes are reviewed before merging; see [Review a Pull Request](../how-to-guides/review-a-pull-request.html).
 - Aam Digital is open source, so the code implementing everything described here can be inspected rather than taken on trust.
 

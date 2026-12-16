@@ -4,6 +4,8 @@ import {
   Output,
   EventEmitter,
   OnInit,
+  OnChanges,
+  SimpleChanges,
   inject,
   computed,
   input,
@@ -18,7 +20,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { EntityConstructor } from "app/core/entity/model/entity";
+import { Entity, EntityConstructor } from "app/core/entity/model/entity";
 import { FormFieldConfig } from "app/core/common-components/entity-form/FormConfig";
 import { EntitySchemaService } from "app/core/entity/schema/entity-schema.service";
 import { DynamicEditComponent } from "app/core/entity/entity-field-edit/dynamic-edit/dynamic-edit.component";
@@ -30,23 +32,38 @@ import { FaDynamicIconComponent } from "../fa-dynamic-icon/fa-dynamic-icon.compo
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { negate, splitNegation, withSameNegation } from "./condition-negation";
 import {
+  shouldUseMultiSelectCondition,
+  unwrapConditionValue,
+  wrapConditionValue,
+} from "./condition-value";
+import {
   buildConditions,
   Combinator,
   DEFAULT_COMBINATOR,
+  isCompleteRow,
   parseConditions,
 } from "./conditions-combinator";
+import { fieldOptions, FilterService } from "../../filter/filter.service";
 import {
-  CURRENT_RECORD_PLACEHOLDER_PREFIX,
-  isCurrentRecordPlaceholder,
-  placeholderFieldId,
+  createConditionPlaceholder,
+  DataFilter,
+  isConditionPlaceholder,
+  parseConditionPlaceholder,
+  PlaceholderSource,
+  conditionPlaceholderFieldId,
 } from "../../filter/filters/filters";
 import { asArray } from "app/utils/asArray";
+import { isEqual } from "lodash-es";
 import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import {
   EntityRelationsService,
   LinkedTypeFields,
 } from "../../entity/entity-mapper/entity-relations.service";
 import { resolveLocaleText } from "../../language/active-locale";
+import { EntityRegistry } from "../../entity/database-entity.decorator";
+
+/** what the value of a row is compared with: a fixed value, a field of the edited record, or a field of the logged-in user's profile */
+export type CompareMode = "value" | PlaceholderSource;
 
 /**
  * Reusable component for editing conditions (field-value pairs) with JSON support
@@ -71,9 +88,9 @@ import { resolveLocaleText } from "../../language/active-locale";
     FaDynamicIconComponent,
   ],
 })
-export class ConditionsEditorComponent implements OnInit {
+export class ConditionsEditorComponent implements OnInit, OnChanges {
   @Input() conditions: any = {};
-  @Input() entityConstructor?: EntityConstructor;
+  readonly entityConstructor = input<EntityConstructor>();
   @Input() disabled = false;
   @Input() label = $localize`Edit JSON`;
 
@@ -91,9 +108,16 @@ export class ConditionsEditorComponent implements OnInit {
 
   /**
    * (Optional) type of the record being edited when the condition is applied.
-   * If given, a condition row can compare with a field of that record instead of a fixed value.
+   * If given, a condition row can compare with a field of that record
+   * or of the logged-in user's profile record instead of a fixed value.
    */
   readonly currentRecordType = input<EntityConstructor>();
+
+  /**
+   * The conditions are matched against the stored documents (e.g. permissions, notification rules),
+   * which do not support conditions on the entries of an embedded field, so these are only offered whole (see `FilterService.getConditionFields`).
+   */
+  readonly onStoredDocuments = input(false);
 
   /**
    * The fields of the records that the current record links to ("link field › field"),
@@ -126,6 +150,34 @@ export class ConditionsEditorComponent implements OnInit {
     ];
   });
 
+  /**
+   * What a row can compare with in the logged-in user's profile record:
+   * the record itself first, then the fields of the record types that can be user profiles.
+   */
+  readonly userFieldOptions = computed<FormFieldConfig[]>(() => {
+    if (!this.currentRecordType()) return [];
+
+    const profileTypes = this.entityRegistry.getUserAccountTypes();
+    // a field that several profile types have is taken from the first of them
+    const fields = new Map<string, EntitySchemaField>();
+    for (const type of profileTypes) {
+      for (const [id, field] of type.schema) {
+        if (id !== "_id" && !fields.has(id)) {
+          fields.set(id, field);
+        }
+      }
+    }
+    return [
+      {
+        id: "_id",
+        label: $localize`The user itself`,
+        dataType: EntityDatatype.dataType,
+        additional: profileTypes.map((type) => type.ENTITY_TYPE),
+      },
+      ...fieldOptions([...fields.entries()]),
+    ];
+  });
+
   @Output() conditionsChange = new EventEmitter<any>();
 
   private readonly conditionsSignal = signal<any>({});
@@ -146,49 +198,86 @@ export class ConditionsEditorComponent implements OnInit {
     (field: FormFieldConfig) => boolean
   >();
 
-  /** rows switched to compare with a field of the current record, before that field is selected */
-  private readonly referenceRows = new WeakSet<object>();
+  /** rows switched to compare with a field of the current record or user, before that field is selected */
+  private readonly referenceRows = new WeakMap<object, CompareMode>();
+
+  /** the fields a condition can be set on, with the properties of embedded fields in their place (see `FilterService.getConditionFields`) */
+  readonly conditionFields = computed(() => {
+    const entityType = this.entityConstructor();
+    return entityType
+      ? this.filterService.getConditionFields(
+          entityType,
+          this.onStoredDocuments(),
+        )
+      : { options: [], excludedFields: [] };
+  });
 
   private readonly entitySchemaService = inject(EntitySchemaService);
+  private readonly filterService = inject(FilterService);
   private readonly entityRelations = inject(EntityRelationsService);
+  private readonly entityRegistry = inject(EntityRegistry);
   private readonly dialog = inject(MatDialog);
 
   ngOnInit(): void {
-    if (!this.entityConstructor) return;
+    this.showConditions();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // the record type may only be chosen once the editor is shown (e.g. in a notification rule)
+    if (changes["entityConstructor"]?.firstChange === false) {
+      this.showConditions();
+    }
+  }
+
+  /** shows the rows of the `conditions` input, once there is a record type to edit them for */
+  private showConditions(): void {
+    if (!this.entityConstructor()) return;
     this.loadConditions(this.conditions);
     this.rebuildFormConfigs();
   }
 
-  /**
-   * Computed signal for the conditions array
-   */
   conditionsArray = computed(() => this.conditionsSignal()?.$or || []);
 
-  /**
-   * Get the field key from a condition object (static helper)
-   */
   getConditionField(condition: any): string {
     return Object.keys(condition || {})[0] || "";
   }
 
-  /** whether the given row's stored condition is negated */
-  isNegated(conditionIndex: number): boolean {
+  /** the row at the index with the field it is about (empty while none is chosen), none if there is no such row */
+  private rowAt(
+    conditionIndex: number,
+  ): { condition: DataFilter<Entity>; fieldKey: string } | undefined {
     const condition = this.conditionsArray()[conditionIndex];
-    const fieldKey = this.getConditionField(condition);
-    return splitNegation(condition?.[fieldKey]).negated;
+    return condition
+      ? { condition, fieldKey: this.getConditionField(condition) }
+      : undefined;
+  }
+
+  /** the rows are edited in place, so this hands the template and the computed values a new object to read them again */
+  private refreshRows(): void {
+    this.conditionsSignal.set({ ...this.working });
+  }
+
+  /** shows the changed rows and reports them */
+  private commit(): void {
+    this.refreshRows();
+    this.emitConditions();
+  }
+
+  isNegated(conditionIndex: number): boolean {
+    const row = this.rowAt(conditionIndex);
+    return !!row && splitNegation(row.condition[row.fieldKey]).negated;
   }
 
   /** switch a row between "is" and "is not", keeping its value */
   setNegated(conditionIndex: number, negated: boolean): void {
-    const condition = this.conditionsArray()[conditionIndex];
-    const fieldKey = this.getConditionField(condition);
-    if (!fieldKey) return;
+    const row = this.rowAt(conditionIndex);
+    if (!row?.fieldKey) return;
 
+    const { condition, fieldKey } = row;
     const { positive } = splitNegation(condition[fieldKey]);
     condition[fieldKey] = negated ? negate(positive) : positive;
 
-    this.conditionsSignal.set({ ...this.working });
-    this.emitConditions();
+    this.commit();
   }
 
   setCombinator(combinator: Combinator): void {
@@ -196,106 +285,128 @@ export class ConditionsEditorComponent implements OnInit {
     this.emitConditions();
   }
 
-  /** whether the given row compares with a field of the current record instead of a fixed value */
-  isReferenceRow(conditionIndex: number): boolean {
-    if (!this.currentRecordType()) return false;
+  /**
+   * Per row: what it compares with (a fixed value, a field of the current record or of the current user),
+   * and the id of that field once it is chosen. Kept once per change of the rows for the template.
+   * Reads `conditionsSignal`, which gets a new object on every change, as the rows are edited in place.
+   */
+  readonly rowReferences = computed(() =>
+    (this.conditionsSignal()?.$or ?? []).map((condition) =>
+      this.referenceOf(condition),
+    ),
+  );
 
-    const condition = this.conditionsArray()[conditionIndex];
-    return (
-      this.referenceRows.has(condition) ||
-      this.getReferencedField(conditionIndex) !== undefined
-    );
+  /** whether the given row compares with a field of the current record or user instead of a fixed value */
+  isReferenceRow(conditionIndex: number): boolean {
+    return (this.rowReferences()[conditionIndex]?.mode ?? "value") !== "value";
   }
 
-  /** id of the current record's field the given row compares with, if any */
-  getReferencedField(conditionIndex: number): string | undefined {
-    const condition = this.conditionsArray()[conditionIndex];
+  private referenceOf(condition: Record<string, unknown>): {
+    mode: CompareMode;
+    referencedField?: string;
+  } {
+    if (!this.currentRecordType()) {
+      return { mode: "value" };
+    }
     const { positive } = splitNegation(
       condition?.[this.getConditionField(condition)],
     );
-    const placeholder = [
+    const values = [
       positive,
       positive?.$eq,
       positive?.$in?.[0],
       positive?.$elemMatch?.$in?.[0],
-    ].find(isCurrentRecordPlaceholder);
-    return placeholder && placeholderFieldId(placeholder);
+    ];
+    const placeholder = values.find(isConditionPlaceholder);
+    if (placeholder) {
+      return {
+        mode: parseConditionPlaceholder(placeholder).source,
+        referencedField: conditionPlaceholderFieldId(placeholder),
+      };
+    }
+    return { mode: this.referenceRows.get(condition) ?? "value" };
   }
 
-  /** switch a row between comparing with a fixed value and with a field of the current record */
-  setReferenceRow(conditionIndex: number, isReference: boolean): void {
-    const condition = this.conditionsArray()[conditionIndex];
-    const fieldKey = this.getConditionField(condition);
-    if (!fieldKey || this.isReferenceRow(conditionIndex) === isReference) {
+  /** switch a row between comparing with a fixed value, a field of the current record and a field of the current user */
+  setCompareMode(conditionIndex: number, mode: CompareMode): void {
+    const row = this.rowAt(conditionIndex);
+    if (!row?.fieldKey || this.rowReferences()[conditionIndex]?.mode === mode) {
       return;
     }
 
-    if (isReference) {
-      this.referenceRows.add(condition);
-    } else {
+    const { condition, fieldKey } = row;
+    if (mode === "value") {
       this.referenceRows.delete(condition);
+    } else {
+      this.referenceRows.set(condition, mode);
     }
     // the value does not fit the new mode, an "is not" the admin chose still applies
     condition[fieldKey] = withSameNegation(condition[fieldKey], null);
+    this.refreshRows();
     this.createFormConfigForCondition(conditionIndex, fieldKey);
 
-    this.conditionsSignal.set({ ...this.working });
     this.emitConditions();
   }
 
   onReferencedFieldChange(
     conditionIndex: number,
-    recordFieldId: string | string[],
+    referencedFieldId: string | string[],
   ): void {
-    const actualRecordFieldId = Array.isArray(recordFieldId)
-      ? recordFieldId[0]
-      : recordFieldId;
-    const condition = this.conditionsArray()[conditionIndex];
-    const fieldKey = this.getConditionField(condition);
-    const fieldConfig = this.entityConstructor.schema.get(fieldKey);
-    if (!actualRecordFieldId || !fieldConfig) return;
+    const actualFieldId = Array.isArray(referencedFieldId)
+      ? referencedFieldId[0]
+      : referencedFieldId;
+    const row = this.rowAt(conditionIndex);
+    if (!row) return;
 
-    const placeholder = CURRENT_RECORD_PLACEHOLDER_PREFIX + actualRecordFieldId;
-    const recordField =
-      this.currentRecordType()?.schema.get(actualRecordFieldId) ??
-      this.linkedRecordFields().find(({ id }) => id === actualRecordFieldId);
+    const { condition, fieldKey } = row;
+    const mode = this.rowReferences()[conditionIndex]?.mode;
+    if (!actualFieldId) {
+      // the row keeps comparing with a field, which is not chosen anymore
+      this.referenceRows.set(condition, mode);
+      condition[fieldKey] = withSameNegation(condition[fieldKey], null);
+      this.commit();
+      return;
+    }
+
+    const fieldConfig = this.fieldConfigOf(fieldKey);
+    if (!fieldConfig) return;
+
+    const source = mode === "user" ? "user" : "record";
+    const placeholder = createConditionPlaceholder(source, actualFieldId);
+    const referencedField =
+      source === "user"
+        ? this.userFieldOptions().find(({ id }) => id === actualFieldId)
+        : (this.currentRecordType()?.schema.get(actualFieldId) ??
+          this.linkedRecordFields().find(({ id }) => id === actualFieldId));
     const conditionFieldConfig = {
       ...fieldConfig,
       // the placeholder resolves to all values of a multi-value record field, which only match in a list (`$in`)
       isArray:
-        !!recordField?.isArray ||
-        this.shouldUseMultiSelectCondition(
+        !!referencedField?.isArray ||
+        shouldUseMultiSelectCondition(
           fieldConfig,
-          this.entitySchemaService.getComponent(fieldConfig, "edit"),
+          this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
         ),
     };
-    const positive = this.wrapConditionValue(
+    const positive = wrapConditionValue(
       fieldConfig,
       conditionFieldConfig,
       conditionFieldConfig.isArray ? [placeholder] : placeholder,
     );
     condition[fieldKey] = withSameNegation(condition[fieldKey], positive);
 
-    this.conditionsSignal.set({ ...this.working });
-    this.emitConditions();
+    this.commit();
   }
 
-  /**
-   * Add a new condition
-   */
   addCondition(): void {
     if (!this.working.$or) {
       this.working.$or = [];
     }
 
     this.working.$or.push({});
-    this.conditionsSignal.set({ ...this.working });
-    this.emitConditions();
+    this.commit();
   }
 
-  /**
-   * Delete a condition
-   */
   deleteCondition(conditionIndex: number): void {
     const conditions = this.conditionsArray();
     if (conditionIndex < 0 || conditionIndex >= conditions.length) return;
@@ -304,80 +415,91 @@ export class ConditionsEditorComponent implements OnInit {
 
     if (conditions.length === 0) {
       this.working = {};
-      this.conditionsSignal.set({});
-    } else {
-      this.conditionsSignal.set({ ...this.working });
     }
+    this.refreshRows();
 
     this.rebuildFormConfigs();
     this.emitConditions();
   }
 
-  /**
-   * Handle condition field change
-   */
   onConditionFieldChange(
     conditionIndex: number,
     fieldKey: string | string[],
   ): void {
-    const conditions = this.conditionsArray();
-    if (conditionIndex < 0 || conditionIndex >= conditions.length) return;
-
     const actualFieldKey = Array.isArray(fieldKey) ? fieldKey[0] : fieldKey;
-    if (!actualFieldKey) return;
+    const row = this.rowAt(conditionIndex);
+    if (!row || !actualFieldKey || row.fieldKey === actualFieldKey) return;
 
-    const condition = conditions[conditionIndex];
-    const currentFieldKey = this.getConditionField(condition);
-
-    // Only update if the field actually changed
-    if (currentFieldKey === actualFieldKey) return;
-
+    const { condition } = row;
     Object.keys(condition).forEach((key) => delete condition[key]);
     condition[actualFieldKey] = null;
     this.referenceRows.delete(condition);
-    this.conditionsSignal.set({ ...this.working });
+    this.refreshRows();
 
     this.createFormConfigForCondition(conditionIndex, actualFieldKey);
     this.emitConditions();
   }
 
-  /**
-   * Create form configuration for a specific condition
-   */
   private createFormConfigForCondition(
     conditionIndex: number,
     fieldKey: string,
   ): void {
-    const key = `${conditionIndex}`;
-    const fieldConfig = this.entityConstructor.schema.get(fieldKey);
+    const fieldConfig = this.fieldConfigOf(fieldKey);
     if (!fieldConfig) return;
     const editComponent = this.entitySchemaService.getComponent(
       fieldConfig,
       "edit",
     );
-    const isDropdownMultiSelect = this.shouldUseMultiSelectCondition(
+    const isDropdownMultiSelect = shouldUseMultiSelectCondition(
       fieldConfig,
-      editComponent,
+      this.entitySchemaService.getDatatypeOrDefault(fieldConfig.dataType),
     );
     const conditionFieldConfig = {
       ...fieldConfig,
       isArray: isDropdownMultiSelect,
     };
 
-    const conditions = this.conditionsArray();
-    const condition = conditions[conditionIndex];
+    const key = `${conditionIndex}`;
+    this.conditionFormControls.set(
+      key,
+      this.createValueControl(
+        conditionIndex,
+        fieldKey,
+        fieldConfig,
+        conditionFieldConfig,
+      ),
+    );
+    this.conditionFormFieldConfigs.set(key, {
+      id: fieldKey,
+      editComponent,
+      dataType: fieldConfig.dataType,
+      additional: fieldConfig.additional,
+      label: resolveLocaleText(fieldConfig.label) || fieldKey,
+      isArray: isDropdownMultiSelect,
+    } as FormFieldConfig);
+    this.referenceFieldFilters.set(
+      key,
+      this.referenceFieldFilter(fieldKey, fieldConfig),
+    );
+  }
+
+  /** the control for the value of a row, which stores the value in the row when it changes */
+  private createValueControl(
+    conditionIndex: number,
+    fieldKey: string,
+    fieldConfig: EntitySchemaField,
+    conditionFieldConfig: EntitySchemaField,
+  ): FormControl {
+    const condition = this.conditionsArray()[conditionIndex];
 
     // a placeholder is not a valid value for the field's value editor (e.g. not an existing record id)
     const initialValue = this.isReferenceRow(conditionIndex)
       ? null
-      : this.extractValueFromCondition(
-          condition[fieldKey],
-          fieldConfig,
+      : this.entitySchemaService.valueToEntityFormat(
+          unwrapConditionValue(condition[fieldKey], fieldConfig),
           conditionFieldConfig,
         );
     const formControl = new FormControl(initialValue);
-    this.conditionFormControls.set(key, formControl);
-
     formControl.valueChanges.subscribe((value) =>
       this.onFormValueChange(
         condition,
@@ -387,69 +509,33 @@ export class ConditionsEditorComponent implements OnInit {
         conditionFieldConfig,
       ),
     );
+    return formControl;
+  }
 
-    this.conditionFormFieldConfigs.set(key, {
-      id: fieldKey,
-      editComponent,
-      dataType: fieldConfig.dataType,
-      additional: fieldConfig.additional,
-      label: fieldConfig.label || fieldKey,
-      isArray: isDropdownMultiSelect,
-    } as FormFieldConfig);
-
+  /** hides the fields of the current record whose values cannot be compared with the row's field */
+  private referenceFieldFilter(
+    fieldKey: string,
+    fieldConfig: EntitySchemaField,
+  ): (recordField: FormFieldConfig) => boolean {
     // the record itself ("_id") is compared with the fields linking to records of its type
     const comparedWith: EntitySchemaField =
       fieldKey === "_id"
         ? {
             dataType: EntityDatatype.dataType,
-            additional: this.entityConstructor.ENTITY_TYPE,
+            additional: this.entityConstructor().ENTITY_TYPE,
           }
         : fieldConfig;
-    const sameOptions = (a: EntitySchemaField) =>
-      JSON.stringify(asArray(a.additional ?? [])) ===
-      JSON.stringify(asArray(comparedWith.additional ?? []));
-    this.referenceFieldFilters.set(
-      key,
-      (recordField) =>
-        recordField.dataType !== comparedWith.dataType ||
-        !sameOptions(recordField),
-    );
-  }
-
-  private extractValueFromCondition(
-    conditionValue: any,
-    fieldConfig: EntitySchemaField,
-    conditionFieldConfig: EntitySchemaField,
-  ): any {
-    // a negated condition still edits the value inside it
-    const { positive } = splitNegation(conditionValue);
-
-    let value;
-    if (fieldConfig.isArray && positive?.$elemMatch?.$in) {
-      // For array fields, extract value from $elemMatch.$in if present
-      value = positive.$elemMatch.$in;
-    } else if (fieldConfig.isArray && positive?.$elemMatch !== undefined) {
-      // Support legacy array-condition format: { $elemMatch: "id" }
-      const elemMatch = positive.$elemMatch;
-      if (Array.isArray(elemMatch)) {
-        value = elemMatch;
-      } else {
-        value = [elemMatch];
+    const comparedTypes = asArray(comparedWith.additional ?? []);
+    return (recordField) => {
+      if (recordField.dataType !== comparedWith.dataType) {
+        return true;
       }
-    } else if (!fieldConfig.isArray && positive?.$in) {
-      // For non-array dropdown fields, extract value from $in
-      value = positive.$in;
-    } else if (positive?.$eq !== undefined) {
-      // a negated plain value is stored as $eq, which the value control cannot render
-      value = positive.$eq;
-    } else {
-      value = positive;
-    }
-
-    return this.entitySchemaService.valueToEntityFormat(
-      value,
-      conditionFieldConfig,
-    );
+      const types = asArray(recordField.additional ?? []);
+      // "the user itself" is a record of one of the user profile types, so it fits a field linking to any of them
+      return recordField.id === "_id"
+        ? !types.some((type) => comparedTypes.includes(type))
+        : !isEqual(types, comparedTypes);
+    };
   }
 
   private onFormValueChange(
@@ -468,48 +554,12 @@ export class ConditionsEditorComponent implements OnInit {
 
     condition[fieldKey] = withSameNegation(
       previous,
-      this.wrapConditionValue(fieldConfig, conditionFieldConfig, dbValue),
+      wrapConditionValue(fieldConfig, conditionFieldConfig, dbValue),
     );
 
     this.emitConditions();
   }
 
-  /**
-   * The stored form of a row's value (in database format), depending on its field:
-   * array fields match with `$elemMatch`, other dropdown fields offering multiple options with `$in`.
-   */
-  private wrapConditionValue(
-    fieldConfig: EntitySchemaField,
-    conditionFieldConfig: EntitySchemaField,
-    value: any,
-  ): any {
-    if (!Array.isArray(value) || value.length === 0) {
-      return value;
-    }
-    if (fieldConfig.isArray) {
-      return { $elemMatch: { $in: value } };
-    }
-    return conditionFieldConfig.isArray ? { $in: value } : value;
-  }
-
-  private shouldUseMultiSelectCondition(
-    fieldConfig: EntitySchemaField,
-    editComponent: string,
-  ): boolean {
-    if (fieldConfig.isArray) {
-      return true;
-    }
-
-    return (
-      editComponent === "EditConfigurableEnum" ||
-      editComponent === "EditEntity" ||
-      editComponent === "EditEntityType"
-    );
-  }
-
-  /**
-   * Rebuild form configs for all conditions
-   */
   private rebuildFormConfigs(): void {
     this.conditionFormFieldConfigs.clear();
     this.conditionFormControls.clear();
@@ -522,13 +572,10 @@ export class ConditionsEditorComponent implements OnInit {
     });
   }
 
-  /**
-   * Open JSON editor for conditions
-   */
   openJsonEditor(): void {
     const dialogRef = this.dialog.open(JsonEditorDialogComponent, {
       data: {
-        value: buildConditions(this.combinator(), this.working.$or ?? []),
+        value: buildConditions(this.combinator(), this.storedRows()),
         closeButton: true,
       },
     });
@@ -546,29 +593,47 @@ export class ConditionsEditorComponent implements OnInit {
   private loadConditions(stored: any): void {
     const { combinator, rows } = parseConditions(stored);
     this.combinator.set(combinator);
-    this.working = rows.length > 0 ? { $or: rows } : {};
+    this.working =
+      rows.length > 0 ? { $or: rows.map((row) => this.toEditorRow(row)) } : {};
     this.conditionsSignal.set(this.working);
   }
 
   /** Report the rows in their stored shape; rows that are not filled in yet stay out of it. */
   private emitConditions(): void {
     this.conditionsChange.emit(
-      buildConditions(this.combinator(), this.working.$or ?? []),
+      buildConditions(this.combinator(), this.storedRows()),
     );
   }
-}
 
-/** the options for the given fields that an admin can select (not the internal ones) */
-function fieldOptions(
-  fields: [string, EntitySchemaField][],
-): FormFieldConfig[] {
-  return fields
-    .filter(([, field]) => !field.isInternalField && !!field.label)
-    .map(([id, field]) => ({
-      ...field,
-      id,
-      label: resolveLocaleText(field.label),
-    }));
+  /** the schema of a row's field; none while no record type is chosen */
+  private fieldConfigOf(fieldKey: string): EntitySchemaField | undefined {
+    const entityType = this.entityConstructor();
+    return (
+      entityType && this.filterService.getFieldAtPath(entityType, fieldKey)
+    );
+  }
+
+  /** the rows in their stored shape (see `FilterService.editorRowToCondition`) */
+  private storedRows(): DataFilter<Entity>[] {
+    const entityType = this.entityConstructor();
+    return (this.working.$or ?? []).map((row) =>
+      entityType && !this.onStoredDocuments() && isCompleteRow(row)
+        ? this.filterService.editorRowToCondition(entityType, row)
+        : row,
+    );
+  }
+
+  /** a stored condition as a row of the editor (see `FilterService.conditionToEditorRow`) */
+  private toEditorRow(row: DataFilter<Entity>): DataFilter<Entity> {
+    const entityType = this.entityConstructor();
+    if (!entityType) return row;
+    const editorRow = this.filterService.conditionToEditorRow(entityType, row);
+    // an embedded field offered only whole keeps its condition as stored
+    const [fieldPath] = Object.keys(editorRow ?? {});
+    return this.conditionFields().options.some((o) => o.id === fieldPath)
+      ? editorRow
+      : row;
+  }
 }
 
 /** the options for the fields of the records linked in a link field ("link field › field") */

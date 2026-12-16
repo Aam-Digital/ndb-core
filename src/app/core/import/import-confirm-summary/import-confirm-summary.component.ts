@@ -74,6 +74,8 @@ export class ImportConfirmSummaryComponent {
   private readonly entityRegistry = inject(EntityRegistry);
 
   importInProgress = signal(false);
+  /** whether the records are saved and the related records are checked */
+  checkingRelatedRecords = signal(false);
   showInheritanceImportWarning = signal(false);
 
   constructor() {
@@ -82,8 +84,10 @@ export class ImportConfirmSummaryComponent {
       ? this.entityRegistry.get(entityType)
       : undefined;
 
+    // new records inherit their values already in the preview
     this.showInheritanceImportWarning.set(
       !!entityCtor &&
+        (this.data?.entitiesToImport ?? []).some((entity) => !entity.isNew) &&
         hasMappedInheritedSourceField(
           entityCtor,
           this.data?.importSettings?.columnMapping ?? [],
@@ -101,6 +105,7 @@ export class ImportConfirmSummaryComponent {
       const completedImport = await this.importService.executeImport(
         this.data.entitiesToImport,
         this.data.importSettings,
+        () => this.checkingRelatedRecords.set(true),
       );
       this.showImportSuccessToast(completedImport);
       this.dialogRef.close({ completedImport });
@@ -132,6 +137,7 @@ export class ImportConfirmSummaryComponent {
       });
     } finally {
       this.importInProgress.set(false);
+      this.checkingRelatedRecords.set(false);
       this.dialogRef.disableClose = false;
     }
   }
@@ -188,8 +194,8 @@ export class ImportConfirmSummaryComponent {
   ) {
     const whatHappened =
       error.stage === "links"
-        ? $localize`All ${error.totalCount} records were imported, but linking them to the other records you selected failed.`
-        : $localize`Only ${error.importedCount} of ${error.totalCount} records could be imported before an error occurred.`;
+        ? $localize`All records were imported (${error.totalCount}), but linking them to the other records you selected failed.`
+        : $localize`Records imported before an error occurred: ${error.importedCount} of ${error.totalCount}.`;
 
     const why = conflictsOccurred
       ? $localize`Some records had been changed through synchronisation while the import was being prepared, so they could not be overwritten.`

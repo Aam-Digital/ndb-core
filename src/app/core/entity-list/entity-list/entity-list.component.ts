@@ -426,7 +426,10 @@ export class EntityListComponent<T extends Entity> implements OnInit {
     const { allAvailableColumns, preselectedExportConfig } =
       this.exportColumnsService.buildExportColumns({
         schema,
-        visibleColIds: cols,
+        visibleColIds: [
+          ...cols,
+          ...this.recordsDataSource().extraExportFieldIds(),
+        ],
         availableColumns,
       });
 

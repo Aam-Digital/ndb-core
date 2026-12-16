@@ -123,7 +123,7 @@ export class EditConfigurableEnumComponent
       return [value];
     }
     if (this.multi() && Array.isArray(value)) {
-      return value.filter((option) => (option as any).isInvalidOption);
+      return value.filter((option) => (option as any)?.isInvalidOption);
     }
     return [];
   });
@@ -137,11 +137,22 @@ export class EditConfigurableEnumComponent
 
   ngOnInit() {
     if (this.formControl) {
-      this.formControlValue.set(this.formControl.value);
+      this.applyValue(this.formControl.value);
       this.formControl.valueChanges
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((value) => this.formControlValue.set(value));
+        .subscribe((value) => this.applyValue(value));
     }
+  }
+
+  private applyValue(
+    value: ConfigurableEnumValue | ConfigurableEnumValue[] | undefined,
+  ) {
+    if (Array.isArray(value) && value.some((option) => !option)) {
+      // empty entries only exist in memory but would be saved as `null` and come back as an invalid option
+      value = value.filter((option) => !!option);
+      this.formControl.setValue(value, { emitEvent: false });
+    }
+    this.formControlValue.set(value);
   }
 
   async addNewOption(name: string) {

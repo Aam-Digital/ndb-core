@@ -130,7 +130,9 @@ export class AdminEntityPanelComponentComponent {
       return [];
     }
     const parentType = this.entityType().ENTITY_TYPE;
+    // like the relations lookup, the links inside internal fields (e.g. `created.by`) do not count
     const linksParent = (ref: EmbeddedFieldRef) =>
+      !ref.outerSchema.internalField &&
       ref.innerSchema.dataType === EntityDatatype.dataType &&
       asArray(ref.innerSchema.additional).includes(parentType);
 

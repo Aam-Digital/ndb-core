@@ -103,9 +103,9 @@ mode = "comment"
 
 [[plugin]]
 name = "trivy"
+# Only config (IaC) checks: dependency vulnerabilities are covered by osv-scanner.
 drivers = [
   "config",
-  "fs-vuln",
 ]
 
 [[plugin]]
@@ -113,3 +113,6 @@ name = "trufflehog"
 
 [[plugin]]
 name = "yamllint"
+
+[[plugin]]
+name = "zizmor"
