@@ -43,61 +43,83 @@
         settings.
       </p>
 
-      <div formArrayName="dashboards" class="dashboards">
+      <mat-accordion formArrayName="dashboards" multi>
         @for (
           group of form.controls.dashboards.controls;
           track group;
           let i = $index
         ) {
-          <div [formGroupName]="i" class="dashboard">
-            <mat-form-field>
-              <mat-label i18n>Name</mat-label>
-              <input
-                matInput
-                formControlName="name"
-                [maxlength]="MAX_NAME_LENGTH"
-              />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label i18n>Key</mat-label>
-              <input matInput formControlName="key" autocomplete="off" />
-              @if (group.controls.key.hasError("duplicate")) {
-                <mat-error i18n>This key is used twice.</mat-error>
-              } @else if (group.controls.key.hasError("pattern")) {
-                <mat-error i18n
-                  >Only lowercase letters, digits and "-".</mat-error
-                >
-              }
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label i18n>Workspace ID</mat-label>
-              <input
-                matInput
-                formControlName="workspaceId"
-                autocomplete="off"
-              />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label i18n>Dataset ID</mat-label>
-              <input matInput formControlName="datasetId" autocomplete="off" />
-            </mat-form-field>
-            <button
-              mat-icon-button
-              type="button"
-              (click)="removeDashboard(i)"
-              matTooltip="Remove dashboard"
-              i18n-matTooltip
-              aria-label="Remove dashboard"
-              i18n-aria-label
-            >
-              <app-fa-dynamic-icon icon="trash"></app-fa-dynamic-icon>
-            </button>
-          </div>
+          <mat-expansion-panel
+            [formGroupName]="i"
+            [expanded]="group === added()"
+          >
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                {{ group.controls.name.value || newDashboardLabel }}
+              </mat-panel-title>
+              <mat-panel-description>
+                {{ group.controls.key.value }}
+                @if (group.invalid) {
+                  <span class="color-error margin-start-small" i18n
+                    >Incomplete</span
+                  >
+                }
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="flex-column">
+              <mat-form-field>
+                <mat-label i18n>Name</mat-label>
+                <input
+                  matInput
+                  formControlName="name"
+                  [maxlength]="MAX_NAME_LENGTH"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Key</mat-label>
+                <input matInput formControlName="key" autocomplete="off" />
+                @if (group.controls.key.hasError("duplicate")) {
+                  <mat-error i18n>This key is used twice.</mat-error>
+                } @else if (group.controls.key.hasError("pattern")) {
+                  <mat-error i18n
+                    >Only lowercase letters, digits and "-".</mat-error
+                  >
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Workspace ID</mat-label>
+                <input
+                  matInput
+                  formControlName="workspaceId"
+                  autocomplete="off"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Dataset ID</mat-label>
+                <input
+                  matInput
+                  formControlName="datasetId"
+                  autocomplete="off"
+                />
+              </mat-form-field>
+            </div>
+
+            <mat-action-row>
+              <button mat-button type="button" (click)="removeDashboard(i)">
+                <app-fa-dynamic-icon
+                  icon="trash"
+                  class="standard-icon-with-text"
+                ></app-fa-dynamic-icon>
+                <span i18n>Remove dashboard</span>
+              </button>
+            </mat-action-row>
+          </mat-expansion-panel>
         }
-      </div>
+      </mat-accordion>
 
       @if (form.controls.dashboards.length < MAX_DASHBOARDS) {
-        <div>
+        <div class="margin-top-regular">
           <button mat-stroked-button type="button" (click)="addDashboard()">
             <app-fa-dynamic-icon
               icon="plus-circle"

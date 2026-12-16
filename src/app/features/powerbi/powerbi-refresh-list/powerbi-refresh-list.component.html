@@ -18,10 +18,13 @@
   }
 </div>
 
-<p i18n class="margin-bottom-regular">
+<app-hint-box i18n>
   Power BI dashboards show a copy of your data that is only updated a few times
   a day. Update it here to see recent changes right away.
-</p>
+  <br />
+  Changes from the last few minutes may not be included yet. Power BI allows
+  only a few updates per day, so update only when you need current numbers.
+</app-hint-box>
 
 @if (isAvailable() === undefined) {
   <mat-progress-bar mode="indeterminate"></mat-progress-bar>
@@ -57,10 +60,16 @@
               } @else {
                 @switch (row.state?.status) {
                   @case ("RUNNING") {
-                    <span i18n
-                      >Updating… since
-                      {{ row.state.startTime | customDate: "short" }}</span
-                    >
+                    <div class="updating">
+                      <span i18n
+                        >Updating… since
+                        {{ row.state.startTime | customDate: "short" }}</span
+                      >
+                      <mat-progress-bar
+                        mode="indeterminate"
+                        class="margin-top-small"
+                      ></mat-progress-bar>
+                    </div>
                   }
                   @case ("COMPLETED") {
                     <span i18n
@@ -106,10 +115,5 @@
         </table>
       </app-horizontal-scroll>
     </div>
-
-    <p class="hint-text margin-top-regular" i18n>
-      Changes from the last few minutes may not be included yet. Power BI allows
-      only a few updates per day, so update only when you need current numbers.
-    </p>
   }
 }

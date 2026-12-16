@@ -12,7 +12,7 @@ import {
 import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { MatButtonModule } from "@angular/material/button";
 import { MatInputModule } from "@angular/material/input";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { MatExpansionModule } from "@angular/material/expansion";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { logRequestError } from "#src/app/utils/log-request-error";
@@ -86,13 +86,12 @@ function uniqueKey(control: AbstractControl): ValidationErrors | null {
     MatButtonModule,
     MatInputModule,
     MatProgressBarModule,
-    MatTooltipModule,
+    MatExpansionModule,
     ReactiveFormsModule,
     FaDynamicIconComponent,
     DialogCloseComponent,
   ],
   templateUrl: "./powerbi-settings-dialog.component.html",
-  styleUrl: "./powerbi-settings-dialog.component.scss",
 })
 export class PowerBiSettingsDialogComponent {
   private readonly powerBiService = inject(PowerBiService);
@@ -123,6 +122,9 @@ export class PowerBiSettingsDialogComponent {
   readonly saving = signal(false);
   readonly error = signal<string | undefined>(undefined);
   readonly secretConfigured = signal(false);
+  /** the dashboard the user just added, shown expanded */
+  readonly added = signal<DashboardGroup | undefined>(undefined);
+  readonly newDashboardLabel = $localize`New dashboard`;
 
   constructor() {
     this.form.controls.dashboards.valueChanges
@@ -142,7 +144,9 @@ export class PowerBiSettingsDialogComponent {
         tenantId: settings.tenantId ?? "",
         clientId: settings.clientId ?? "",
       });
-      settings.dashboards.forEach((d) => this.addDashboard(d));
+      settings.dashboards.forEach((d) =>
+        this.form.controls.dashboards.push(createDashboardGroup(d)),
+      );
       this.secretConfigured.set(settings.clientSecretConfigured);
       // the secret is only required until one is stored
       if (!settings.clientSecretConfigured) {
@@ -158,7 +162,9 @@ export class PowerBiSettingsDialogComponent {
   }
 
   addDashboard(dashboard?: PowerBiDashboardSettings) {
-    this.form.controls.dashboards.push(createDashboardGroup(dashboard));
+    const group = createDashboardGroup(dashboard);
+    this.form.controls.dashboards.push(group);
+    this.added.set(group);
   }
 
   removeDashboard(index: number) {

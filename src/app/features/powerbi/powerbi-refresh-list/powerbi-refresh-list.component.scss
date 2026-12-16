@@ -2,3 +2,8 @@
 
 // same table styling as the other admin lists (user accounts, roles)
 @include list-table.container-and-table;
+
+// as wide as the text, so that the bar sits just below it
+.updating {
+  display: inline-block;
+}
