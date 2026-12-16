@@ -5,7 +5,7 @@
       @for (r of rules(); track r.entityType.ENTITY_TYPE + r.fieldId) {
         <li class="margin-bottom-x-small">
           <!-- a field of this same record type is edited on this admin page itself, not in a nested dialog -->
-          @if (r.entityType === entityType()) {
+          @if (readonly() || r.entityType === entityType()) {
             <div>
               {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
               <app-entity-field-label
@@ -18,7 +18,7 @@
               mat-button
               type="button"
               (click)="editTargetField(r)"
-              matTooltip="Edit the target field, where the rule is configured"
+              matTooltip="Edit the target field, where the rule is configured. Changes are saved together with this page."
               i18n-matTooltip
             >
               {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›

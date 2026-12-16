@@ -33,7 +33,7 @@ import { AdminEntityService } from "../admin-entity.service";
 import { AdminEntityLinkedRecordsComponent } from "./admin-entity-linked-records/admin-entity-linked-records.component";
 import { AdminEntitySectionsService } from "./admin-entity-sections.service";
 import { AdminEntityGeneralSettingsComponent } from "./admin-entity-general-settings/admin-entity-general-settings.component";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,11 +68,16 @@ export class AdminEntityComponent {
 
   entityType = input.required<string>();
   entityConstructor = computed(() => this.entities.get(this.entityType()));
-  private originalEntitySchemaFields: [string, EntitySchemaField][] = [];
+
+  /** copies of the schema fields of all entity types, to restore the edited types on cancel */
+  private readonly originalSchemas = new Map<
+    EntityConstructor,
+    [string, EntitySchemaField][]
+  >();
 
   /**
-   * Track related entity types that have been modified through the panel config dialog.
-   * These will need to be saved when the main Save button is clicked.
+   * Other entity types that have been modified in memory from this page (e.g. through the panel config dialog).
+   * They are saved when the main Save button is clicked and restored on cancel.
    */
   private readonly modifiedRelatedEntities = new Set<EntityConstructor>();
 
@@ -104,12 +109,23 @@ export class AdminEntityComponent {
   @ContentChild(TemplateRef) templateRef: TemplateRef<any>;
 
   constructor() {
-    // store a copy of the original entity schema immediately (computed signals are lazy)
+    // store a copy of the original entity schemas immediately (computed signals are lazy),
+    // of all types because related types are only registered after they were modified
     effect(() => {
-      this.originalEntitySchemaFields = JSON.parse(
-        JSON.stringify(Array.from(this.entityConstructor().schema.entries())),
-      );
+      for (const entityType of [
+        this.entityConstructor(),
+        ...this.entities.values(),
+      ]) {
+        this.originalSchemas.set(
+          entityType,
+          JSON.parse(JSON.stringify(Array.from(entityType.schema.entries()))),
+        );
+      }
     });
+
+    this.adminEntityService.relatedEntityModified
+      .pipe(takeUntilDestroyed())
+      .subscribe((entityType) => this.registerRelatedEntityForSave(entityType));
   }
 
   private getEntitySettingsFromConstructor(
@@ -192,7 +208,12 @@ export class AdminEntityComponent {
   }
 
   cancel() {
-    this.entityConstructor().schema = new Map(this.originalEntitySchemaFields);
+    for (const entityType of [
+      this.entityConstructor(),
+      ...this.modifiedRelatedEntities,
+    ]) {
+      entityType.schema = new Map(this.originalSchemas.get(entityType));
+    }
     this.location.back();
   }
 
@@ -222,8 +243,8 @@ export class AdminEntityComponent {
   }
 
   /**
-   * Register a related entity as modified, so its schema will be saved when the main Save button is clicked.
-   * This is called from child components (e.g., panel components) when they modify related entity schemas.
+   * Register a related entity as modified, so its schema will be saved when the main Save button is clicked (and restored on cancel).
+   * Child components call this through their outputs, dialogs through `AdminEntityService.relatedEntityModified`.
    */
   registerRelatedEntityForSave(entityConstructor: EntityConstructor): void {
     this.modifiedRelatedEntities.add(entityConstructor);

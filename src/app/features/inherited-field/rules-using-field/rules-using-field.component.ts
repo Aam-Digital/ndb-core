@@ -2,17 +2,15 @@ import { Component, computed, inject, input } from "@angular/core";
 import { MatTooltip } from "@angular/material/tooltip";
 import { MatButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
-import { lastValueFrom, merge } from "rxjs";
+import { lastValueFrom } from "rxjs";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
-import { EntityConfigReadyService } from "#src/app/core/entity/entity-config-ready.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
 import { EntityFieldLabelComponent } from "#src/app/core/entity/entity-field-label/entity-field-label.component";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { EntityTypeLabelPipe } from "#src/app/core/common-components/entity-type-label/entity-type-label.pipe";
 import { AdminEntityService } from "#src/app/core/admin/admin-entity.service";
-import { EntityActionsService } from "#src/app/core/entity/entity-actions/entity-actions.service";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import {
   getRulesWithSource,
@@ -40,21 +38,16 @@ export class RulesUsingFieldComponent {
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly dialog = inject(MatDialog);
   private readonly adminEntityService = inject(AdminEntityService);
-  private readonly entityActionsService = inject(EntityActionsService);
-  private readonly entityConfigReady = inject(EntityConfigReadyService);
 
   entityType = input.required<EntityConstructor>();
   fieldId = input<string>();
 
-  /**
-   * Notifies when a schema is edited (e.g. through the nested field dialog)
-   * or the config is reloaded (e.g. after the undo of such an edit).
-   */
+  /** Only list the rules, e.g. where no admin page saves the changes to other entity types. */
+  readonly = input<boolean>(false);
+
+  /** notifies when a schema is edited, e.g. through the nested field dialog */
   private readonly schemaUpdated = toSignal(
-    merge(
-      this.adminEntityService.entitySchemaUpdated,
-      this.entityConfigReady.setupCompleted$,
-    ),
+    this.adminEntityService.entitySchemaUpdated,
     // every (void) event must count as a change, so that it recomputes the dependent signals
     { equal: () => false },
   );
@@ -68,8 +61,9 @@ export class RulesUsingFieldComponent {
   });
 
   /**
-   * Edit the target field of the rule in a dialog on top (staying in this page and tab)
-   * and save the schema of the target entity type right away, as it is not part of the current admin page.
+   * Edit the target field of the rule in a dialog on top (staying in this page and tab).
+   * The target entity type is saved or discarded together with the current admin page:
+   * saving it right away would reload the config and thereby reset other unsaved changes of that page.
    */
   async editTargetField(rule: InheritedFieldRule): Promise<void> {
     // imported on demand, as the field dialog itself contains this component
@@ -98,12 +92,6 @@ export class RulesUsingFieldComponent {
       rule.fieldId,
       updatedField,
     );
-    const result = await this.adminEntityService.setAndSaveEntityConfig(
-      rule.entityType,
-    );
-    this.entityActionsService.showSnackbarConfirmationWithUndo(
-      $localize`:Save config confirmation message:Configuration updated`,
-      [result.previous],
-    );
+    this.adminEntityService.relatedEntityModified.next(rule.entityType);
   }
 }

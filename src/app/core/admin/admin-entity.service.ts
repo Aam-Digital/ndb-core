@@ -1,4 +1,5 @@
 import { EventEmitter, inject, Injectable } from "@angular/core";
+import { Subject } from "rxjs";
 import { EntityConstructor } from "../entity/model/entity";
 import { Config } from "../config/config";
 import { EntityConfig } from "../entity/entity-config";
@@ -19,6 +20,13 @@ import { mergeLocaleTranslations } from "../language/active-locale";
 })
 export class AdminEntityService {
   public entitySchemaUpdated = new EventEmitter<void>();
+
+  /**
+   * Emits an entity type other than the one of the open admin page after its schema was changed in memory,
+   * so that the page saves it together with its own type (or restores it on cancel).
+   */
+  public readonly relatedEntityModified = new Subject<EntityConstructor>();
+
   private entityMapper = inject(EntityMapperService);
 
   /**

@@ -3,10 +3,8 @@ import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { RulesUsingFieldComponent } from "./rules-using-field.component";
 import { AdminEntityService } from "#src/app/core/admin/admin-entity.service";
-import { EntityActionsService } from "#src/app/core/entity/entity-actions/entity-actions.service";
-import { EntityConfigReadyService } from "#src/app/core/entity/entity-config-ready.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
-import { Entity } from "#src/app/core/entity/model/entity";
+import { Entity, EntityConstructor } from "#src/app/core/entity/model/entity";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { InheritedFieldRule } from "../inherited-field-rules";
 import {
@@ -19,10 +17,11 @@ describe("RulesUsingFieldComponent", () => {
   let component: RulesUsingFieldComponent;
   let fixture: ComponentFixture<RulesUsingFieldComponent>;
   let dialog: MatDialogMock;
+  let modifiedTypes: EntityConstructor[];
   let adminEntityService: {
     entitySchemaUpdated: Subject<void>;
     updateSchemaField: ReturnType<typeof vi.fn>;
-    setAndSaveEntityConfig: ReturnType<typeof vi.fn>;
+    relatedEntityModified: Subject<EntityConstructor>;
   };
 
   const rule: InheritedFieldRule = {
@@ -38,16 +37,16 @@ describe("RulesUsingFieldComponent", () => {
     adminEntityService = {
       entitySchemaUpdated: new Subject<void>(),
       updateSchemaField: vi.fn(),
-      setAndSaveEntityConfig: vi.fn().mockResolvedValue({ previous: {} }),
+      relatedEntityModified: new Subject<EntityConstructor>(),
     };
+    modifiedTypes = [];
+    adminEntityService.relatedEntityModified.subscribe((type) =>
+      modifiedTypes.push(type),
+    );
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: dialog },
         { provide: AdminEntityService, useValue: adminEntityService },
-        {
-          provide: EntityActionsService,
-          useValue: { showSnackbarConfirmationWithUndo: vi.fn() },
-        },
         { provide: EntityRegistry, useValue: new EntityRegistry() },
       ],
     });
@@ -55,7 +54,7 @@ describe("RulesUsingFieldComponent", () => {
     component = fixture.componentInstance;
   });
 
-  it("saves the target entity type right away when its field is edited", async () => {
+  it("hands the target entity type to the admin page for saving when its field is edited", async () => {
     const updatedField = { id: "name", label: "Updated" };
     dialog.open.mockReturnValue(mockMatDialogRef(updatedField));
 
@@ -67,12 +66,10 @@ describe("RulesUsingFieldComponent", () => {
       "name",
       updatedField,
     );
-    expect(adminEntityService.setAndSaveEntityConfig).toHaveBeenCalledWith(
-      TestEntity,
-    );
+    expect(modifiedTypes).toEqual([TestEntity]);
   });
 
-  it("updates the list whenever the config is reloaded, e.g. after an undo", () => {
+  it("updates the list after every schema change", () => {
     class TargetEntity extends Entity {
       static override readonly ENTITY_TYPE = "RulesTargetEntity";
     }
@@ -80,8 +77,6 @@ describe("RulesUsingFieldComponent", () => {
       ["ref", { dataType: "entity", additional: TestEntity.ENTITY_TYPE }],
     ]);
     TestBed.inject(EntityRegistry).set(TargetEntity.ENTITY_TYPE, TargetEntity);
-    const configReady = TestBed.inject(EntityConfigReadyService);
-    configReady.markSetupCompleted();
     fixture.componentRef.setInput("entityType", TestEntity);
     fixture.componentRef.setInput("fieldId", "name");
     expect(component.rules()).toEqual([]);
@@ -89,17 +84,18 @@ describe("RulesUsingFieldComponent", () => {
     TargetEntity.schema.set("copied", {
       defaultValue: { mode: "inherited-field", config: rule.rule },
     });
-    configReady.markSetupCompleted();
+    adminEntityService.entitySchemaUpdated.next();
     expect(component.rules().map((r) => r.fieldId)).toEqual(["copied"]);
 
     TargetEntity.schema.delete("copied");
-    configReady.markSetupCompleted();
+    adminEntityService.entitySchemaUpdated.next();
     expect(component.rules()).toEqual([]);
   });
 
-  it("saves nothing when the dialog is cancelled", async () => {
+  it("changes nothing when the dialog is cancelled", async () => {
     await component.editTargetField(rule);
 
-    expect(adminEntityService.setAndSaveEntityConfig).not.toHaveBeenCalled();
+    expect(adminEntityService.updateSchemaField).not.toHaveBeenCalled();
+    expect(modifiedTypes).toEqual([]);
   });
 });

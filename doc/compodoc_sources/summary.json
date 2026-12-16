@@ -56,6 +56,10 @@
         "file": "../../src/app/core/config/README.md"
       },
       {
+        "title": "Admin UI",
+        "file": "../../src/app/core/admin/README.md"
+      },
+      {
         "title": "Filters and Conditions",
         "file": "../../src/app/core/filter/README.md"
       },
