@@ -328,16 +328,8 @@ export class InheritedValueService extends DefaultValueStrategy {
 
     if (defaultConfig.sourceReferenceEntity) {
       // only for saved records in forms initialized with default values (not e.g. new records or when merging records)
-      // and not for a source type that is no longer configured
-      const isShown =
-        this.valuesFromLinkingRecords.has(form) &&
-        this.entityRegistry.has(defaultConfig.sourceReferenceEntity);
-      return isShown
-        ? {
-            inheritedFromField: defaultConfig.sourceReferenceField,
-            isEmpty: true,
-            updatedFromType: defaultConfig.sourceReferenceEntity,
-          }
+      return this.valuesFromLinkingRecords.has(form)
+        ? this.getUpdatedFromLinkingRecordsUiHint(defaultConfig)
         : undefined;
     }
 
@@ -379,8 +371,27 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
+   * Hint for a field that the records linking to this record update when their value changes (an automation rule),
+   * without a value to sync from.
+   * Not shown for a source type that is no longer configured.
+   */
+  private getUpdatedFromLinkingRecordsUiHint(
+    config: DefaultValueConfigInheritedField,
+  ): DefaultValueHint | undefined {
+    if (!this.entityRegistry.has(config.sourceReferenceEntity)) {
+      return;
+    }
+    return {
+      inheritedFromField: config.sourceReferenceField,
+      isEmpty: true,
+      updatedFromType: config.sourceReferenceEntity,
+    };
+  }
+
+  /**
    * Hint for a field collecting the values of all records that link to this entity.
-   * No hint is shown as long as there are no values of linked records to sync from.
+   * As long as no linked record has a value to sync from, the hint only says where the values come from.
+   * No hint is shown if the linked records are not loaded (e.g. new records or loading failed).
    */
   private getCollectedValuesUiHint<T extends Entity>(
     form: EntityForm<T>,
@@ -390,8 +401,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     const collectedValues = this.valuesFromLinkingRecords
       .get(form)
       ?.get(field.id);
-    if (!collectedValues?.length) {
+    if (!collectedValues) {
       return;
+    }
+    if (collectedValues.length === 0) {
+      return this.getUpdatedFromLinkingRecordsUiHint(config);
     }
 
     return {

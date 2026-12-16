@@ -204,8 +204,8 @@ export interface EmptyDefaultValueHint {
   isLoading?: boolean;
 
   /**
-   * The value is replaced by the value of the records of this type that link to this record (in inheritedFromField),
-   * when their value changes (an automation rule).
+   * The value is updated from the records of this type that link to this record (in inheritedFromField),
+   * when their value changes (an automation rule, e.g. replacing the value or collecting values while there are none yet).
    */
   updatedFromType?: string;
 

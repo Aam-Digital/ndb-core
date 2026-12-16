@@ -1248,12 +1248,14 @@ describe("InheritedValueService", () => {
       ).toBe(true);
     });
 
-    it("should not show a hint without values of linked records", async () => {
+    it("should only show where the values come from without values of linked records", async () => {
       const form = await initCollectingForm(["manual"], []);
 
-      expect(
-        defaultValueService.getDefaultValueUiHint(form, "field"),
-      ).toBeUndefined();
+      expect(defaultValueService.getDefaultValueUiHint(form, "field")).toEqual({
+        inheritedFromField: "parent",
+        isEmpty: true,
+        updatedFromType: "Entity",
+      });
     });
 
     it.each([

@@ -25,8 +25,9 @@ types inherits the value they share.
 
 The ⬆ button shows for inherit rules without looking up the records that link to the record (that would cost a database
 query per field); if none needs an update, the user is informed. It only shows if the user may update the target field.
-The ⬇ hint of an automation rule replacing the value only shows in forms of saved records, as no records link to a new
-one yet.
+The ⬇ hint of an automation rule only shows in forms of saved records, as no records link to a new one yet. While it
+has no value to reset to (a rule replacing the value, or one collecting values while no linked record has one), it is
+disabled and only says where the value comes from.
 
 ## When related records are updated
 
