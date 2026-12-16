@@ -13,6 +13,56 @@
 # Or for a full reference, visit https://qlty.sh/d/qlty-toml
 config_version = "0"
 
+# Dependency advisories reviewed and accepted. Each entry states why it does not
+# affect us and when to look at it again. Remove the entry once the fix is in.
+
+# exceljs 4.4.0 (unmaintained) pins old copies of glob 7 and uuid 8, and we only
+# use its in-memory Workbook for xlsx import/export. glob's `ignore` option is
+# never called with user input, and uuid's v3/v5/v6 bug needs a caller-supplied
+# buffer, which these packages do not pass. Re-check when exceljs is replaced.
+[[ignore]]
+linters = ["osv-scanner"]
+rules = [
+  "GHSA-c6wh-w8c3-cv3g", "CVE-2026-144291",
+  "GHSA-w5hq-g745-h8pq", "CVE-2026-41907",
+]
+
+# firebase is only used for web push (firebase/app, firebase/messaging) in the
+# browser. @grpc/grpc-js is part of Firestore, which we do not import.
+# Re-check when firebase raises its @grpc/grpc-js range.
+[[ignore]]
+linters = ["osv-scanner"]
+rules = [
+  "GHSA-m9gg-hp2v-232j", "CVE-2026-101916",
+  "GHSA-f596-whhp-79r4", "CVE-2026-101915",
+]
+
+# moment is pinned to 2.29.4 because newer versions parse the date import formats
+# differently (see date-import-dialog.component.spec.ts). The advisory needs an
+# untrusted locale name loaded through Node's require; here the locale comes from
+# the app's fixed language list and runs in the browser only.
+# Re-check when the date import no longer depends on moment's parsing.
+[[ignore]]
+linters = ["osv-scanner"]
+rules = ["GHSA-4p3w-j4w9-5jqw", "CVE-2026-17495"]
+
+# Build, test and docs tooling only, never shipped in the app bundle, and fixed
+# only by a newer version of the tool that pins it exactly (terser by the Angular
+# build, i18next by compodoc) or by a major upgrade of a nested dependency
+# (css-what and minimatch via cheerio and typescript-eslint,
+# webpack-dev-middleware via storybook).
+# Re-check with the next Angular, compodoc, storybook and typescript-eslint release.
+[[ignore]]
+linters = ["osv-scanner"]
+rules = [
+  "GHSA-6jpm-p5cq-9q44", "CVE-2026-140012",
+  "GHSA-6jcc-5g8w-32mx", "CVE-2026-63402",
+  "GHSA-4x64-245j-54h4", "CVE-2026-141401",
+  "GHSA-c859-jr93-m5j4", "CVE-2026-140006",
+  "GHSA-g3hv-75wg-m249", "CVE-2026-118764",
+  "GHSA-g84c-rxfj-3j2c", "CVE-2026-76844",
+]
+
 exclude_patterns = [
   "*_min.*",
   "*-min.*",
