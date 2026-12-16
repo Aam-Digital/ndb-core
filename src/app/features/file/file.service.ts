@@ -111,7 +111,12 @@ export abstract class FileService {
   abstract removeFile(entity: Entity, property: string): Observable<any>;
 
   /**
-   * Removes all files linked with an entity
+   * Removes all files linked with an entity that has been deleted.
+   *
+   * Called for every "remove" update of the local database, which is not always a
+   * deletion on the server (e.g. a local purge of records the user may no longer read):
+   * implementations storing files on a server must only delete them once the server
+   * confirms the deletion of the record.
    * @param entity
    */
   abstract removeAllFiles(entity: Entity): Observable<any>;
