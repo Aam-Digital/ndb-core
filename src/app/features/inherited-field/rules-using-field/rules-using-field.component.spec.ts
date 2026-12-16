@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
+import { Subject } from "rxjs";
 import { RulesUsingFieldComponent } from "./rules-using-field.component";
 import { AdminEntityService } from "#src/app/core/admin/admin-entity.service";
 import { EntityActionsService } from "#src/app/core/entity/entity-actions/entity-actions.service";
@@ -16,6 +17,7 @@ describe("RulesUsingFieldComponent", () => {
   let component: RulesUsingFieldComponent;
   let dialog: MatDialogMock;
   let adminEntityService: {
+    entitySchemaUpdated: Subject<void>;
     updateSchemaField: ReturnType<typeof vi.fn>;
     setAndSaveEntityConfig: ReturnType<typeof vi.fn>;
   };
@@ -31,6 +33,7 @@ describe("RulesUsingFieldComponent", () => {
   beforeEach(() => {
     dialog = mockMatDialog();
     adminEntityService = {
+      entitySchemaUpdated: new Subject<void>(),
       updateSchemaField: vi.fn(),
       setAndSaveEntityConfig: vi.fn().mockResolvedValue({ previous: {} }),
     };

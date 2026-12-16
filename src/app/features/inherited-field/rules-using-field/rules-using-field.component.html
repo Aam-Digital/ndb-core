@@ -4,24 +4,35 @@
     <ul>
       @for (r of rules(); track r.entityType.ENTITY_TYPE + r.fieldId) {
         <li>
-          <button
-            mat-button
-            type="button"
-            class="target-field-button"
-            (click)="editTargetField(r)"
-            matTooltip="Edit the target field, where the rule is configured"
-            i18n-matTooltip
-          >
-            {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
-            <app-entity-field-label
-              [field]="r.fieldId"
-              [entityType]="r.entityType"
-            ></app-entity-field-label>
-            <app-fa-dynamic-icon
-              icon="pen-to-square"
-              class="standard-icon-with-text link-icon"
-            ></app-fa-dynamic-icon>
-          </button>
+          <!-- a field of this same record type is edited on this admin page itself, not in a nested dialog -->
+          @if (r.entityType === entityType()) {
+            <div class="target-field">
+              {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
+              <app-entity-field-label
+                [field]="r.fieldId"
+                [entityType]="r.entityType"
+              ></app-entity-field-label>
+            </div>
+          } @else {
+            <button
+              mat-button
+              type="button"
+              class="target-field-button"
+              (click)="editTargetField(r)"
+              matTooltip="Edit the target field, where the rule is configured"
+              i18n-matTooltip
+            >
+              {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
+              <app-entity-field-label
+                [field]="r.fieldId"
+                [entityType]="r.entityType"
+              ></app-entity-field-label>
+              <app-fa-dynamic-icon
+                icon="pen-to-square"
+                class="standard-icon-with-text link-icon"
+              ></app-fa-dynamic-icon>
+            </button>
+          }
           <div class="hint-text">
             @if (r.kind === "inherit") {
               <span i18n

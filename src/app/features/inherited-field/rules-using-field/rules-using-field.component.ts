@@ -2,7 +2,8 @@ import { Component, computed, inject, input } from "@angular/core";
 import { MatTooltip } from "@angular/material/tooltip";
 import { MatButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
-import { lastValueFrom } from "rxjs";
+import { lastValueFrom, scan } from "rxjs";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
@@ -43,7 +44,14 @@ export class RulesUsingFieldComponent {
   entityType = input.required<EntityConstructor>();
   fieldId = input<string>();
 
+  /** changes whenever a schema is edited, e.g. through the nested field dialog or its undo */
+  private readonly schemaVersion = toSignal(
+    this.adminEntityService.entitySchemaUpdated.pipe(scan((n) => n + 1, 0)),
+    { initialValue: 0 },
+  );
+
   rules = computed(() => {
+    this.schemaVersion();
     const fieldId = this.fieldId();
     return fieldId
       ? getRulesWithSource(this.entityRegistry, this.entityType(), fieldId)
