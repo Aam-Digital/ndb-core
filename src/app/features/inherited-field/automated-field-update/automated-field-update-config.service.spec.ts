@@ -667,14 +667,17 @@ describe("AutomatedFieldUpdateConfigService", () => {
       [
         "ids of other entity types",
         (mentee: Mentee) => ["School:s1", mentee.getId()],
+        "interview scheduled",
       ],
       [
+        // ids without type prefix are not supported (see the entity README)
         "an id without type prefix",
         (mentee: Mentee) => [Entity.extractEntityIdFromId(mentee.getId())],
+        undefined,
       ],
     ])(
-      "should update the mentee and not try to load %s as a mentee",
-      async (_, relatedIdsOf) => {
+      "should not try to load %s as a mentee",
+      async (_, relatedIdsOf, expectedAssignment) => {
         const mentee = new Mentee();
         mentee.name = "Mentee A";
         mentee.getSchema();
@@ -692,7 +695,7 @@ describe("AutomatedFieldUpdateConfigService", () => {
         );
 
         const updatedMentee = await entityMapper.load(Mentee, mentee.getId());
-        expect(updatedMentee.latestAssignment).toBe("interview scheduled");
+        expect(updatedMentee.latestAssignment).toBe(expectedAssignment);
         expect(warn).not.toHaveBeenCalled();
       },
     );

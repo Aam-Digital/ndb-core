@@ -462,7 +462,7 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
 
   /**
    * Load entities by their IDs, skipping those that cannot be loaded.
-   * @param entityType The type of entities to load (ids of other types are skipped);
+   * @param entityType The type of entities to load (ids of other types or without type prefix are skipped);
    *   if undefined, each entity is loaded as the type of its id prefix
    * @param entityIds
    */
@@ -470,13 +470,11 @@ export class AutomatedFieldUpdateConfigService implements AffectedEntitiesContex
     entityType: EntityConstructor | undefined,
     entityIds: string[],
   ): Promise<Entity[]> {
-    // The reference field can hold ids of several entity types. Ids without any type prefix
-    // are still loaded, because the mapper adds the prefix of the given type itself.
+    // The reference field can hold ids of several entity types
+    // (ids without type prefix are not supported, see the entity README).
     const idsToLoad = entityType
-      ? entityIds.filter(
-          (id) =>
-            String(id).startsWith(`${entityType.ENTITY_TYPE}:`) ||
-            !String(id).includes(":"),
+      ? entityIds.filter((id) =>
+          String(id).startsWith(`${entityType.ENTITY_TYPE}:`),
         )
       : entityIds;
 
