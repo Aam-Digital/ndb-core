@@ -33,10 +33,12 @@ export class EntityFieldLabelComponent {
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly adminEntityService = inject(AdminEntityService);
 
+  // every (void) event must count as a change, so that it recomputes the dependent signals
   private readonly schemaUpdateSignal: Signal<void> = toSignal(
     this.adminEntityService.entitySchemaUpdated,
     {
       initialValue: null,
+      equal: () => false,
     },
   );
 

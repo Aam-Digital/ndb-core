@@ -2,9 +2,10 @@ import { Component, computed, inject, input } from "@angular/core";
 import { MatTooltip } from "@angular/material/tooltip";
 import { MatButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
-import { lastValueFrom, scan } from "rxjs";
+import { lastValueFrom, merge } from "rxjs";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
+import { EntityConfigReadyService } from "#src/app/core/entity/entity-config-ready.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { EntityFieldLabelPipe } from "#src/app/core/entity/entity-field-label/entity-field-label.pipe";
 import { EntityFieldLabelComponent } from "#src/app/core/entity/entity-field-label/entity-field-label.component";
@@ -40,18 +41,26 @@ export class RulesUsingFieldComponent {
   private readonly dialog = inject(MatDialog);
   private readonly adminEntityService = inject(AdminEntityService);
   private readonly entityActionsService = inject(EntityActionsService);
+  private readonly entityConfigReady = inject(EntityConfigReadyService);
 
   entityType = input.required<EntityConstructor>();
   fieldId = input<string>();
 
-  /** changes whenever a schema is edited, e.g. through the nested field dialog or its undo */
-  private readonly schemaVersion = toSignal(
-    this.adminEntityService.entitySchemaUpdated.pipe(scan((n) => n + 1, 0)),
-    { initialValue: 0 },
+  /**
+   * Notifies when a schema is edited (e.g. through the nested field dialog)
+   * or the config is reloaded (e.g. after the undo of such an edit).
+   */
+  private readonly schemaUpdated = toSignal(
+    merge(
+      this.adminEntityService.entitySchemaUpdated,
+      this.entityConfigReady.setupCompleted$,
+    ),
+    // every (void) event must count as a change, so that it recomputes the dependent signals
+    { equal: () => false },
   );
 
   rules = computed(() => {
-    this.schemaVersion();
+    this.schemaUpdated();
     const fieldId = this.fieldId();
     return fieldId
       ? getRulesWithSource(this.entityRegistry, this.entityType(), fieldId)

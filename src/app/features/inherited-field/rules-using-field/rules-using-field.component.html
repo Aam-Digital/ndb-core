@@ -1,12 +1,12 @@
 @if (rules().length > 0) {
-  <div class="rules-using-field">
+  <div class="margin-top-small margin-bottom-small">
     <div class="rules-title" i18n>Passes its value on to</div>
-    <ul>
+    <ul class="margin-top-x-small remove-margin-bottom padding-start-regular">
       @for (r of rules(); track r.entityType.ENTITY_TYPE + r.fieldId) {
-        <li>
+        <li class="margin-bottom-x-small">
           <!-- a field of this same record type is edited on this admin page itself, not in a nested dialog -->
           @if (r.entityType === entityType()) {
-            <div class="target-field">
+            <div>
               {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
               <app-entity-field-label
                 [field]="r.fieldId"
@@ -17,7 +17,6 @@
             <button
               mat-button
               type="button"
-              class="target-field-button"
               (click)="editTargetField(r)"
               matTooltip="Edit the target field, where the rule is configured"
               i18n-matTooltip
@@ -29,7 +28,7 @@
               ></app-entity-field-label>
               <app-fa-dynamic-icon
                 icon="pen-to-square"
-                class="standard-icon-with-text link-icon"
+                class="margin-start-x-small"
               ></app-fa-dynamic-icon>
             </button>
           }

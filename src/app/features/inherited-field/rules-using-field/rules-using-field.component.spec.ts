@@ -1,10 +1,12 @@
-import { TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { RulesUsingFieldComponent } from "./rules-using-field.component";
 import { AdminEntityService } from "#src/app/core/admin/admin-entity.service";
 import { EntityActionsService } from "#src/app/core/entity/entity-actions/entity-actions.service";
+import { EntityConfigReadyService } from "#src/app/core/entity/entity-config-ready.service";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
+import { Entity } from "#src/app/core/entity/model/entity";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { InheritedFieldRule } from "../inherited-field-rules";
 import {
@@ -15,6 +17,7 @@ import {
 
 describe("RulesUsingFieldComponent", () => {
   let component: RulesUsingFieldComponent;
+  let fixture: ComponentFixture<RulesUsingFieldComponent>;
   let dialog: MatDialogMock;
   let adminEntityService: {
     entitySchemaUpdated: Subject<void>;
@@ -48,9 +51,8 @@ describe("RulesUsingFieldComponent", () => {
         { provide: EntityRegistry, useValue: new EntityRegistry() },
       ],
     });
-    component = TestBed.createComponent(
-      RulesUsingFieldComponent,
-    ).componentInstance;
+    fixture = TestBed.createComponent(RulesUsingFieldComponent);
+    component = fixture.componentInstance;
   });
 
   it("saves the target entity type right away when its field is edited", async () => {
@@ -68,6 +70,31 @@ describe("RulesUsingFieldComponent", () => {
     expect(adminEntityService.setAndSaveEntityConfig).toHaveBeenCalledWith(
       TestEntity,
     );
+  });
+
+  it("updates the list whenever the config is reloaded, e.g. after an undo", () => {
+    class TargetEntity extends Entity {
+      static override readonly ENTITY_TYPE = "RulesTargetEntity";
+    }
+    TargetEntity.schema = new Map([
+      ["ref", { dataType: "entity", additional: TestEntity.ENTITY_TYPE }],
+    ]);
+    TestBed.inject(EntityRegistry).set(TargetEntity.ENTITY_TYPE, TargetEntity);
+    const configReady = TestBed.inject(EntityConfigReadyService);
+    configReady.markSetupCompleted();
+    fixture.componentRef.setInput("entityType", TestEntity);
+    fixture.componentRef.setInput("fieldId", "name");
+    expect(component.rules()).toEqual([]);
+
+    TargetEntity.schema.set("copied", {
+      defaultValue: { mode: "inherited-field", config: rule.rule },
+    });
+    configReady.markSetupCompleted();
+    expect(component.rules().map((r) => r.fieldId)).toEqual(["copied"]);
+
+    TargetEntity.schema.delete("copied");
+    configReady.markSetupCompleted();
+    expect(component.rules()).toEqual([]);
   });
 
   it("saves nothing when the dialog is cancelled", async () => {
