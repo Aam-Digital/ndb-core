@@ -87,6 +87,12 @@
                     <span class="hint-text" i18n>Not updated yet</span>
                   }
                 }
+                @let recentUpdates = row.state?.refreshesLast24Hours;
+                @if (recentUpdates !== undefined && recentUpdates !== null) {
+                  <div class="hint-text" i18n>
+                    Updates in the last 24 hours: {{ recentUpdates }}
+                  </div>
+                }
               }
             </td>
           </ng-container>
