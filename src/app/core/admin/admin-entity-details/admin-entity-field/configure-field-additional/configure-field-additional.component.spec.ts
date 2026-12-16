@@ -15,12 +15,12 @@ class TestAdditionalConfigComponent {
 }
 
 class DatatypeWithSettings extends DefaultDatatype {
-  static override dataType = "with-settings";
-  override additionalConfigComponent = "TestAdditionalConfig";
+  static override readonly dataType = "with-settings";
+  override readonly additionalConfigComponent = "TestAdditionalConfig";
 }
 
 class DatatypeWithoutSettings extends DefaultDatatype {
-  static override dataType = "without-settings";
+  static override readonly dataType = "without-settings";
 }
 
 describe("ConfigureFieldAdditionalComponent", () => {

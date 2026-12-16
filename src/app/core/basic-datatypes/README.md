@@ -76,31 +76,35 @@ Please also refer to the extensive JsDoc code comments in the `DefaultDatatype` 
 
 ## Admin settings of a datatype (`additional`)
 
-Everything that only a specific datatype understands belongs in the field's `additional` config,
-not in a property of its own on `EntitySchemaField`.
+Everything that only a specific datatype understands belongs in the field's
+`additional` config, not in a property of its own on `EntitySchemaField`.
 The admin field editor treats `additional` as one opaque value
 and lets the datatype provide the component that edits it,
 so its shape stays known only to the datatype and its own module:
 
 ```ts
 override additionalConfigComponent = "MyCustomAdditionalConfig";
-override additionalConfigDescription = $localize`Explains the options to admins.`;
+override additionalConfigDescription = $localize`Explains the options.`;
 ```
 
 The component implements `AdditionalConfigComponent`
 and declares the inputs of `AdditionalConfigInputs` that it needs
 (see [additional-config.ts](../admin/admin-entity-details/admin-entity-field/configure-field-additional/additional-config.ts)).
-It edits the whole `additional` value through its `formControl` (an unset config is `null`).
+It edits the whole `additional` value through its `formControl`
+(an unset config is `null`).
 Register it in the component registry like other dynamic components
-(`@DynamicComponent("MyCustomAdditionalConfig")` and `components.addAll` in your module).
+(`@DynamicComponent("MyCustomAdditionalConfig")`
+and `components.addAll` in your module).
 
 Reuse `JsonAdditionalConfig` for options that have no specific UI yet:
-it edits `additional` as raw JSON, with `additionalConfigDescription` shown as the tooltip.
+it edits `additional` as raw JSON,
+with `additionalConfigDescription` shown as the tooltip.
 `long-text`, `file`, `photo` and `time-interval` use it.
 Always set that description when reusing it, with an example of the options:
 it is the only explanation admins get of what they can write there.
 
-A datatype that names no component offers no settings for `additional` in the editor.
+A datatype that names no component offers no settings for `additional`
+in the editor.
 
 ## Datatypes for combined values
 
