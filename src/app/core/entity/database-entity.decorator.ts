@@ -23,6 +23,17 @@ export class EntityRegistry extends Registry<EntityConstructor> {
     }
     return entities;
   }
+
+  /**
+   * The entity types whose records can be the profile of a user account (`enableUserAccounts`),
+   * in registry order.
+   * `enableUserAccounts` is set from the config, so this is complete only once the config is applied.
+   */
+  getUserAccountTypes(): EntityConstructor[] {
+    return this.getEntityTypes()
+      .map(({ value }) => value)
+      .filter((type) => type.enableUserAccounts);
+  }
 }
 
 export const entityRegistry = new EntityRegistry((key, constructor) => {
