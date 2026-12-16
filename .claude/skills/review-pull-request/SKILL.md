@@ -42,7 +42,7 @@ you can.
    replies in earlier review threads (resolved, "intended", "checked", "won't fix") and,
    if it exists, the local working file `.review/pr-<n>.md` (see below). A finding that was
    already fixed or dismissed is not raised again unless the code it points to changed
-   since; then say so ("S2 of the last review, dismissed as intended, but line 80 changed").
+   since; then say so ("dismissed as intended in the last review, but line 80 changed").
    Also skip what an open CodeRabbit thread already raises, unless you disagree with it.
 
 2. **Check coverage.** Compare the ask with what the diff changes and state one of: fully
@@ -110,8 +110,9 @@ Rules for both sections:
 
 - One bullet per finding. Never merge two findings into one bullet.
 - Keep a bullet to 1-3 sentences. If it needs more, it is two findings.
-- Number items `S1`, `S2`, … and `E1`, `E2`, … so they can be referred to in a
-  conversation or a reply. Numbers stay stable across re-reviews of the same PR.
+- Number items `S1`, `S2`, … and `E1`, `E2`, … so the user can say which to fix, post or
+  ignore (e.g. "fix S1 S3, post E2, ignore the rest"). The numbers are for the conversation
+  and the working file only; leave them out of anything posted to GitHub.
 - Lead with the ID and location in bold (``**S1 · `file.ts`, ~line 243**``) so anyone can
   jump to the code, then the problem, then the fix.
 - Plain words over jargon, so a teammate skimming gets the problem without opening the diff.
@@ -134,17 +135,19 @@ or a new one ("work on S3 of the review of PR 1234"), without losing track of th
 - **Working file.** `.review/pr-<n>.md` holds the report with a status after each item:
   `open`, `fixed (<sha>)`, `commented`, `dismissed: <reason>` or `intended`. Whoever works on an
   item updates its status there.
-- **Fix or comment.** For each item, ask the user whether to fix it in the PR or to comment
-  on it, unless they already said. Then set its status in the working file.
+- **Fix, post or ignore.** After the report, ask which items to fix in the PR, which to
+  post as comments and which to ignore, unless the user already said. Then set each
+  item's status in the working file.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
-  anchored at its line and labelled with its ID (``**S1 · Should fix:** …``, ``**E2 · Edge
-  case to verify:** …``), so each gets its own thread and reply. Inline items get answers,
+  anchored at its line and labelled by kind (``**Should fix:** …``, ``**Edge case to
+  verify:** …``), so each gets its own thread and reply. Inline items get answers,
   a list of bullets in one top-level comment mostly does not. Keep the review body to the
   linked-issue part and one line saying the comments are AI-assisted and checked by the
   poster. For a small, self-contained fix, add a GitHub `suggestion` block the author can
   apply with one click.
 - **Review notes in the PR description.** When the review round is done, carry over what
   others need to know into a `## Review notes` section of the PR description: open
-  questions and items dismissed or left as intended, each with ID and one-line reason. Fixed
+  questions and items dismissed or left as intended, each with a short label and one-line
+  reason. Fixed
   items need no entry. This section is what the next review (human or this skill) reads
   first, so dismissed points are not raised again.
