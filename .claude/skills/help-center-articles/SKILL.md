@@ -26,18 +26,15 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
    README (`src/app/**/README.md`), not from memory, and who can use it (permissions, config).
    Check `doc/help-center/*/en.md` for an existing article to extend instead (`grep -ril`).
    Write `doc/help-center/<topic>/en.md` per `_style/general.md` and `_style/en.md`, with
-   `category` set to a Chatwoot category slug (`general` if unsure) and no `id`/`syncHash`.
+   `category` set to a Chatwoot category slug (`general` if unsure).
 2. **Article outdated by a code change.** Update the text and run its `screenshots.ts` again. Most
    older articles have hand-made images (`image-1.png`) and no script: write a script for the
    screenshots you need to replace (see below), or, if that is too much for the change, tell the
    person which images are outdated. If the code change is in the same branch, update the article
    in the same pull request.
-3. **Translation.** See "Translations" in the README: copy `en.md`, remove `id`, `syncHash`,
-   `status` and `position`, translate per `_style/<locale>.md`, then take the screenshots in that
-   language and point the images to them. No `_style/<locale>.md` yet: write it with the person first
+3. **Translation.** Follow "Translations" in the README. No `_style/<locale>.md` yet: write it with the person first
    (formality, inclusive language, terms), using the app's own translations as a reference.
-   When `en.md` changed, apply the `git diff` of it to each translation instead of translating
-   everything again.
+   When `en.md` changed, apply its `git diff` to each translation instead of translating everything again.
 4. **Sync with Chatwoot.** `status` first. `pull` what was edited in Chatwoot and commit it before
    editing. Do not push from a branch: CI pushes the articles after the merge. For "changed here
    and in Chatwoot", compare both versions with the person and merge them by hand: never `--force`
