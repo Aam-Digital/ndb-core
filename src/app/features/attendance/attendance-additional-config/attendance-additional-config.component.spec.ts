@@ -21,8 +21,14 @@ describe("AttendanceAdditionalConfigComponent", () => {
         {
           provide: EntityRegistry,
           useValue: {
+            // `isUserFacing` for this component, `getEntityTypes` for the record-type select in it
+            isUserFacing: (type: string) =>
+              [TestEntity, Note].some((known) => known.ENTITY_TYPE === type),
             getEntityTypes: () =>
-              [TestEntity, Note].map((type) => ({ value: type })),
+              [TestEntity, Note].map((type) => ({
+                key: type.ENTITY_TYPE,
+                value: type,
+              })),
           },
         },
       ],

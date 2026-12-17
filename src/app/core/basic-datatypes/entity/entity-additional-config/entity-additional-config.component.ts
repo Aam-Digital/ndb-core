@@ -95,17 +95,11 @@ export class EntityAdditionalConfigComponent
     // a record type that no longer exists cannot be offered, so it is dropped
     if (Array.isArray(configured)) {
       this.formControl().setValue(
-        configured.filter((type) => this.isKnownType(type)),
+        configured.filter((type) => this.entityRegistry.isUserFacing(type)),
       );
-    } else if (!this.isKnownType(configured)) {
+    } else if (!this.entityRegistry.isUserFacing(configured)) {
       this.formControl().setValue(null);
     }
-  }
-
-  private isKnownType(type: string | null): boolean {
-    return this.entityRegistry
-      .getEntityTypes(true)
-      .some((x) => x.value.ENTITY_TYPE === type);
   }
 
   protected async setMultiSelect(change: MatSlideToggleChange) {

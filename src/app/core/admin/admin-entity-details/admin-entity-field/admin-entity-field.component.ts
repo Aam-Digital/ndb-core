@@ -315,9 +315,7 @@ export class AdminEntityFieldComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((v) => {
-        // the settings of the previous type do not apply to the new one
-        this.additionalForm.removeValidators(Validators.required);
-        this.additionalForm.reset(null);
+        // `additional` is reset and validated where it is edited (ConfigureFieldAdditionalComponent)
         this.resetIsArrayIfUnsupported(v);
         this.selectedDataType.set(v);
       });

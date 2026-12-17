@@ -1,7 +1,6 @@
 import { FormControl } from "@angular/forms";
 import { DynamicFormControlComponent } from "#src/app/core/admin/admin-widget-dialog/dynamic-form-control.interface";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
-import { EntityConstructor } from "#src/app/core/entity/model/entity";
 
 /**
  * An admin component that edits the `additional` config of a field in the field editor
@@ -21,6 +20,4 @@ export interface AdditionalConfigInputs<T = unknown> {
   description?: string;
   /** the field that is edited, as currently selected in the editor (e.g. its label) */
   field: EntitySchemaField;
-  /** the record type the field belongs to */
-  entityType?: EntityConstructor;
 }

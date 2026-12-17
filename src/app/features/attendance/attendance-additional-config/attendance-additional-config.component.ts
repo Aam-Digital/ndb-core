@@ -81,7 +81,9 @@ export class AttendanceAdditionalConfigComponent
       this.formControl().value?.participant?.additional ?? [],
     );
     // a record type that no longer exists cannot be a participant, so it is dropped
-    const types = configured.filter((type) => this.isKnownType(type));
+    const types = configured.filter((type) =>
+      this.entityRegistry.isUserFacing(type),
+    );
 
     if (types.length > 0) {
       this.formControl().setValue(this.withParticipantTypes(types));
@@ -94,12 +96,6 @@ export class AttendanceAdditionalConfigComponent
       .subscribe((selected) =>
         this.formControl().setValue(this.withParticipantTypes(selected)),
       );
-  }
-
-  private isKnownType(type: string): boolean {
-    return this.entityRegistry
-      .getEntityTypes(true)
-      .some((x) => x.value.ENTITY_TYPE === type);
   }
 
   /**

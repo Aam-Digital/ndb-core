@@ -14,7 +14,6 @@ import { DynamicComponentConfig } from "#src/app/core/config/dynamic-components/
 import { ComponentRegistry } from "#src/app/dynamic-components";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
-import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { AdditionalConfigInputs } from "./additional-config";
 
 /** blocks saving a field whose settings are not editable (yet), so that none are lost */
@@ -60,9 +59,6 @@ export class ConfigureFieldAdditionalComponent {
   /** the field that is edited, as currently selected in the editor */
   readonly field = input<EntitySchemaField>();
 
-  /** the record type the field belongs to */
-  readonly entityType = input<EntityConstructor>();
-
   /** the datatype currently selected for the field */
   private readonly datatype = computed(() =>
     this.schemaService.getDatatypeOrDefault(this.dataType()),
@@ -81,7 +77,6 @@ export class ConfigureFieldAdditionalComponent {
       formControl: this.control(),
       description: datatype.additionalConfigDescription,
       field: this.field(),
-      entityType: this.entityType(),
     };
     return { component: datatype.additionalConfigComponent, config: inputs };
   });
@@ -89,9 +84,32 @@ export class ConfigureFieldAdditionalComponent {
   /** whether the settings component of the selected datatype is displayed already */
   private readonly settingsLoaded = signal(true);
 
+  /** the datatype whose settings are in the control, to notice when another one is selected */
+  private settingsOf: string | undefined;
+  private hasSettings = false;
+
   constructor() {
+    this.resetSettingsOfPreviousDatatype();
     this.awaitSettingsComponent();
     this.blockSavingUnsetSettings();
+  }
+
+  /**
+   * The settings of the previous datatype do not apply to the newly selected one, so they are
+   * dropped here, where they are also written - the dialog around this does not touch them.
+   * Not when the editor opens, where the field brings the settings it already has.
+   */
+  private resetSettingsOfPreviousDatatype() {
+    effect(() => {
+      const dataType = this.dataType();
+      untracked(() => {
+        if (this.hasSettings && dataType !== this.settingsOf) {
+          this.control().reset(null);
+        }
+        this.settingsOf = dataType;
+        this.hasSettings = true;
+      });
+    });
   }
 
   /**
