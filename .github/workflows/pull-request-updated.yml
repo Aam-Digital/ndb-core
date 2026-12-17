@@ -14,19 +14,46 @@ permissions:
   packages: write # required for pushing to ghcr.io
 
 jobs:
+  # Help Center articles are not part of the app, so PRs that change nothing else skip the unit and e2e tests.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      help-center-only: ${{ steps.diff.outputs.help-center-only }}
+    steps:
+      # checks out the merge of the PR into its base branch, whose first parent is the base
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        # if the diff fails, the tests run
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- ':(exclude)doc/help-center'; then
+            echo "help-center-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "help-center-only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   qa:
+    needs: changes
     uses: ./.github/workflows/_qa-unit.yaml
     secrets: inherit
     with:
       is-fork: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      skip-tests: ${{ needs.changes.outputs.help-center-only == 'true' }}
 
   # e2e runs on every PR push without screenshots (no ARGOS_TOKEN passed).
   # Argos visual regression is opt-in via the 'Final Review' label
   # (see label-triggered-review.yml).
   qa-e2e:
+    needs: changes
     uses: ./.github/workflows/_qa-e2e.yaml
     with:
       is-fork: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      skip-tests: ${{ needs.changes.outputs.help-center-only == 'true' }}
 
   # PR images stay basic: linux/amd64 only, tagged `pr-<number>` and nothing else (so that the cleanup when the PR
   # is closed can delete them). The images of earlier pushes, untagged by this one, are deleted by the cleanup when a
