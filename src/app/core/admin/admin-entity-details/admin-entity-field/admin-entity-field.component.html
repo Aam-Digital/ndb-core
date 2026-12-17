@@ -1,4 +1,8 @@
-<h2 mat-dialog-title i18n>Configure Field "{{ resolvedLabel() }}"</h2>
+@if (editsInnerField) {
+  <h2 mat-dialog-title i18n>Configure Column "{{ resolvedLabel() }}"</h2>
+} @else {
+  <h2 mat-dialog-title i18n>Configure Field "{{ resolvedLabel() }}"</h2>
+}
 <app-dialog-close mat-dialog-close></app-dialog-close>
 
 <mat-dialog-content>
@@ -10,6 +14,11 @@
         settings here only apply to this and do not affect the main record
         schema.
       </span>
+    </p>
+  } @else if (editsInnerField) {
+    <p i18n>
+      The field settings here apply to every entry of the table this column
+      belongs to.
     </p>
   } @else {
     <p i18n>
@@ -165,47 +174,52 @@
 
       <!--
         ADVANCED SETTINGS
+        (none of these are supported for an inner field of an embedded table yet, see #4841)
         -->
-      <mat-tab label="Advanced Options" i18n-label>
-        <div class="grid-layout-wide margin-top-regular">
-          <div class="entity-form-cell">
-            <app-admin-default-value
-              formControlName="defaultValue"
-              [entityType]="data.entityType"
-              [entitySchemaField]="data.entitySchemaField"
-            >
-            </app-admin-default-value>
+      @if (!editsInnerField) {
+        <mat-tab label="Advanced Options" i18n-label>
+          <div class="grid-layout-wide margin-top-regular">
+            <div class="entity-form-cell">
+              <app-admin-default-value
+                formControlName="defaultValue"
+                [entityType]="data.entityType"
+                [entitySchemaField]="data.entitySchemaField"
+              >
+              </app-admin-default-value>
 
-            <app-anonymize-options
-              [value]="data.entitySchemaField.anonymize"
-              (valueChange)="schemaFieldsForm.get('anonymize').setValue($event)"
-            >
-              <span i18n>Anonymize</span>
-              <fa-icon
-                icon="question-circle"
-                matTooltip="Optionally, this will permanently remove all personal information (PII) related to this field."
-                i18n-matTooltip
-              ></fa-icon>
-            </app-anonymize-options>
+              <app-anonymize-options
+                [value]="data.entitySchemaField.anonymize"
+                (valueChange)="
+                  schemaFieldsForm.get('anonymize').setValue($event)
+                "
+              >
+                <span i18n>Anonymize</span>
+                <fa-icon
+                  icon="question-circle"
+                  matTooltip="Optionally, this will permanently remove all personal information (PII) related to this field."
+                  i18n-matTooltip
+                ></fa-icon>
+              </app-anonymize-options>
 
-            <app-admin-searchable-checkbox
-              formControlName="searchable"
-              [entityType]="entityType"
-              [fieldId]="fieldIdForm.value"
-              [dataType]="schemaFieldsForm.get('dataType').value"
-            ></app-admin-searchable-checkbox>
+              <app-admin-searchable-checkbox
+                formControlName="searchable"
+                [entityType]="entityType"
+                [fieldId]="fieldIdForm.value"
+                [dataType]="schemaFieldsForm.get('dataType').value"
+              ></app-admin-searchable-checkbox>
 
-            <app-admin-display-condition-button
-              class="margin-top-regular"
-              [entityType]="data.entityType"
-              [condition]="schemaFieldsForm.get('displayCondition').value"
-              (conditionChange)="
-                schemaFieldsForm.get('displayCondition').setValue($event)
-              "
-            ></app-admin-display-condition-button>
+              <app-admin-display-condition-button
+                class="margin-top-regular"
+                [entityType]="data.entityType"
+                [condition]="schemaFieldsForm.get('displayCondition').value"
+                (conditionChange)="
+                  schemaFieldsForm.get('displayCondition').setValue($event)
+                "
+              ></app-admin-display-condition-button>
+            </div>
           </div>
-        </div>
-      </mat-tab>
+        </mat-tab>
+      }
 
       <mat-tab label="Validation" i18n-label>
         <div class="grid-layout-wide margin-top-regular">

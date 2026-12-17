@@ -10,6 +10,7 @@ import {
   ChangeDetectionStrategy,
 } from "@angular/core";
 import { EntityConstructor } from "../../../entity/model/entity";
+import { isEmbeddedEntityType } from "../../../entity/model/embedded-entity";
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
@@ -35,6 +36,7 @@ import { BasicAutocompleteComponent } from "../../../common-components/basic-aut
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
 import { EntityDatatype } from "../../../basic-datatypes/entity/entity.datatype";
+import { SchemaEmbedDatatype } from "../../../basic-datatypes/schema-embed/schema-embed.datatype";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
 import { EntityConfigService } from "../../../entity/entity-config.service";
 import { TranslatableTextInputComponent } from "../../../config/translatable-text-input/translatable-text-input.component";
@@ -69,6 +71,9 @@ export interface AdminEntityFieldData {
    * Entity type this field is part of,
    * to use as context information.
    * The entityType is not changed by this component.
+   *
+   * For an inner field of an embedded table this is the stand-in type holding the inner fields
+   * (see `createEmbeddedEntityType`), so that they are edited like the fields of a record type.
    */
   entityType: EntityConstructor;
 
@@ -132,6 +137,17 @@ export class AdminEntityFieldComponent implements OnInit {
 
   /** the index of the shown tab: 0 "Basics", 1 "Advanced Options", 2 "Validation" */
   protected readonly selectedTab = signal(0);
+
+  /**
+   * Whether an inner field of an embedded table is edited, rather than a field of a record type.
+   * TODO: the options that are hidden for it should be supported as well (#4841)
+   */
+  protected readonly editsInnerField = isEmbeddedEntityType(
+    this.data.entityType,
+  );
+
+  /** "Advanced Options" is not shown for an inner field, which moves this tab up */
+  private readonly validationTab = this.editsInnerField ? 1 : 2;
 
   fieldId: string;
   entityType: EntityConstructor;
@@ -377,6 +393,10 @@ export class AdminEntityFieldComponent implements OnInit {
   private initAvailableDatatypes(dataTypes: DefaultDatatype[]) {
     this.dataTypes = dataTypes
       .filter((d) => d.label !== DefaultDatatype.label) // hide "internal" technical dataTypes that did not define a human-readable label
+      // a table of entries cannot hold another table of entries inside its entries
+      .filter(
+        (d) => !this.editsInnerField || !(d instanceof SchemaEmbedDatatype),
+      )
       .map((d) => ({
         label: d.label,
         value: d.dataType,
@@ -439,7 +459,7 @@ export class AdminEntityFieldComponent implements OnInit {
       this.selectedTab.set(0);
     } else if (settingsInvalid) {
       // show the errors of the settings, which are not visible on the other tabs
-      this.selectedTab.set(2);
+      this.selectedTab.set(this.validationTab);
     }
     if (this.form.invalid || settingsInvalid) return;
     this.data.entitySchemaField.id = this.fieldIdForm.getRawValue();
@@ -456,6 +476,13 @@ export class AdminEntityFieldComponent implements OnInit {
    */
   private rawSchemaValue(property: string): TranslatableText | undefined {
     const value = this.data.entitySchemaField[property];
+
+    if (this.editsInnerField) {
+      // an inner field has no entry of its own in the config document: it is stored raw
+      // in the `additional` of the embedded field holding it
+      return value;
+    }
+
     if (
       this.data.overwriteLocally &&
       value !==

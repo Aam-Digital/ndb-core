@@ -8,6 +8,11 @@ import {
   AdminEntityFieldData,
 } from "#src/app/core/admin/admin-entity-details/admin-entity-field/admin-entity-field.component";
 import { IconButtonComponent } from "#src/app/core/common-components/icon-button/icon-button.component";
+import {
+  SchemaEmbedColumnsDialogComponent,
+  SchemaEmbedColumnsDialogData,
+  SchemaEmbedColumnsDialogResult,
+} from "#src/app/core/basic-datatypes/schema-embed/schema-embed-columns-dialog/schema-embed-columns-dialog.component";
 import type { EmbeddedArrayDataConfig } from "#src/app/core/entity-details/embedded-array-data/embedded-array-data.component";
 import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
@@ -17,13 +22,22 @@ import { resolveLocaleText } from "#src/app/core/language/active-locale";
  * Admin UI to configure an "EmbeddedArrayData" section of a details view,
  * which displays the entries of a `schema-embed-array` field as a table.
  *
- * For now, this only offers to edit the field's schema.
+ * For now, this only offers to edit the field's schema and the columns of its entries.
  */
 @Component({
   selector: "app-admin-embedded-array-data",
   imports: [IconButtonComponent, MatTooltipModule],
   template: `
     @if (field(); as field) {
+      <app-icon-button
+        icon="table-columns"
+        (buttonClick)="openColumnsConfig()"
+        matTooltip="Define what users fill in for each entry of this table."
+        i18n-matTooltip
+      >
+        <span i18n>Configure columns</span>
+      </app-icon-button>
+
       <app-icon-button
         icon="edit"
         (buttonClick)="openFieldConfig()"
@@ -66,6 +80,40 @@ export class AdminEmbeddedArrayDataComponent {
     }
     return { id, label: resolveLocaleText(schemaField.label) || id };
   });
+
+  /**
+   * Open the same popup as the field editor to define the columns of the entries,
+   * and store them in the field's `additional`.
+   */
+  openColumnsConfig(): void {
+    const field = this.field();
+    if (!field) {
+      return;
+    }
+    const schemaField = this.entityType().schema.get(field.id);
+
+    this.dialog
+      .open(SchemaEmbedColumnsDialogComponent, {
+        width: "600px",
+        maxWidth: "95vw",
+        data: {
+          columns: schemaField.additional ?? null,
+          fieldLabel: field.label,
+        } as SchemaEmbedColumnsDialogData,
+      })
+      .afterClosed()
+      .subscribe((result: SchemaEmbedColumnsDialogResult | undefined) => {
+        // only applying the changes closes the popup with them
+        if (!result) {
+          return;
+        }
+        this.adminEntityService.updateSchemaField(this.entityType(), field.id, {
+          ...schemaField,
+          id: field.id,
+          additional: result.columns,
+        });
+      });
+  }
 
   /**
    * Open the dialog to edit the schema of the field displayed by this section

@@ -1,0 +1,78 @@
+@if (data.fieldLabel) {
+  <h2 mat-dialog-title i18n>Columns of "{{ data.fieldLabel }}"</h2>
+} @else {
+  <h2 mat-dialog-title i18n>Columns of the table</h2>
+}
+<app-dialog-close mat-dialog-close></app-dialog-close>
+
+<mat-dialog-content>
+  <p i18n>
+    Define what users fill in for each entry of this table. Every column here
+    becomes one input field of an entry.
+  </p>
+
+  <div cdkDropList (cdkDropListDropped)="drop($event)" class="columns">
+    @for (row of rows(); track row.id) {
+      <div cdkDrag [cdkDragDisabled]="data.readonly" class="column-row">
+        <app-fa-dynamic-icon
+          icon="grip-vertical"
+          class="drag-handle"
+          matTooltip="Drag to change the order of the columns"
+          i18n-matTooltip
+        ></app-fa-dynamic-icon>
+
+        <span class="truncate-text" [matTooltip]="row.label">{{
+          row.label
+        }}</span>
+        <span class="hint-text truncate-text">{{ row.dataTypeLabel }}</span>
+
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="data.readonly"
+          matTooltip="Edit this column"
+          i18n-matTooltip
+          aria-label="Edit this column"
+          i18n-aria-label
+          (click)="editField(row)"
+        >
+          <app-fa-dynamic-icon icon="pen"></app-fa-dynamic-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="data.readonly"
+          matTooltip="Remove this column"
+          i18n-matTooltip
+          aria-label="Remove this column"
+          i18n-aria-label
+          (click)="removeField(row)"
+        >
+          <app-fa-dynamic-icon icon="trash"></app-fa-dynamic-icon>
+        </button>
+      </div>
+      <!-- nothing for an empty table: the "Add column" button below says what to do,
+           and the field editor explains why the field cannot be saved without one -->
+    }
+  </div>
+
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="data.readonly"
+    (click)="addField()"
+  >
+    <app-fa-dynamic-icon
+      icon="plus"
+      class="standard-icon-with-text"
+    ></app-fa-dynamic-icon>
+    <span i18n>Add column</span>
+  </button>
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  @if (!data.readonly) {
+    <button mat-button (click)="apply()" i18n="Button label">Apply</button>
+  }
+  <button mat-button mat-dialog-close i18n="Button label">Cancel</button>
+</mat-dialog-actions>

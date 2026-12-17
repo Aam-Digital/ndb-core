@@ -1,4 +1,4 @@
-import { Entity } from "./entity";
+import { Entity, EntityConstructor } from "./entity";
 import { EntitySchema } from "../schema/entity-schema";
 
 /**
@@ -78,6 +78,29 @@ export abstract class EmbeddedEntity extends Entity {
 }
 
 /**
+ * The entity type of the entries of an embedded field, holding their inner fields as its schema.
+ *
+ * It stands in for a record type wherever one is expected but the inner fields are not a record type
+ * of their own: to edit an entry like a record ({@link createEmbeddedEntity}), and to edit the inner
+ * fields themselves like the fields of a record type (in the Admin UI).
+ *
+ * @param schema the inner fields of the entries (see `getEmbeddedSchema`)
+ */
+export function createEmbeddedEntityType(
+  schema: EntitySchema,
+): EntityConstructor<EmbeddedEntity> {
+  class EmbeddedEntry extends EmbeddedEntity {
+    static override readonly schema = schema;
+  }
+  return EmbeddedEntry;
+}
+
+/** Whether the given record type stands in for the entries of an embedded field (not a real record type). */
+export function isEmbeddedEntityType(type: EntityConstructor): boolean {
+  return type?.prototype instanceof EmbeddedEntity;
+}
+
+/**
  * Wrap an entry of an embedded field as {@link EmbeddedEntity}, to edit it like a record.
  *
  * @param schema the inner fields of the entry (see `getEmbeddedSchema`)
@@ -89,11 +112,7 @@ export function createEmbeddedEntity(
   context: EmbeddedEntityContext,
   entry?: Record<string, any>,
 ): EmbeddedEntity {
-  class EmbeddedEntry extends EmbeddedEntity {
-    static override readonly schema = schema;
-  }
-
-  const embeddedEntity = new EmbeddedEntry();
+  const embeddedEntity = new (createEmbeddedEntityType(schema))();
   Object.assign(embeddedEntity, entry);
   embeddedEntity._embeddedIn = context;
   return embeddedEntity;
