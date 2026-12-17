@@ -10,7 +10,7 @@ Die Aam Digital Fallmanagement-Plattform ist im Kern dafür entwickelt, dass Sie
 
 ## Neues Öffentliches Formular erstellen
 
-Um ein neues *Öffentliches Formular* zu erstellen, öffnen Sie die Admin-Oberfläche („Datenstruktur bearbeiten“) für die Liste/den Datensatz, für den das Formular Daten erfassen soll:
+Um ein neues *Öffentliches Formular* zu erstellen, öffnen Sie die Admin-Oberfläche (**Datenstruktur konfigurieren**) für die Liste/den Datensatz, für den das Formular Daten erfassen soll:
 
 ![](image-1.png)
 
