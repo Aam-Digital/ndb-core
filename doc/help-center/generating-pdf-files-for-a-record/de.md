@@ -38,7 +38,7 @@ So finden Sie die **Feld-ID** eines Feldes, zum Beispiel für den Namen eines Ki
 
 5. Kopieren Sie den Text aus **Feld-ID (schreibgeschützt)**
 
-![](image-1.png)
+![Die Einstellungen des Feldes „Name“ mit der markierten Feld-ID „name“](field-id.de.png)
 
 Verwenden Sie diese Feld-ID in Ihrer Vorlage, z. B. als `{d.name}`. Welche Felder und IDs es gibt, hängt davon ab, wie Ihr System eingerichtet ist.
 
@@ -81,7 +81,7 @@ Verwenden Sie dafür `{c.user.name}`. „c.user.“ ist ein festes Präfix, gefo
 
 8. Klicken Sie auf **Speichern**
 
-![](image-2.png)
+![Das Formular einer Exportvorlage mit Titel, Datensatztypen, Ebenen verknüpfter Datensätze und Dateiname](export-template.de.png)
 
 ## **3. Datei aus Vorlage generieren**
 
@@ -95,11 +95,9 @@ In unserem Beispiel haben wir „Kind“ als Datensatztyp ausgewählt, für den 
 
 4. Wählen Sie unter **Dateiformat** zwischen **PDF** und **Bearbeitbare Datei** (im Format Ihrer Vorlage, z. B. .docx). Diese Auswahl erscheint nur bei Vorlagen im Format .docx, .xlsx, .pptx, .odt, .ods oder .odp (nicht bei den älteren Formaten .doc, .xls und .ppt).
 
-   ![](image-3.png)
-
 5. Klicken Sie auf **Datei generieren**
 
-   ![](image-4.png)
+   ![Der Dialog „Datei aus Template generieren“ mit ausgewähltem Template und der Wahl zwischen PDF und bearbeitbarer Datei](generate-file.de.png)
 
 Das Dokument wird erstellt, die Platzhalter werden durch die echten Daten ersetzt.
 
@@ -120,6 +118,8 @@ Sie können Dateien für viele Datensätze auf einmal erstellen, zum Beispiel ei
    - **Alle Datensätze in einer einzigen PDF-Datei zusammenfassen.** – ein PDF mit den Seiten aller Datensätze. Das ist nur im Format **PDF** möglich; bearbeitbare Dateien erhalten Sie immer als .zip-Datei.
 
 6. Klicken Sie auf **Datei generieren**
+
+   ![Der Dialog „Datei aus Template generieren“ für mehrere ausgewählte Datensätze, mit der Wahl des Dateiformats und für mehrere Datensätze](generate-files-several-records.de.png)
 
 ### Ein Dokument für mehrere Datensätze erstellen
 

@@ -38,7 +38,7 @@ To find the **Field ID** of a field, for example for the name of a child:
 
 5. Copy the text from **Field ID (readonly)**
 
-![](image-1.png)
+![The settings of the field "Name" with its Field ID "name" selected](field-id.png)
 
 Use this field ID in your template, e.g. as `{d.name}`. Fields and their IDs depend on how your system is set up.
 
@@ -81,7 +81,7 @@ Use `{c.user.name}` for this. "c.user." is a fixed prefix, followed by any field
 
 8. Click **Save**
 
-![](image-2.png)
+![The form of an export template with its title, record types, levels of linked records and file name pattern](export-template.png)
 
 ## **3. Generate a file from the template**
 
@@ -95,11 +95,9 @@ In our example, we selected **Child** as the record type for which the template 
 
 4. Under **File format**, choose **PDF** or **Editable file** (in the format of your template, e.g. .docx). This choice only appears for templates in .docx, .xlsx, .pptx, .odt, .ods or .odp format (not the older .doc, .xls or .ppt).
 
-   ![](image-3.png)
-
 5. Click **Generate File**
 
-   ![](image-4.png)
+   ![The dialog "Generate File from Template" with a template selected and the choice between PDF and an editable file](generate-file.png)
 
 The document is created, with the placeholders replaced by the actual data.
 
@@ -120,6 +118,8 @@ You can generate files for many records at once, for example a letter for every 
    - **Combine all records into a single PDF**: one PDF with the pages of all records. This is only available for the **PDF** format; editable files always come as a .zip file.
 
 6. Click **Generate File**
+
+   ![The dialog "Generate File from Template" for several selected records, with the choices for the file format and for multiple records](generate-files-several-records.png)
 
 ### Generating one document for several records
 
