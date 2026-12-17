@@ -97,9 +97,8 @@ images loaded from that commit.
 - It never uses `--force`: articles with a problem are left out and the job fails after pushing the others. Fix them in
   a pull request; the next run pushes them. "Run workflow" in the Actions tab starts a run without a change.
 - It uses the secret `CHATWOOT_API_TOKEN` and the variable `CHATWOOT_ACCOUNT_ID` of the GitHub environment `help-center`,
-  limited to `master`. The token should belong to a user of its own, who is shown as the author of new articles. An Agent
-  cannot change the Help Center: the user needs a custom role with the permission to manage it (if the Chatwoot
-  plan has custom roles), or the Administrator role.
+  limited to `master`. The token should belong to a user of its own, who is shown as the author of new articles. It needs the Administrator
+  role: an Agent cannot change the Help Center, and our Chatwoot plan has no custom roles.
 
 ### Pulling edits made in Chatwoot
 
