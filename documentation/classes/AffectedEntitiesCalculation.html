@@ -205,12 +205,12 @@ So the result does not depend on the order or the number of paths over which an 
             <tbody>
                 <tr>
                     <td class="col-md-4">
-<code>constructor(context: <a href="../interfaces/AffectedEntitiesContext.html" target="_self">AffectedEntitiesContext</a>, triggers: <a href="../interfaces/UpdateTrigger.html" target="_self">UpdateTrigger[]</a>, enteredValues: <a href="../interfaces/EnteredValue.html" target="_self">EnteredValue[]</a>)</code>
+<code>constructor(context: <a href="../interfaces/AffectedEntitiesContext.html" target="_self">AffectedEntitiesContext</a>, triggers: <a href="../miscellaneous/typealiases.html#UpdateTrigger" target="_self">UpdateTrigger[]</a>, enteredValues: <a href="../interfaces/EnteredValue.html" target="_self">EnteredValue[]</a>)</code>
                     </td>
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="159" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:159</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="156" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:156</a></div>
                             </td>
                         </tr>
 
@@ -250,7 +250,7 @@ So the result does not depend on the order or the number of paths over which an 
                                                         <td>triggers</td>
                                                   
                                                         <td>
-                                                                        <code><a href="../interfaces/UpdateTrigger.html" target="_self" >UpdateTrigger[]</a></code>
+                                                                        <code><a href="../miscellaneous/typealiases.html#UpdateTrigger" target="_self" >UpdateTrigger[]</a></code>
                                                         </td>
                                                   
                                                     <td>
@@ -316,8 +316,8 @@ which the entities above are based on instead of the suggestions</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="188"
-                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:188</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="185"
+                                    class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:185</a></div>
                         </td>
                     </tr>
 
@@ -389,8 +389,6 @@ export interface QueuedChange {
   changedFields: string[];
   /** the field of the changed entity that this change is based on (not set for the changed entity itself) */
   sourceFieldId?: string;
-  /** only update the entities that the entity links to (not the ones linking to it) */
-  onlyLinkedEntities?: boolean;
 }
 
 /**
@@ -443,7 +441,6 @@ export interface AffectedEntitiesContext {
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options?: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
     },
@@ -539,11 +536,10 @@ export class AffectedEntitiesCalculation {
    */
   async run(): Promise&lt;AffectedEntity[]&gt; {
     const queue: QueuedChange[] &#x3D; this.triggers.map(
-      ({ entity, changedFields, onlyLinkedEntities }) &#x3D;&gt; ({
+      ({ entity, changedFields }) &#x3D;&gt; ({
         entity,
         level: 0,
         changedFields,
-        onlyLinkedEntities,
       }),
     );
 
@@ -883,7 +879,6 @@ export class AffectedEntitiesCalculation {
       otherIds,
       rule,
       {
-        parentType: sourceEntity.getConstructor(),
         loadedParents: [sourceEntity],
         // the changes are used instead of the saved values
         changeSet: this.changeSet,

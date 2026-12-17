@@ -170,7 +170,12 @@ user = await this.entityMapper.load&lt;User&gt;(User, userId);</code></pre></div
 <p>This will throw an error (reject the Promise) if no entity with the given id exists in the database.</p>
 <p>You can also load all entities of an Entity type at once (e.g. if you want to display a list):</p>
 <b>Example :</b><div><pre class="line-numbers"><code class="language-ts">let allUsers: User[];
-allUsers = await this.entityMapper.loadType&lt;User&gt;(User);</code></pre></div><h3>Saving an entity</h3>
+allUsers = await this.entityMapper.loadType&lt;User&gt;(User);</code></pre></div><h4>IDs of linked records</h4>
+<p>Fields linking to other records (<code>dataType: &quot;entity&quot;</code>) store the full ID including its type prefix (e.g. <code>&quot;School:1&quot;</code>),
+so the type of a linked record is read from its ID (<code>Entity.extractTypeFromId()</code>).
+Do not add fallbacks for IDs without a type prefix (e.g. guessing the type from the link field&#39;s <code>additional</code>):
+such old IDs are no longer supported, and loading them fails like loading a missing record.</p>
+<h3>Saving an entity</h3>
 <p>Similar to the loading of data you can use the <code>EntityMapperService</code> to save a new or updated entity:</p>
 <b>Example :</b><div><pre class="line-numbers"><code class="language-ts">const userId = &quot;2&quot;;
 const newUser = new User(userId);

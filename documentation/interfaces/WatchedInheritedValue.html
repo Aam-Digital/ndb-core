@@ -230,7 +230,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:55</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="56" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:56</a></div>
                                 </td>
                             </tr>
 
@@ -275,7 +275,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:52</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/features/inherited-field/inherited-value.service.ts:53</a></div>
                                 </td>
                             </tr>
 
@@ -292,7 +292,8 @@
 
 
     <div class="tab-pane fade  tab-source-code" id="source">
-        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable, Signal, signal } from &quot;@angular/core&quot;;
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { EntityRegistry } from &quot;#src/app/core/entity/database-entity.decorator&quot;;
+import { inject, Injectable, Signal, signal } from &quot;@angular/core&quot;;
 import { AbstractControl } from &quot;@angular/forms&quot;;
 import { EntitySchemaField } from &quot;../../core/entity/schema/entity-schema-field&quot;;
 import { EntityForm } from &quot;../../core/common-components/entity-form/entity-form&quot;;
@@ -362,6 +363,7 @@ export class InheritedValueService extends DefaultValueStrategy {
   override readonly mode &#x3D; &quot;inherited-field&quot;;
 
   private readonly entitySchemaService &#x3D; inject(EntitySchemaService);
+  private readonly entityRegistry &#x3D; inject(EntityRegistry);
   private readonly automatedFieldUpdateConfigService &#x3D; inject(
     AutomatedFieldUpdateConfigService,
   );
@@ -618,6 +620,13 @@ export class InheritedValueService extends DefaultValueStrategy {
       return this.getCollectedValuesUiHint(form, field, defaultConfig);
     }
 
+    if (defaultConfig.sourceReferenceEntity) {
+      // only for saved records in forms initialized with default values (not e.g. new records or when merging records)
+      return this.valuesFromLinkingRecords.has(form)
+        ? this.getUpdatedFromLinkingRecordsUiHint(defaultConfig)
+        : undefined;
+    }
+
     // only watched for inheritance configs (not automation rules)
     // in forms initialized with default values (not e.g. when merging records)
     const watchedValue &#x3D; this.valuesFromParents.get(form)?.get(field.id);
@@ -656,8 +665,27 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
+   * Hint for a field that the records linking to this record update when their value changes (an automation rule),
+   * without a value to sync from.
+   * Not shown for a source type that is no longer configured.
+   */
+  private getUpdatedFromLinkingRecordsUiHint(
+    config: DefaultValueConfigInheritedField,
+  ): DefaultValueHint | undefined {
+    if (!this.entityRegistry.has(config.sourceReferenceEntity)) {
+      return;
+    }
+    return {
+      inheritedFromField: config.sourceReferenceField,
+      isEmpty: true,
+      updatedFromType: config.sourceReferenceEntity,
+    };
+  }
+
+  /**
    * Hint for a field collecting the values of all records that link to this entity.
-   * No hint is shown as long as there are no values of linked records to sync from.
+   * As long as no linked record has a value to sync from, the hint only says where the values come from.
+   * No hint is shown if the linked records are not loaded (e.g. new records or loading failed).
    */
   private getCollectedValuesUiHint&lt;T extends Entity&gt;(
     form: EntityForm&lt;T&gt;,
@@ -667,8 +695,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     const collectedValues &#x3D; this.valuesFromLinkingRecords
       .get(form)
       ?.get(field.id);
-    if (!collectedValues?.length) {
+    if (!collectedValues) {
       return;
+    }
+    if (collectedValues.length &#x3D;&#x3D;&#x3D; 0) {
+      return this.getUpdatedFromLinkingRecordsUiHint(config);
     }
 
     return {

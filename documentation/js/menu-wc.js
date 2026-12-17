@@ -132,6 +132,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                                 <a href="additional-documentation/concepts/configuration.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Configuration</a>
                                             </li>
                                             <li class="link for-chapter2">
+                                                <a href="additional-documentation/concepts/admin-ui.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Admin UI</a>
+                                            </li>
+                                            <li class="link for-chapter2">
                                                 <a href="additional-documentation/concepts/filters-and-conditions.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Filters and Conditions</a>
                                             </li>
                                             <li class="link for-chapter2">
@@ -1639,6 +1642,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="components/RowDetailsComponent.html" data-type="entity-link" >RowDetailsComponent</a>
+                            </li>
+                            <li class="link">
+                                <a href="components/RulesUsingFieldComponent.html" data-type="entity-link" >RulesUsingFieldComponent</a>
                             </li>
                             <li class="link">
                                 <a href="components/SchemaEmbedArrayDialogComponent.html" data-type="entity-link" >SchemaEmbedArrayDialogComponent</a>
@@ -3219,6 +3225,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="interfaces/InheritanceOption.html" data-type="entity-link" >InheritanceOption</a>
                             </li>
                             <li class="link">
+                                <a href="interfaces/InheritedFieldRule.html" data-type="entity-link" >InheritedFieldRule</a>
+                            </li>
+                            <li class="link">
                                 <a href="interfaces/InheritedValueState.html" data-type="entity-link" >InheritedValueState</a>
                             </li>
                             <li class="link">
@@ -3547,9 +3556,6 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="interfaces/UpdateGroup.html" data-type="entity-link" >UpdateGroup</a>
-                            </li>
-                            <li class="link">
-                                <a href="interfaces/UpdateTrigger.html" data-type="entity-link" >UpdateTrigger</a>
                             </li>
                             <li class="link">
                                 <a href="interfaces/UsageAnalyticsConfig.html" data-type="entity-link" >UsageAnalyticsConfig</a>

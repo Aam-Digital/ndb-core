@@ -256,7 +256,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="109" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:109</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="106" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:106</a></div>
                                 </td>
                             </tr>
 
@@ -306,7 +306,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="106" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:106</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="103" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:103</a></div>
                                 </td>
                             </tr>
 
@@ -400,10 +400,7 @@ export interface DialogRow extends AffectedEntity {
 }
 
 /** The change that opened the update dialog (before is the same as entity if there is no change) */
-export interface UpdateTrigger extends StartingChange {
-  /** Only pass the changed fields on to the entities that the entity links to, also if they are not changed (from the button next to the field) */
-  onlyLinkedEntities?: boolean;
-}
+export type UpdateTrigger &#x3D; StartingChange;
 
 /** A value that the user entered for an affected entity, instead of the suggested one */
 export interface EnteredValue {

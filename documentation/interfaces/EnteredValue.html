@@ -235,7 +235,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="85" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:85</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="82" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:82</a></div>
                                 </td>
                             </tr>
 
@@ -274,7 +274,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:86</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="83" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:83</a></div>
                                 </td>
                             </tr>
 
@@ -313,7 +313,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="89" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:89</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="86" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:86</a></div>
                                 </td>
                             </tr>
 
@@ -407,10 +407,7 @@ export interface DialogRow extends AffectedEntity {
 }
 
 /** The change that opened the update dialog (before is the same as entity if there is no change) */
-export interface UpdateTrigger extends StartingChange {
-  /** Only pass the changed fields on to the entities that the entity links to, also if they are not changed (from the button next to the field) */
-  onlyLinkedEntities?: boolean;
-}
+export type UpdateTrigger &#x3D; StartingChange;
 
 /** A value that the user entered for an affected entity, instead of the suggested one */
 export interface EnteredValue {

@@ -242,7 +242,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:49</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="47" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:47</a></div>
                                 </td>
                             </tr>
 
@@ -286,7 +286,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:52</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:50</a></div>
                                 </td>
                             </tr>
 
@@ -331,7 +331,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="48" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:48</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/features/inherited-field/automated-field-update/affected-entities-calculation.ts:46</a></div>
                                 </td>
                             </tr>
 
@@ -381,8 +381,6 @@ export interface QueuedChange {
   changedFields: string[];
   /** the field of the changed entity that this change is based on (not set for the changed entity itself) */
   sourceFieldId?: string;
-  /** only update the entities that the entity links to (not the ones linking to it) */
-  onlyLinkedEntities?: boolean;
 }
 
 /**
@@ -435,7 +433,6 @@ export interface AffectedEntitiesContext {
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options?: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
     },
@@ -531,11 +528,10 @@ export class AffectedEntitiesCalculation {
    */
   async run(): Promise&lt;AffectedEntity[]&gt; {
     const queue: QueuedChange[] &#x3D; this.triggers.map(
-      ({ entity, changedFields, onlyLinkedEntities }) &#x3D;&gt; ({
+      ({ entity, changedFields }) &#x3D;&gt; ({
         entity,
         level: 0,
         changedFields,
-        onlyLinkedEntities,
       }),
     );
 
@@ -875,7 +871,6 @@ export class AffectedEntitiesCalculation {
       otherIds,
       rule,
       {
-        parentType: sourceEntity.getConstructor(),
         loadedParents: [sourceEntity],
         // the changes are used instead of the saved values
         changeSet: this.changeSet,

@@ -164,7 +164,26 @@
             </p>
 
 
+                <section data-compodoc="block-relationships">
+            <h3>Relationships</h3>
+
+            <div class="row pt-3">
+                <div class="col-sm-6">
+                    <h4>Used by</h4>
+                        <ul class="list-unstyled relationships-list">
+                                <li>
+                                            <code><a href="../interfaces/InheritedFieldRule.html" target="_self" >InheritedFieldRule</a></code>
+                                </li>
+                        </ul>
+                </div>
+
+                <div class="col-sm-6">
+                    <h4>Depends on</h4>
+                        <p class="comment"><i>No results matching.</i></p>
+                </div>
             </div>
+        </section>
+    </div>
 
     <div class="tab-pane fade " id="api"><section data-compodoc="block-index">
     <h3 id="index">Index</h3>
@@ -235,7 +254,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="97" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:97</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="94" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:94</a></div>
                                 </td>
                             </tr>
 
@@ -274,7 +293,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="98" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:98</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="95" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:95</a></div>
                                 </td>
                             </tr>
 
@@ -313,7 +332,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="96" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:96</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="93" class="link-to-prism">src/app/features/inherited-field/automated-field-update/automated-field-update.types.ts:93</a></div>
                                 </td>
                             </tr>
 
@@ -401,10 +420,7 @@ export interface DialogRow extends AffectedEntity {
 }
 
 /** The change that opened the update dialog (before is the same as entity if there is no change) */
-export interface UpdateTrigger extends StartingChange {
-  /** Only pass the changed fields on to the entities that the entity links to, also if they are not changed (from the button next to the field) */
-  onlyLinkedEntities?: boolean;
-}
+export type UpdateTrigger &#x3D; StartingChange;
 
 /** A value that the user entered for an affected entity, instead of the suggested one */
 export interface EnteredValue {

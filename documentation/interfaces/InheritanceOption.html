@@ -170,11 +170,6 @@
                 <td class="col-md-9">
                     <ul class="index-list">
                         <li>
-                                <a href="#label" class="reference-link ">
-                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">label</span>
-                                </a>
-                        </li>
-                        <li>
                                 <a href="#labelParts" class="reference-link ">
                                     <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">labelParts</span>
                                 </a>
@@ -218,45 +213,6 @@
 
     <section data-compodoc="block-properties">
         <h3 id="inputs">Properties</h3>
-            <table class="table table-sm table-bordered">
-                <tbody>
-                        <tr>
-                            <td class="col-md-4">
-                                <a name="label"></a>
-                                <span class="name "><b>label</b>
-                                    <a href="#label">
-                                        <span class="icon ion-ios-link"></span>
-                                    </a>
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="col-md-4">
-                                <code>label:         <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-</code>
-                            </td>
-                        </tr>
-
-
-                            <tr>
-                                <td class="col-md-4">
-                                    <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-
-                                </td>
-                            </tr>
-
-
-
-
-
-                            <tr>
-                                <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:37</a></div>
-                                </td>
-                            </tr>
-
-                </tbody>
-            </table>
             <table class="table table-sm table-bordered">
                 <tbody>
                         <tr>
@@ -307,7 +263,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="38" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:38</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="33" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:33</a></div>
                                 </td>
                             </tr>
 
@@ -351,7 +307,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="42" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:42</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:37</a></div>
                                 </td>
                             </tr>
 
@@ -395,7 +351,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:41</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:36</a></div>
                                 </td>
                             </tr>
 
@@ -439,7 +395,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:40</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="35" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:35</a></div>
                                 </td>
                             </tr>
 
@@ -478,7 +434,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="39" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:39</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="34" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:34</a></div>
                                 </td>
                             </tr>
 
@@ -517,7 +473,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:36</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="32" class="link-to-prism">src/app/features/inherited-field/admin-inherited-field/admin-inherited-field.component.ts:32</a></div>
                                 </td>
                             </tr>
 
@@ -556,15 +512,10 @@ import {
 } from &quot;#src/app/features/inherited-field/automated-field-update/automated-field-mapping/automated-field-mapping.component&quot;;
 import { DefaultValueConfigInheritedField } from &quot;../inherited-field-config&quot;;
 import { asArray } from &quot;#src/app/utils/asArray&quot;;
-import {
-  entityToFieldReferenceLabel,
-  fieldToEntityReferenceLabel,
-} from &quot;../../../core/entity/schema/entity-field-reference-label&quot;;
 import { resolveLocaleText } from &quot;../../../core/language/active-locale&quot;;
 
 interface InheritanceOption {
   type: &quot;inherit&quot; | &quot;automated&quot;;
-  label: string;
   labelParts: { entityName: string; fieldName: string };
   tooltip: string;
   sourceReferenceField?: string;
@@ -615,15 +566,11 @@ export class AdminInheritedFieldComponent extends CustomFormControlDirective&lt;
           const refFieldLabel &#x3D; this.getFieldLabel(attr, entityType);
           options.push({
             type: &quot;inherit&quot;,
-            label: fieldToEntityReferenceLabel(
-              refFieldLabel,
-              this.getEntityLabel(referencedEntityType),
-            ),
             labelParts: {
               entityName: this.getEntityLabel(referencedEntityType),
               fieldName: refFieldLabel,
             },
-            tooltip: $localize&#x60;Inherit value from any &quot;${this.getEntityLabel(referencedEntityType)}&quot; that is linked to in this record&#x27;s &quot;${refFieldLabel}&quot; field&#x60;,
+            tooltip: $localize&#x60;From the &quot;${this.getEntityLabel(referencedEntityType)}&quot; record linked in this record&#x27;s field &quot;${refFieldLabel}&quot;&#x60;,
             sourceReferenceField: attr,
             sourceReferenceEntity: undefined,
             referencedEntityType,
@@ -638,12 +585,11 @@ export class AdminInheritedFieldComponent extends CustomFormControlDirective&lt;
         const refEntityType &#x3D; this.entityRegistry.get(option.entityType);
         options.push({
           type: &quot;automated&quot;,
-          label: entityToFieldReferenceLabel(option.label, refFieldLabel),
           labelParts: {
             entityName: option.label,
             fieldName: refFieldLabel,
           },
-          tooltip: $localize&#x60;Inherit value from any &quot;${this.getEntityLabel(refEntityType)}&quot; that links to this record in its &quot;${refFieldLabel}&quot; field&#x60;,
+          tooltip: $localize&#x60;From the &quot;${this.getEntityLabel(refEntityType)}&quot; records that link here in their field &quot;${refFieldLabel}&quot;, when their value changes&#x60;,
           sourceReferenceEntity: option.entityType,
           sourceReferenceField: refField,
           referencedEntityType: refEntityType,

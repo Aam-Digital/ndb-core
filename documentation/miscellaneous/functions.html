@@ -572,9 +572,6 @@
                             <a href="#fieldReferenceLabel" title="src/app/core/entity/schema/entity-field-reference-label.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>fieldReferenceLabel</b>&nbsp;&nbsp;&nbsp;(src/.../entity-field-reference-label.ts)</span></a>
                         </li>
                         <li>
-                            <a href="#fieldToEntityReferenceLabel" title="src/app/core/entity/schema/entity-field-reference-label.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>fieldToEntityReferenceLabel</b>&nbsp;&nbsp;&nbsp;(src/.../entity-field-reference-label.ts)</span></a>
-                        </li>
-                        <li>
                             <a href="#fillPlaceholders" title="src/app/utils/placeholders/fill-placeholders.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>fillPlaceholders</b>&nbsp;&nbsp;&nbsp;(src/.../fill-placeholders.ts)</span></a>
                         </li>
                         <li>
@@ -752,6 +749,9 @@
                             <a href="#getInheritanceSourceReferenceFields" title="src/app/core/import/import-inheritance-warning.util.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getInheritanceSourceReferenceFields</b>&nbsp;&nbsp;&nbsp;(src/.../import-inheritance-warning.util.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#getInheritedFieldRules" title="src/app/features/inherited-field/inherited-field-rules.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getInheritedFieldRules</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-field-rules.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#getInnerEntityReferenceFields" title="src/app/core/entity/schema/entity-reference-fields.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getInnerEntityReferenceFields</b>&nbsp;&nbsp;&nbsp;(src/.../entity-reference-fields.ts)</span></a>
                         </li>
                         <li>
@@ -813,6 +813,9 @@
                         </li>
                         <li>
                             <a href="#getRowKey" title="src/app/features/inherited-field/automated-field-update/automated-field-update.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getRowKey</b>&nbsp;&nbsp;&nbsp;(src/.../automated-field-update.component.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#getRulesWithSource" title="src/app/features/inherited-field/inherited-field-rules.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getRulesWithSource</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-field-rules.ts)</span></a>
                         </li>
                         <li>
                             <a href="#getRuntimePathFromViewConfig" title="src/app/core/config/dynamic-routing/route-paths.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>getRuntimePathFromViewConfig</b>&nbsp;&nbsp;&nbsp;(src/.../route-paths.ts)</span></a>
@@ -1698,6 +1701,9 @@
                         </li>
                         <li>
                             <a href="#toggleValidator" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-field-additional/configure-field-additional.component.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toggleValidator</b>&nbsp;&nbsp;&nbsp;(src/.../configure-field-additional.component.ts)</span></a>
+                        </li>
+                        <li>
+                            <a href="#toInheritedFieldRules" title="src/app/features/inherited-field/inherited-field-rules.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toInheritedFieldRules</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-field-rules.ts)</span></a>
                         </li>
                         <li>
                             <a href="#toParentIds" title="src/app/features/inherited-field/inherited-value.service.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>toParentIds</b>&nbsp;&nbsp;&nbsp;(src/.../inherited-value.service.ts)</span></a>
@@ -22602,81 +22608,6 @@ against a value coming from an entity picker (which always includes the prefix).
             </tr>
         </tbody>
     </table>
-    <table class="table table-sm table-bordered">
-        <tbody>
-            <tr>
-                <td class="col-md-4">
-                    <a name="fieldToEntityReferenceLabel"></a>
-                    <span class="name">
-                        <span ><b>fieldToEntityReferenceLabel</b></span>
-                        <a href="#fieldToEntityReferenceLabel"><span class="icon ion-ios-link"></span></a>
-                    </span>
-                </td>
-            </tr>
-            <tr>
-                <td class="col-md-4">
-<code>fieldToEntityReferenceLabel(fieldLabel: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, entityLabel: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
-                </td>
-            </tr>
-
-
-
-
-            <tr>
-                <td class="col-md-4">
-                        <div class="io-description"><p><code>field &quot;Linked School&quot; &gt; School</code></p>
-</div>
-
-                            <div class="io-description">
-                                <b>Parameters :</b>
-                                
-                                <table class="params">
-                                    <thead>
-                                        <tr>
-                                            <td>Name</td>
-                                                <td>Type</td>
-                                            <td>Optional</td>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                                <td>fieldLabel</td>
-                                            <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                        <tr>
-                                                <td>entityLabel</td>
-                                            <td>
-                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-                                            </td>
-
-                                            <td>
-                                                    No
-                                            </td>
-
-
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <div class="io-description">
-                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
-
-                        </div>
-                            <div class="io-description">
-                                
-                            </div>
-                </td>
-            </tr>
-        </tbody>
-    </table>
 </section>
     <h3>src/app/core/common-components/entity-form/entity-save-error.ts</h3>
     <section data-compodoc="block-methods">
@@ -30389,6 +30320,232 @@ existing records keep their inherited values when the import changes their link.
                             </div>
                         <div class="io-description">
                             <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/features/inherited-field/inherited-field-rules.ts</h3>
+    <section data-compodoc="block-methods">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getInheritedFieldRules"></a>
+                    <span class="name">
+                        <span ><b>getInheritedFieldRules</b></span>
+                        <a href="#getInheritedFieldRules"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getInheritedFieldRules(entityRegistry: <a href="../classes/EntityRegistry.html" target="_self">EntityRegistry</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>All inheritance and automation rules defined in the field schemas of the registered entity types.
+Rules whose source entity type cannot be determined are skipped.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityRegistry</td>
+                                            <td>
+                                                            <code><a href="../classes/EntityRegistry.html" target="_self" >EntityRegistry</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/InheritedFieldRule.html" target="_self" >InheritedFieldRule[]</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getRulesWithSource"></a>
+                    <span class="name">
+                        <span ><b>getRulesWithSource</b></span>
+                        <a href="#getRulesWithSource"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getRulesWithSource(entityRegistry: <a href="../classes/EntityRegistry.html" target="_self">EntityRegistry</a>, sourceType: <a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self">EntityConstructor</a>, fieldId?: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The rules that pass on a field of the given entity type to other records.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                                <td>Description</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityRegistry</td>
+                                            <td>
+                                                            <code><a href="../classes/EntityRegistry.html" target="_self" >EntityRegistry</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>sourceType</td>
+                                            <td>
+                                                            <code><a href="../miscellaneous/typealiases.html#EntityConstructor" target="_self" >EntityConstructor</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                            <td>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                                <td>fieldId</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                            </td>
+
+                                            <td>
+                                                    Yes
+                                            </td>
+
+
+                                            <td>
+                                                    <p>only the rules passing on this field (all fields if not given)</p>
+
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/InheritedFieldRule.html" target="_self" >InheritedFieldRule[]</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toInheritedFieldRules"></a>
+                    <span class="name">
+                        <span ><b>toInheritedFieldRules</b></span>
+                        <a href="#toInheritedFieldRules"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toInheritedFieldRules(affectedRule: <a href="../interfaces/AffectedRule.html" target="_self">AffectedRule</a>)</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The rule as data flow, once for each entity type that can be its source.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>affectedRule</td>
+                                            <td>
+                                                            <code><a href="../interfaces/AffectedRule.html" target="_self" >AffectedRule</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="../interfaces/InheritedFieldRule.html" target="_self" >InheritedFieldRule[]</a></code>
 
                         </div>
                             <div class="io-description">
