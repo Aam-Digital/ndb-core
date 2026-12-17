@@ -54,7 +54,7 @@ To deactivate an account and prevent that person from logging into your Aam Digi
 
 2. In the user list, click on the user account you wish to delete.
 
-3. Within the respective user profile, you can delete the user completely using the "Delete" option in the three-dot menu in the top-right corner of the record. The related user login (if any account exists for this record) is then deleted automatically as well.
+3. Within the respective user profile, you can delete the user completely using the "Delete" option in the three-dot menu in the top-right corner of the record. If a user login exists for this record, you are asked whether to delete it as well: choose "Yes" to delete the login too, or "No" to keep it (the person can then still log in). If the login could not be deleted, a message tells you so: the person can still log in until the login is removed, so contact support to remove it.
 
 ![](image-4.png)
 
