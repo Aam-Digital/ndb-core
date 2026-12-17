@@ -26,6 +26,8 @@ export async function status(
     console.log(
       `${relative(REPO_ROOT, plan.article.path)}: ${describe(plan, ref)}${draft}`,
     );
+    // what push would refuse, besides edits in Chatwoot (described above) and images (not checked here)
+    plan.problems.forEach((problem) => console.log(`  ⚠ ${problem}`));
   }
 
   const orphanIds = new Set(orphans.map((o) => o.id));

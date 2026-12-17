@@ -442,12 +442,14 @@ export async function executePush(
     }
     const data: ArticleInput = { ...plan.input };
     if (article.locale !== DEFAULT_LOCALE) {
-      data.associated_article_id ??= originals.get(folder);
+      // the original created in this push, else as planned (null: remove a link to a deleted article)
+      data.associated_article_id =
+        originals.get(folder) ?? data.associated_article_id;
     }
     try {
       const unlinked =
         article.locale !== DEFAULT_LOCALE &&
-        data.associated_article_id === undefined &&
+        typeof data.associated_article_id !== "number" &&
         existsSync(join(folder, `${DEFAULT_LOCALE}.md`));
       if (unlinked) {
         throw new Error(
@@ -490,9 +492,11 @@ async function pushArticle(
         "it was edited in Chatwoot during this push: pull it first",
       );
     }
+    // keep the other tags and SEO fields as they are now, e.g. a tag added in Chatwoot meanwhile
+    const meta = withSyncTags(current.meta, syncTags(input.meta));
     result = await client.updateArticle(
       remote!.id,
-      action === "retag" ? { meta: input.meta } : data,
+      action === "retag" ? { meta } : { ...data, meta },
     );
   }
   // tag what Chatwoot stored, e.g. with the position it assigned to a new article

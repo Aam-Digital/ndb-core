@@ -147,7 +147,7 @@ export function findUnsupportedImages(resolvedBody: string): string[] {
 export interface ImageReference {
   /** path as written in the Markdown, relative to the article file */
   localPath: string;
-  /** the path of the image file: without options like `?cw_image_width=300px` */
+  /** the path of the image file: without options like `?cw_image_width=300px`, decoded */
   file: string;
   /** absolute URL the published article uses */
   url: string;
@@ -170,7 +170,8 @@ export function resolveImages(
   const resolved = body.replace(
     RELATIVE_IMAGE,
     (_match, alt: string, localPath: string, title: string | undefined) => {
-      const file = localPath.split("?")[0];
+      // the file name, without options like `?cw_image_width=300px` and URL encoding
+      const file = decodeURIComponent(localPath.split(/[?#]/)[0]);
       const resolvedUrl = new URL(localPath, base);
       const v = version(file);
       if (v) resolvedUrl.searchParams.set("v", v);
