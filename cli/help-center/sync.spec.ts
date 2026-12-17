@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { imageRefs, syncHash, syncState, syncTags, withSyncTags } from "./sync";
+import {
+  imageRefs,
+  savedSyncHash,
+  syncHash,
+  syncState,
+  syncTags,
+  withSyncTags,
+} from "./sync";
 import { folderNameFromTitle } from "./pull";
 
 describe("help center sync", () => {
@@ -59,16 +66,32 @@ describe("help center sync", () => {
   });
 
   it.each([
-    // saved: the fingerprints of the last push (tag in Chatwoot) and pull (front matter)
-    [{ saved: [], local: "A" }, "new"],
-    [{ id: 1, saved: ["A"], local: "A" }, "deleted"],
-    [{ id: 1, saved: ["A"], local: "B", remote: "B" }, "in sync"],
-    [{ id: 1, saved: ["A", "P"], local: "B", remote: "A" }, "local changes"],
-    [{ id: 1, saved: ["A", "P"], local: "B", remote: "P" }, "local changes"],
-    [{ id: 1, saved: ["A", "P"], local: "P", remote: "B" }, "remote changes"],
-    [{ id: 1, saved: ["A", "P"], local: "B", remote: "C" }, "conflict"],
-    [{ id: 1, saved: [undefined], local: "B", remote: "C" }, "conflict"],
+    // saved: the fingerprint of the last sync
+    [{ saved: undefined, local: "A" }, "new"],
+    [{ id: 1, saved: "A", local: "A" }, "deleted"],
+    [{ id: 1, saved: "A", local: "B", remote: "B" }, "in sync"],
+    [{ id: 1, saved: "A", local: "B", remote: "A" }, "local changes"],
+    [{ id: 1, saved: "A", local: "A", remote: "B" }, "remote changes"],
+    [{ id: 1, saved: "A", local: "B", remote: "C" }, "conflict"],
+    [{ id: 1, saved: undefined, local: "B", remote: "C" }, "conflict"],
   ])("compares %j as %s", (hashes, state) => {
     expect(syncState(hashes)).toBe(state);
   });
+
+  it.each([
+    // pushed A, edited to B in Chatwoot and pulled, then C here and A again in Chatwoot
+    ["A", { syncHash: "B", pushHash: "A" }, "C", "A", "conflict"],
+    ["A", { syncHash: "B", pushHash: "A" }, "C", "B", "local changes"],
+    // pulled A, pushed B, A again in Chatwoot and pulled, then B again here
+    ["B", { syncHash: "A", pushHash: "B" }, "B", "A", "local changes"],
+    // pulled A, pushed B, A again in Chatwoot without a pull since
+    ["B", { syncHash: "A" }, "B", "A", "remote changes"],
+  ])(
+    "compares against the newer of the last push (%s) and pull (%j): here %s, in Chatwoot %s",
+    (pushed, frontMatter, local, remote, state) => {
+      const saved = savedSyncHash({ hash: pushed }, frontMatter);
+
+      expect(syncState({ id: 1, saved, local, remote })).toBe(state);
+    },
+  );
 });

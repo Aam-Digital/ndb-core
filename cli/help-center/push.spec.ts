@@ -44,14 +44,12 @@ function pushedFrom(
   path: string,
   article: ChatwootArticle,
   hash = remoteSyncHash(article),
-  pulled?: string,
 ): ChatwootArticle {
   return {
     ...article,
     meta: withSyncTags(article.meta, {
       source: articleSource(path),
       hash,
-      pulled,
     }),
   };
 }
@@ -294,10 +292,10 @@ describe("help center sync between files and Chatwoot", () => {
 
   it.each([
     ["before the article was pushed from it", undefined, "local changes"],
-    ["after the article was pushed from it", "pulled", "remote changes"],
+    ["after the article was pushed from it", true, "remote changes"],
   ])(
     "takes the syncHash of a file into account only %s",
-    async (_, pulledTag, state) => {
+    async (_, pushedSince, state) => {
       // pulled as draft, published from the file, unpublished again in Chatwoot
       const draft = chatwootArticle();
       const pulled = remoteSyncHash(draft);
@@ -309,8 +307,8 @@ describe("help center sync between files and Chatwoot", () => {
         "Text",
         header,
       );
-      const remote = pulledTag
-        ? pushedFrom(en, draft, await localHash(en), pulled)
+      const remote = pushedSince
+        ? pushedFrom(en, draft, await localHash(en))
         : draft;
 
       const { plans } = await plan(fakeClient([remote]), [en]);

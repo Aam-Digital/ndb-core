@@ -15,6 +15,8 @@ export interface ArticleFrontMatter {
   id?: number;
   /** fingerprint of the article in Chatwoot when it was pulled, written by pull, to detect edits made there since */
   syncHash?: string;
+  /** the `sync:` tag of the article in Chatwoot when it was pulled, written by pull, to tell whether it was pushed since */
+  pushHash?: string;
 }
 
 /** e.g. `en.md`, `de.md`, `pt_BR.md` (named like the Chatwoot locale) */
@@ -70,6 +72,7 @@ export function parseArticle(path: string, text: string): ArticleFile {
       position: values.position ? Number(values.position) : undefined,
       id: values.id ? Number(values.id) : undefined,
       syncHash: values.syncHash,
+      pushHash: values.pushHash,
     },
     body: text.slice(match[0].length),
   };

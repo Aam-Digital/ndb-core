@@ -43,7 +43,7 @@ syncHash: 63f17e909367
 - `status` is `draft`, `published` or `archived`, `position` the order within the category (per language).
   A new article without them is created as `draft` at the end of the category.
 - `description` is the summary in the list of articles; removing it clears it in Chatwoot.
-- `id` and `syncHash` are written by `pull`: do not edit them, except as described below. A new article has neither: push finds it in Chatwoot
+- `id`, `syncHash` and `pushHash` are written by `pull`: do not edit them, except as described below. A new article has neither: push finds it in Chatwoot
   by the file it was pushed from (see [How a sync works](#how-a-sync-works)). Push writes nothing into the files.
 
 Images are referenced with a path relative to the article (`![Alt text](screenshot.png)`), so the file previews on
@@ -78,9 +78,10 @@ until the code changes, the translations for a day); `labels --refresh` loads th
 
 Push tags each article in Chatwoot (SEO tags, `meta.tags`, only in the page's HTML head) with the file it was pushed
 from (`src:change-log/en`) and a fingerprint of what it pushed (`sync:<hash>`); pull stores the fingerprint of what it
-pulled in `syncHash` (push also tags the `syncHash` it pushed from, `pulled:<hash>`, which is outdated from then on
-and no longer counts). Push finds an article by the `id` in the file, or else by its `src` tag, and compares the file
-and the article in Chatwoot with these fingerprints, so it knows where the article changed since the last sync:
+pulled in `syncHash`, and the `sync` tag the article had then in `pushHash`. The newer of the two is the last sync:
+the pulled fingerprint, unless the article was pushed again since. Push finds an article by the `id` in the file, or
+else by its `src` tag, and compares the file and the article in Chatwoot with these fingerprints, so it knows where the
+article changed since the last sync:
 
 | `status` shows                         | push                                                                     | pull                                                  |
 | -------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |

@@ -28,7 +28,7 @@ import {
   articleSource,
   imageRefs,
   remoteSyncHash,
-  savedSyncHashes,
+  savedSyncHash,
   sha256,
   syncHash,
   type SyncState,
@@ -305,7 +305,7 @@ async function planArticle(
   const local = localSyncHash(input);
   const state = syncState({
     id: frontMatter.id ?? remote?.id,
-    saved: savedSyncHashes(syncTags(remote?.meta), frontMatter.syncHash),
+    saved: savedSyncHash(syncTags(remote?.meta), frontMatter),
     local,
     remote: remote && remoteSyncHash(remote),
   });
@@ -313,7 +313,6 @@ async function planArticle(
   input.meta = withSyncTags(remote?.meta, {
     source: articleSource(article.path),
     hash: local,
-    pulled: frontMatter.syncHash,
   });
   const action = pushAction(input, remote, state);
   // images of an article that is not sent again were checked when it was

@@ -20,7 +20,7 @@ import {
 import {
   articleSource,
   remoteSyncHash,
-  savedSyncHashes,
+  savedSyncHash,
   sha256,
   syncState,
   syncTags,
@@ -139,7 +139,7 @@ export async function reasonToKeep(
   categories: CategoryLookup,
   force = false,
 ): Promise<{ reason: string; forceable: boolean } | "unchanged" | undefined> {
-  const { id, syncHash } = existing.frontMatter;
+  const { id } = existing.frontMatter;
   if (id && id !== remote.id) {
     // e.g. two translations into the same language: they would overwrite each other
     return {
@@ -166,7 +166,7 @@ export async function reasonToKeep(
   );
   const state = syncState({
     id: remote.id,
-    saved: savedSyncHashes(syncTags(remote.meta), syncHash),
+    saved: savedSyncHash(syncTags(remote.meta), existing.frontMatter),
     local: localSyncHash(input),
     remote: remoteSyncHash(remote),
   });
@@ -240,6 +240,7 @@ async function toArticleFile(
       position: article.position ?? undefined,
       id: article.id,
       syncHash: remoteSyncHash(article),
+      pushHash: syncTags(article.meta).hash,
     },
     body: `\n${content.trim()}\n`,
   };
