@@ -85,7 +85,8 @@ export class AttendanceAdditionalConfigComponent
       this.entityRegistry.isUserFacing(type),
     );
 
-    if (types.length > 0) {
+    // only when one was dropped, to not touch `additional` (and what is derived from it) for nothing
+    if (types.length > 0 && types.length < configured.length) {
       this.formControl().setValue(this.withParticipantTypes(types));
     }
     // not emitted: `additional` already holds these types, with the rest of its config

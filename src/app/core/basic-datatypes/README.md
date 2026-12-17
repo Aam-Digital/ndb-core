@@ -109,6 +109,18 @@ it is the only explanation admins get of what they can write there.
 A datatype that names no component offers no settings for `additional`
 in the editor.
 
+If a field of your datatype is unusable without its `additional`
+(a dropdown without a set of options, a link without a record type),
+also set `additionalConfigRequired`:
+
+```ts
+override additionalConfigRequired = true;
+```
+
+The field editor then requires the setting, and blocks saving the field
+until your settings component has loaded - it is fetched lazily, so a field
+could otherwise be saved in the moment before the setting can be made at all.
+
 ## Datatypes for combined values
 
 A datatype can store several values together in one field. The `date-range` type is an example: it holds a

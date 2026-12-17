@@ -13,6 +13,7 @@ import { EntityTypeSelectComponent } from "#src/app/core/entity/entity-type-sele
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { ConfirmationDialogService } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog.service";
 import { YesNoButtons } from "#src/app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
+import { Logging } from "#src/app/core/logging/logging.service";
 
 /** the record type(s) a link field offers, as held in its `additional` */
 type LinkTarget = string | string[];
@@ -92,17 +93,30 @@ export class EntityAdditionalConfigComponent
 
     this.multiSelect.set(Array.isArray(configured));
 
-    // a record type that no longer exists cannot be offered, so it is dropped
+    // a record type that no longer exists cannot be offered, so it is dropped -
+    // only then, to not touch `additional` (and what is derived from it) for nothing
     if (Array.isArray(configured)) {
-      this.formControl().setValue(
-        configured.filter((type) => this.entityRegistry.isUserFacing(type)),
+      const known = configured.filter((type) =>
+        this.entityRegistry.isUserFacing(type),
       );
-    } else if (!this.entityRegistry.isUserFacing(configured)) {
+      if (known.length < configured.length) {
+        this.formControl().setValue(known);
+      }
+    } else if (configured && !this.entityRegistry.isUserFacing(configured)) {
       this.formControl().setValue(null);
     }
   }
 
-  protected async setMultiSelect(change: MatSlideToggleChange) {
+  protected setMultiSelect(change: MatSlideToggleChange) {
+    this.switchSelectionMode(change).catch((error) =>
+      Logging.error(
+        "Failed to switch the selection mode of a link field",
+        error,
+      ),
+    );
+  }
+
+  private async switchSelectionMode(change: MatSlideToggleChange) {
     if (this.multiSelect() === change.checked) {
       return;
     }

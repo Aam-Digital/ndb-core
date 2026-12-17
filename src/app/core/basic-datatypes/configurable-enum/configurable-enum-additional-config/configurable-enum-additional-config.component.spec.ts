@@ -3,14 +3,19 @@ import { FormControl } from "@angular/forms";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { MatDialog } from "@angular/material/dialog";
+import { MatButtonHarness } from "@angular/material/button/testing";
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { generateIdFromLabel } from "#src/app/utils/generate-id-from-label/generate-id-from-label";
 import { ConfigurableEnumService } from "../configurable-enum.service";
+import { ConfigurableEnum } from "../configurable-enum";
+import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
 import { ConfigurableEnumAdditionalConfigComponent } from "./configurable-enum-additional-config.component";
 
 describe("ConfigurableEnumAdditionalConfigComponent", () => {
   let fixture: ComponentFixture<ConfigurableEnumAdditionalConfigComponent>;
   let component: ConfigurableEnumAdditionalConfigComponent;
+  let dialog: { open: ReturnType<typeof vi.fn> };
   let enumService: {
     listEnums: ReturnType<typeof vi.fn>;
     getEnum: ReturnType<typeof vi.fn>;
@@ -18,6 +23,7 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
 
   beforeEach(async () => {
     enumService = { listEnums: vi.fn().mockReturnValue([]), getEnum: vi.fn() };
+    dialog = { open: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [
@@ -27,7 +33,7 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
       ],
       providers: [
         { provide: ConfigurableEnumService, useValue: enumService },
-        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatDialog, useValue: dialog },
       ],
     }).compileComponents();
   });
@@ -81,5 +87,38 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
     const control = render(null);
 
     expect(control.value).toBeNull();
+  });
+
+  /** the wrench button next to the dropdown, to edit the options of the chosen set */
+  async function openOptionsEditor() {
+    const button =
+      await TestbedHarnessEnvironment.loader(fixture).getHarness(
+        MatButtonHarness,
+      );
+    await button.click();
+  }
+
+  it("edits the options of the chosen set", async () => {
+    const existing = new ConfigurableEnum("genders");
+    enumService.getEnum.mockReturnValue(existing);
+    render("genders");
+
+    await openOptionsEditor();
+
+    expect(dialog.open).toHaveBeenCalledWith(
+      ConfigureEnumPopupComponent,
+      expect.objectContaining({ data: existing }),
+    );
+  });
+
+  it("edits the options of a set that does not exist yet", async () => {
+    enumService.getEnum.mockReturnValue(undefined);
+    render("new-set");
+
+    await openOptionsEditor();
+
+    const { data } = dialog.open.mock.calls[0][1];
+    expect(data).toBeInstanceOf(ConfigurableEnum);
+    expect(data.getId(true)).toBe("new-set");
   });
 });
