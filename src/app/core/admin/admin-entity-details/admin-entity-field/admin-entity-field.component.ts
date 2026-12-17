@@ -140,7 +140,7 @@ export class AdminEntityFieldComponent implements OnInit {
 
   /**
    * Whether an inner field of an embedded table is edited, rather than a field of a record type.
-   * TODO: the options that are hidden for it should be supported as well (#4841)
+   * The options that are hidden for it are to be supported as well (see the basic-datatypes README).
    */
   protected readonly editsInnerField = isEmbeddedEntityType(
     this.data.entityType,
