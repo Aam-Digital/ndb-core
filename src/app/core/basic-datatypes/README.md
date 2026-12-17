@@ -254,9 +254,9 @@ values of one entry are at the same position in every column. A single embedded 
 `isArray`) is exported as one column per inner field. See
 [`schema-embed-export-columns.ts`](schema-embed/schema-embed-export-columns.ts).
 
-**Not yet configurable in the Admin UI.** The Admin UI cannot configure the inner fields yet
-([#3840](https://github.com/Aam-Digital/ndb-core/issues/3840)), so the type is not offered in its field type
-dropdown (the datatype has no `label`). Define such fields in the config JSON.
+**Not yet configurable in the Admin UI:** the inner fields of a datatype that takes them from a class
+(`embeddedType`, e.g. `attendance`). The columns editor only shows what is in `additional`, so it is not offered
+for those; define their overrides in the config JSON until it handles the effective schema.
 
 **For developers:** a subclass can set `embeddedType` to a class with `@DatabaseField()` annotations instead of (or in
 addition to) defining the inner fields in `additional`; the config is merged over the annotations. See

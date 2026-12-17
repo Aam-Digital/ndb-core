@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
+import { CdkDropList } from "@angular/cdk/drag-drop";
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -100,12 +102,12 @@ describe("SchemaEmbedColumnsDialogComponent", () => {
     );
   });
 
-  it("keeps no columns at all rather than an empty config, so that the field is reported as unusable", async () => {
+  it("cannot be applied without a column, which would leave the table unusable", async () => {
     await createComponent({ columns: null });
 
     await click("Apply");
 
-    expect(dialogRef.close).toHaveBeenCalledWith({ columns: null });
+    expect(dialogRef.close).not.toHaveBeenCalled();
   });
 
   it("keeps a column that the user does not confirm removing", async () => {
@@ -116,6 +118,66 @@ describe("SchemaEmbedColumnsDialogComponent", () => {
     await click("Apply");
 
     expect(dialogRef.close).toHaveBeenCalledWith({ columns: existingColumns });
+  });
+
+  it("stores the columns in the order they were dragged into", async () => {
+    await createComponent({
+      columns: {
+        documentType: { dataType: "string", label: "Document Type" },
+        issueDate: { dataType: "date", label: "Issue Date" },
+      },
+    });
+
+    fixture.debugElement
+      .query(By.directive(CdkDropList))
+      .triggerEventHandler("cdkDropListDropped", {
+        previousIndex: 1,
+        currentIndex: 0,
+      });
+    fixture.detectChanges();
+    await click("Apply");
+
+    expect(Object.keys(dialogRef.close.mock.calls[0][0].columns)).toEqual([
+      "issueDate",
+      "documentType",
+    ]);
+  });
+
+  it("replaces only the edited column, keeping the others", async () => {
+    await createComponent({
+      columns: {
+        ...existingColumns,
+        issueDate: { dataType: "date", label: "Issue Date" },
+      },
+    });
+    fieldDialog.open.mockReturnValue(
+      mockMatDialogRef({ id: "documentType", dataType: "long-text" }),
+    );
+
+    await click("Edit this column");
+    await click("Apply");
+
+    expect(dialogRef.close).toHaveBeenCalledWith({
+      columns: {
+        documentType: { dataType: "long-text" },
+        issueDate: { dataType: "date", label: "Issue Date" },
+      },
+    });
+  });
+
+  it("cannot be changed while the columns are only displayed", async () => {
+    await createComponent({ columns: existingColumns, readonly: true });
+
+    const buttons: HTMLButtonElement[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll("button"),
+    );
+    const enabled = buttons
+      .filter((b) => !b.disabled)
+      .map((b) => b.textContent);
+
+    // only closing the popup is left
+    expect(enabled.join()).not.toContain("Apply");
+    expect(enabled.join()).toContain("Cancel");
   });
 
   it("gives the field editor the other columns as its schema, so that ids and labels stay unique", async () => {

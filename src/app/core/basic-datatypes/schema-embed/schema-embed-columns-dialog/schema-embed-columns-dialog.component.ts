@@ -39,15 +39,10 @@ export interface SchemaEmbedColumnsDialogData {
   readonly?: boolean;
 }
 
-/**
- * What the dialog closes with when the changes are applied.
- *
- * The columns are wrapped, because closing without applying them (the "Cancel" and "X" buttons)
- * closes with the empty string that `mat-dialog-close` holds - which must not be mistaken
- * for applying no columns at all.
- */
+/** What the dialog closes with when applying; wrapped, as "Cancel" closes with the empty string of `mat-dialog-close`. */
 export interface SchemaEmbedColumnsDialogResult {
-  columns: SchemaEmbedDatatypeAdditional | null;
+  /** never empty: a table without columns cannot be applied */
+  columns: SchemaEmbedDatatypeAdditional;
 }
 
 /** one inner field, as a row of the list */
@@ -57,14 +52,9 @@ interface InnerField {
 }
 
 /**
- * Popup to define the columns of an embedded table: the inner fields that every entry holds,
- * stored in the `additional` of the field holding the entries.
- *
- * It is opened from the field editor as well as from the section displaying the entries,
- * so that the columns are configured the same way in both places.
- *
- * A column is a field like any other, so it is edited in the normal field editor
- * ({@link AdminEntityFieldComponent}), with the other columns as the schema around it.
+ * Popup to define the columns of an embedded table, stored in the field's `additional`.
+ * Opened from the field editor and from the section displaying the entries.
+ * A column is edited in the normal field editor, with the other columns as the schema around it.
  */
 @Component({
   selector: "app-schema-embed-columns-dialog",
@@ -152,13 +142,10 @@ export class SchemaEmbedColumnsDialogComponent {
   }
 
   protected apply() {
-    const fields = this.fields();
     this.dialogRef.close({
-      // without any column the field is unusable, which `additionalConfigRequired` reports
-      columns:
-        fields.length > 0
-          ? Object.fromEntries(fields.map(({ id, schema }) => [id, schema]))
-          : null,
+      columns: Object.fromEntries(
+        this.fields().map(({ id, schema }) => [id, schema]),
+      ),
     });
   }
 

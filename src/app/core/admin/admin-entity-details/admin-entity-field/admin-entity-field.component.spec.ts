@@ -35,6 +35,7 @@ import { By } from "@angular/platform-browser";
 import { AdminModule } from "../../admin.module";
 import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { EntityConfigService } from "../../../entity/entity-config.service";
+import { createEmbeddedEntityType } from "../../../entity/model/embedded-entity";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import { JsonEditorService } from "../../json-editor/json-editor.service";
 import { of } from "rxjs";
@@ -951,6 +952,45 @@ describe("AdminEntityFieldComponent", () => {
       } as EntitySchemaField);
 
       expect(component.schemaFieldsForm.get("label").value).toEqual(expected);
+    });
+  });
+
+  describe("a column of an embedded table", () => {
+    const columnsOf = (...ids: string[]) =>
+      createEmbeddedEntityType(
+        new Map(ids.map((id) => [id, { dataType: "string", label: id }])),
+      );
+
+    it.each([
+      ["1", true],
+      ["col1", false],
+    ])(
+      "rejects the id %j as numbers only: %s, which would lose the order of the columns",
+      async (id, rejected) => {
+        await recreateComponentWithData(
+          { dataType: "string" },
+          columnsOf("documentType"),
+        );
+
+        component.fieldIdForm.setValue(id);
+
+        expect(component.fieldIdForm.hasError("onlyDigitsId")).toBe(rejected);
+      },
+    );
+
+    it.each([
+      // an entry is wrapped as an EmbeddedEntity, whose own members cannot hold a value
+      ["isNew", true],
+      ["issueDate", false],
+    ])("rejects the reserved id %j: %s", async (id, rejected) => {
+      await recreateComponentWithData(
+        { dataType: "string" },
+        columnsOf("documentType"),
+      );
+
+      component.fieldIdForm.setValue(id);
+
+      expect(component.fieldIdForm.hasError("reservedId")).toBe(rejected);
     });
   });
 });

@@ -79,10 +79,7 @@ export abstract class EmbeddedEntity extends Entity {
 
 /**
  * The entity type of the entries of an embedded field, holding their inner fields as its schema.
- *
- * It stands in for a record type wherever one is expected but the inner fields are not a record type
- * of their own: to edit an entry like a record ({@link createEmbeddedEntity}), and to edit the inner
- * fields themselves like the fields of a record type (in the Admin UI).
+ * It stands in for a record type to edit an entry like a record, and the inner fields like a record type's.
  *
  * @param schema the inner fields of the entries (see `getEmbeddedSchema`)
  */

@@ -72,7 +72,17 @@
 
 <mat-dialog-actions>
   @if (!data.readonly) {
-    <button mat-button (click)="apply()" i18n="Button label">Apply</button>
+    <!-- a table without columns is unusable, so it cannot be applied -->
+    <span
+      [matTooltip]="
+        rows().length ? '' : 'Add at least one column to apply the changes.'
+      "
+      i18n-matTooltip
+    >
+      <button mat-button [disabled]="!rows().length" (click)="apply()">
+        <span i18n="Button label">Apply</span>
+      </button>
+    </span>
   }
   <button mat-button mat-dialog-close i18n="Button label">Cancel</button>
 </mat-dialog-actions>

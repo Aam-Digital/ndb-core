@@ -25,6 +25,7 @@ import {
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
+  ValidatorFn,
   Validators,
 } from "@angular/forms";
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
@@ -42,6 +43,7 @@ import { EntityConfigService } from "../../../entity/entity-config.service";
 import { TranslatableTextInputComponent } from "../../../config/translatable-text-input/translatable-text-input.component";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import {
+  mergeLocaleConfig,
   mergeLocaleTranslations,
   resolveLocaleText,
 } from "../../../language/active-locale";
@@ -59,6 +61,18 @@ import { AdminSearchableCheckboxComponent } from "./admin-searchable-checkbox/ad
 import { SimpleDropdownValue } from "app/core/common-components/basic-autocomplete/simple-dropdown-value.interface";
 import { asArray } from "app/utils/asArray";
 import { ConfigureFieldAdditionalComponent } from "./configure-field-additional/configure-field-additional.component";
+
+/** Columns are stored under their ids as the keys of one object, which sorts a number to the front. */
+const idIsNotOnlyDigits: ValidatorFn = (control) =>
+  /^\d+$/.test(control.value ?? "") ? { onlyDigitsId: true } : null;
+
+/** An entry uses some ids for its own API (e.g. `isNew`), where it cannot hold a value. */
+const idIsNotReserved =
+  (entryType: EntityConstructor): ValidatorFn =>
+  (control) =>
+    control.value && control.value in entryType.prototype
+      ? { reservedId: true }
+      : null;
 
 /**
  * Dialog data for AdminEntityFieldComponent
@@ -157,9 +171,7 @@ export class AdminEntityFieldComponent implements OnInit {
 
   /** form group of all fields in EntitySchemaField (i.e. without fieldId) */
   schemaFieldsForm: FormGroup;
-  readonly additionalForm: FormControl = this.fb.control(
-    this.data.entitySchemaField.additional,
-  );
+  readonly additionalForm: FormControl = this.fb.control(this.rawAdditional());
   protected readonly additionalValue = toSignal(
     this.additionalForm.valueChanges,
     { initialValue: this.additionalForm.value },
@@ -232,6 +244,9 @@ export class AdminEntityFieldComponent implements OnInit {
       validators: [
         Validators.required,
         Validators.pattern(/^[a-zA-Z0-9][a-zA-Z0-9_]*$/),
+        ...(this.editsInnerField
+          ? [idIsNotOnlyDigits, idIsNotReserved(this.data.entityType)]
+          : []),
       ],
       asyncValidators: [
         uniquePropertyValidator({
@@ -474,6 +489,22 @@ export class AdminEntityFieldComponent implements OnInit {
    * document so that all configured languages are available for editing.
    * The runtime schema only holds the text of the currently active language.
    */
+  /**
+   * The field's `additional` with the texts of all languages, which the runtime schema does not
+   * hold: the config is resolved to the active language before it becomes the schema.
+   */
+  private rawAdditional(): unknown {
+    const edited = this.data.entitySchemaField.additional;
+    if (this.editsInnerField) {
+      // an inner field is not in the config document; its own values are raw already
+      return edited;
+    }
+    const raw = this.entityConfigService.getRawEntityConfig(
+      this.data.entityType,
+    )?.attributes?.[this.data.entitySchemaField.id]?.additional;
+    return mergeLocaleConfig(raw, edited);
+  }
+
   private rawSchemaValue(property: string): TranslatableText | undefined {
     const value = this.data.entitySchemaField[property];
 

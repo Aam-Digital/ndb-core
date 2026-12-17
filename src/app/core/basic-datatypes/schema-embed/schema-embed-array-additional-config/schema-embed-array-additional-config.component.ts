@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   OnInit,
@@ -41,6 +42,7 @@ export class SchemaEmbedArrayAdditionalConfigComponent
   implements AdditionalConfigComponent<SchemaEmbedDatatypeAdditional>, OnInit
 {
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly formControl =
     input.required<FormControl<SchemaEmbedDatatypeAdditional | null>>();
@@ -80,7 +82,7 @@ export class SchemaEmbedArrayAdditionalConfigComponent
       );
 
     // only applying the changes closes the popup with them; cancelling closes without a result
-    if (!result) {
+    if (!result || this.destroyRef.destroyed) {
       return;
     }
     this.columns.set(result.columns);
