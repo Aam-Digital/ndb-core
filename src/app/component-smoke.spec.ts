@@ -152,6 +152,7 @@ const NEEDS_BESPOKE_SETUP = new Set([
   "RelatedEntities",
   "RelatedEntitiesWithSummary",
   "RelatedTimePeriodEntities",
+  "SchemaEmbedArrayAdditionalConfig",
 ]);
 
 /**
