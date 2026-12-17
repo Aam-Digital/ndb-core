@@ -83,7 +83,7 @@ Um eine Verknüpfung zu einem bestehenden Datensatz in einem beliebigen Feld Ihr
 
 4. Im Vorschauschritt sehen Sie dann, dass als Kinder einer Notiz reale Verknüpfungen zu bestehenden Datensätzen angelegt wurden. Nur wenn alle zugeordneten Felder (hier im Beispiel sowohl „Name“ als auch „Telefonnummer“ des Kindes) aus der importierten Datei exakt mit den Werten eines bestehenden Datensatzes übereinstimmen, wird die Verknüpfung hergestellt.
 
-   Wenn es mehrere Datensätze mit den gleichen Werten gibt, werden in einem Feld mit mehreren Verknüpfungen (wie „Kinder“) alle verknüpft, ein Feld mit nur einer Verknüpfung bleibt für diese Zeile dagegen leer.
+   Wenn es mehrere Datensätze mit den gleichen Werten gibt, wird der erste passende verwendet.
 
 ## Importierte Datensätze mit einer festen zugeordneten Entität verknüpfen
 
