@@ -750,6 +750,29 @@ export class DefaultDatatype&lt;EntityType &#x3D; any, DBType &#x3D; any&gt; {
   importConfigComponent?: string;
 
   /**
+   * Name in the &#x60;ComponentRegistry&#x60; of the admin component that edits the &#x60;additional&#x60; config
+   * of a field of this datatype (see &#x60;AdditionalConfigComponent&#x60;).
+   * Without one, the field editor offers no settings for &#x60;additional&#x60;.
+   */
+  additionalConfigComponent?: string;
+
+  /**
+   * Explains the &#x60;additional&#x60; config of this datatype to admins,
+   * passed to the {@link additionalConfigComponent} as its &#x60;description&#x60;.
+   */
+  additionalConfigDescription?: string;
+
+  /**
+   * Whether a field of this datatype is unusable without its &#x60;additional&#x60; config
+   * (e.g. a dropdown without a set of options, a link without a record type).
+   *
+   * The field editor then requires it, independently of the settings component:
+   * that component is loaded asynchronously, so a field could otherwise be saved
+   * before it appears, or if it fails to load at all.
+   */
+  additionalConfigRequired: boolean &#x3D; false;
+
+  /**
    * A dialog component in which the import transformation is configured
    * (see {@link MappingDialogData} for the data it receives).
    *

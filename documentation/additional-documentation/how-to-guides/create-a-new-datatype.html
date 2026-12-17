@@ -194,6 +194,35 @@ export class MyCustomDatatype extends DefaultDatatype&lt;SpecialObject, string&g
     return SpecialValueParserForDifferentImportFormats(value);
   }
 }</code></pre></div><p>Please also refer to the extensive JsDoc code comments in the <code>DefaultDatatype</code> class.</p>
+<h2>Admin settings of a datatype (<code>additional</code>)</h2>
+<p>Everything that only a specific datatype understands belongs in the field&#39;s
+<code>additional</code> config, not in a property of its own on <code>EntitySchemaField</code>.
+The admin field editor treats <code>additional</code> as one opaque value
+and lets the datatype provide the component that edits it,
+so its shape stays known only to the datatype and its own module:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-ts">override additionalConfigComponent = &quot;MyCustomAdditionalConfig&quot;;
+override additionalConfigDescription = $localize`Explains the options.`;</code></pre></div><p>The component implements <code>AdditionalConfigComponent</code>
+and declares the inputs of <code>AdditionalConfigInputs</code> that it needs
+(see <a href="../admin/admin-entity-details/admin-entity-field/configure-field-additional/additional-config.ts">additional-config.ts</a>).
+It edits the whole <code>additional</code> value through its <code>formControl</code>
+(an unset config is <code>null</code>).
+Register it in the component registry like other dynamic components
+(<code>@DynamicComponent(&quot;MyCustomAdditionalConfig&quot;)</code>
+and <code>components.addAll</code> in your module).</p>
+<p>Reuse <code>JsonAdditionalConfig</code> for options that have no specific UI yet:
+it edits <code>additional</code> as raw JSON,
+with <code>additionalConfigDescription</code> shown as the tooltip.
+<code>long-text</code>, <code>file</code>, <code>photo</code> and <code>time-interval</code> use it.
+Always set that description when reusing it, with an example of the options:
+it is the only explanation admins get of what they can write there.</p>
+<p>A datatype that names no component offers no settings for <code>additional</code>
+in the editor.</p>
+<p>If a field of your datatype is unusable without its <code>additional</code>
+(a dropdown without a set of options, a link without a record type),
+also set <code>additionalConfigRequired</code>:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-ts">override additionalConfigRequired = true;</code></pre></div><p>The field editor then requires the setting, and blocks saving the field
+until your settings component has loaded - it is fetched lazily, so a field
+could otherwise be saved in the moment before the setting can be made at all.</p>
 <h2>Datatypes for combined values</h2>
 <p>A datatype can store several values together in one field. The <code>date-range</code> type is an example: it holds a
 start and an end date as one object (<code>{ start: &quot;2026-03-01&quot;, end: &quot;2026-05-31&quot; }</code> in the database), either of which

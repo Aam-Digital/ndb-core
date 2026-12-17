@@ -231,7 +231,7 @@ have <code>refField</code> equal to one of the (normalized) <code>values</code>.
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="425" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:425</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="428" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:428</a></div>
                                 </td>
                             </tr>
 
@@ -270,7 +270,7 @@ have <code>refField</code> equal to one of the (normalized) <code>values</code>.
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="426" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:426</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="429" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:429</a></div>
                                 </td>
                             </tr>
 
@@ -321,6 +321,9 @@ export class EntityDatatype extends StringDatatype {
   static override label: string &#x3D; $localize&#x60;:datatype-label:link to another record&#x60;;
   override editComponent &#x3D; &quot;EditEntity&quot;;
   override viewComponent &#x3D; &quot;DisplayEntity&quot;;
+
+  override additionalConfigComponent &#x3D; &quot;EntityAdditionalConfig&quot;;
+  override additionalConfigRequired &#x3D; true;
   override importConfigComponent &#x3D; &quot;EntityImportConfig&quot;;
   override importAllowsMultiMapping &#x3D; true;
   override offersOptions &#x3D; true;

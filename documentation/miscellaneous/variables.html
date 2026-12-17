@@ -968,6 +968,9 @@
                             <a href="#SETTING_PREFIX" title="src/app/core/common-components/entity-form/dynamic-form-validators/dynamic-validators.service.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>SETTING_PREFIX</b>&nbsp;&nbsp;&nbsp;(src/.../dynamic-validators.service.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#settingsNotReady" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-field-additional/configure-field-additional.component.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>settingsNotReady</b>&nbsp;&nbsp;&nbsp;(src/.../configure-field-additional.component.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#SETUP_WIZARD_CONFIG_KEY" title="src/app/core/admin/setup-wizard/setup-wizard-config.ts" class="reference-link "><span class="reference-badge reference-badge--variable" aria-hidden="true">V</span><span class="reference-link-label"><b>SETUP_WIZARD_CONFIG_KEY</b>&nbsp;&nbsp;&nbsp;(src/.../setup-wizard-config.ts)</span></a>
                         </li>
                         <li>
@@ -2801,6 +2804,13 @@ has visited every page.</p>
                 <tr>
                     <td class="col-md-4">
                         <i>Default value : </i><code>[
+  [
+    &quot;AttendanceAdditionalConfig&quot;,
+    () &#x3D;&gt;
+      import(&quot;./attendance-additional-config/attendance-additional-config.component&quot;).then(
+        (c) &#x3D;&gt; c.AttendanceAdditionalConfigComponent,
+      ),
+  ],
   [
     &quot;AttendanceManager&quot;,
     () &#x3D;&gt;
@@ -5526,6 +5536,13 @@ starting with &quot;_&quot; so that it cannot be the id of a field (see <a href=
       ),
   ],
   [
+    &quot;ConfigurableEnumAdditionalConfig&quot;,
+    () &#x3D;&gt;
+      import(&quot;./basic-datatypes/configurable-enum/configurable-enum-additional-config/configurable-enum-additional-config.component&quot;).then(
+        (c) &#x3D;&gt; c.ConfigurableEnumAdditionalConfigComponent,
+      ),
+  ],
+  [
     &quot;Form&quot;,
     () &#x3D;&gt;
       import(&quot;./entity-details/form/form.component&quot;).then(
@@ -5537,6 +5554,13 @@ starting with &quot;_&quot; so that it cannot be the id of a field (see <a href=
     () &#x3D;&gt;
       import(&quot;./basic-datatypes/entity/edit-entity/edit-entity.component&quot;).then(
         (c) &#x3D;&gt; c.EditEntityComponent,
+      ),
+  ],
+  [
+    &quot;EntityAdditionalConfig&quot;,
+    () &#x3D;&gt;
+      import(&quot;./basic-datatypes/entity/entity-additional-config/entity-additional-config.component&quot;).then(
+        (c) &#x3D;&gt; c.EntityAdditionalConfigComponent,
       ),
   ],
   [
@@ -5600,6 +5624,13 @@ starting with &quot;_&quot; so that it cannot be the id of a field (see <a href=
     () &#x3D;&gt;
       import(&quot;./basic-datatypes/date-range/edit-date-range/edit-date-range.component&quot;).then(
         (c) &#x3D;&gt; c.EditDateRangeComponent,
+      ),
+  ],
+  [
+    &quot;DateRangeAdditionalConfig&quot;,
+    () &#x3D;&gt;
+      import(&quot;./basic-datatypes/date-range/date-range-additional-config/date-range-additional-config.component&quot;).then(
+        (c) &#x3D;&gt; c.DateRangeAdditionalConfigComponent,
       ),
   ],
   [
@@ -13881,6 +13912,41 @@ so that e.g. &quot;(DRN)&quot; or &quot;Jean-Pierre&quot; can be found by &quot;
             <tr>
                 <td class="col-md-4">
                     <div class="io-description"><p>keys of a <code>validators</code> config starting with this are settings (e.g. <code>_warningOnly</code>), not validators</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/admin/admin-entity-details/admin-entity-field/configure-field-additional/configure-field-additional.component.ts</h3>
+    <section data-compodoc="block-properties">
+    <h3></h3>    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="settingsNotReady"></a>
+                    <span class="name">
+                        <span ><b>settingsNotReady</b></span>
+                        <a href="#settingsNotReady"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="https://angular.dev/api/forms/ValidatorFn" target="_blank" >ValidatorFn</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; ({ settingsNotReady: true })</code>
+                    </td>
+                </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>blocks saving a field whose settings are not editable (yet), so that none are lost</p>
 </div>
                 </td>
             </tr>

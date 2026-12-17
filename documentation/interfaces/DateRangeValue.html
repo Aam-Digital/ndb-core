@@ -346,6 +346,8 @@ export class DateRangeDatatype extends DefaultDatatype&lt;
   override viewComponent &#x3D; &quot;DisplayDateRange&quot;;
   override editComponent &#x3D; &quot;EditDateRange&quot;;
 
+  override additionalConfigComponent &#x3D; &quot;DateRangeAdditionalConfig&quot;;
+
   override readonly internalValidators &#x3D; [endNotBeforeStart];
 
   /** converts the single dates, so that they are stored like all other date-only fields */

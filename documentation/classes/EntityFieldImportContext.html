@@ -229,7 +229,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="473" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:473</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="476" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:476</a></div>
                             </td>
                         </tr>
 
@@ -305,8 +305,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="499"
-                                    class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:499</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="502"
+                                    class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:502</a></div>
                         </td>
                     </tr>
 
@@ -372,8 +372,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="503"
-                                    class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:503</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="506"
+                                    class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:506</a></div>
                         </td>
                     </tr>
 
@@ -458,7 +458,7 @@
                 </tr>
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="483" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:483</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="486" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:486</a></div>
                                 </td>
                             </tr>
                     <tr>
@@ -492,7 +492,7 @@
                 </tr>
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="495" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:495</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="498" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:498</a></div>
                                 </td>
                             </tr>
                     <tr>
@@ -558,6 +558,9 @@ export class EntityDatatype extends StringDatatype {
   static override label: string &#x3D; $localize&#x60;:datatype-label:link to another record&#x60;;
   override editComponent &#x3D; &quot;EditEntity&quot;;
   override viewComponent &#x3D; &quot;DisplayEntity&quot;;
+
+  override additionalConfigComponent &#x3D; &quot;EntityAdditionalConfig&quot;;
+  override additionalConfigRequired &#x3D; true;
   override importConfigComponent &#x3D; &quot;EntityImportConfig&quot;;
   override importAllowsMultiMapping &#x3D; true;
   override offersOptions &#x3D; true;

@@ -237,7 +237,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/features/file/file.datatype.ts:55</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="58" class="link-to-prism">src/app/features/file/file.datatype.ts:58</a></div>
                                 </td>
                             </tr>
 
@@ -288,7 +288,7 @@ If not defined, allows any file.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="60" class="link-to-prism">src/app/features/file/file.datatype.ts:60</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="63" class="link-to-prism">src/app/features/file/file.datatype.ts:63</a></div>
                                 </td>
                             </tr>
 
@@ -336,6 +336,9 @@ export class FileDatatype extends StringDatatype {
 
   override viewComponent &#x3D; &quot;ViewFile&quot;;
   override editComponent &#x3D; &quot;EditFile&quot;;
+
+  override additionalConfigComponent &#x3D; &quot;JsonAdditionalConfig&quot;;
+  override additionalConfigDescription &#x3D; $localize&#x60;Advanced settings for this field as JSON. For example, ${&#x27;{&quot;acceptedFileTypes&quot;: &quot;.pdf,.docx&quot;}&#x27;}:EXAMPLE_JSON: lets users upload only those file types (any file is allowed by default).&#x60;;
 
   override async anonymize(
     value: string,

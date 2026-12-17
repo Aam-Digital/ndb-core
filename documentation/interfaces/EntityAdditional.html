@@ -232,7 +232,7 @@ Can be a plain string (legacy) or an object with optional valueMapping config.</
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="435" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:435</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="438" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:438</a></div>
                                 </td>
                             </tr>
 
@@ -282,7 +282,7 @@ Can be a plain string (legacy) or an object with optional valueMapping config.</
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="437" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:437</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="440" class="link-to-prism">src/app/core/basic-datatypes/entity/entity.datatype.ts:440</a></div>
                                 </td>
                             </tr>
 
@@ -339,6 +339,9 @@ export class EntityDatatype extends StringDatatype {
   static override label: string &#x3D; $localize&#x60;:datatype-label:link to another record&#x60;;
   override editComponent &#x3D; &quot;EditEntity&quot;;
   override viewComponent &#x3D; &quot;DisplayEntity&quot;;
+
+  override additionalConfigComponent &#x3D; &quot;EntityAdditionalConfig&quot;;
+  override additionalConfigRequired &#x3D; true;
   override importConfigComponent &#x3D; &quot;EntityImportConfig&quot;;
   override importAllowsMultiMapping &#x3D; true;
   override offersOptions &#x3D; true;

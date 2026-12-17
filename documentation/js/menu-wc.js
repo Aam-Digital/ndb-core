@@ -900,6 +900,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="components/AssistantDialogComponent.html" data-type="entity-link" >AssistantDialogComponent</a>
                             </li>
                             <li class="link">
+                                <a href="components/AttendanceAdditionalConfigComponent.html" data-type="entity-link" >AttendanceAdditionalConfigComponent</a>
+                            </li>
+                            <li class="link">
                                 <a href="components/AttendanceBlockComponent.html" data-type="entity-link" >AttendanceBlockComponent</a>
                             </li>
                             <li class="link">
@@ -990,6 +993,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="components/ConditionsEditorComponent.html" data-type="entity-link" >ConditionsEditorComponent</a>
                             </li>
                             <li class="link">
+                                <a href="components/ConfigurableEnumAdditionalConfigComponent.html" data-type="entity-link" >ConfigurableEnumAdditionalConfigComponent</a>
+                            </li>
+                            <li class="link">
                                 <a href="components/ConfigurableEnumCleanupComponent.html" data-type="entity-link" >ConfigurableEnumCleanupComponent</a>
                             </li>
                             <li class="link">
@@ -997,6 +1003,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="components/ConfigureEnumPopupComponent.html" data-type="entity-link" >ConfigureEnumPopupComponent</a>
+                            </li>
+                            <li class="link">
+                                <a href="components/ConfigureFieldAdditionalComponent.html" data-type="entity-link" >ConfigureFieldAdditionalComponent</a>
                             </li>
                             <li class="link">
                                 <a href="components/ConfigureTranslationsPopupComponent.html" data-type="entity-link" >ConfigureTranslationsPopupComponent</a>
@@ -1036,6 +1045,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="components/DateImportDialogComponent.html" data-type="entity-link" >DateImportDialogComponent</a>
+                            </li>
+                            <li class="link">
+                                <a href="components/DateRangeAdditionalConfigComponent.html" data-type="entity-link" >DateRangeAdditionalConfigComponent</a>
                             </li>
                             <li class="link">
                                 <a href="components/DateRangeFilterComponent.html" data-type="entity-link" >DateRangeFilterComponent</a>
@@ -1284,6 +1296,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="components/EntityActionsMenuComponent.html" data-type="entity-link" >EntityActionsMenuComponent</a>
                             </li>
                             <li class="link">
+                                <a href="components/EntityAdditionalConfigComponent.html" data-type="entity-link" >EntityAdditionalConfigComponent</a>
+                            </li>
+                            <li class="link">
                                 <a href="components/EntityArchivedInfoComponent.html" data-type="entity-link" >EntityArchivedInfoComponent</a>
                             </li>
                             <li class="link">
@@ -1432,6 +1447,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="components/InheritedValueButtonComponent.html" data-type="entity-link" >InheritedValueButtonComponent</a>
+                            </li>
+                            <li class="link">
+                                <a href="components/JsonAdditionalConfigComponent.html" data-type="entity-link" >JsonAdditionalConfigComponent</a>
                             </li>
                             <li class="link">
                                 <a href="components/JsonEditorComponent.html" data-type="entity-link" >JsonEditorComponent</a>
@@ -2643,6 +2661,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="interfaces/ActivityEntity.html" data-type="entity-link" >ActivityEntity</a>
                             </li>
                             <li class="link">
+                                <a href="interfaces/AdditionalConfigInputs.html" data-type="entity-link" >AdditionalConfigInputs&lt;T &#x3D; unknown&gt;</a>
+                            </li>
+                            <li class="link">
                                 <a href="interfaces/AdditionalImportBaseAction.html" data-type="entity-link" >AdditionalImportBaseAction</a>
                             </li>
                             <li class="link">
@@ -2707,6 +2728,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                             </li>
                             <li class="link">
                                 <a href="interfaces/ApiConnectionDetails.html" data-type="entity-link" >ApiConnectionDetails</a>
+                            </li>
+                            <li class="link">
+                                <a href="interfaces/AttendanceAdditional.html" data-type="entity-link" >AttendanceAdditional</a>
                             </li>
                             <li class="link">
                                 <a href="interfaces/AttendanceFeatureConfig.html" data-type="entity-link" >AttendanceFeatureConfig</a>

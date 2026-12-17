@@ -225,6 +225,10 @@
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#isUserFacing" >isUserFacing</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Public</span>
                                 <a href="#add" >add</a>
                             </li>
@@ -408,8 +412,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="32"
-                                    class="link-to-prism">src/app/core/entity/database-entity.decorator.ts:32</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="43"
+                                    class="link-to-prism">src/app/core/entity/database-entity.decorator.ts:43</a></div>
                         </td>
                     </tr>
 
@@ -425,6 +429,77 @@ in registry order.
                             <b>Returns : </b>        <code><a href="../classes/Entity.html" target="_self" >EntityConstructor[]</a></code>
 
                         </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="isUserFacing"></a>
+                    <span class="name">
+                        <span ><b>isUserFacing</b></span>
+                        <a href="#isUserFacing"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>isUserFacing(entityType: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="32"
+                                    class="link-to-prism">src/app/core/entity/database-entity.decorator.ts:32</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Whether a record type of this id exists and users can select it,
+so that a field can be configured to link to it (see <a href="getEntityTypes">getEntityTypes</a>).
+Unlike <a href="has">has</a>, this does not count the internal, administrative types.</p>
+</div>
+
+                            <div class="io-description">
+                                <b>Parameters :</b>
+                                
+                                <table class="params">
+                                    <thead>
+                                        <tr>
+                                            <td>Name</td>
+                                                <td>Type</td>
+                                            <td>Optional</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                                <td>entityType</td>
+                                            <td>
+                                                            <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                            </td>
+
+                                            <td>
+                                                    No
+                                            </td>
+
+
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                        </div>
+                            <div class="io-description">
+                                
+                            </div>
                 </td>
             </tr>
         </tbody>
@@ -784,6 +859,17 @@ export class EntityRegistry extends Registry&lt;EntityConstructor&gt; {
       );
     }
     return entities;
+  }
+
+  /**
+   * Whether a record type of this id exists and users can select it,
+   * so that a field can be configured to link to it (see {@link getEntityTypes}).
+   * Unlike {@link has}, this does not count the internal, administrative types.
+   */
+  isUserFacing(entityType: string): boolean {
+    return this.getEntityTypes(true).some(
+      ({ value }) &#x3D;&gt; value.ENTITY_TYPE &#x3D;&#x3D;&#x3D; entityType,
+    );
   }
 
   /**

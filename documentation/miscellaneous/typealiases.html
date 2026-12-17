@@ -137,6 +137,9 @@
                 <td class="col-md-4">
                     <ul class="index-list">
                         <li>
+                            <a href="#AdditionalConfigComponent" title="src/app/core/admin/admin-entity-details/admin-entity-field/configure-field-additional/additional-config.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>AdditionalConfigComponent</b>&nbsp;&nbsp;&nbsp;(src/.../additional-config.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#AdditionalImportAction" title="src/app/core/import/additional-actions/additional-import-action.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>AdditionalImportAction</b>&nbsp;&nbsp;&nbsp;(src/.../additional-import-action.ts)</span></a>
                         </li>
                         <li>
@@ -329,6 +332,9 @@
                             <a href="#LinkChange" title="src/app/core/import/additional-actions/import-additional.service.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>LinkChange</b>&nbsp;&nbsp;&nbsp;(src/.../import-additional.service.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#LinkTarget" title="src/app/core/basic-datatypes/entity/entity-additional-config/entity-additional-config.component.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>LinkTarget</b>&nbsp;&nbsp;&nbsp;(src/.../entity-additional-config.component.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#LoadedEntitiesCache" title="src/app/core/entity/entity-relation-resolver/entity-relation-resolver.service.ts" class="reference-link "><span class="reference-badge reference-badge--typealias" aria-hidden="true">T</span><span class="reference-link-label"><b>LoadedEntitiesCache</b>&nbsp;&nbsp;&nbsp;(src/.../entity-relation-resolver.service.ts)</span></a>
                         </li>
                         <li>
@@ -482,6 +488,35 @@
     </table>
 </section>
 
+    <h3>src/app/core/admin/admin-entity-details/admin-entity-field/configure-field-additional/additional-config.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="AdditionalConfigComponent"></a>
+                    <span class="name "><b>AdditionalConfigComponent</b><a href="#AdditionalConfigComponent"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>An admin component that edits the <code>additional</code> config of a field in the field editor
+(named in <code>DefaultDatatype.additionalConfigComponent</code> and registered in the <code>ComponentRegistry</code>).</p>
+<p>It edits the whole <code>additional</code> value through the <code>formControl</code> (an unset config is <code>null</code>),
+so that the shape of <code>additional</code> stays known only to its datatype.
+The editor also passes the inputs of <a href="../interfaces/AdditionalConfigInputs.html">AdditionalConfigInputs</a>; a component declares the ones it needs.</p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>        <code><a href="../interfaces/DynamicFormControlComponent.html" target="_self" >DynamicFormControlComponent&lt;T&gt;</a></code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
     <h3>src/app/core/import/additional-actions/additional-import-action.ts</h3>
     <section data-compodoc="block-typealias">
     <table class="table table-sm table-bordered">
@@ -2159,6 +2194,31 @@ a boolean way:</p>
             <tr>
                 <td class="col-md-4">
                     <code>        <code><a href="../interfaces/StartingChange.html" target="_self" >Pick&lt;StartingChange | &quot;entity&quot; | &quot;before&quot;&gt;</a></code>
+</code>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <h3>src/app/core/basic-datatypes/entity/entity-additional-config/entity-additional-config.component.ts</h3>
+    <section data-compodoc="block-typealias">
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="LinkTarget"></a>
+                    <span class="name "><b>LinkTarget</b><a href="#LinkTarget"><span class="icon ion-ios-link"></span></a></span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>the record type(s) a link field offers, as held in its <code>additional</code></p>
+</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+                    <code>    <code>string | string[]</code>
 </code>
                 </td>
             </tr>
