@@ -40,6 +40,8 @@ exclude_patterns = [
   "**/templates/**",
   "**/testdata/**",
   "**/vendor/**",
+  # Help Center articles are kept exactly as Chatwoot stores them (see doc/help-center/README.md)
+  "doc/help-center/**",
 ]
 
 test_patterns = [
