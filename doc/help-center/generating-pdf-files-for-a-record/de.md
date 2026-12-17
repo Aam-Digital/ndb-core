@@ -6,110 +6,159 @@ position: 50
 id: 61504
 ---
 
-Aam Digital ermöglicht es Ihnen, individuelle PDF-Dateien zu erstellen, die auf spezifische Anforderungen oder Formate zugeschnitten sind. Die Funktion „Dateigenerierung“ erlaubt es Ihnen, Vorlagen (Word-Dokumente) mit Platzhaltern hochzuladen, um daraus ein PDF zu generieren.
+Aam Digital erstellt aus Vorlagen Dokumente für Ihre Datensätze: Verträge, Bescheinigungen, Briefe oder Listen, ausgefüllt mit den Daten eines oder mehrerer Datensätze. Sie laden eine Vorlage (eine Office-Datei mit Platzhaltern) einmal hoch und verwenden sie für jeden Datensatz wieder.
 
-Sie können normale Office-Dateien (z. B. .docx, .xlsx, .pptx oder deren offene Alternativen .odt, .ods, .odp) als Vorlagen verwenden. Mit solchen Vorlagen können Sie beispielsweise personalisierte Verträge für jede:n Begünstigte:n erstellen, ohne Dokumente manuell anlegen oder Namen und andere Details kopieren und einfügen zu müssen. Sie können eine Vorlage im System speichern und für andere Begünstigte wiederverwenden, was die Zeit für Papierkram erheblich reduziert.
+Sie können normale Office-Dateien (z. B. .docx, .xlsx, .pptx oder deren offene Alternativen .odt, .ods, .odp) als Vorlagen verwenden. Die erstellte Datei ist ein PDF oder, wenn Sie sie vor dem Versand oder Druck noch anpassen möchten, eine bearbeitbare Datei im Format Ihrer Vorlage.
 
-In dieser Anleitung zeigen wir Ihnen, wie Sie eine PDF-Datei generieren:
+In dieser Anleitung
 
-1. Eine Vorlagendatei vorbereiten
+1. bereiten Sie eine Vorlagendatei mit Platzhaltern vor,
 
-2. Eine „Exportvorlage“ in Aam Digital hinzufügen und Ihre Vorlagendatei hochladen
+2. fügen Sie in Aam Digital eine Exportvorlage hinzu und laden Ihre Vorlagendatei hoch,
 
-3. Individuelle PDFs basierend auf der Vorlage aus Ihren Datensätzen in Aam Digital generieren
+3. erstellen Sie Dateien aus der Vorlage, für einen Datensatz oder für mehrere auf einmal.
 
-Siehe auch die Hinweise zu erweiterten Vorlagenfunktionen und Platzhaltern am Ende dieser Anleitung.
+Siehe auch die Hinweise zu erweiterten Vorlagenfunktionen am Ende dieser Anleitung.
 
 ## **1. Platzhalter in Ihrer Vorlage**
 
-Ihre Vorlage muss Platzhalter enthalten, die das System verwenden kann, um sie durch echte Daten zu ersetzen.
+Ihre Vorlage muss Platzhalter enthalten, die das System durch echte Daten ersetzt.
 
-Diese Platzhalter müssen mit der „Feld-ID“ des Feldes in der Datenstruktur des Datensatzes in Aam Digital übereinstimmen. Sie finden diese im Formular-Editor der Admin-Benutzeroberfläche (Datenstruktur bearbeiten -> Detailansicht), wenn Sie ein bestimmtes Feld bearbeiten, um dessen Details anzuzeigen.
+Ein Platzhalter muss mit der **Feld-ID** eines Feldes in der Datenstruktur des Datensatzes übereinstimmen. Im Dokument steht ein Platzhalter in geschweiften Klammern { }, und der ID wird „d.“ vorangestellt (für „Daten des Datensatzes“). Zum Beispiel wird `{d.name}` durch den Wert im Feld „Name“ des Datensatzes ersetzt.
 
-> Wir arbeiten an einer Benutzeroberfläche, die Ihnen das Erstellen von Platzhaltern erleichtert.
+So finden Sie die **Feld-ID** eines Feldes, zum Beispiel für den Namen eines Kindes:
 
-Wenn Sie zum Beispiel den Namen eines Kindes in Ihrer Vorlage verwenden möchten, gehen Sie so vor, um die „Feld-ID“ zu finden:
+1. Öffnen Sie die Liste oder einen Datensatz dieses Datensatztyps (z. B. **Kinder** im Hauptmenü)
 
-* Navigieren Sie zu Kinder im Hauptmenü > Datenstruktur bearbeiten > Detailansicht
+2. Klicken Sie oben rechts auf das Drei-Punkte-Menü und wählen Sie **Datenstruktur konfigurieren**
 
-* Klicken Sie auf das gewünschte Feld > „Feld bearbeiten“
+3. Öffnen Sie den Tab **Detail-Ansicht & Felder**
 
-* Kopieren Sie den Text bei „Feld-ID“
+4. Klicken Sie beim gewünschten Feld auf **Feld bearbeiten**
+
+5. Kopieren Sie den Text aus **Feld-ID (schreibgeschützt)**
 
 ![](image-1.png)
 
-Verwenden Sie diese Feld-ID in der Vorlage Ihrer Wahl. Die Feld-ID, also der Platzhalter, wird beim Erstellen der Datei durch echte Daten ersetzt.
+Verwenden Sie diese Feld-ID in Ihrer Vorlage, z. B. als `{d.name}`. Welche Felder und IDs es gibt, hängt davon ab, wie Ihr System eingerichtet ist.
 
-Ein Platzhalter im Dokument muss in geschweifte Klammern { } gesetzt sein, und die ID wird mit „d.“ vorangestellt (wie „d“ für Datensatz). Zum Beispiel wird der Text **`{d.name}`** durch den Wert im Feld „Name“ des jeweiligen Datensatzes ersetzt.
+### Platzhalter aus verknüpften Datensätzen
 
-Am Ende dieser Anleitung finden Sie weitere Optionen für fortgeschrittene Vorlagenbedürfnisse.
+Wenn ein Datensatz ein Feld hat, das auf einen anderen Datensatz verweist (zum Beispiel ein Feld „school“, das mit einer Schule verknüpft ist), können Sie in Ihrer Vorlage auch die Angaben des verknüpften Datensatzes verwenden. Hängen Sie dazu die Feld-ID eines Feldes des verknüpften Datensatzes an die Feld-ID der Verknüpfung an:
 
-### Platzhalter aus dem aktuellen Benutzerprofil
+- `{d.school.name}`: der Name der verknüpften Schule
+- `{d.school.address}`: ihre Adresse
 
-Neben den Feldern eines ausgewählten Datensatzes können Sie auch Platzhalter verwenden, die Daten aus Ihrem eigenen Benutzerprofil einfügen. Zum Beispiel, um einen Brief vorzubereiten, der mit Ihrem Namen endet (und es Ihren Kolleg:innen ermöglicht, dieselbe Vorlage zu verwenden, wobei ihr Name automatisch eingefügt wird).
+Kann das Feld mehrere Datensätze verknüpfen, verwenden Sie die Listen-Syntax von carbone: `{d.children[0].name}` für den ersten oder `{d.children[i].name}` in einer Tabellenzeile, um alle aufzulisten (siehe [carbone.io Dokumentation](https://carbone.io/documentation.html#repetitions)).
 
-Verwenden Sie dafür **`{c.user.name}`** als Platzhalter. „c.user.“ ist ein festes Präfix, gefolgt von einer beliebigen Feld-ID des Datensatzes, der mit Ihrem eigenen Benutzerkonto verknüpft ist. Die Platzhalter funktionieren ansonsten wie oben erklärt – sie nutzen stattdessen die Daten aus Ihrem Benutzerdatensatz.
+Standardmäßig stehen nur Datensätze zur Verfügung, die _direkt_ mit dem Datensatz verknüpft sind. Ist eine Patenschaft mit einem Kind verknüpft und das Kind mit einer Familie, kann die Vorlage die Angaben des Kindes verwenden (`{d.child.name}`), aber nicht die der Familie. Um auch die Verknüpfungen verknüpfter Datensätze zu erreichen (z. B. `{d.child.family.address}`), stellen Sie **Ebenen verknüpfter Datensätze** in der Exportvorlage (siehe Schritt 2) auf 2. Wählen Sie die niedrigste Ebene, die Ihre Vorlage braucht: Jede Ebene fügt jeder erstellten Datei mehr Daten hinzu.
 
-## **2. Ihre Vorlage hochladen:**
+### Platzhalter aus Datensätzen, die auf den Datensatz verweisen
 
-Nachdem Sie die Vorlage als Datei vorbereitet haben, laden Sie diese in Aam Digital hoch.
+Um Datensätze aufzulisten, die _auf_ den Datensatz verweisen, zum Beispiel die Unteraufgaben einer Aufgabe, fügen Sie diese in der Exportvorlage unter **Mitzuberücksichtigende zugehörige Datensätze** hinzu (siehe Schritt 2). Das Formular der Vorlage zeigt dann für jeden Eintrag den passenden Platzhalter an, z. B. `{d._related.Todo.parentTask[i].subject}` in einer Tabellenzeile.
 
-* Öffnen Sie die Admin-Übersicht im Hauptmenü
+### Platzhalter aus Ihrem eigenen Benutzerprofil
 
-* Wählen Sie „Exportvorlagen konfigurieren > Neu hinzufügen“
+Neben den Feldern eines ausgewählten Datensatzes können Sie auch Daten aus Ihrem eigenen Benutzerprofil einfügen. Zum Beispiel, um einen Brief vorzubereiten, der mit Ihrem Namen endet, und Ihren Kolleg:innen zu ermöglichen, dieselbe Vorlage zu verwenden, wobei ihr eigener Name automatisch eingefügt wird.
 
-* Sie können Ihre Vorlage im Feld „Vorlagendatei“ hochladen
+Verwenden Sie dafür `{c.user.name}`. „c.user.“ ist ein festes Präfix, gefolgt von einer beliebigen Feld-ID des Datensatzes, der mit Ihrem eigenen Benutzerkonto verknüpft ist.
 
-* ... und den entsprechenden Datensatztyp auswählen, mit der die Vorlage verknüpft werden soll. (d. h. für welche Arten von Datensätzen Sie mit dieser Vorlage Dateien erstellen können)
+## **2. Ihre Vorlage hochladen**
 
-* Klicken Sie dann auf „Speichern“
+1. Öffnen Sie im Hauptmenü **Admin** > **Admin Overview**
+
+2. Wählen Sie **Datei-Vorlagen (PDF-Generierung)** und klicken Sie auf **Neu**
+
+3. Geben Sie einen **Titel** für die Vorlage ein und wählen Sie unter **Verfügbare Datensatztypen**, d. h. für welche Arten von Datensätzen Sie mit dieser Vorlage Dateien erstellen können
+
+4. Laden Sie Ihre Vorlage im Feld **Template-Datei** hoch
+
+5. Geben Sie im Feld **Dateiname der generierten Dateien** ein Muster ein. Auch hier können Sie Platzhalter verwenden, z. B. `vertrag_{d.name}`. Die Dateiendung wird automatisch ergänzt.
+
+6. Optional: Stellen Sie **Ebenen verknüpfter Datensätze** und **Mitzuberücksichtigende zugehörige Datensätze** für Platzhalter aus anderen Datensätzen ein (siehe Schritt 1)
+
+7. Optional: Aktivieren Sie **Vorlage für Gruppe von Datensätzen**, wenn die Vorlage mehrere Datensätze in einem Dokument auflistet (siehe „Ein Dokument für mehrere Datensätze erstellen“ unten)
+
+8. Klicken Sie auf **Speichern**
 
 ![](image-2.png)
 
 ## **3. Datei aus Vorlage generieren**
 
-In unserem Beispiel haben wir „Kind“ als Datensatztyp ausgewählt, für den diese Vorlage entworfen wurde.
+In unserem Beispiel haben wir „Kind“ als Datensatztyp ausgewählt, für den die Vorlage entworfen wurde.
 
-* Navigieren Sie zu Kinder im Hauptmenü
+1. Öffnen Sie den Kind-Datensatz, für den Sie ein Dokument erstellen möchten
 
-* Klicken Sie auf einen Kind-Datensatz, für den Sie ein Dokument erstellen möchten
+2. Klicken Sie oben rechts auf das Drei-Punkte-Menü und wählen Sie **Datei generieren**
 
-* Klicken Sie im Drei-Punkte-Menü oben rechts
+3. Wählen Sie im Feld **Template** die Vorlage aus, die Sie erstellt haben
 
-* Klicken Sie auf „Datei generieren“
+4. Wählen Sie unter **Dateiformat** zwischen **PDF** und **Bearbeitbare Datei** (im Format Ihrer Vorlage, z. B. .docx). Diese Auswahl erscheint nur bei Vorlagen im Format .docx, .xlsx, .pptx, .odt, .ods oder .odp (nicht bei den älteren Formaten .doc, .xls und .ppt).
 
-* Wählen Sie im Feld „Vorlage“ die im vorherigen Schritt erstellte Vorlage aus
+   ![](image-3.png)
 
-![](image-3.png)
+5. Klicken Sie auf **Datei generieren**
 
-* Klicken Sie auf „Datei generieren“
+   ![](image-4.png)
 
-![](image-4.png)
+Das Dokument wird erstellt, die Platzhalter werden durch die echten Daten ersetzt.
 
-Das individualisierte Dokument wird erstellt. Die Platzhalter werden durch die echten Daten ersetzt.
+## **Dateien für mehrere Datensätze erstellen**
 
-# Erweiterte Vorlagen: Formatierung und spezielle Platzhalter
+Sie können Dateien für viele Datensätze auf einmal erstellen, zum Beispiel einen Brief für jedes Kind einer Klasse.
 
-Die PDF-Generierung basiert auf der Open-Source-Software [***carbone.io***](http://carbone.io)
+1. Klicken Sie in einer Liste oben rechts auf das Drei-Punkte-Menü und wählen Sie **Massen-Bearbeitung**
+
+2. Wählen Sie die Datensätze mit den Kontrollkästchen aus
+
+3. Wählen Sie bei **Massenaktion auswählen** die Aktion **Datei generieren**
+
+4. Wählen Sie das **Template**
+
+5. Wählen Sie unter **Mehrere Datensätze**, wie Sie die Dateien erhalten möchten:
+   - **.zip-Datei mit jeweils einer Datei pro Datensatz erstellen**
+   - **Alle Datensätze in einer einzigen PDF-Datei zusammenfassen.** – ein PDF mit den Seiten aller Datensätze. Das ist nur im Format **PDF** möglich; bearbeitbare Dateien erhalten Sie immer als .zip-Datei.
+
+6. Klicken Sie auf **Datei generieren**
+
+### Ein Dokument für mehrere Datensätze erstellen
+
+Wenn Sie ein Dokument möchten, das alle ausgewählten Datensätze auflistet, zum Beispiel eine Tabelle aller ausgewählten Personen, verwenden Sie eine Vorlage mit einer Liste.
+
+1. Verwenden Sie in der Vorlage die Listen-Syntax von carbone mit `d` als Liste der Datensätze, z. B. `{d[i].name}` in einer Tabellenzeile (siehe [carbone.io Dokumentation](https://carbone.io/documentation.html#repetitions))
+
+2. Aktivieren Sie **Vorlage für Gruppe von Datensätzen** in der Exportvorlage (siehe Schritt 2)
+
+Wenn Sie mehrere Datensätze auswählen, wird eine solche Vorlage als einzelne Datei erstellt, und Sie müssen unter **Mehrere Datensätze** nichts auswählen. Für einen einzelnen Datensatz wird sie nicht angeboten.
+
+Gut zu wissen:
+
+- Sie sehen nur die Vorlagen, die für den Datensatztyp erstellt wurden, mit dem Sie arbeiten.
+- Wenn **Datei generieren** gar nicht erscheint, fragen Sie Ihre:n Systemadministrator:in, ob die Dateigenerierung für Ihr System eingerichtet ist.
+- Datensätze, die Sie nicht sehen dürfen, stehen den Platzhaltern nicht zur Verfügung, ihre Felder bleiben leer.
+- Platzhalter aus verknüpften Datensätzen werden für jede erstellte Datei neu abgefragt. Halten Sie **Ebenen verknüpfter Datensätze** so niedrig wie möglich, vor allem wenn Sie viele Dateien auf einmal erstellen.
+
+## Erweiterte Vorlagen: Formatierung und spezielle Platzhalter
+
+Die Dateigenerierung basiert auf der Open-Source-Software [**_carbone.io_**](http://carbone.io)
 
 Sie können alle Formatierer und speziellen Platzhalter verwenden, die das System bereitstellt. Zum Beispiel:
 
-* Dropdown-Felder benötigen ein zusätzliches `.label`: z.B. `{d.category.label}`
+- Dropdown-Felder benötigen ein zusätzliches `.label`: z.B. `{d.category.label}`
 
-* [das aktuelle Datum beim Erstellen der Datei einfügen](https://carbone.io/documentation/design/formatters/date.html#current-date): `{c.now:formatD('YYYY-MM-DD')}`
+- [das aktuelle Datum beim Erstellen der Datei einfügen](https://carbone.io/documentation/design/formatters/date.html#current-date): `{c.now:formatD('YYYY-MM-DD')}`
 
-* [Datum formatieren oder Berechnungen mit Datumswerten durchführen](https://carbone.io/documentation/design/formatters/date.html#formatd-patternout-patternin)
+- [Datum formatieren oder Berechnungen mit Datumswerten durchführen](https://carbone.io/documentation/design/formatters/date.html#formatd-patternout-patternin)
 
-* Teile einer Adresse eines „location“-Feldes verwenden:  \
+- Teile einer Adresse eines „location“-Feldes verwenden: \
   `{d.address.road} {d.address.house_number} `\
   `{d.address.postcode} {d.address.city}`
+  - wobei `address` die Feld-ID des „location“-Felds ist
 
-  * wobei `address` die Feld-ID des „location“-Felds ist
+  - Damit können Sie eine Adresse beispielsweise für Postsendungen auch in mehreren Zeilen formatieren
 
-  * Damit können Sie eine Adresse beispielsweise für Postsendungen auch in mehreren Zeilen formatieren
+- [Text abhängig von Bedingungen anzeigen](https://carbone.io/documentation/design/conditions/inline-conditions.html)
 
-* [Text abhängig von Bedingungen anzeigen](https://carbone.io/documentation/design/conditions/inline-conditions.html)
-
-* ... und vieles mehr: siehe [carbone.io Dokumentation](https://carbone.io/documentation/design/overview/getting-started.html)
+- ... und vieles mehr: siehe [carbone.io Dokumentation](https://carbone.io/documentation/design/overview/getting-started.html)
 
 Einige Funktionen sind etwas technisch, aber schauen Sie in die Nutzerdokumentation zu [carbone.io](http://carbone.io) Vorlagen und probieren Sie sie gerne aus.

@@ -16,7 +16,7 @@ In this guide, we explain how you can change the form of an existing record type
 
    2. click the three-dot menu in the top right
 
-   3. select "Edit Data Structure"
+   3. select **Configure Data Structure**
 
       ![](image-1.png)
 

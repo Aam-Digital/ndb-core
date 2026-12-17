@@ -80,7 +80,7 @@ We are now creating an automation rule, which entails creating a link between th
 
 1. Navigate to the Children entity.
 
-2. Open the Admin UI (“Edit data structure”), and click on the field “Status”.
+2. Open the Admin UI (**Configure Data Structure**), and click on the field “Status”.
 
    (This field can be set as a text, dropdown field, or any other data type.)
 

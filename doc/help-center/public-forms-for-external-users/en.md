@@ -10,7 +10,7 @@ The Aam Digital case management platform at its core is designed for you as a te
 
 ## Create a new Public Form
 
-To create a new *Public Form*, open the Admin interface ("Edit Data Structure") for the list/record that the form should collect data for:
+To create a new *Public Form*, open the Admin interface (**Configure Data Structure**) for the list/record that the form should collect data for:
 
 ![](image-1.png)
 

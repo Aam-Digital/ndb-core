@@ -18,7 +18,7 @@ In dieser Anleitung erklären wir, wie Sie das Formular eines bestehenden Datens
 
    2. Klicken Sie auf das Dreipunkt-Menü oben rechts
 
-   3. Wählen Sie "Datenstruktur bearbeiten" aus
+   3. Wählen Sie **Datenstruktur konfigurieren** aus
 
       ![](image-1.png)
 
