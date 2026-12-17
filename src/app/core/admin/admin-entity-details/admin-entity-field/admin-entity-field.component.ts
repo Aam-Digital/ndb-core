@@ -37,6 +37,7 @@ import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-
 import { EntityDatatype } from "../../../basic-datatypes/entity/entity.datatype";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
 import { EntityConfigService } from "../../../entity/entity-config.service";
+import { RulesUsingFieldComponent } from "#src/app/features/inherited-field/rules-using-field/rules-using-field.component";
 import { TranslatableTextInputComponent } from "../../../config/translatable-text-input/translatable-text-input.component";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import {
@@ -91,6 +92,7 @@ export interface AdminEntityFieldData {
     "../../../common-components/entity-form/entity-form/entity-form.component.scss",
   ],
   imports: [
+    RulesUsingFieldComponent,
     MatDialogModule,
     MatButtonModule,
     DialogCloseComponent,

@@ -68,6 +68,13 @@ let allUsers: User[];
 allUsers = await this.entityMapper.loadType<User>(User);
 ```
 
+#### IDs of linked records
+
+Fields linking to other records (`dataType: "entity"`) store the full ID including its type prefix (e.g. `"School:1"`),
+so the type of a linked record is read from its ID (`Entity.extractTypeFromId()`).
+Do not add fallbacks for IDs without a type prefix (e.g. guessing the type from the link field's `additional`):
+such old IDs are no longer supported, and loading them fails like loading a missing record.
+
 ### Saving an entity
 
 Similar to the loading of data you can use the `EntityMapperService` to save a new or updated entity:

@@ -26,15 +26,10 @@ import {
 } from "#src/app/features/inherited-field/automated-field-update/automated-field-mapping/automated-field-mapping.component";
 import { DefaultValueConfigInheritedField } from "../inherited-field-config";
 import { asArray } from "#src/app/utils/asArray";
-import {
-  entityToFieldReferenceLabel,
-  fieldToEntityReferenceLabel,
-} from "../../../core/entity/schema/entity-field-reference-label";
 import { resolveLocaleText } from "../../../core/language/active-locale";
 
 interface InheritanceOption {
   type: "inherit" | "automated";
-  label: string;
   labelParts: { entityName: string; fieldName: string };
   tooltip: string;
   sourceReferenceField?: string;
@@ -85,15 +80,11 @@ export class AdminInheritedFieldComponent extends CustomFormControlDirective<Def
           const refFieldLabel = this.getFieldLabel(attr, entityType);
           options.push({
             type: "inherit",
-            label: fieldToEntityReferenceLabel(
-              refFieldLabel,
-              this.getEntityLabel(referencedEntityType),
-            ),
             labelParts: {
               entityName: this.getEntityLabel(referencedEntityType),
               fieldName: refFieldLabel,
             },
-            tooltip: $localize`Inherit value from any "${this.getEntityLabel(referencedEntityType)}" that is linked to in this record's "${refFieldLabel}" field`,
+            tooltip: $localize`From the "${this.getEntityLabel(referencedEntityType)}" record linked in this record's field "${refFieldLabel}"`,
             sourceReferenceField: attr,
             sourceReferenceEntity: undefined,
             referencedEntityType,
@@ -108,12 +99,11 @@ export class AdminInheritedFieldComponent extends CustomFormControlDirective<Def
         const refEntityType = this.entityRegistry.get(option.entityType);
         options.push({
           type: "automated",
-          label: entityToFieldReferenceLabel(option.label, refFieldLabel),
           labelParts: {
             entityName: option.label,
             fieldName: refFieldLabel,
           },
-          tooltip: $localize`Inherit value from any "${this.getEntityLabel(refEntityType)}" that links to this record in its "${refFieldLabel}" field`,
+          tooltip: $localize`From the "${this.getEntityLabel(refEntityType)}" records that link here in their field "${refFieldLabel}", when their value changes`,
           sourceReferenceEntity: option.entityType,
           sourceReferenceField: refField,
           referencedEntityType: refEntityType,
