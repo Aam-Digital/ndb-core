@@ -8,5 +8,16 @@
 }
 
 .ineligible-icon {
+  flex-shrink: 0;
   color: colors.$warn;
+}
+
+// keep the warning icon and the record on one line (also in a narrow field):
+// let the record shrink, so that its "truncate-text" cuts a long name off with "…"
+.entity-option {
+  min-width: 0;
+
+  app-entity-block {
+    min-width: 0;
+  }
 }

@@ -116,10 +116,7 @@ export class UserDetailsComponent {
   isProfileMode = input<boolean>(false);
 
   userAccountEntityTypes = computed(() =>
-    this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) => value.enableUserAccounts)
-      .map(({ key }) => key),
+    this.entityRegistry.getUserAccountTypes().map((type) => type.ENTITY_TYPE),
   );
 
   /**

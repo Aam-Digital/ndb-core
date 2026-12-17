@@ -16,19 +16,21 @@
   >
     <ng-template let-item>
       @if (!item.isHidden) {
-        @if (ineligibleIds().has(item.getId())) {
-          <app-fa-dynamic-icon
-            class="ineligible-icon input-tooltip-icon margin-end-small"
-            icon="warning"
-            matTooltip="Not matching the selection conditions of this field"
-            i18n-matTooltip
-          ></app-fa-dynamic-icon>
-        }
-        <app-entity-block
-          style="margin: auto"
-          [entity]="item"
-          [linkDisabled]="enabled()"
-        ></app-entity-block>
+        <span class="entity-option flex-row align-center">
+          @if (ineligibleIds().has(item.getId())) {
+            <app-fa-dynamic-icon
+              class="ineligible-icon input-tooltip-icon margin-end-small"
+              icon="warning"
+              matTooltip="Not matching the selection conditions of this field"
+              i18n-matTooltip
+            ></app-fa-dynamic-icon>
+          }
+          <app-entity-block
+            class="truncate-text"
+            [entity]="item"
+            [linkDisabled]="enabled()"
+          ></app-entity-block>
+        </span>
       }
     </ng-template>
 
