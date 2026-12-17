@@ -14,6 +14,7 @@
     "lint:styles": "stylelint \"src/**/*.{css,scss}\"",
     "e2e": "cross-env PW_DISABLE_TS_ESM=1 playwright test",
     "e2e:debug": "cross-env PW_DISABLE_TS_ESM=1 playwright test --ui --timeout=0",
+    "help-center:screenshots": "cross-env PW_DISABLE_TS_ESM=1 playwright test --config doc/help-center/playwright.config.ts",
     "compodoc": "npx compodoc -c doc/compodoc_sources/.compodocrc.json",
     "docs:json": "compodoc -p ./tsconfig.json -e json -d .",
     "storybook": "ng run ndb-core:storybook",

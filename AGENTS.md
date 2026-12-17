@@ -6,7 +6,7 @@ You are an expert Angular and TypeScript developer working on Aam Digital, a cas
 
 This file holds the rules that apply everywhere. Details live next to the code, so read them instead of exploring the code from scratch:
 
-- **Module READMEs:** before working on files in a folder under `src/app/`, `e2e/`, `build/` or `cli/`, read the `README.md` in that folder and in its parent folders, if they exist. They describe the architecture, key files and patterns of that module. List them with `git ls-files '*README.md'`. For example:
+- **Module READMEs:** before working on files in a folder under `src/app/`, `e2e/`, `build/`, `cli/` or `doc/help-center/`, read the `README.md` in that folder and in its parent folders, if they exist. They describe the architecture, key files and patterns of that module. List them with `git ls-files '*README.md'`. For example:
   - [`src/app/core/entity/README.md`](src/app/core/entity/README.md) — entity base class, schema, load/save, lifecycle actions
   - [`src/app/core/config/README.md`](src/app/core/config/README.md) — how the JSON config drives views, menus and entities
   - [`src/app/core/permissions/README.md`](src/app/core/permissions/README.md) — CASL-based role/permission enforcement
@@ -70,7 +70,7 @@ This repository is public. Never include customer/project-identifying informatio
 
 ## Skills
 
-Shared Claude skills are in `.claude/skills/` (overview in the [README](README.md#skills)). A feature usually goes through them in this order: `feature-use-cases`, `design-prototype` or `figma-mockups`, `plan-implementation`, the code, then `review-pull-request`. Outside that flow, `refactor-clean-code` simplifies existing code for readability (after confirmation, in commits of its own), and `translate-base-configs` adds a language to the base configs in `src/assets/base-configs/`.
+Shared Claude skills are in `.claude/skills/` (overview in the [README](README.md#skills)). A feature usually goes through them in this order: `feature-use-cases`, `design-prototype` or `figma-mockups`, `plan-implementation`, the code, then `review-pull-request`. Outside that flow, `refactor-clean-code` simplifies existing code for readability (after confirmation, in commits of its own), `translate-base-configs` adds a language to the base configs in `src/assets/base-configs/`, and `help-center-articles` writes, translates and publishes the user-facing Help Center articles in `doc/help-center/`.
 
 ## Common commands
 

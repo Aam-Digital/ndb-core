@@ -2,6 +2,10 @@
   "extends": [
     "../tsconfig.json"
   ],
+  "include": [
+    "**/*.ts",
+    "../doc/help-center/**/*.ts"
+  ],
   "exclude": [],
   "compilerOptions": {
     "noEmit": true,
