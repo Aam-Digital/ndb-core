@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import type { ArticleStatus } from "./chatwoot-client.js";
 import { GITHUB_RAW_URL } from "./paths.js";
 
 /** Front matter of a help center article file. */
@@ -7,16 +8,14 @@ export interface ArticleFrontMatter {
   title: string;
   /** slug of the Chatwoot category, e.g. "general" (required to push) */
   category?: string;
-  status?: "draft" | "published" | "archived";
+  status?: ArticleStatus;
   description?: string;
   /** order within the category */
   position?: number;
   /** Chatwoot id of the article, written by pull (an article pushed without it is found by its tag) */
   id?: number;
-  /** fingerprint of the article in Chatwoot when it was pulled, written by pull, to detect edits made there since */
+  /** the article in Chatwoot when it was pulled, written by pull (see pulledSyncHash) */
   syncHash?: string;
-  /** the `sync:` tag of the article in Chatwoot when it was pulled, written by pull, to tell whether it was pushed since */
-  pushHash?: string;
 }
 
 /** e.g. `en.md`, `de.md`, `pt_BR.md` (named like the Chatwoot locale) */
@@ -28,6 +27,8 @@ export interface ArticleFile {
   locale: string;
   frontMatter: ArticleFrontMatter;
   body: string;
+  /** what is wrong with the file: it cannot be pushed or pulled */
+  problems: string[];
 }
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n?/;
@@ -35,53 +36,57 @@ const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n?/;
 /**
  * Parses the simple `key: value` front matter we use for articles.
  * Not a full YAML parser: one key per line, values are plain strings or numbers.
+ * What is wrong with the file is returned in `problems`, so that it does not stop the other articles.
  */
 export function parseArticle(path: string, text: string): ArticleFile {
   const match = FRONT_MATTER.exec(text);
-  if (!match) {
-    throw new Error(`${path}: missing front matter (--- ... ---)`);
-  }
-
+  const problems = match ? [] : ["missing front matter (--- ... ---)"];
   const values: Record<string, string> = {};
-  for (const line of match[1].split("\n")) {
+  for (const line of (match?.[1] ?? "").split("\n")) {
     if (!line.trim() || line.trim().startsWith("#")) continue;
     const separator = line.indexOf(":");
-    if (separator < 0) {
-      throw new Error(`${path}: invalid front matter line "${line}"`);
+    const value = parseValue(line.slice(separator + 1).trim());
+    if (separator < 0 || value === undefined) {
+      problems.push(`invalid front matter line: ${line}`);
+      continue;
     }
-    const key = line.slice(0, separator).trim();
-    values[key] = parseValue(line.slice(separator + 1).trim());
+    values[line.slice(0, separator).trim()] = value;
   }
 
   // a missing category is reported when pushing, so the file can still be pulled and compared
   if (!values.title) {
-    throw new Error(`${path}: front matter needs "title"`);
+    problems.push('front matter needs "title"');
   }
-  if (values.id && !/^\d+$/.test(values.id)) {
-    throw new Error(`${path}: "id" has to be the number of a Chatwoot article`);
+  const validId = /^\d+$/.test(values.id ?? "");
+  if (values.id && !validId) {
+    problems.push('"id" has to be the number of a Chatwoot article');
   }
 
   return {
     path,
     locale: basename(path, ".md"),
     frontMatter: {
-      title: values.title,
+      title: values.title ?? "",
       category: values.category,
-      status: values.status as ArticleFrontMatter["status"],
+      status: values.status as ArticleStatus | undefined,
       description: values.description,
       position: values.position ? Number(values.position) : undefined,
-      id: values.id ? Number(values.id) : undefined,
+      id: validId ? Number(values.id) : undefined,
       syncHash: values.syncHash,
-      pushHash: values.pushHash,
     },
-    body: text.slice(match[0].length),
+    body: text.slice(match?.[0].length ?? 0),
+    problems,
   };
 }
 
-/** a value as YAML writes it: plain, "double-quoted" (JSON escapes) or 'single-quoted' */
-function parseValue(value: string): string {
+/** a value as YAML writes it: plain, "double-quoted" (JSON escapes) or 'single-quoted'; undefined if invalid */
+function parseValue(value: string): string | undefined {
   if (value.startsWith('"')) {
-    return JSON.parse(value) as string;
+    try {
+      return JSON.parse(value) as string;
+    } catch {
+      return undefined;
+    }
   }
   const singleQuoted = /^'(.*)'$/.exec(value);
   return singleQuoted ? singleQuoted[1].replaceAll("''", "'") : value;
@@ -97,7 +102,9 @@ function formatValue(value: string | number): string {
   return needsQuotes ? JSON.stringify(text) : text;
 }
 
-export function serializeArticle(article: ArticleFile): string {
+export function serializeArticle(
+  article: Pick<ArticleFile, "frontMatter" | "body">,
+): string {
   const lines = Object.entries(article.frontMatter)
     .filter(([, value]) => value !== undefined && value !== "")
     .map(([key, value]) => `${key}: ${formatValue(value as string | number)}`);
@@ -130,33 +137,48 @@ export async function listArticleFiles(root: string): Promise<string[]> {
 const RELATIVE_IMAGE =
   /!\[([^\]]*)\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+)(\s+"[^"]*")?\)/gi;
 
+/** text starting with a Markdown image whose target, the first `](`, is an absolute URL */
+const LOADS_FROM_URL = /^!\[(?:(?!\]\()[\s\S])*\]\(https?:\/\//;
+/** text up to the end of the image it starts with, else up to the end of the line */
+const IMAGE_END = /^.*?(?:\)|\]\[[^\]]*\]|$)/m;
+
 /**
- * Images that resolveImages() does not handle, written as HTML, as a reference
- * (`![alt][ref]`) or in another form the pattern above does not match.
+ * Images that resolveImages() does not handle: written as HTML, as a reference
+ * (`![alt][ref]`), or in any other form that does not load from an absolute URL now.
  */
 export function findUnsupportedImages(resolvedBody: string): string[] {
-  const unsupported = [
-    ...resolvedBody.matchAll(
-      /!\[[^\]]*\](?:\((?!https?:\/\/)[^)]*\)|\[[^\]]*\])/g,
-    ),
-    ...resolvedBody.matchAll(/<img\b[^>]*\bsrc=["']?(?!https?:\/\/)[^>]*>/gi),
-  ];
-  return unsupported.map(([match]) => match);
+  const markdownImages = resolvedBody
+    .split(/(?=!\[)/)
+    .filter((part) => part.startsWith("![") && !LOADS_FROM_URL.test(part))
+    .map((part) => IMAGE_END.exec(part)![0]);
+  const htmlImages = resolvedBody.matchAll(
+    /<img\b[^>]*\bsrc=["']?(?!https?:\/\/)[^>]*>/gi,
+  );
+  return [...markdownImages, ...[...htmlImages].map(([match]) => match)];
 }
 
 export interface ImageReference {
-  /** path as written in the Markdown, relative to the article file */
-  localPath: string;
   /** the path of the image file: without options like `?cw_image_width=300px`, decoded */
   file: string;
   /** absolute URL the published article uses */
   url: string;
 }
 
+/** the file that a URL path names: `screen%20one.png?v=1` → `screen one.png` */
+function filePath(urlPath: string): string {
+  const path = urlPath.split(/[?#]/)[0];
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path; // a "%" that is part of the file name
+  }
+}
+
 /**
  * Replaces relative image paths with absolute URLs under `baseUrl`,
  * so the file previews locally and on GitHub but the published article
  * loads the images from where they are hosted.
+ * @param baseUrl URL of the article's folder, ending with "/"
  * @param version a version of the image file, added to its URL (`?v=`),
  *        so that a changed image changes the article
  */
@@ -166,17 +188,15 @@ export function resolveImages(
   version: (file: string) => string | undefined = () => undefined,
 ): { body: string; images: ImageReference[] } {
   const images: ImageReference[] = [];
-  const base = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
   const resolved = body.replace(
     RELATIVE_IMAGE,
     (_match, alt: string, localPath: string, title: string | undefined) => {
-      // the file name, without options like `?cw_image_width=300px` and URL encoding
-      const file = decodeURIComponent(localPath.split(/[?#]/)[0]);
-      const resolvedUrl = new URL(localPath, base);
+      const file = filePath(localPath);
+      const resolvedUrl = new URL(localPath, baseUrl);
       const v = version(file);
       if (v) resolvedUrl.searchParams.set("v", v);
       const url = resolvedUrl.href;
-      images.push({ localPath, file, url });
+      images.push({ file, url });
       return `![${alt}](${url}${title ?? ""})`;
     },
   );

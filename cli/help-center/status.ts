@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { listArticleFiles } from "./article-file.js";
-import type { ChatwootClient } from "./chatwoot-client.js";
+import { type ChatwootClient, hasEditorDraft } from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, REPO_ROOT } from "./paths.js";
 import { type PushPlan, planPush } from "./push.js";
 import { orphanHint } from "./remote-articles.js";
@@ -14,33 +14,29 @@ export async function status(
   ref: string,
 ): Promise<void> {
   const files = await listArticleFiles(HELP_CENTER_DIR);
-  const { plans, orphans } = await planPush(client, files, {
+  const { plans, orphans, onlyInChatwoot } = await planPush(client, files, {
     ref,
-    force: true,
     checkImages: false,
   });
   for (const plan of plans) {
-    const draft = plan.remote?.draft_content
-      ? " ⚠ with unsaved edits in the Chatwoot editor"
-      : "";
+    const draft =
+      plan.remote && hasEditorDraft(plan.remote)
+        ? " ⚠ with unsaved edits in the Chatwoot editor"
+        : "";
     console.log(
       `${relative(REPO_ROOT, plan.article.path)}: ${describe(plan, ref)}${draft}`,
     );
-    // what push would refuse, besides edits in Chatwoot (described above) and images (not checked here)
+    // what push would refuse, besides missing images (not checked here)
     plan.problems.forEach((problem) => console.log(`  ⚠ ${problem}`));
   }
 
-  const orphanIds = new Set(orphans.map((o) => o.id));
   for (const orphan of orphans) {
     console.log(`without a file: ${orphanHint(orphan)}`);
   }
-  const localIds = new Set(plans.map((p) => p.remote?.id));
-  for (const article of await client.listArticles()) {
-    if (!localIds.has(article.id) && !orphanIds.has(article.id)) {
-      console.log(
-        `only in Chatwoot: article ${article.id} "${article.title}" [${article.locale}] (pull)`,
-      );
-    }
+  for (const article of onlyInChatwoot) {
+    console.log(
+      `only in Chatwoot: article ${article.id} "${article.title}" [${article.locale}] (pull)`,
+    );
   }
 }
 

@@ -11,6 +11,7 @@ import { join } from "node:path";
 import {
   isTranslatableText,
   pickForLocale,
+  TRANSLATABLE_TEXT_PROPERTIES,
 } from "../../src/app/core/config/multi-lingual-config.js";
 import { AVAILABLE_LOCALE_IDS } from "../../src/app/core/language/available-locales.js";
 import { DEFAULT_LOCALE, GITHUB_RAW_URL, REPO_ROOT } from "./paths.js";
@@ -260,16 +261,6 @@ export async function createLabelLookup(
 
 const BASE_CONFIGS_DIR = join(REPO_ROOT, "src", "assets", "base-configs");
 
-/** config properties that hold a text shown to users (as in `multi-lingual-config.ts`) */
-const TEXT_PROPERTIES = new Set([
-  "label",
-  "labelShort",
-  "labelPlural",
-  "description",
-  "title",
-  "header",
-]);
-
 /**
  * The texts of a base config with what the app shows for them in `locale`, e.g. menu entries
  * and field labels. A plain text, or a translation without this language, is shown in English
@@ -298,12 +289,13 @@ export function collectConfigLabels(
       }
     }
   };
+  const textProperties: readonly string[] = TRANSLATABLE_TEXT_PROPERTIES;
   const visit = (value: unknown) => {
     if (Array.isArray(value)) {
       value.forEach(visit);
     } else if (value && typeof value === "object") {
       for (const [key, item] of Object.entries(value)) {
-        if (TEXT_PROPERTIES.has(key)) add(item);
+        if (textProperties.includes(key)) add(item);
         visit(item);
       }
     }

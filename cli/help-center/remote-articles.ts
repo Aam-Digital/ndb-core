@@ -21,13 +21,14 @@ import { articleSource, syncTags } from "./sync.js";
 export class RemoteArticles {
   private readonly byId: Map<number, ChatwootArticle>;
   private readonly bySource: Map<string, ChatwootArticle>;
-  private readonly claimedIds: Set<number>;
+  private readonly claimedIds: Set<number | undefined>;
+  /** the file of each article in Chatwoot that has one */
+  readonly fileById: Map<number, ArticleFile>;
 
   constructor(
     private readonly all: ChatwootArticle[],
     /** all article files of the repository */
-    private readonly files: ArticleFile[],
-    private readonly client?: Pick<ChatwootClient, "getArticle">,
+    files: ArticleFile[],
   ) {
     this.byId = new Map(all.map((a) => [a.id, a]));
     this.bySource = new Map(
@@ -36,34 +37,24 @@ export class RemoteArticles {
         return source ? [[source, a]] : [];
       }),
     );
-    this.claimedIds = new Set(
-      files.flatMap((f) => (f.frontMatter.id ? [f.frontMatter.id] : [])),
+    this.claimedIds = new Set(files.map((f) => f.frontMatter.id));
+    this.fileById = new Map(
+      files.flatMap((file) => {
+        const remote = this.of(file);
+        return remote ? [[remote.id, file]] : [];
+      }),
     );
   }
 
+  get(id: number): ChatwootArticle | undefined {
+    return this.byId.get(id);
+  }
+
   /** the article of a file, if it is in Chatwoot */
-  async of(article: ArticleFile): Promise<ChatwootArticle | undefined> {
-    const { id } = article.frontMatter;
-    if (!id) return this.ofSource(article);
-    // a missing article may just have been left out of the paged list: ask for it
-    return this.byId.get(id) ?? (await this.client?.getArticle(id));
-  }
-
-  private ofSource(article: ArticleFile): ChatwootArticle | undefined {
-    const remote = this.bySource.get(articleSource(article.path));
+  of({ path, frontMatter: { id } }: ArticleFile): ChatwootArticle | undefined {
+    if (id) return this.byId.get(id);
+    const remote = this.bySource.get(articleSource(path));
     return remote && !this.claimedIds.has(remote.id) ? remote : undefined;
-  }
-
-  /** the file of each article in Chatwoot that has one */
-  fileIndex(): Map<number, ArticleFile> {
-    const index = new Map<number, ArticleFile>();
-    for (const file of this.files) {
-      const remote = file.frontMatter.id
-        ? this.byId.get(file.frontMatter.id)
-        : this.ofSource(file);
-      if (remote) index.set(remote.id, file);
-    }
-    return index;
   }
 
   /**
@@ -71,18 +62,16 @@ export class RemoteArticles {
    * the folder was renamed or deleted, or the push was from a branch that is not merged.
    */
   orphans(): ChatwootArticle[] {
-    const index = this.fileIndex();
-    return this.all.filter(
-      (remote) => syncTags(remote.meta).source && !index.has(remote.id),
-    );
+    return this.withoutFile().filter((a) => syncTags(a.meta).source);
   }
 
   /** Articles that no file belongs to and that were not pushed from a file: created or untagged in Chatwoot. */
-  withoutFile(): ChatwootArticle[] {
-    const index = this.fileIndex();
-    return this.all.filter(
-      (remote) => !syncTags(remote.meta).source && !index.has(remote.id),
-    );
+  onlyInChatwoot(): ChatwootArticle[] {
+    return this.withoutFile().filter((a) => !syncTags(a.meta).source);
+  }
+
+  private withoutFile(): ChatwootArticle[] {
+    return this.all.filter((a) => !this.fileById.has(a.id));
   }
 }
 

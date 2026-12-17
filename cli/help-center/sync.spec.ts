@@ -34,15 +34,19 @@ describe("help center sync", () => {
 
   it("replaces its own tags in an article's meta, keeping the other fields and tags", () => {
     const meta = withSyncTags(
-      { title: "SEO", tags: ["faq", "src:old/en", "sync:old", "pulled:old"] },
-      { source: "new/en", hash: "abc" },
+      { title: "SEO", tags: ["faq", "src:old/en", "sync:old", "push:1"] },
+      { source: "new/en", hash: "abc", pushId: "2" },
     );
 
     expect(meta).toEqual({
       title: "SEO",
-      tags: ["faq", "src:new/en", "sync:abc"],
+      tags: ["faq", "src:new/en", "sync:abc", "push:2"],
     });
-    expect(syncTags(meta)).toEqual({ source: "new/en", hash: "abc" });
+    expect(syncTags(meta)).toEqual({
+      source: "new/en",
+      hash: "abc",
+      pushId: "2",
+    });
   });
 
   it("finds the git refs of this repository's images only", () => {
@@ -80,16 +84,22 @@ describe("help center sync", () => {
 
   it.each([
     // pushed A, edited to B in Chatwoot and pulled, then C here and A again in Chatwoot
-    ["A", { syncHash: "B", pushHash: "A" }, "C", "A", "conflict"],
-    ["A", { syncHash: "B", pushHash: "A" }, "C", "B", "local changes"],
+    [{ hash: "A", pushId: "1" }, "B@1", "C", "A", "conflict"],
+    [{ hash: "A", pushId: "1" }, "B@1", "C", "B", "local changes"],
     // pulled A, pushed B, A again in Chatwoot and pulled, then B again here
-    ["B", { syncHash: "A", pushHash: "B" }, "B", "A", "local changes"],
+    [{ hash: "B", pushId: "1" }, "A@1", "B", "A", "local changes"],
     // pulled A, pushed B, A again in Chatwoot without a pull since
-    ["B", { syncHash: "A" }, "B", "A", "remote changes"],
+    [{ hash: "B", pushId: "1" }, "A", "B", "A", "remote changes"],
+    // pushed A, B in Chatwoot and pulled, A again here and pushed, B again in Chatwoot without a pull since
+    [{ hash: "A", pushId: "2" }, "B@1", "A", "B", "remote changes"],
+    // the same until the push, then edited here
+    [{ hash: "A", pushId: "2" }, "B@1", "C", "A", "local changes"],
+    // pulled before the first push with a push id
+    [{ hash: "A" }, "B", "C", "B", "local changes"],
   ])(
-    "compares against the newer of the last push (%s) and pull (%j): here %s, in Chatwoot %s",
-    (pushed, frontMatter, local, remote, state) => {
-      const saved = savedSyncHash({ hash: pushed }, frontMatter);
+    "compares against the newer of the last push (%j) and pull (%s): here %s, in Chatwoot %s",
+    (tags, fileSyncHash, local, remote, state) => {
+      const saved = savedSyncHash(tags, fileSyncHash);
 
       expect(syncState({ id: 1, saved, local, remote })).toBe(state);
     },

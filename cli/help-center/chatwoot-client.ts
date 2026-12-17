@@ -11,6 +11,9 @@ export interface ChatwootConfig {
   token: string;
 }
 
+export const ARTICLE_STATUSES = ["draft", "published", "archived"] as const;
+export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
+
 export interface ChatwootCategory {
   id: number;
   slug: string;
@@ -22,14 +25,15 @@ export interface ChatwootArticle {
   id: number;
   title: string;
   description?: string | null;
-  status: "draft" | "published" | "archived";
+  status: ArticleStatus;
   locale: string;
   content: string;
   position?: number | null;
   category?: { id: number; slug: string; name: string } | null;
   /** for a translation: the article in the portal's default locale */
   associated_article_id?: number | null;
-  /** unpublished edits made in the Chatwoot editor */
+  /** unpublished edits made in the Chatwoot editor, which an update through the API does not touch */
+  draft_title?: string | null;
   draft_content?: string | null;
   meta?: ArticleMeta | null;
 }
@@ -47,7 +51,7 @@ export interface ArticleInput {
   description?: string;
   category_id: number;
   locale: string;
-  status?: string;
+  status?: ArticleStatus;
   position?: number;
   /** required when creating: the Chatwoot user shown as author */
   author_id?: number;
@@ -56,9 +60,13 @@ export interface ArticleInput {
   meta?: ArticleMeta;
 }
 
-export function chatwootConfigFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): ChatwootConfig {
+/** whether someone has edits in the Chatwoot editor that are not published yet */
+export function hasEditorDraft(article: ChatwootArticle): boolean {
+  return !!(article.draft_title || article.draft_content);
+}
+
+export function chatwootConfigFromEnv(): ChatwootConfig {
+  const env = process.env;
   const missing = ["CHATWOOT_ACCOUNT_ID", "CHATWOOT_API_TOKEN"].filter(
     (key) => !env[key],
   );
@@ -76,7 +84,7 @@ export function chatwootConfigFromEnv(
 }
 
 /** a request Chatwoot answered with an error status */
-export class ChatwootError extends Error {
+class ChatwootError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -102,8 +110,8 @@ export class ChatwootClient {
 
   /**
    * All articles of the portal, in all locales.
-   * Paging by position can skip an article when positions change while paging,
-   * so the list is checked against the count Chatwoot reports and loaded again if incomplete:
+   * Paging can skip an article when the order changes meanwhile (the last updated one is first),
+   * so the list is checked against the number of articles Chatwoot reports and loaded again if incomplete:
    * a missing article would be created again by push.
    */
   async listArticles(): Promise<ChatwootArticle[]> {
@@ -124,8 +132,7 @@ export class ChatwootClient {
     articles: ChatwootArticle[];
     expected: number;
   }> {
-    // by id: the pages are sorted by position, which many articles share,
-    // so an article can appear on two pages
+    // by id: an article can appear on two pages when the order changes while paging
     const articles = new Map<number, ChatwootArticle>();
     let expected: number | undefined;
     for (let page = 1; ; page++) {

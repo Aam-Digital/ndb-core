@@ -56,9 +56,15 @@ Intro text.
     expect(
       parseArticle("en.md", "---\ntitle: X\n---\nBody").frontMatter.category,
     ).toBeUndefined();
-    expect(() => parseArticle("en.md", "---\ncategory: x\n---\n")).toThrow(
-      'needs "title"',
-    );
+  });
+
+  it.each([
+    ['---\ntitle: "Public Forms" for external users\n---\n', "invalid front"],
+    ["---\ntitle: X\nid: abc\n---\n", '"id" has to be the number'],
+    ["---\ncategory: x\n---\n", 'needs "title"'],
+    ["Only text", "missing front matter"],
+  ])("reports what is wrong with the file %j", (content, problem) => {
+    expect(parseArticle("en.md", content).problems[0]).toContain(problem);
   });
 });
 
@@ -83,15 +89,25 @@ describe("resolveImages", () => {
     expect(resolveImages(markdown, base).body).toBe(expected);
   });
 
+  it.each([
+    ["screen%20one.png?cw_image_width=300px", "screen one.png"],
+    ["100%.png", "100%.png"],
+  ])("finds the file of the image path %s", (path, file) => {
+    expect(resolveImages(`![](${path})`, base).images[0].file).toBe(file);
+  });
+
   it("reports images it cannot resolve", () => {
     const { body } = resolveImages(
-      '![ok](a.png) ![](<b c.png>) ![ref][1] <img src="d.png">',
+      '![ok](a.png) ![](<b c.png>) ![ref][1] <img src="d.png">\n' +
+        "![Dialog [Admin]](dialog.png), see [this](https://example.com)\n" +
+        "![Also [ok]](https://example.com/e.png)",
       base,
     );
 
     expect(findUnsupportedImages(body)).toEqual([
       "![](<b c.png>)",
       "![ref][1]",
+      "![Dialog [Admin]](dialog.png)",
       '<img src="d.png">',
     ]);
   });

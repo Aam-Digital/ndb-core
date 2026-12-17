@@ -7,7 +7,11 @@ import {
   readArticle,
   serializeArticle,
 } from "./article-file.js";
-import type { ChatwootArticle, ChatwootClient } from "./chatwoot-client.js";
+import {
+  type ChatwootArticle,
+  type ChatwootClient,
+  hasEditorDraft,
+} from "./chatwoot-client.js";
 import { HELP_CENTER_DIR, localeSuffix, REPO_ROOT } from "./paths.js";
 import { articleInput, localSyncHash } from "./push.js";
 import {
@@ -19,14 +23,13 @@ import {
 } from "./remote-articles.js";
 import {
   articleSource,
-  remoteSyncHash,
-  savedSyncHash,
+  articleState,
+  pulledSyncHash,
   sha256,
-  syncState,
   syncTags,
 } from "./sync.js";
 
-export interface PullOptions {
+interface PullOptions {
   /** only these articles: article folders (name or path), files or Chatwoot ids (with their translations) */
   only?: string[];
   /** overwrite files with changes that are not pushed yet */
@@ -44,10 +47,17 @@ export async function pull(
   client: ChatwootClient,
   { only, force }: PullOptions = {},
 ): Promise<void> {
+  const files = await readAllArticles();
+  const broken = files.flatMap(({ path, problems }) =>
+    problems.map((problem) => `${relative(REPO_ROOT, path)}: ${problem}`),
+  );
+  if (broken.length) {
+    throw new Error(`Fix these files first:\n${broken.join("\n")}`);
+  }
   const remote = await client.listArticles();
-  const remotes = new RemoteArticles(remote, await readAllArticles());
+  const remotes = new RemoteArticles(remote, files);
   const localPaths = new Map(
-    [...remotes.fileIndex()].map(([id, file]) => [id, file.path]),
+    [...remotes.fileById].map(([id, file]) => [id, file.path]),
   );
   // their file is not in the repository: pulling them would create a second folder
   const orphans = new Set(remotes.orphans().map((o) => o.id));
@@ -103,7 +113,7 @@ async function pullArticle(
   force = false,
 ): Promise<PullResult> {
   const rel = relative(REPO_ROOT, path);
-  if (article.draft_content) {
+  if (hasEditorDraft(article)) {
     console.warn(
       `⚠ ${rel}: the article has unsaved edits in the Chatwoot editor, which are not pulled`,
     );
@@ -164,12 +174,7 @@ export async function reasonToKeep(
     "master",
     remote,
   );
-  const state = syncState({
-    id: remote.id,
-    saved: savedSyncHash(syncTags(remote.meta), existing.frontMatter),
-    local: localSyncHash(input),
-    remote: remoteSyncHash(remote),
-  });
+  const state = articleState(existing, localSyncHash(input), remote);
   if (state === "remote changes") return undefined;
   if (state === "conflict") {
     return {
@@ -217,7 +222,7 @@ function matches(
 async function toArticleFile(
   article: ChatwootArticle,
   path: string,
-): Promise<ArticleFile> {
+): Promise<Pick<ArticleFile, "frontMatter" | "body">> {
   const folderPath = dirname(path);
   const content = await localizeImages(
     article.content ?? "",
@@ -230,8 +235,6 @@ async function toArticleFile(
     );
   }
   return {
-    path,
-    locale: article.locale,
     frontMatter: {
       title: article.title,
       category: article.category?.slug,
@@ -239,8 +242,7 @@ async function toArticleFile(
       description: article.description ?? undefined,
       position: article.position ?? undefined,
       id: article.id,
-      syncHash: remoteSyncHash(article),
-      pushHash: syncTags(article.meta).hash,
+      syncHash: pulledSyncHash(article),
     },
     body: `\n${content.trim()}\n`,
   };

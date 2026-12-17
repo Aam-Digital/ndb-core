@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { relative } from "node:path";
-import type { ArticleFrontMatter } from "./article-file.js";
+import type { ArticleFile } from "./article-file.js";
 import type { ArticleMeta, ChatwootArticle } from "./chatwoot-client.js";
-import { GITHUB_RAW_URL, HELP_CENTER_DIR } from "./paths.js";
-
-/** URLs of this repository's files start with this, followed by the git ref */
-const OWN_REPO = `${GITHUB_RAW_URL}/`;
+import { HELP_CENTER_DIR } from "./paths.js";
 
 /** The fields of an article that a sync compares, as Chatwoot stores them. */
 export interface SyncedFields {
@@ -17,28 +14,13 @@ export interface SyncedFields {
   position?: number | null;
 }
 
-/** the git ref (group 1, after OWN_REPO) of an image URL of this repository's help center */
-const IMAGE_REF = /^(.+?)\/doc\/help-center\//;
-
-/** Replace the git ref of this repository's help center image URLs with "-". */
-function withoutImageRef(content: string): string {
-  return content
-    .split(OWN_REPO)
-    .map((part, i) =>
-      i === 0 ? part : part.replace(IMAGE_REF, "-/doc/help-center/"),
-    )
-    .join(OWN_REPO);
-}
+/** the git ref in the image URLs of this repository's help center (under GITHUB_RAW_URL) */
+const IMAGE_REF =
+  /(?<=https:\/\/raw\.githubusercontent\.com\/Aam-Digital\/ndb-core\/)\S+?(?=\/doc\/help-center\/)/g;
 
 /** The git refs from which an article loads images of this repository's help center. */
 export function imageRefs(content: string): Set<string> {
-  return new Set(
-    content
-      .split(OWN_REPO)
-      .slice(1)
-      .map((part) => IMAGE_REF.exec(part)?.[1])
-      .filter((ref): ref is string => !!ref),
-  );
+  return new Set(content.match(IMAGE_REF));
 }
 
 /**
@@ -52,7 +34,7 @@ export function syncHash(fields: SyncedFields): string {
     fields.title,
     fields.description ?? "",
     // whitespace around the text makes no difference in the article
-    withoutImageRef((fields.content ?? "").trim()),
+    (fields.content ?? "").trim().replace(IMAGE_REF, "-"),
     fields.status ?? "",
     fields.categoryId ?? "",
     fields.position ?? "",
@@ -108,14 +90,14 @@ export function syncState({
  * The tags that push sets on an article in Chatwoot (`meta.tags`, only in the page's HTML head):
  * - `src:<folder>/<locale>`: its file, so that an article created by CI is found without an id in the file
  * - `sync:<fingerprint>` of what was pushed, to detect edits made in Chatwoot since
+ * - `push:<id>`: another one for each push, to tell whether a file was pulled before or after it
  */
-const TAG_PREFIXES = { source: "src:", hash: "sync:" };
-/** tags that earlier versions of push set, removed at the next push */
-const OBSOLETE_TAG_PREFIXES = ["pulled:"];
+const TAG_PREFIXES = { source: "src:", hash: "sync:", pushId: "push:" };
 
 export interface SyncTags {
   source?: string;
   hash?: string;
+  pushId?: string;
 }
 
 /** the source tag value of an article file: `change-log/en` */
@@ -134,6 +116,7 @@ export function syncTags(meta: ArticleMeta | null | undefined): SyncTags {
   return {
     source: value(TAG_PREFIXES.source),
     hash: value(TAG_PREFIXES.hash),
+    pushId: value(TAG_PREFIXES.pushId),
   };
 }
 
@@ -142,7 +125,7 @@ export function withSyncTags(
   meta: ArticleMeta | null | undefined,
   tags: SyncTags,
 ): ArticleMeta {
-  const prefixes = [...Object.values(TAG_PREFIXES), ...OBSOLETE_TAG_PREFIXES];
+  const prefixes = Object.values(TAG_PREFIXES);
   const others = (meta?.tags ?? []).filter(
     (tag) => !prefixes.some((prefix) => tag.startsWith(prefix)),
   );
@@ -153,14 +136,40 @@ export function withSyncTags(
 }
 
 /**
- * The fingerprint of the last sync of a file and its article: the one pulled (front matter),
- * unless the article was pushed again since that pull, then the one pushed (tag).
- * Pull records the push it saw (`pushHash`), so a newer pull replaces the push as baseline
- * and an older one does not count.
+ * The `syncHash` that pull writes into the file: the fingerprint of the article,
+ * and the id of the last push it contains (`<fingerprint>@<push id>`).
+ */
+export function pulledSyncHash(article: ChatwootArticle): string {
+  const { pushId } = syncTags(article.meta);
+  return remoteSyncHash(article) + (pushId ? `@${pushId}` : "");
+}
+
+/**
+ * The fingerprint of the last sync of a file and its article:
+ * the one pulled (`syncHash` of the file), unless the article was pushed since that pull.
+ * By the id of the push, not its fingerprint: the same content may be pushed again.
  */
 export function savedSyncHash(
   tags: SyncTags,
-  { syncHash, pushHash }: Pick<ArticleFrontMatter, "syncHash" | "pushHash">,
+  fileSyncHash: string | undefined,
 ): string | undefined {
-  return pushHash === tags.hash ? syncHash : tags.hash;
+  const [pulled, pushId] = fileSyncHash?.split("@") ?? [];
+  return pulled && pushId === tags.pushId ? pulled : tags.hash;
+}
+
+/**
+ * Where a file and its article in Chatwoot changed since the last sync.
+ * @param local fingerprint of the article as the file would push it
+ */
+export function articleState(
+  { frontMatter }: ArticleFile,
+  local: string,
+  remote: ChatwootArticle | undefined,
+): SyncState {
+  return syncState({
+    id: frontMatter.id ?? remote?.id,
+    saved: savedSyncHash(syncTags(remote?.meta), frontMatter.syncHash),
+    local,
+    remote: remote && remoteSyncHash(remote),
+  });
 }

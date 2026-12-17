@@ -7,7 +7,6 @@ import { printLabels } from "../help-center/labels.js";
 import { pull } from "../help-center/pull.js";
 import { push } from "../help-center/push.js";
 import { status } from "../help-center/status.js";
-import { askConfirmation } from "../lib/prompt.js";
 
 const REF_OPTION = [
   "--ref <ref>",
@@ -48,7 +47,7 @@ export function registerHelpCenterCommand(program: Command): void {
             skipProblems?: boolean;
           },
         ) => {
-          await push(createClient(), paths, opts, askConfirmation);
+          await push(createClient(), paths, opts);
         },
       ),
     );

@@ -50,12 +50,13 @@ function pushedFrom(
     meta: withSyncTags(article.meta, {
       source: articleSource(path),
       hash,
+      pushId: "1",
     }),
   };
 }
 
 /**
- * A client that knows these articles (`listed` of them in the paged list),
+ * A client that knows these articles (as `listed` when the push starts),
  * and stores what is created or updated like Chatwoot (assigning a position).
  */
 function fakeClient(articles: ChatwootArticle[], listed = articles) {
@@ -163,13 +164,79 @@ describe("help center sync between files and Chatwoot", () => {
     expect(plans[0]).toMatchObject({ state: "in sync", action: "unchanged" });
   });
 
-  it("does not take an article left out of the paged list for deleted", async () => {
-    const en = await articleFile("en", "id: 10");
+  it("does not remove a link set in Chatwoot of a translation without original in its folder", async () => {
+    const de = await articleFile("de", "id: 11");
+    const linked = chatwootArticle({
+      id: 11,
+      locale: "de",
+      associated_article_id: 10,
+    });
 
-    const { plans } = await plan(fakeClient([chatwootArticle()], []), [en]);
+    const { plans } = await plan(
+      fakeClient([pushedFrom(de, linked), chatwootArticle()]),
+      [de],
+    );
 
-    expect(plans[0].state).not.toBe("deleted");
+    expect(plans[0].problems).toEqual([
+      expect.stringContaining('linked to article 10 "Original" in Chatwoot'),
+    ]);
+  });
+
+  it("removes the link of a translation moved out of the folder of its original", async () => {
+    const de = await articleFile("de", "id: 11");
+    const before = join(HELP_CENTER_DIR, "before");
+    const linked = chatwootArticle({
+      id: 11,
+      locale: "de",
+      associated_article_id: 10,
+    });
+    const client = fakeClient([
+      pushedFrom(join(before, "de.md"), linked),
+      pushedFrom(join(before, "en.md"), chatwootArticle()),
+    ]);
+
+    const { plans } = await plan(client, [de]);
+    await executePush(client as unknown as ChatwootClient, plans);
+
     expect(plans[0].problems).toEqual([]);
+    expect(client.stored.get(11)?.associated_article_id).toBeNull();
+  });
+
+  it("links an existing translation to an original created in the same push", async () => {
+    const en = await articleFile("en", "");
+    const de = await articleFile("de", "id: 11");
+    const client = fakeClient([
+      pushedFrom(de, chatwootArticle({ id: 11, locale: "de" })),
+    ]);
+
+    const { plans } = await plan(client, [en, de]);
+    await executePush(client as unknown as ChatwootClient, plans);
+
+    expect(plans.map((p) => p.action)).toEqual(["create", "update"]);
+    expect(client.stored.get(11)?.associated_article_id).toBe(100);
+  });
+
+  it("refuses to update an article with unsaved edits in the Chatwoot editor", async () => {
+    const en = await articleFile("en", "id: 10", "Edited here");
+    const remote = pushedFrom(en, chatwootArticle({ draft_content: "Draft" }));
+
+    const { plans } = await plan(fakeClient([remote]), [en]);
+
+    expect(plans[0].problems).toEqual([
+      expect.stringContaining("unsaved edits in the Chatwoot editor"),
+    ]);
+  });
+
+  it("reports a file it cannot read, and still plans the others", async () => {
+    const broken = await articleFile("en", "", "Text", 'title: "A" b', "a");
+    const other = await articleFile("en", "", "Text", undefined, "b");
+
+    const { plans } = await plan(fakeClient([]), [broken, other]);
+
+    expect(plans[0].problems).toContain(
+      'invalid front matter line: title: "A" b',
+    );
+    expect(plans[1].problems).toEqual([]);
   });
 
   it.each([
@@ -387,7 +454,7 @@ describe("help center sync between files and Chatwoot", () => {
     const { plans } = await plan(fakeClient([]), [en, de]);
 
     expect(plans[1].problems).toEqual([
-      "en.md of this folder, which it is linked to, is not created",
+      expect.stringContaining("en.md of this folder, which it is linked to"),
     ]);
   });
 
@@ -410,6 +477,7 @@ describe("help center sync between files and Chatwoot", () => {
       expect(syncTags(article.meta)).toEqual({
         source: articleSource(path),
         hash: remoteSyncHash(article),
+        pushId: expect.any(String),
       });
     }
     // the next push finds both by their tags, with nothing to do

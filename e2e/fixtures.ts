@@ -502,20 +502,15 @@ export async function waitForDashboardWidgetsToLoad(page: Page): Promise<void> {
  * database.
  *
  * If `entities` is undefined, the default demo data is used.
- * `useCase` selects the base config (see `src/assets/base-configs/available-configs.json`).
  */
-export async function loadApp(
-  page: Page,
-  entities?: Entity[],
-  { useCase = "all-features" }: { useCase?: string } = {},
-) {
+export async function loadApp(page: Page, entities?: Entity[]) {
   if (entities) {
     await page.addInitScript((data) => {
       window["e2eDemoData"] = data;
     }, serializeEntities(entities));
   }
 
-  await page.goto(`/?useCase=${useCase}`);
+  await page.goto("/?useCase=all-features");
 
   // Setting up the demo system (importing the base config and, without `entities`,
   // generating the default demo data) takes 5-10s on a CI runner shared by two workers.
