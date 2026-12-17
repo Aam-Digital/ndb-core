@@ -73,6 +73,7 @@ until the code changes, the app's translations for a day; `labels --refresh` loa
 4. **Update the translations** (see below).
 5. **Open a pull request**, if possible the one that changes the app. Merging it publishes what the files say, so set
    `status: published` there when the article is ready.
+   A pull request that only changes `doc/help-center/` skips the unit and e2e tests of the app.
 
 ### Translations
 
