@@ -1,0 +1,365 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>ndb-core documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../../images/favicon.ico">
+	   <link rel="stylesheet" href="../../styles/style.css">
+        <link rel="stylesheet" href="../../styles/dark.css">
+    </head>
+    <body>
+          <script>
+               // Blocking script to avoid flickering dark mode
+               // Dark mode toggle button
+               var useDark = window.matchMedia('(prefers-color-scheme: dark)');
+               var darkModeState = useDark.matches;
+               var $darkModeToggleSwitchers = document.querySelectorAll('.dark-mode-switch input');
+               var $darkModeToggles = document.querySelectorAll('.dark-mode-switch');
+               var darkModeStateLocal = localStorage.getItem('compodoc_darkmode-state');
+
+               function checkToggle(check) {
+                    for (var i = 0; i < $darkModeToggleSwitchers.length; i++) {
+                         $darkModeToggleSwitchers[i].checked = check;
+                    }
+               }
+
+               function toggleDarkMode(state) {
+                    if (window.localStorage) {
+                         localStorage.setItem('compodoc_darkmode-state', state);
+                    }
+
+                    checkToggle(state);
+
+                    const hasClass = document.body.classList.contains('dark');
+
+                    if (state) {
+                         for (var i = 0; i < $darkModeToggles.length; i++) {
+                              $darkModeToggles[i].classList.add('dark');
+                         }
+                         if (!hasClass) {
+                              document.body.classList.add('dark');
+                         }
+                    } else {
+                         for (var i = 0; i < $darkModeToggles.length; i++) {
+                              $darkModeToggles[i].classList.remove('dark');
+                         }
+                         if (hasClass) {
+                              document.body.classList.remove('dark');
+                         }
+                    }
+               }
+
+               useDark.addEventListener('change', function (evt) {
+                    toggleDarkMode(evt.matches);
+               });
+               if (darkModeStateLocal) {
+                    darkModeState = darkModeStateLocal === 'true';
+               }
+               toggleDarkMode(darkModeState);
+          </script>
+          <script>
+              // --- Iframe navigation tracking for Template Playground ---
+              function sendCurrentUrlToParent() {
+                  if (window.parent && window.parent !== window) {
+                      window.parent.postMessage({
+                          type: 'compodoc-iframe-navigate',
+                          url: window.location.pathname + window.location.hash
+                      }, '*');
+                  }
+              }
+              window.addEventListener('hashchange', sendCurrentUrlToParent, false);
+              window.addEventListener('popstate', sendCurrentUrlToParent, false);
+              window.addEventListener('DOMContentLoaded', sendCurrentUrlToParent, false);
+          </script>
+
+        <div class="navbar navbar-default navbar-fixed-top d-md-none p-0">
+               <div class="d-flex">
+                    <a href="../../" class="navbar-brand">ndb-core documentation</a>
+                    <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+               </div>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search">
+    <input type="text" placeholder="Type to search">
+    <button type="button"
+        class="search-input-clear"
+        aria-label="Clear search"
+        data-search-input-clear>&times;</button>
+</div>
+            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="d-none d-md-block menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content additional-page">
+                   <div class="content-data">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h1>Help Center articles</h1>
+<p>The articles of the user-facing Help Center (<a href="https://help.aam-digital.com">help.aam-digital.com</a>, a Chatwoot portal)
+are kept here, so they are versioned and reviewed with the code they describe, and their screenshots can be retaken
+after UI changes. The <code>help-center</code> commands of the <a href="../../cli/README.md">CLI</a> sync them with Chatwoot.</p>
+<h2>Folders</h2>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-none">doc/help-center/
+  change-log/                         one folder per article
+    en.md                             the article in English (the original)
+    de.md                             its German translation
+    change-log-record-dialog.png      images: English
+    change-log-record-dialog.de.png   and per translation, with the locale as suffix
+    screenshots.ts                    script that takes the screenshots (optional)
+  _style/                             writing rules: general.md, and one file per language
+  _tooling/                           shared code of the screenshot scripts</code></pre></div><p>Files are named after the Chatwoot locale (<code>en</code>, <code>de</code>, <code>fr</code>, <code>pt_BR</code>). Push links a translation to the <code>en.md</code> of its
+folder. A folder without <code>en.md</code> holds an article that exists only in that language; to turn it into a translation,
+move it into the folder of the English article.</p>
+<p>Each article file starts with front matter:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-markdown">---
+title: Viewing the change history of records (Change Log)
+category: general
+status: draft
+description: See who created, edited or deleted a record, and find deleted records.
+position: 180
+---</code></pre></div><ul>
+<li><code>title</code> and <code>category</code> (the slug of a Chatwoot category of that locale) are required.</li>
+<li><code>status</code> is <code>draft</code> (default), <code>published</code> or <code>archived</code>.</li>
+<li><code>position</code> is the order within the category, per language (default: at the end).</li>
+<li><code>description</code> is the summary in the list of articles (removing it clears it in Chatwoot).</li>
+</ul>
+<p><code>pull</code> adds two more, the Chatwoot <code>id</code> and a <code>syncHash</code>, which a new article does not need
+(see <a href="#how-a-sync-works">How a sync works</a>).</p>
+<p>Reference images with a path relative to the article: <code>![Alt text](screenshot.png)</code>. HTML <code>&lt;img&gt;</code> tags and
+reference-style images are not supported. Push turns the paths into <code>raw.githubusercontent.com</code> URLs, so the images have
+to be on GitHub first.</p>
+<h2>Commands</h2>
+<p><code>status</code>, <code>pull</code> and <code>push</code> need <code>CHATWOOT_API_TOKEN</code> and <code>CHATWOOT_ACCOUNT_ID</code>, see the
+<a href="../../cli/README.md#help-center-articles-chatwoot">CLI README</a>.</p>
+<table class="table table-bordered compodoc-table">
+<thead>
+<tr><th>Command</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>npm run cli -- help-center status</code></td><td>Which articles changed here, in Chatwoot, or exist only there</td></tr>
+<tr><td><code>npm run cli -- help-center pull [folders or ids...]</code></td><td>Write the articles from Chatwoot into this folder, with their images</td></tr>
+<tr><td><code>npm run cli -- help-center push &lt;folders or files...&gt;</code></td><td>Create or update the articles in Chatwoot (shows a plan, then asks)</td></tr>
+<tr><td><code>npm run cli -- help-center labels &lt;locale&gt; &lt;texts...&gt;</code></td><td>The exact UI texts in a language, for an English text (<code>--search</code>)</td></tr>
+<tr><td><code>npm run help-center:screenshots -- [--project=de] [&lt;article&gt;]</code></td><td>Take the screenshots of the articles again</td></tr>
+</tbody>
+</table>
+<p>You rarely need <code>push</code>: <a href="#publishing-from-master">CI pushes the articles</a> after a merge. Pushing from a branch changes an
+existing article in the Help Center right away, and a new one blocks the push from <code>master</code> until the branch is merged.</p>
+<p>The first run of <code>labels</code> or of the screenshots takes a minute or two to extract the UI texts of the app. These are cached
+until the code changes, the app&#39;s translations for a day; <code>labels --refresh</code> loads both again.</p>
+<h2>Writing and updating articles</h2>
+<ol>
+<li><strong>Check for edits made in Chatwoot</strong> with <code>status</code>, and <code>pull</code> them if there are any (or <a href="#pulling-edits-made-in-chatwoot">let CI do it</a>).</li>
+<li><strong>Write or edit the English article</strong> following <a href="_style/general.md">the writing rules</a> and <a href="_style/en.md">English</a>.</li>
+<li><strong>Take the <a href="#screenshots">screenshots</a></strong> with a script, or add images by hand.</li>
+<li><strong>Update the translations</strong> (see below).</li>
+<li><strong>Open a pull request</strong>, if possible the one that changes the app. Merging it publishes what the files say, so set
+<code>status: published</code> there when the article is ready.</li>
+</ol>
+<h3>Translations</h3>
+<ol>
+<li>Copy <code>en.md</code> to <code>&lt;locale&gt;.md</code> and keep only <code>title</code>, <code>category</code> and <code>description</code> in the front matter.
+The translation then starts as a draft at the end of its category.</li>
+<li>Translate it following <a href="_style/general.md">the writing rules</a> and those of the language (e.g. <a href="_style/de.md">German</a>).
+Look up the UI texts: <code>npm run cli -- help-center labels de &quot;View change log&quot;</code>. Texts marked <code>config</code> (menus, fields)
+depend on how a system is set up.</li>
+<li>Take the screenshots in that language and point the images to them (<code>name.de.png</code>). Without a script, take them by
+hand in the demo, switched to that language.</li>
+</ol>
+<p>When the English article changes, its <code>git diff</code> shows what to change in the translations.</p>
+<p>A new language needs that locale and its categories in the Chatwoot portal, and a style guide <code>_style/&lt;locale&gt;.md</code>.</p>
+<h3>Publishing from master</h3>
+<p>After a merge that changes <code>doc/help-center/</code>, the workflow
+<a href="../../.github/workflows/help-center-push.yml"><code>help-center-push.yml</code></a> pushes every article that is not in sync, with the
+images loaded from that commit.</p>
+<ul>
+<li>It never uses <code>--force</code>: articles with a problem are left out and the job fails after pushing the others. Fix them in
+a pull request; the next run pushes them. &quot;Run workflow&quot; in the Actions tab starts a run without a change.</li>
+<li>It uses the secret <code>CHATWOOT_API_TOKEN</code> and the variable <code>CHATWOOT_ACCOUNT_ID</code> of the GitHub environment <code>help-center</code>,
+limited to <code>master</code>. The token should belong to a user of its own, who is shown as the author of new articles. It needs the Administrator
+role: an Agent cannot change the Help Center, and our Chatwoot plan has no custom roles.</li>
+</ul>
+<h3>Pulling edits made in Chatwoot</h3>
+<p>Start the workflow <a href="../../.github/workflows/help-center-pull.yml"><code>help-center-pull.yml</code></a> with &quot;Run workflow&quot; in the
+Actions tab: it runs <code>pull</code> on <code>master</code> and opens a pull request if anything changed. Close and reopen that pull request
+to run the checks, as GitHub does not start them for one opened by a workflow. To pull on your own computer instead, use
+the <a href="#commands">commands</a> with your own token.</p>
+<p>Articles edited both here and in Chatwoot are skipped and listed in the pull request. For these, <code>pull --force</code> the
+article on your computer, add your own changes again and merge that.</p>
+<h2>How a sync works</h2>
+<p>Push finds the article of a file by the <code>id</code> in the file, or else by the file name it tagged the article with. It
+compares both with their last sync to see where the article changed:</p>
+<table class="table table-bordered compodoc-table">
+<thead>
+<tr><th><code>status</code> shows</th><th>push</th><th>pull</th></tr>
+</thead>
+<tbody>
+<tr><td>new, not in Chatwoot yet</td><td>creates it</td><td>-</td></tr>
+<tr><td>in sync</td><td>-</td><td>-</td></tr>
+<tr><td>in sync, but ... (push)</td><td>updates the image URLs, the link to the original or the tags</td><td>-</td></tr>
+<tr><td>changes to push</td><td>updates it</td><td>keeps the file (<code>--force</code> overwrites your changes)</td></tr>
+<tr><td>edited in Chatwoot since the last sync</td><td>refuses (<code>--force</code> overwrites those edits)</td><td>updates the file</td></tr>
+<tr><td>changed here and in Chatwoot</td><td>refuses (<code>--force</code> overwrites those edits)</td><td>keeps the file (<code>--force</code> overwrites your changes)</td></tr>
+<tr><td>deleted in Chatwoot</td><td>refuses: delete the file, or its <code>id</code> to create it again</td><td>-</td></tr>
+<tr><td>only in Chatwoot</td><td>-</td><td>creates the file (in a new folder, or the original&#39;s)</td></tr>
+</tbody>
+</table>
+<p>Push also refuses an article when</p>
+<ul>
+<li>its file is broken, its category does not exist or an image is not on GitHub,</li>
+<li>someone has unsaved edits of it in the Chatwoot editor (<code>pull</code> does not get these either),</li>
+<li>its <code>id</code> belongs to another file or language, or</li>
+<li>it was linked to an original in Chatwoot that is not in its folder.</li>
+</ul>
+<p><strong>Renamed and deleted folders:</strong> an article whose file is gone fails the push, and new articles of that language are not
+created meanwhile. After renaming a folder, add the <code>id</code> shown by <code>status</code> to the files. After deleting one, delete the
+article in Chatwoot too (and the other way round: without an <code>id</code> in the file, an article deleted only in Chatwoot is
+created again).</p>
+<p><strong>The last sync</strong> is recorded in tags of the article in Chatwoot (<code>meta.tags</code>, only visible in the HTML head): its file
+(<code>src:change-log/en</code>), a fingerprint of what was pushed (<code>sync:&lt;hash&gt;</code>) and an id of that push (<code>push:&lt;id&gt;</code>). Pull writes
+the fingerprint and the last push id into <code>syncHash</code> (<code>&lt;hash&gt;@&lt;id&gt;</code>), which counts until the next push. Push writes
+nothing into the repository.</p>
+<p><strong>Images</strong> get a version of the file in their URL (<code>?v=</code>), so a retaken screenshot changes the article. Pull downloads
+images hosted in Chatwoot into the folder; the next push then loads them from GitHub.</p>
+<h2>Screenshots</h2>
+<p>A <code>screenshots.ts</code> script in the article folder starts the demo with the data it needs, opens the screens and saves the
+screenshots next to the article, for each language that has a <code>&lt;locale&gt;.md</code>. It is a Playwright test, run apart from the
+e2e tests:</p>
+<b>Example :</b><div><pre class="line-numbers"><code class="language-bash">npm run help-center:screenshots                                  # all articles, all languages
+npm run help-center:screenshots -- --project=de change-log       # one article in German</code></pre></div><p>Serve a build of the app on <code>http://localhost:4200</code> first, as described for the <a href="../../e2e/README.md">e2e tests</a> (not the
+<code>npm start</code> dev server), and review the new images before committing them.</p>
+<p>See <a href="change-log/screenshots.ts">change-log/screenshots.ts</a> for an example. Import
+<a href="_tooling/screenshot-test.ts"><code>_tooling/screenshot-test.ts</code></a> first in the script; it provides:</p>
+<ul>
+<li><code>label(&quot;View change log&quot;)</code>: the exact text of the app in the language of the run, to find buttons and menu items.
+It fails for a text that is not exactly one of the app. Not for texts of the config.</li>
+<li><code>saveScreenshot(&quot;name&quot;)</code>: saves <code>name.png</code> (or <code>name.&lt;locale&gt;.png</code>) once nothing is loading any more.</li>
+<li><code>loadApp(page, entities)</code>: starts the demo with these records. Create them with the demo data generators, with fixed
+ids, names and dates (the demo&#39;s date is 2025-01-23), so the screenshots stay the same at each run.</li>
+</ul>
+<p><code>navigateTo(page, &quot;/c/child/1&quot;)</code> from <a href="_tooling/navigation.ts"><code>_tooling/navigation.ts</code></a> opens a route without reloading,
+which would reset the demo data. Stub features that need the server with <code>page.route()</code>, see
+<a href="../../e2e/audit-backend-stub.ts"><code>e2e/audit-backend-stub.ts</code></a>.</p>
+<p>If Playwright&#39;s own browser is missing (e.g. in a cloud environment), set <code>CHROMIUM_EXECUTABLE_PATH</code> to an installed one.</p>
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 2;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'additional-page';
+            var COMPODOC_CURRENT_PAGE_URL = 'write-help-center-articles.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script>
+               $darkModeToggleSwitchers = document.querySelectorAll('.dark-mode-switch input');
+               var updateDarkModeSwitchOffset = function () {
+                    var content = document.querySelector('.content');
+                    var scrollbarWidth = 0;
+
+                    if (content) {
+                         scrollbarWidth = Math.max(0, content.offsetWidth - content.clientWidth);
+                    }
+
+                    document.documentElement.style.setProperty(
+                         '--content-scrollbar-width',
+                         scrollbarWidth + 'px'
+                    );
+               };
+
+               updateDarkModeSwitchOffset();
+               requestAnimationFrame(updateDarkModeSwitchOffset);
+               window.addEventListener('resize', updateDarkModeSwitchOffset);
+
+               checkToggle(darkModeState);
+               if ($darkModeToggleSwitchers.length > 0) {
+                    for (var i = 0; i < $darkModeToggleSwitchers.length; i++) {
+                         $darkModeToggleSwitchers[i].addEventListener('change', function (event) {
+                              darkModeState = !darkModeState;
+                              toggleDarkMode(darkModeState);
+                         });
+                    }
+               }
+          </script>
+
+       <script src="../../js/libs/custom-elements.min.js"></script>
+       <script src="../../js/libs/lit-html.js"></script>
+
+       <script src="../../js/menu-wc.js" defer></script>
+
+       <script src="../../js/libs/bootstrap-native.js"></script>
+
+       <script src="../../js/libs/es6-shim.min.js"></script>
+       <script src="../../js/libs/EventDispatcher.js"></script>
+       <script src="../../js/libs/promise.min.js"></script>
+
+       <script src="../../js/compodoc.js"></script>
+
+       <script src="../../js/tabs.js"></script>
+       <script src="../../js/menu.js"></script>
+       <script src="../../js/libs/clipboard.min.js"></script>
+       <script src="../../js/libs/prism.js"></script>
+       <script src="../../js/sourceCode.js"></script>
+          <script src="../../js/search/search.js"></script>
+          <script src="../../js/search/lunr.min.js"></script>
+          <script src="../../js/search/search-lunr.js"></script>
+          <script src="../../js/search/search_index.js"></script>
+       <script src="../../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

@@ -206,12 +206,14 @@ A feature usually goes through them in this order: use cases, prototype, plan, t
 <tr><td><code>review-pull-request</code></td><td>Review a pull request</td></tr>
 <tr><td><code>refactor-clean-code</code></td><td>Simplify existing code for readability (&quot;Clean Code&quot;)</td></tr>
 <tr><td><code>translate-base-configs</code></td><td>Translate the base configs of a use case into another language</td></tr>
+<tr><td><code>help-center-articles</code></td><td>Write, update, translate and publish Help Center articles</td></tr>
 </tbody>
 </table>
 <p>Set up once: open Claude Code in this repository and trust the folder, and log in to the GitHub CLI
 (<code>gh auth login</code>). <code>design-prototype</code> needs the Artifact tool (log in with your Claude account) and view access
 to the <strong>Aam Digital</strong> design system, <code>figma-mockups</code> the Figma connector. The skills write drafts and never
-post to GitHub, you paste the result yourself.</p>
+post to GitHub, you paste the result yourself. <code>help-center-articles</code> pushes articles to Chatwoot after asking
+you, with the settings in <a href="doc/help-center/README.md#commands"><code>doc/help-center/README.md</code></a>.</p>
 <h2>MCP Servers</h2>
 <p>MCP servers are configured in <code>.vscode/mcp.json</code>:</p>
 <ul>

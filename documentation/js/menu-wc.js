@@ -209,6 +209,9 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                                 <a href="additional-documentation/how-to-guides/end-to-end-tests.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">End-to-end tests</a>
                                             </li>
                                             <li class="link for-chapter2">
+                                                <a href="additional-documentation/how-to-guides/write-help-center-articles.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Write Help Center Articles</a>
+                                            </li>
+                                            <li class="link for-chapter2">
                                                 <a href="additional-documentation/how-to-guides/display-dialogs-and-notifications.html" data-type="entity-link" data-context="sub-entity" data-context-id="additional">Display Dialogs and Notifications</a>
                                             </li>
                                             <li class="link for-chapter2">
