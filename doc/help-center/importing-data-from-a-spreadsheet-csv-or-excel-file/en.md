@@ -135,7 +135,7 @@ To import a link to an existing record in any field of your imported records, ta
 
 4. When you proceed to the preview step you see that as children of the notes there are actual links to existing records. Only if all mapped fields (in our example here both the "name" and "phone number" of the child) from the imported file match exactly with the values in an existing record, then the link is imported.
 
-   If there are multiple records matching the value(s), the system links the first one it finds.
+   If there are multiple records matching the value(s), a field that can hold several links (like "Children") links all of them, while a field that holds only one link stays empty for that row.
 
 ## Linking imported records to one fixed related entity
 

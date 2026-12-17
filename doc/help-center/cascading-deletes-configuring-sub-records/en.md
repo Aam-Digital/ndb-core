@@ -109,4 +109,4 @@ Use `"aggregate"` (or simply omit the setting) when both records are **meaningfu
 
 * **Undo is available**: After a cascading delete, the system offers an undo action that restores all affected records.
 
-* **Only single-composite triggers full cascade**: If a related record has multiple composite reference fields but only one of them points to the deleted entity, the cascade applies. If other composite references also exist and still have values, the record is treated as aggregate instead (only the reference is removed).
+* **The field that links the deleted record decides**: The related record is deleted/anonymized as well only if its composite field holds the deleted record as its only value. If that field links several records (e.g. two parents in the same field), the record is treated as aggregate instead (only the reference is removed). Other composite fields of the related record are not taken into account: if a record links parent A and parent B in two separate composite fields, deleting A also deletes the record.
