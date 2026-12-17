@@ -2,6 +2,13 @@ import { ComponentTuple } from "#src/app/dynamic-components";
 
 export const attendanceComponents: ComponentTuple[] = [
   [
+    "AttendanceAdditionalConfig",
+    () =>
+      import("./attendance-additional-config/attendance-additional-config.component").then(
+        (c) => c.AttendanceAdditionalConfigComponent,
+      ),
+  ],
+  [
     "AttendanceManager",
     () =>
       import("./add-day-attendance/attendance-manager/attendance-manager.component").then(

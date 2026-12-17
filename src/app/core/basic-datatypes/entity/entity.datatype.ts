@@ -55,6 +55,9 @@ export class EntityDatatype extends StringDatatype {
   static override label: string = $localize`:datatype-label:link to another record`;
   override editComponent = "EditEntity";
   override viewComponent = "DisplayEntity";
+
+  override additionalConfigComponent = "EntityAdditionalConfig";
+  override additionalConfigRequired = true;
   override importConfigComponent = "EntityImportConfig";
   override importAllowsMultiMapping = true;
   override offersOptions = true;

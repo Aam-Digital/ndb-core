@@ -30,6 +30,9 @@ export class FileDatatype extends StringDatatype {
   override viewComponent = "ViewFile";
   override editComponent = "EditFile";
 
+  override additionalConfigComponent = "JsonAdditionalConfig";
+  override additionalConfigDescription = $localize`Advanced settings for this field as JSON. For example, ${'{"acceptedFileTypes": ".pdf,.docx"}'}:EXAMPLE_JSON: lets users upload only those file types (any file is allowed by default).`;
+
   override async anonymize(
     value: string,
     schemaField: EntitySchemaField,
