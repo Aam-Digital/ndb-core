@@ -36,7 +36,7 @@ Pushing to git and opening a pull request follow the usual rules of the reposito
    (formality, inclusive language, terms), using the app's own translations as a reference.
    When `en.md` changed, apply its `git diff` to each translation instead of translating everything again.
 4. **Sync with Chatwoot.** `status` first. `pull` what was edited in Chatwoot and commit it before
-   editing. Do not push from a branch: CI pushes the articles after the merge. For "changed here
+   editing (without a token: the workflow "Help Center Pull", see the README). Do not push from a branch: CI pushes the articles after the merge. For "changed here
    and in Chatwoot", compare both versions with the person and merge them by hand: never `--force`
    without asking.
 

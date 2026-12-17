@@ -67,7 +67,7 @@ until the code changes, the app's translations for a day; `labels --refresh` loa
 
 ## Writing and updating articles
 
-1. **Check for edits made in Chatwoot** with `status`, and `pull` them if there are any.
+1. **Check for edits made in Chatwoot** with `status`, and `pull` them if there are any (or [let CI do it](#pulling-edits-made-in-chatwoot)).
 2. **Write or edit the English article** following [the writing rules](_style/general.md) and [English](_style/en.md).
 3. **Take the [screenshots](#screenshots)** with a script, or add images by hand.
 4. **Update the translations** (see below).
@@ -96,11 +96,20 @@ images loaded from that commit.
 
 - It never uses `--force`: articles with a problem are left out and the job fails after pushing the others. Fix them in
   a pull request; the next run pushes them. "Run workflow" in the Actions tab starts a run without a change.
-- For an article edited both here and in Chatwoot, `pull --force` it, add your own changes again and merge that.
 - It uses the secret `CHATWOOT_API_TOKEN` and the variable `CHATWOOT_ACCOUNT_ID` of the GitHub environment `help-center`,
   limited to `master`. The token should belong to a user of its own, who is shown as the author of new articles. An Agent
   cannot change the Help Center: the user needs a custom role with the permission to manage it (if the Chatwoot
   plan has custom roles), or the Administrator role.
+
+### Pulling edits made in Chatwoot
+
+Start the workflow [`help-center-pull.yml`](../../.github/workflows/help-center-pull.yml) with "Run workflow" in the
+Actions tab: it runs `pull` on `master` and opens a pull request if anything changed. Close and reopen that pull request
+to run the checks, as GitHub does not start them for one opened by a workflow. To pull on your own computer instead, use
+the [commands](#commands) with your own token.
+
+Articles edited both here and in Chatwoot are skipped and listed in the pull request. For these, `pull --force` the
+article on your computer, add your own changes again and merge that.
 
 ## How a sync works
 
