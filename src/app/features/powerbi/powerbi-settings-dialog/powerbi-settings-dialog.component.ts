@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   FormArray,
@@ -46,7 +46,7 @@ import {
   ],
   templateUrl: "./powerbi-settings-dialog.component.html",
 })
-export class PowerBiSettingsDialogComponent {
+export class PowerBiSettingsDialogComponent implements OnInit {
   private readonly powerBiService = inject(PowerBiService);
   private readonly dialogRef =
     inject<MatDialogRef<PowerBiSettingsDialogComponent, boolean>>(MatDialogRef);
@@ -92,6 +92,9 @@ export class PowerBiSettingsDialogComponent {
           group.controls.key.updateValueAndValidity({ emitEvent: false }),
         ),
       );
+  }
+
+  ngOnInit() {
     void this.load();
   }
 
