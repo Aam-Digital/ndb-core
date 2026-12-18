@@ -373,6 +373,9 @@
                     <td class="col-md-9">
                         <ul class="index-list">
                             <li>
+                                <span class="reference-badge reference-badge--property" aria-hidden="true">O</span><a href="#activeFilterCountChange" >activeFilterCountChange</a>
+                            </li>
+                            <li>
                                 <span class="reference-badge reference-badge--property" aria-hidden="true">O</span><a href="#filterObjChange" >filterObjChange</a>
                             </li>
                         </ul>
@@ -396,7 +399,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="127" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:127</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="151" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:151</a></div>
                             </td>
                         </tr>
 
@@ -627,6 +630,34 @@ default <code>false</code>.</p>
             <tbody>
                 <tr>
                     <td class="col-md-4">
+                        <a name="activeFilterCountChange"></a>
+                        <b>activeFilterCountChange</b>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/number" target="_blank" >number</a></code>
+
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-2" colspan="2">
+                                    <div class="io-line">Defined in <a href="" data-line="111" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:111</a></div>
+                            </td>
+                        </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <div class="io-description"><p>Notifies how many filters have a selection, e.g. to show it where the filters are hidden.
+The free-text search is not counted.</p>
+</div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
                         <a name="filterObjChange"></a>
                         <b>filterObjChange</b>
                     </td>
@@ -679,8 +710,8 @@ default <code>false</code>.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="293"
-                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:293</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="330"
+                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:330</a></div>
                         </td>
                     </tr>
 
@@ -716,8 +747,8 @@ default <code>false</code>.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="155"
-                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:155</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="187"
+                                    class="link-to-prism">src/app/core/filter/filter/filter.component.ts:187</a></div>
                         </td>
                     </tr>
 
@@ -808,7 +839,7 @@ default <code>false</code>.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="83" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:83</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="92" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:92</a></div>
                         </td>
                     </tr>
 
@@ -834,14 +865,12 @@ default <code>false</code>.</p>
                 </tr>
                 <tr>
                     <td class="col-md-4">
-                        <i>Default value : </i><code>computed(() &#x3D;&gt;
-    this.filterSelections().some((f) &#x3D;&gt; f.selectedOptionValues?.length &gt; 0),
-  )</code>
+                        <i>Default value : </i><code>computed(() &#x3D;&gt; this.activeFilterCount() &gt; 0)</code>
                     </td>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="87" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:87</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="113" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:113</a></div>
                         </td>
                     </tr>
 
@@ -875,7 +904,7 @@ default <code>false</code>.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="95" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:95</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="119" class="link-to-prism">src/app/core/filter/filter/filter.component.ts:119</a></div>
                         </td>
                     </tr>
 
@@ -970,13 +999,37 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
    */
   filterObjChange &#x3D; output&lt;DataFilter&lt;T&gt;&gt;();
 
+  /**
+   * The filter last given as input or reported through &#x60;filterObjChange&#x60;.
+   * Changes are only reported against this, so that removing the last filter is also reported
+   * when the parent only listens to &#x60;filterObjChange&#x60; (and the input stays empty).
+   */
+  private readonly currentFilter &#x3D; linkedSignal&lt;DataFilter&lt;T&gt;&gt;(
+    () &#x3D;&gt; this.filterObj() ?? {},
+  );
+
   filterSelections &#x3D; linkedSignal&lt;Filter&lt;T&gt;[]&gt;(
     () &#x3D;&gt; this.generatedFilterSelections.value() ?? [],
   );
 
-  hasActiveFilters &#x3D; computed(() &#x3D;&gt;
-    this.filterSelections().some((f) &#x3D;&gt; f.selectedOptionValues?.length &gt; 0),
+  /**
+   * How many filters have a selection.
+   * Counted from the selections rather than the combined &#x60;filterObj&#x60;,
+   * because the condition of a single filter option can itself use &#x60;$and&#x60;.
+   */
+  private readonly activeFilterCount &#x3D; computed(
+    () &#x3D;&gt;
+      this.filterSelections().filter((f) &#x3D;&gt; f.selectedOptionValues?.length &gt; 0)
+        .length,
   );
+
+  /**
+   * Notifies how many filters have a selection, e.g. to show it where the filters are hidden.
+   * The free-text search is not counted.
+   */
+  activeFilterCountChange &#x3D; output&lt;number&gt;();
+
+  hasActiveFilters &#x3D; computed(() &#x3D;&gt; this.activeFilterCount() &gt; 0);
 
   private readonly configuredFilterIds &#x3D; computed(
     () &#x3D;&gt; new Set((this.filterConfig() ?? []).map((f) &#x3D;&gt; f.id)),
@@ -1040,6 +1093,14 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
         subscriptions.forEach((subscription) &#x3D;&gt; subscription.unsubscribe()),
       );
     });
+
+    effect(() &#x3D;&gt; {
+      // while the filters are (re)generated, there are no selections yet
+      if (this.generatedFilterSelections.isLoading()) {
+        return;
+      }
+      this.activeFilterCountChange.emit(this.activeFilterCount());
+    });
   }
 
   filterOptionSelected(filter: Filter&lt;T&gt;, selectedOptions: string[]) {
@@ -1069,7 +1130,7 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
   private applyFilterSelections(
     selections: Filter&lt;T&gt;[] &#x3D; this.filterSelections(),
   ) {
-    const previousFilter: string &#x3D; JSON.stringify(this.filterObj() ?? {});
+    const previousFilter: string &#x3D; JSON.stringify(this.currentFilter());
 
     const newFilter: DataFilter&lt;T&gt; &#x3D;
       this.filterService.combineFilters&lt;T&gt;(selections);
@@ -1078,7 +1139,12 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
       return;
     }
 
-    this.filterObjChange.emit(newFilter);
+    this.reportFilter(newFilter);
+  }
+
+  private reportFilter(filter: DataFilter&lt;T&gt;) {
+    this.currentFilter.set(filter);
+    this.filterObjChange.emit(filter);
   }
 
   /**
@@ -1193,7 +1259,7 @@ export class FilterComponent&lt;T extends Entity &#x3D; Entity&gt; {
       filter.selectedOptionChange.emit(filter.selectedOptionValues ?? []);
     });
 
-    this.filterObjChange.emit({});
+    this.reportFilter({});
     this.dataSource()?.searchText.set(&quot;&quot;);
 
     if (this.useUrlQueryParams()) {
