@@ -37,33 +37,8 @@ interface AttendanceAdditional {
     FontAwesomeModule,
     EntityTypeSelectComponent,
   ],
-  template: `
-    <mat-form-field>
-      <mat-label>
-        <span i18n> Type Details (participant record types)</span>
-        <fa-icon
-          icon="question-circle"
-          matTooltip="Select which types of records can be added as participants for attendance tracking."
-          i18n-matTooltip
-        ></fa-icon>
-      </mat-label>
-      <app-entity-type-select
-        [formControl]="participantTypes"
-        [multi]="true"
-      ></app-entity-type-select>
-    </mat-form-field>
-  `,
-
-  styles: `
-    :host {
-      display: block;
-    }
-
-    mat-form-field {
-      width: 100%;
-      max-width: 864px;
-    }
-  `,
+  templateUrl: "./attendance-additional-config.component.html",
+  styleUrl: "./attendance-additional-config.component.scss",
 })
 export class AttendanceAdditionalConfigComponent
   implements AdditionalConfigComponent<AttendanceAdditional>, OnInit

@@ -14,13 +14,27 @@
   );
 }
 
+/* stretch the form fields to the width of their group */
+@mixin fields {
+  mat-form-field {
+    width: 100%;
+    max-width: 864px;
+  }
+}
+
 /* one group (column) of fields, stretching each form field to the available width */
 @mixin cell {
   display: flex;
   flex-direction: column;
 
-  mat-form-field {
-    width: 100%;
-    max-width: 864px;
+  @include fields;
+}
+
+/* the fields of a component inside a `cell`, which the cell's own styles do not reach into */
+@mixin fields-of-nested-component {
+  :host {
+    display: block;
   }
+
+  @include fields;
 }

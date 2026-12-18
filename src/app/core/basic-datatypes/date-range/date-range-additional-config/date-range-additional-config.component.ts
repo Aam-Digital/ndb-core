@@ -21,18 +21,7 @@ import { DateRangeFilterConfigOption } from "#src/app/core/entity-list/EntityLis
 @Component({
   selector: "app-date-range-additional-config",
   imports: [MatCheckboxModule, MatTooltipModule],
-  template: `
-    <mat-checkbox
-      [checked]="presetsOffered()"
-      [disabled]="formControl().disabled"
-      (change)="setPresetsOffered($event)"
-      matTooltip="Check this to offer predefined periods (like the current month or the last quarter) when selecting the dates. Uncheck it if they do not fit this field, for example for multi-year project periods."
-      i18n-matTooltip
-      i18n
-    >
-      Offer predefined periods
-    </mat-checkbox>
-  `,
+  templateUrl: "./date-range-additional-config.component.html",
 })
 export class DateRangeAdditionalConfigComponent implements AdditionalConfigComponent<
   DateRangeFilterConfigOption[]
