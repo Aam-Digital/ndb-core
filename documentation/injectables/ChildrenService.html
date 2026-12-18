@@ -218,7 +218,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="11" class="link-to-prism">src/app/child-dev-project/children/children.service.ts:11</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="12" class="link-to-prism">src/app/child-dev-project/children/children.service.ts:12</a></div>
                             </td>
                         </tr>
 
@@ -253,8 +253,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="36"
-                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:36</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="37"
+                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:37</a></div>
                         </td>
                     </tr>
 
@@ -329,8 +329,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="20"
-                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:20</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="21"
+                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:21</a></div>
                         </td>
                     </tr>
 
@@ -368,8 +368,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="89"
-                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:89</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="91"
+                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:91</a></div>
                         </td>
                     </tr>
 
@@ -453,8 +453,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="76"
-                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:76</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="78"
+                                    class="link-to-prism">src/app/child-dev-project/children/children.service.ts:78</a></div>
                         </td>
                     </tr>
 
@@ -513,6 +513,7 @@ import { ChildSchoolRelation } from &quot;./model/childSchoolRelation&quot;;
 import { DatabaseIndexingService } from &quot;../../core/entity/database-indexing/database-indexing.service&quot;;
 import { Entity } from &quot;../../core/entity/model/entity&quot;;
 import { groupBy } from &quot;../../utils/utils&quot;;
+import { asArray } from &quot;../../utils/asArray&quot;;
 
 @Injectable({ providedIn: &quot;root&quot; })
 export class ChildrenService {
@@ -556,7 +557,8 @@ export class ChildrenService {
     const active &#x3D; relations.filter(
       (r) &#x3D;&gt; !r.inactive &amp;&amp; r.isActiveAt(new Date()),
     );
-    child[&quot;schoolId&quot;] &#x3D; active.map((r) &#x3D;&gt; r.schoolId);
+    // schoolId may be configured as multi-select (isArray), so flatten all linked schools
+    child[&quot;schoolId&quot;] &#x3D; active.flatMap((r) &#x3D;&gt; asArray(r.schoolId));
     if (active.length &gt; 0) {
       child[&quot;schoolClass&quot;] &#x3D; active[0][&quot;schoolClass&quot;];
     }
@@ -573,7 +575,7 @@ export class ChildrenService {
             };
             const start &#x3D; new Date(doc.start || &#x27;3000-01-01&#x27;).getTime();
             emit([doc.childId, start]);
-            emit([doc.schoolId, start]);
+            [].concat(doc.schoolId).forEach((schoolId) &#x3D;&gt; emit([schoolId, start]));
             return;
           }&#x60;,
         },
