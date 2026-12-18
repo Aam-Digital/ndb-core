@@ -57,6 +57,43 @@ describe("BackendFeatureFlagsService", () => {
     expect(await service.isEnabled("skill")).toBe(false);
   });
 
+  it("asks again after the backend could not be reached", async () => {
+    mockHttpClient.get
+      .mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 502 })),
+      )
+      .mockReturnValue(of({ skill: { enabled: true } }));
+    const service = createService();
+
+    expect(await service.isEnabled("skill")).toBe(false);
+    expect(await service.isEnabled("skill")).toBe(true);
+  });
+
+  it("updates the signals when the connection is back after a failure", async () => {
+    mockHttpClient.get
+      .mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 0 })),
+      )
+      .mockReturnValue(of({ powerbi: { enabled: true } }));
+    const service = createService();
+    const powerbi = service.enabled("powerbi");
+    await service.isEnabled("powerbi");
+    expect(powerbi()).toBeUndefined();
+
+    window.dispatchEvent(new Event("online"));
+    await service.isEnabled("powerbi");
+
+    expect(powerbi()).toBe(true);
+  });
+
+  it("treats an empty answer as no features", async () => {
+    mockHttpClient.get.mockReturnValue(of(null));
+    const service = createService();
+
+    expect(await service.isEnabled("skill")).toBe(false);
+    expect(mockHttpClient.get).toHaveBeenCalledTimes(1);
+  });
+
   it("gives a signal that is undefined until the backend has answered", async () => {
     mockHttpClient.get.mockReturnValue(of({ powerbi: { enabled: true } }));
     const service = createService();

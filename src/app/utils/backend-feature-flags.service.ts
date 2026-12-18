@@ -28,6 +28,8 @@ export class BackendFeatureFlagsService {
     Record<string, BackendFeatureFlag> | undefined
   >(undefined);
   private request: Promise<Record<string, BackendFeatureFlag>> | undefined;
+  /** the same function each time, so that adding it again while waiting for the connection is ignored */
+  private readonly retryWhenOnline = () => void this.load();
 
   /**
    * Whether the backend offers the feature (e.g. `isEnabled("notification", "email")`).
@@ -48,19 +50,27 @@ export class BackendFeatureFlagsService {
     });
   }
 
+  /**
+   * Only an answer of the backend is kept: if it could not be asked (e.g. the app started offline),
+   * the next check asks again, and the signals are updated as soon as the connection is back.
+   */
   private load(): Promise<Record<string, BackendFeatureFlag>> {
     this.request ??= firstValueFrom(
-      this.http.get<Record<string, BackendFeatureFlag>>(
+      this.http.get<Record<string, BackendFeatureFlag> | null>(
         environment.API_PROXY_PREFIX + "/actuator/features",
       ),
     )
+      .then((flags) => {
+        // an empty answer, e.g. from a proxy, means the same as no features
+        const known = flags ?? {};
+        this.flags.set(known);
+        return known;
+      })
       .catch((err) => {
         Logging.debug("Backend feature flags not available", err);
+        this.request = undefined;
+        window.addEventListener("online", this.retryWhenOnline, { once: true });
         return {};
-      })
-      .then((flags) => {
-        this.flags.set(flags);
-        return flags;
       });
     return this.request;
   }
