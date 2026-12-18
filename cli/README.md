@@ -76,10 +76,16 @@ it back from (`recoverableFrom`). These revisions disappear once CouchDB compact
 recoverable files promptly. If the field got a new file whose upload failed, that revision may hold the previous
 file instead of the one named in the field.
 
-`--output` writes all details as JSON (per record the missing fields with their file names and `recoverableFrom`,
+For files that are not recoverable, a backup may still hold them. Uploads are not in any audit log, but the app
+saves the record with the file name in its field right before it uploads the file: the latest change in `app-audit`
+that set the field to that file name tells when the file was uploaded (`uploadedAt`), so any backup taken since then
+has it. Without such a change (e.g. the field was set before auditing started, see `changeLog.startedAt`), the time
+is unknown.
+
+`--output` writes all details as JSON (per record the missing fields with their file names, `recoverableFrom` and `uploadedAt`,
 and whether its attachments doc `exists`, was `deleted` or is `missing`), `--details-file` one tab-separated row
 per missing file with the org, the field's label, the record's entity type, name as the app shows it and ID, the
-file name, the state of the attachments doc and the revision to recover it from. Several orgs are scanned at a
+file name, the state of the attachments doc, the revision to recover it from and when it was uploaded. Several orgs are scanned at a
 time (`--parallel <n>`, default 4).
 
 To restore recoverable files:
@@ -100,7 +106,8 @@ marks the deletion as restored (`restoreOf`).
 
 `cli/lib/` holds what this command is built from, for reuse: `entity-config.ts` (the system's entity config,
 `getFileFields`), `entity-to-string.ts` (`EntityToString`: a record's text as the app shows it, labels of types and
-fields), `record-links.ts` (links into the app to a record), `attachment-restore.ts` (`restoreAttachments`: copy
+fields), `record-links.ts` (links into the app to a record), `record-history.ts` (a record's changes in `app-audit`,
+`uploadTime` of a file), `attachment-restore.ts` (`restoreAttachments`: copy
 files from earlier revisions back, with audit records).
 
 ## Migration backups & restore

@@ -40,6 +40,8 @@ const stubs = (files: string[] = []) =>
 function makeStubCouchdb(
   records: Doc[],
   attachmentDocs: Record<string, History>,
+  /** records in `app-audit`; undefined if the system has no change log */
+  changeLog?: { entityId: string; [key: string]: unknown }[],
 ) {
   const find = vi.fn(async (query: any) => {
     const { $gt, $lt } = query.selector._id;
@@ -97,10 +99,26 @@ function makeStubCouchdb(
 
   const post = vi.fn(async (path: string, body: any) => {
     if (path === "/app-attachments/_all_docs") return allDocs(body.keys);
+    if (path === "/app-audit/_all_docs/queries") {
+      return {
+        results: body.queries.map(({ startkey }: { startkey: string }) => ({
+          rows: (changeLog ?? [])
+            .filter((c) => startkey === `AuditRecord:${c.entityId}:`)
+            .map((doc) => ({ doc })),
+        })),
+      };
+    }
     expect(path).toMatch(/^\/app-attachments\/_bulk_get/);
     return bulkGet(body.docs, path.includes("revs=true"));
   });
-  return { find, post } as unknown as Couchdb;
+  const databaseExists = vi.fn(
+    async (db: string) => db === "app-audit" && !!changeLog,
+  );
+  const get = vi.fn(async (path: string) => {
+    expect(path).toMatch(/^\/app-audit\/_changes/);
+    return { results: (changeLog ?? []).map((doc) => ({ doc })) };
+  });
+  return { find, post, databaseExists, get } as unknown as Couchdb;
 }
 
 describe("findMissingFiles", () => {
@@ -221,6 +239,34 @@ describe("findMissingFiles", () => {
     });
   });
 
+  it("dates each missing file by the change in app-audit that set its field to its name", async () => {
+    const couchdb = makeStubCouchdb(
+      [{ _id: "Child:1", photo: "a.jpg", consent: "b.pdf" }],
+      {},
+      [
+        {
+          entityId: "Child:1",
+          operation: "create",
+          diff: [{ photo: "a.jpg" }],
+          timestamp: "2026-11-01T10:00:00.000Z",
+        },
+      ],
+    );
+
+    const report = await findMissingFiles(couchdb, entityConfig);
+
+    expect(report.changeLog).toEqual({
+      startedAt: "2026-11-01T10:00:00.000Z",
+    });
+    expect(report.records[0].missingFiles).toEqual([
+      expect.objectContaining({
+        field: "photo",
+        uploadedAt: "2026-11-01T10:00:00.000Z",
+      }),
+      expect.objectContaining({ field: "consent", uploadedAt: undefined }),
+    ]);
+  });
+
   it("reads the records of a type across several pages", async () => {
     const records = Array.from({ length: 2500 }, (_, i) => ({
       _id: `Note:${String(i).padStart(4, "0")}`,
@@ -245,7 +291,11 @@ describe("formatting missing files", () => {
         recordText: "Max",
         missingFiles: [
           { field: "photo", fileName: "a.jpg", recoverableFrom: "1-x" },
-          { field: "consent", fileName: "b.pdf" },
+          {
+            field: "consent",
+            fileName: "b.pdf",
+            uploadedAt: "2026-11-01T10:00:00.000Z",
+          },
         ],
       },
       {
@@ -262,6 +312,7 @@ describe("formatting missing files", () => {
     expect(formatMissingFiles(report, label, fieldLabel)).toEqual([
       "Participant › PHOTO: 2 of 5 file(s) missing, 1 recoverable",
       "Participant › CONSENT: 1 of 2 file(s) missing, 0 recoverable",
+      "2 file(s) not recoverable, upload time known for 1: a backup taken after the upload holds the file (see --details-file)",
       "1 of these record(s) lost all files: their attachments doc was deleted",
     ]);
   });
@@ -272,11 +323,41 @@ describe("formatting missing files", () => {
     ]);
   });
 
-  it("lists one row per missing file", () => {
-    expect(missingFilesRows(report.records, label, fieldLabel)).toEqual([
-      ["PHOTO", "Participant", "Max", "Child:1", "a.jpg", "deleted", "1-x"],
-      ["CONSENT", "Participant", "Max", "Child:1", "b.pdf", "deleted", ""],
-      ["PHOTO", "Participant", "", "Child:2", "c.jpg", "exists", ""],
+  it("lists one row per missing file, with its upload time as far as known", () => {
+    const changeLog = { startedAt: "2026-08-14T10:00:00.000Z" };
+    expect(
+      missingFilesRows(report.records, label, fieldLabel, changeLog),
+    ).toEqual([
+      [
+        "PHOTO",
+        "Participant",
+        "Max",
+        "Child:1",
+        "a.jpg",
+        "deleted",
+        "1-x",
+        "unknown (not in the change log, which started 2026-08-14 10:00 UTC)",
+      ],
+      [
+        "CONSENT",
+        "Participant",
+        "Max",
+        "Child:1",
+        "b.pdf",
+        "deleted",
+        "",
+        "2026-11-01 10:00 UTC",
+      ],
+      [
+        "PHOTO",
+        "Participant",
+        "",
+        "Child:2",
+        "c.jpg",
+        "exists",
+        "",
+        "unknown (not in the change log, which started 2026-08-14 10:00 UTC)",
+      ],
     ]);
   });
 });

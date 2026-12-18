@@ -90,7 +90,12 @@ async function runMissingFiles(
         toString.fieldLabel(type, field);
       detailRows.set(
         org.url,
-        missingFilesRows(report.records, typeLabel, fieldLabel),
+        missingFilesRows(
+          report.records,
+          typeLabel,
+          fieldLabel,
+          report.changeLog,
+        ),
       );
       console.log(
         [

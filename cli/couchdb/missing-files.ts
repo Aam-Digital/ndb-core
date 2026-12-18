@@ -8,6 +8,7 @@ import {
   RESTORE_USER,
 } from "../lib/attachment-restore.js";
 import type { Couchdb } from "../lib/couchdb-client.js";
+import { loadRecordHistory, uploadTime } from "../lib/record-history.js";
 import {
   type EntityConfig,
   getFileFieldsByType,
@@ -46,6 +47,12 @@ export interface MissingFile {
    * {@link fileName}, if the field got a new file whose upload failed.
    */
   recoverableFrom?: string;
+  /**
+   * When the file was uploaded, from the record's history in `app-audit` (the app saves the record with the
+   * file name just before it uploads the file): any backup taken since holds the file. Undefined if not in the
+   * change log, e.g. set before auditing started.
+   */
+  uploadedAt?: string;
 }
 
 export interface MissingFilesReport {
@@ -55,6 +62,8 @@ export interface MissingFilesReport {
    */
   referencedFiles: Record<string, Record<string, number>>;
   records: RecordWithMissingFiles[];
+  /** the system's change log (`app-audit`) and when it started; undefined if it has none */
+  changeLog?: { startedAt?: string };
 }
 
 interface AllDocsRow {
@@ -129,7 +138,25 @@ export async function findMissingFiles(
     onProgress(`checking recoverability of ${withHistory.length} record(s)`);
     await addRecoverableRevs(couchdb, withHistory);
   }
-  return { referencedFiles, records };
+
+  let changeLog: MissingFilesReport["changeLog"];
+  if (records.length > 0) {
+    onProgress(`reading the change history of ${records.length} record(s)`);
+    const history = await loadRecordHistory(
+      couchdb,
+      records.map((r) => r.entityId),
+    );
+    if (history) {
+      changeLog = { startedAt: history.startedAt };
+      for (const record of records) {
+        const changes = history.changes.get(record.entityId) ?? [];
+        for (const file of record.missingFiles) {
+          file.uploadedAt = uploadTime(changes, file.field, file.fileName);
+        }
+      }
+    }
+  }
+  return { referencedFiles, records, changeLog };
 }
 
 /**
@@ -231,6 +258,12 @@ export function countMissingFiles(report: MissingFilesReport) {
       (sum, r) => sum + r.missingFiles.filter((f) => f.recoverableFrom).length,
       0,
     ),
+    notRecoverableUploadKnown: report.records.reduce(
+      (sum, r) =>
+        sum +
+        r.missingFiles.filter((f) => !f.recoverableFrom && f.uploadedAt).length,
+      0,
+    ),
     records: report.records.length,
     attachmentsDocDeleted: report.records.filter(
       (r) => r.attachmentsDoc === "deleted",
@@ -262,7 +295,18 @@ export function formatMissingFiles(
       }
     }
   }
-  const { attachmentsDocDeleted } = countMissingFiles(report);
+  const {
+    attachmentsDocDeleted,
+    missing,
+    recoverable,
+    notRecoverableUploadKnown,
+  } = countMissingFiles(report);
+  if (missing > recoverable) {
+    lines.push(
+      `${missing - recoverable} file(s) not recoverable, upload time known for ${notRecoverableUploadKnown}: ` +
+        `a backup taken after the upload holds the file (see --details-file)`,
+    );
+  }
   if (attachmentsDocDeleted > 0) {
     lines.push(
       `${attachmentsDocDeleted} of these record(s) lost all files: their attachments doc was deleted`,
@@ -304,6 +348,7 @@ export const MISSING_FILES_COLUMNS = [
   "File name",
   "Attachments doc",
   "Recoverable from rev",
+  "Uploaded",
 ];
 
 /** one row per missing file, see {@link MISSING_FILES_COLUMNS} */
@@ -311,7 +356,13 @@ export function missingFilesRows(
   records: RecordWithMissingFiles[],
   label: (entityType: string) => string,
   fieldLabel: (entityType: string, field: string) => string,
+  changeLog?: MissingFilesReport["changeLog"],
 ): string[][] {
+  const unknownUpload = !changeLog
+    ? "unknown (no change log)"
+    : changeLog.startedAt
+      ? `unknown (not in the change log, which started ${formatTime(changeLog.startedAt)})`
+      : "unknown";
   return records.flatMap((record) => {
     const entityType = record.entityId.split(":")[0];
     return record.missingFiles.map((file) => [
@@ -322,8 +373,13 @@ export function missingFilesRows(
       file.fileName,
       record.attachmentsDoc,
       file.recoverableFrom ?? "",
+      file.uploadedAt ? formatTime(file.uploadedAt) : unknownUpload,
     ]);
   });
+}
+
+function formatTime(iso: string): string {
+  return iso.slice(0, 16).replace("T", " ") + " UTC";
 }
 
 /** whether `--restore` can copy any of the record's missing files back */
