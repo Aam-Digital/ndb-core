@@ -24,23 +24,7 @@ import { AdditionalConfigComponent } from "../additional-config";
 @Component({
   selector: "app-json-additional-config",
   imports: [MatButtonModule, MatTooltipModule, FaDynamicIconComponent],
-  template: `
-    <button
-      mat-stroked-button
-      type="button"
-      class="margin-top-regular"
-      [color]="value() ? 'accent' : undefined"
-      [disabled]="formControl().disabled"
-      (click)="editAsJson()"
-      [matTooltip]="description()"
-    >
-      <app-fa-dynamic-icon
-        icon="code"
-        class="standard-icon-with-text"
-      ></app-fa-dynamic-icon>
-      <span i18n>Edit Type Details (JSON)</span>
-    </button>
-  `,
+  templateUrl: "./json-additional-config.component.html",
 })
 export class JsonAdditionalConfigComponent implements AdditionalConfigComponent<unknown> {
   private readonly jsonEditorService = inject(JsonEditorService);
