@@ -30,12 +30,14 @@ export async function editEntities(
 
   const transformed = matched.map((doc) => {
     const replaced = JSON.stringify(doc).replace(replaceRegex, replaceString);
-    return { _id: doc._id, body: JSON.parse(replaced) };
+    return { _id: doc._id, before: doc, body: JSON.parse(replaced) };
   });
 
   const results: { _id: string }[] = [];
   for (const doc of transformed) {
-    await couchdb.put(`/app/${doc._id}`, doc.body);
+    await couchdb.put(`/app/${doc._id}`, doc.body, undefined, undefined, {
+      before: doc.before,
+    });
     results.push({ _id: doc._id });
   }
   return results;

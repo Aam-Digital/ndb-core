@@ -102,6 +102,7 @@ export class TrackedMigrationContext implements MigrationContext {
         data,
         db,
         headers as Record<string, string>,
+        { before: oldData ?? null },
       );
       this.succeeded++;
     } catch (e: unknown) {

@@ -1,5 +1,6 @@
 import { getCredentials, type SystemCredentials } from "./credentials.js";
 import { OrgRunner } from "./org-runner.js";
+import { noteInRunLog } from "./run-log.js";
 
 export async function loadCredentials(opts: {
   credentials?: string;
@@ -27,6 +28,9 @@ export async function loadCredentials(opts: {
     console.error(`\nNo orgs matched ${describeFilter(opts)}.\n`);
     return null;
   }
+  noteInRunLog(
+    `orgs (${describeFilter(opts)}): ${orgs.map((o) => o.name ?? o.url).join(", ")}`,
+  );
   return { orgs, keycloak: file.keycloak };
 }
 

@@ -1,4 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -271,5 +274,142 @@ describe("Couchdb", () => {
         status: 500,
       });
     });
+  });
+});
+
+describe("Couchdb change journal", () => {
+  let changesFile: string;
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const { startRunLog } = await import("./run-log");
+    changesFile = startRunLog(
+      mkdtempSync(join(tmpdir(), "cli-journal-")),
+      new Date(),
+      ["test"],
+      {},
+      [],
+    ).changes;
+  });
+
+  afterEach(async () => {
+    const { stopRunLog } = await import("./run-log");
+    stopRunLog();
+    vi.restoreAllMocks();
+  });
+
+  function journal() {
+    return readFileSync(changesFile, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+  }
+
+  it("records a written doc with its revs, its previous version and what was written", async () => {
+    const { Couchdb } = await import("./couchdb-client");
+    const db = new Couchdb("x.example.com", "pw");
+    mockFetch.mockResolvedValueOnce(makeJsonResponse({ ok: true, rev: "3-b" }));
+    const doc = { _id: "Child:1", _rev: "2-a", name: "new" };
+
+    await db.put("/app/Child%3A1", doc, undefined, undefined, {
+      before: { _id: "Child:1", _rev: "2-a", name: "old" },
+    });
+
+    expect(journal()).toEqual([
+      expect.objectContaining({
+        org: "x.example.com",
+        operation: "put",
+        db: "app",
+        docId: "Child:1",
+        revBefore: "2-a",
+        revAfter: "3-b",
+        ok: true,
+        before: { _id: "Child:1", _rev: "2-a", name: "old" },
+        after: doc,
+      }),
+    ]);
+  });
+
+  it("records a failed write with its error, and still throws", async () => {
+    const { Couchdb } = await import("./couchdb-client");
+    const db = new Couchdb("x.example.com", "pw");
+    mockFetch.mockResolvedValue(makeJsonResponse({ error: "conflict" }, 409));
+
+    await expect(db.put("Config:CONFIG", { a: 1 }, "app")).rejects.toThrow();
+
+    expect(journal()).toEqual([
+      expect.objectContaining({
+        docId: "Config:CONFIG",
+        ok: false,
+        error: "HTTP 409",
+      }),
+    ]);
+  });
+
+  it("records each doc of a bulk write with its own result", async () => {
+    const { Couchdb } = await import("./couchdb-client");
+    const db = new Couchdb("x.example.com", "pw");
+    mockFetch.mockResolvedValueOnce(
+      makeJsonResponse([
+        { id: "A:1", ok: true, rev: "2-x" },
+        { id: "A:2", error: "conflict", reason: "Document update conflict." },
+      ]),
+    );
+
+    await db.putAll(
+      [
+        { _id: "A:1", _rev: "1-x", _deleted: true },
+        { _id: "A:2", _rev: "1-y", _deleted: true },
+      ],
+      "app-attachments",
+    );
+
+    expect(journal()).toEqual([
+      expect.objectContaining({
+        operation: "bulk-docs",
+        db: "app-attachments",
+        docId: "A:1",
+        revBefore: "1-x",
+        revAfter: "2-x",
+        ok: true,
+      }),
+      expect.objectContaining({
+        docId: "A:2",
+        ok: false,
+        error: "conflict: Document update conflict.",
+      }),
+    ]);
+  });
+
+  it("records an attachment written with its name, size and the details the command adds", async () => {
+    const { Couchdb } = await import("./couchdb-client");
+    const db = new Couchdb("x.example.com", "pw");
+    mockFetch.mockResolvedValueOnce(
+      makeJsonResponse({ ok: true, id: "Child:1", rev: "6-n" }),
+    );
+
+    await db.putAttachment(
+      "Child%3A1/photo?rev=5-c",
+      Buffer.from("12345"),
+      "image/png",
+      undefined,
+      { details: { restoredFromRev: "2-old" } },
+    );
+
+    expect(journal()).toEqual([
+      expect.objectContaining({
+        operation: "attachment",
+        db: "app-attachments",
+        docId: "Child:1",
+        attachment: "photo",
+        revBefore: "5-c",
+        revAfter: "6-n",
+        ok: true,
+        after: { contentType: "image/png", size: 5 },
+        details: { restoredFromRev: "2-old" },
+      }),
+    ]);
   });
 });
