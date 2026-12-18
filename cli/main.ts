@@ -7,6 +7,7 @@ import { registerCredentialsCommand } from "./commands/credentials.js";
 import { registerHelpCenterCommand } from "./commands/help-center.js";
 import { registerMigrateCommand } from "./commands/migrate.js";
 import { registerStatisticsCommand } from "./commands/statistics.js";
+import { startRunLog, stopRunLog } from "./lib/run-log.js";
 
 // ─── .env ────────────────────────────────────────────────────────────────────
 // Loaded from this file's own directory, not cwd, so it works regardless of
@@ -32,6 +33,32 @@ program
     "Exclude orgs by credential category",
   )
   .option("--verbose", "Show detailed output");
+
+// ─── Run log ─────────────────────────────────────────────────────────────────
+// Every command run is logged for auditing, into cli/logs/ (git-ignored): the
+// terminal output and a journal of every write to CouchDB (see README).
+// Not the credentials commands, which handle passwords.
+
+const LOG_DIR = join(dirname(fileURLToPath(import.meta.url)), "logs");
+const UNLOGGED_COMMANDS = ["credentials"];
+
+program.hook("preAction", (_, actionCommand) => {
+  const command: string[] = [];
+  for (let c: Command | null = actionCommand; c?.parent; c = c.parent) {
+    command.unshift(c.name());
+  }
+  if (UNLOGGED_COMMANDS.includes(command[0])) return;
+  startRunLog(
+    LOG_DIR,
+    new Date(),
+    command,
+    program.opts(),
+    process.argv.slice(2),
+  );
+  process.on("exit", stopRunLog);
+  // Ctrl+C would end the process without its exit handlers
+  process.once("SIGINT", () => process.exit(130));
+});
 
 // ─── Commands ────────────────────────────────────────────────────────────────
 
