@@ -125,47 +125,66 @@ describe("ConfigureEntityFieldValidatorComponent", () => {
   it("saves a rule with a setting only once the setting has a value", async () => {
     await render({ dataType: "number" });
 
-    await addRule("Maximum Value");
+    await addRule("Value Range");
     expect(emitted).toEqual([]);
     expect(rows()).toHaveLength(1);
 
     const input = await loader().getHarness(
-      MatInputHarness.with({ ancestor: ".validator-row" }),
+      MatInputHarness.with({
+        ancestor: ".validator-row",
+        selector: "[formControlName=max]",
+      }),
     );
     await input.setValue("5");
-    expect(emitted.at(-1)).toEqual({ max: 5 });
+    expect(emitted.at(-1)).toEqual({ range: { max: 5 } });
+
+    const min = await loader().getHarness(
+      MatInputHarness.with({
+        ancestor: ".validator-row",
+        selector: "[formControlName=min]",
+      }),
+    );
+    await min.setValue("1");
+    expect(emitted.at(-1)).toEqual({ range: { min: 1, max: 5 } });
   });
 
   it("removes a rule with its setting and its mark as only a warning, and offers it again", async () => {
     await render({
       dataType: "number",
-      validators: { min: 1, max: 5, _warningOnly: ["max"] },
+      validators: {
+        range: { min: 1, max: 5 },
+        required: true,
+        _warningOnly: ["range"],
+      },
     });
 
-    rows()[1].querySelector<HTMLButtonElement>(".validator-remove").click();
+    rows()[0].querySelector<HTMLButtonElement>(".validator-remove").click();
     await settle();
 
-    expect(emitted.at(-1)).toEqual({ min: 1 });
+    expect(emitted.at(-1)).toEqual({ required: true });
     expect(rows()).toHaveLength(1);
-    expect(await addableRules()).toContain("Maximum Value");
+    expect(await addableRules()).toContain("Value Range");
   });
 
   it("does not mark a rule as only a warning again after it was removed and added again", async () => {
     await render({
       dataType: "number",
-      validators: { max: 5, _warningOnly: ["max"] },
+      validators: { range: { max: 5 }, _warningOnly: ["range"] },
     });
     rows()[0].querySelector<HTMLButtonElement>(".validator-remove").click();
     await settle();
     expect(emitted).toHaveLength(1);
 
-    await addRule("Maximum Value");
+    await addRule("Value Range");
     const input = await loader().getHarness(
-      MatInputHarness.with({ ancestor: ".validator-row" }),
+      MatInputHarness.with({
+        ancestor: ".validator-row",
+        selector: "[formControlName=max]",
+      }),
     );
     await input.setValue("7");
 
-    expect(emitted.at(-1)).toEqual({ max: 7 });
+    expect(emitted.at(-1)).toEqual({ range: { max: 7 } });
   });
 
   it("offers 'Only a warning' only for rules that can be one", async () => {
@@ -183,25 +202,34 @@ describe("ConfigureEntityFieldValidatorComponent", () => {
       "Only a warning: users can still save.",
     );
 
-    await render({ dataType: "number", validators: { max: 5 } }, "number");
+    await render(
+      { dataType: "number", validators: { range: { max: 5 } } },
+      "number",
+    );
     const checkbox = await loader().getHarness(
       MatCheckboxHarness.with({ label: "Only a warning" }),
     );
     await checkbox.check();
-    expect(emitted.at(-1)).toEqual({ max: 5, _warningOnly: ["max"] });
+    expect(emitted.at(-1)).toEqual({
+      range: { max: 5 },
+      _warningOnly: ["range"],
+    });
   });
 
   it("offers 'Only a warning' for a rule that is not set yet, but only enables it once it is set", async () => {
     await render({ dataType: "number" });
 
-    await addRule("Maximum Value");
+    await addRule("Value Range");
     const checkbox = await loader().getHarness(
       MatCheckboxHarness.with({ label: "Only a warning" }),
     );
     expect(await checkbox.isDisabled()).toBe(true);
 
     const input = await loader().getHarness(
-      MatInputHarness.with({ ancestor: ".validator-row" }),
+      MatInputHarness.with({
+        ancestor: ".validator-row",
+        selector: "[formControlName=max]",
+      }),
     );
     await input.setValue("7");
     await settle();
@@ -225,7 +253,7 @@ describe("ConfigureEntityFieldValidatorComponent", () => {
       expect(text()).toContain(
         "Not used for this type of field: Pattern (Regex)",
       );
-      expect(await addableRules()).toContain("Maximum Value");
+      expect(await addableRules()).toContain("Value Range");
       expect(emitted.at(-1)).toEqual({ required: true });
     });
 
@@ -313,7 +341,7 @@ describe("ConfigureEntityFieldValidatorComponent", () => {
     it("does not change the config when only opening the field", async () => {
       await render({
         dataType: "number",
-        validators: { min: 5, pattern: "[0-9]+" },
+        validators: { range: { min: 5 }, pattern: "[0-9]+" },
       });
 
       expect(emitted).toEqual([]);
