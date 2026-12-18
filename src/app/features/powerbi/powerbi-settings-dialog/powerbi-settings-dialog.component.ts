@@ -1,12 +1,10 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
-  AbstractControl,
   FormArray,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from "@angular/forms";
 import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
@@ -15,63 +13,19 @@ import { MatInputModule } from "@angular/material/input";
 import { MatExpansionModule } from "@angular/material/expansion";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
-import { logRequestError } from "#src/app/utils/request-error";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import {
-  POWERBI_DASHBOARD_KEY_PATTERN,
-  POWERBI_ID_PATTERN,
-  POWERBI_MAX_DASHBOARDS,
-  POWERBI_MAX_NAME_LENGTH,
-  PowerBiDashboardSettings,
   PowerBiService,
+  logPowerBiError,
   powerBiErrorMessage,
 } from "../powerbi.service";
-
-function createDashboardGroup(dashboard?: PowerBiDashboardSettings) {
-  return new FormGroup({
-    key: new FormControl(dashboard?.key ?? "", {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(POWERBI_DASHBOARD_KEY_PATTERN),
-        uniqueKey,
-      ],
-    }),
-    name: new FormControl(dashboard?.name ?? "", {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/\S/),
-        Validators.maxLength(POWERBI_MAX_NAME_LENGTH),
-      ],
-    }),
-    workspaceId: new FormControl(dashboard?.workspaceId ?? "", {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
-    }),
-    datasetId: new FormControl(dashboard?.datasetId ?? "", {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
-    }),
-  });
-}
-
-type DashboardGroup = ReturnType<typeof createDashboardGroup>;
-
-/**
- * The keys have to be unique (the backend rejects duplicates): the later one of two equal keys is invalid.
- * It depends on its siblings, so the component validates all keys again whenever the dashboards change.
- */
-function uniqueKey(control: AbstractControl): ValidationErrors | null {
-  const groups =
-    (control.parent?.parent as FormArray<DashboardGroup> | null)?.controls ??
-    [];
-  const keys = groups.map((group) => group.controls.key.value);
-  const index = groups.findIndex((group) => group.controls.key === control);
-  return index >= 0 && keys.indexOf(keys[index]) !== index
-    ? { duplicate: true }
-    : null;
-}
+import {
+  DashboardGroup,
+  POWERBI_MAX_DASHBOARDS,
+  POWERBI_MAX_NAME_LENGTH,
+  createDashboardGroup,
+  idControl,
+} from "./powerbi-settings-form";
 
 /**
  * Set up the connection to Power BI (the app registration the backend signs in with)
@@ -101,14 +55,8 @@ export class PowerBiSettingsDialogComponent {
   readonly MAX_DASHBOARDS = POWERBI_MAX_DASHBOARDS;
 
   readonly form = new FormGroup({
-    tenantId: new FormControl("", {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
-    }),
-    clientId: new FormControl("", {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(POWERBI_ID_PATTERN)],
-    }),
+    tenantId: idControl(),
+    clientId: idControl(),
     clientSecret: new FormControl("", {
       nonNullable: true,
       // blank keeps the stored secret, so only a non-empty but blank value is a mistake
@@ -127,7 +75,16 @@ export class PowerBiSettingsDialogComponent {
   readonly added = signal<DashboardGroup | undefined>(undefined);
   readonly newDashboardLabel = $localize`New dashboard`;
 
+  /** updated after every change of the form, once all its validators (also the ones of other rows) have run */
+  private readonly formValid = signal(false);
+  readonly canSave = computed(
+    () => this.formValid() && !this.saving() && !this.loadFailed(),
+  );
+
   constructor() {
+    this.form.statusChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.formValid.set(this.form.valid));
     this.form.controls.dashboards.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() =>
@@ -159,7 +116,7 @@ export class PowerBiSettingsDialogComponent {
         this.form.controls.clientSecret.updateValueAndValidity();
       }
     } catch (err) {
-      logRequestError("Could not load the Power BI settings", err);
+      logPowerBiError("Could not load the Power BI settings", err);
       this.error.set(powerBiErrorMessage(err));
       this.loadFailed.set(true);
     } finally {
@@ -167,8 +124,8 @@ export class PowerBiSettingsDialogComponent {
     }
   }
 
-  addDashboard(dashboard?: PowerBiDashboardSettings) {
-    const group = createDashboardGroup(dashboard);
+  addDashboard() {
+    const group = createDashboardGroup();
     this.form.controls.dashboards.push(group);
     this.added.set(group);
   }
@@ -177,12 +134,8 @@ export class PowerBiSettingsDialogComponent {
     this.form.controls.dashboards.removeAt(index);
   }
 
-  get canSave(): boolean {
-    return this.form.valid && !this.saving() && !this.loadFailed();
-  }
-
   async save() {
-    if (!this.canSave) {
+    if (!this.canSave()) {
       return;
     }
     this.saving.set(true);
@@ -202,7 +155,7 @@ export class PowerBiSettingsDialogComponent {
       });
       this.dialogRef.close(true);
     } catch (err) {
-      logRequestError("Could not save the Power BI settings", err);
+      logPowerBiError("Could not save the Power BI settings", err);
       this.error.set(powerBiErrorMessage(err));
     } finally {
       this.saving.set(false);

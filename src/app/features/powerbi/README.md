@@ -12,7 +12,8 @@ The page lists the dashboards the user may see, with the status of the latest up
 and an "Update dashboard data" button. While an update is running the button is disabled and the status is read again every 10 seconds.
 If the backend refuses to start an update (already running, daily limit of Power BI reached), the message is shown and the status is read again.
 
-The page and its menu entry only exist if the backend offers the module (`powerbi` in `/actuator/features`).
+The menu entry is only shown if the backend offers the module (`powerbi` in `/actuator/features`). The route has no such check:
+opened by its URL without the module, the page only shows that Power BI is not available.
 
 ## Permissions
 
@@ -23,6 +24,7 @@ and checks the permission rules of the user against it. The same rules are used 
 - `update`: the user can start an update.
 
 Add rules for the entity type "Power BI Dashboard" (optionally with a condition on the `_id`, to give access to single dashboards) in Admin > User Roles & Permissions.
+Dashboards that use the same Power BI dataset are updated together, so a rule for one of them also lets the user update the data of the others.
 The page itself is part of the admin area (`admin_app` role).
 
 ## Settings
@@ -35,5 +37,5 @@ and a blank secret keeps the stored one.
 
 - `powerbi.service.ts` — the backend requests and the feature check
 - `powerbi-refresh-list/` — the page with the status and the update button
-- `powerbi-settings-dialog/` — the settings form
+- `powerbi-settings-dialog/` — the settings form (`powerbi-settings-form.ts`: its controls and validation)
 - `powerbi-refresh.ts` — the permission record of a dashboard

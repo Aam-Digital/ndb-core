@@ -18,11 +18,12 @@ import { HorizontalScrollComponent } from "#src/app/core/common-components/horiz
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { CustomDatePipe } from "#src/app/core/basic-datatypes/date/custom-date.pipe";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
-import { logRequestError } from "#src/app/utils/request-error";
 import {
   PowerBiDashboard,
   PowerBiRefreshState,
   PowerBiService,
+  isRunning,
+  logPowerBiError,
   powerBiErrorMessage,
 } from "../powerbi.service";
 import { PowerBiSettingsDialogComponent } from "../powerbi-settings-dialog/powerbi-settings-dialog.component";
@@ -82,11 +83,11 @@ export class PowerBiRefreshListComponent {
         const dashboards = await this.powerBiService.getDashboards();
         rows = await Promise.all(dashboards.map((d) => this.loadRow(d)));
       } catch (err) {
-        logRequestError("Could not load the Power BI dashboards", err);
+        logPowerBiError("Could not load the Power BI dashboards", err);
         throw err;
       }
       rows.forEach((row) =>
-        this.pollWhileRunning(row.dashboard.key, row.state?.status),
+        this.pollWhileRunning(row.dashboard.key, row.state),
       );
       return rows;
     },
@@ -124,7 +125,7 @@ export class PowerBiRefreshListComponent {
         error: undefined,
       };
     } catch (err) {
-      logRequestError("Could not read the Power BI update status", err);
+      logPowerBiError("Could not read the Power BI update status", err);
       return { error: powerBiErrorMessage(err) };
     }
   }
@@ -137,10 +138,6 @@ export class PowerBiRefreshListComponent {
     );
   }
 
-  private rowOf(key: string): DashboardRow | undefined {
-    return this.rows.value()?.find((row) => row.dashboard.key === key);
-  }
-
   async startRefresh(row: DashboardRow) {
     const key = row.dashboard.key;
     // shown as running right away, which also disables the button until the request is answered
@@ -148,34 +145,37 @@ export class PowerBiRefreshListComponent {
       state: { status: "RUNNING", startTime: new Date().toISOString() },
       error: undefined,
     });
+    let state: PowerBiRefreshState | undefined;
     try {
-      const state = await this.powerBiService.startRefresh(key);
+      state = await this.powerBiService.startRefresh(key);
       this.updateRow(key, { state });
-      if (state.status !== "RUNNING") {
+      if (!isRunning(state)) {
         // the answer to starting has no count of the recent updates
-        await this.refreshState(key);
+        state = await this.refreshState(key);
       }
     } catch (err) {
-      logRequestError("Could not start a Power BI update", err);
+      logPowerBiError("Could not start a Power BI update", err);
       this.alertService.addDanger(powerBiErrorMessage(err));
       this.updateRow(key, { state: row.state, error: row.error });
       // e.g. "already running": show what Power BI is doing now
-      await this.refreshState(key);
+      state = await this.refreshState(key);
     }
-    this.pollWhileRunning(key);
+    this.pollWhileRunning(key, state);
   }
 
-  private async refreshState(key: string) {
-    this.updateRow(key, await this.readState(key));
+  /** @returns the state that was read, `undefined` if it could not be */
+  private async refreshState(
+    key: string,
+  ): Promise<PowerBiRefreshState | undefined> {
+    const read = await this.readState(key);
+    this.updateRow(key, read);
+    return read.state;
   }
 
   /** Read the state again every few seconds as long as the update is running. */
-  private pollWhileRunning(
-    key: string,
-    status = this.rowOf(key)?.state?.status,
-  ) {
+  private pollWhileRunning(key: string, state?: PowerBiRefreshState) {
     clearTimeout(this.pollTimers.get(key));
-    if (this.destroyRef.destroyed || status !== "RUNNING") {
+    if (this.destroyRef.destroyed || !isRunning(state)) {
       return;
     }
     // outside the Angular zone, so that the waiting timer does not keep the app "unstable" (e.g. for e2e tests)
@@ -183,8 +183,7 @@ export class PowerBiRefreshListComponent {
       this.pollTimers.set(
         key,
         setTimeout(async () => {
-          await this.refreshState(key);
-          this.pollWhileRunning(key);
+          this.pollWhileRunning(key, await this.refreshState(key));
         }, POLL_INTERVAL_MS),
       ),
     );

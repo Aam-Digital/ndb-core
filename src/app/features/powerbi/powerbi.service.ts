@@ -1,10 +1,10 @@
-import { computed, inject, Injectable, resource } from "@angular/core";
+import { inject, Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { failedHttpResponse } from "#src/app/utils/failed-http-response";
-import { errorMessageOf } from "#src/app/utils/request-error";
+import { errorMessageOf, logRequestError } from "#src/app/utils/request-error";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { PowerBiRefresh } from "./powerbi-refresh";
 import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
@@ -55,12 +55,6 @@ export interface PowerBiSettingsUpdate {
   clientSecret?: string;
   dashboards: PowerBiDashboardSettings[];
 }
-
-/** The keys have to match the backend's validation. */
-export const POWERBI_DASHBOARD_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,49}$/;
-export const POWERBI_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
-export const POWERBI_MAX_DASHBOARDS = 100;
-export const POWERBI_MAX_NAME_LENGTH = 100;
 
 /**
  * Starting updates (refreshes) of Power BI dashboards through the Power BI module of the aam-services backend.
@@ -144,4 +138,21 @@ export function powerBiErrorMessage(err: unknown): string {
     default:
       return errorMessageOf(err);
   }
+}
+
+/**
+ * Log a failed request to the Power BI module. A 502 (Power BI is down, or its sign-in details are wrong)
+ * is not something developers can fix and the user is shown the reason, so it is not reported as a warning.
+ */
+export function logPowerBiError(message: string, err: unknown) {
+  if (failedHttpResponse(err)?.status === 502) {
+    Logging.debug(message, err);
+  } else {
+    logRequestError(message, err);
+  }
+}
+
+/** Whether the update of the data is still going on. */
+export function isRunning(state?: PowerBiRefreshState | null): boolean {
+  return state?.status === "RUNNING";
 }

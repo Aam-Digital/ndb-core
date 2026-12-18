@@ -1,5 +1,6 @@
 import {
   argosScreenshot,
+  Page,
   expect,
   loadApp,
   test,
@@ -49,23 +50,39 @@ test("Power BI: update the data of a dashboard", async ({ page }) => {
 
   await loadApp(page, []);
 
+  await test.step("The page lists the dashboards with their latest update", () =>
+    showDashboards(page));
+  await test.step("An update can be started and shows as running", () =>
+    startUpdate(page));
+  await test.step("The settings show the stored connection", () =>
+    openSettings(page));
+});
+
+/** Needs the admin area, so it is reached through the settings menu. */
+async function showDashboards(page: Page) {
   await page.getByText("Settings", { exact: true }).click();
   await page.getByText("Export and Backups", { exact: true }).click();
   await page.getByText("Power BI Dashboards", { exact: true }).click();
   await expect(page.getByText("Programme results")).toBeVisible();
   await expect(page.getByText(/^Updated /)).toBeVisible();
   await argosScreenshot(page, "powerbi-list");
+}
 
+/** Continues on the page of the previous step. */
+async function startUpdate(page: Page) {
   await page.getByRole("button", { name: "Update dashboard data" }).click();
   await expect(page.getByText(/^Updating… since/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Update dashboard data" }),
   ).toBeDisabled();
+}
 
+/** Continues on the page of the previous step. */
+async function openSettings(page: Page) {
   await page
     .locator("app-powerbi-refresh-list")
     .getByRole("button", { name: "Settings" })
     .click();
   await waitForOpenDialogs(page);
   await expect(page.getByLabel("Tenant ID")).toHaveValue("tenant-1");
-});
+}

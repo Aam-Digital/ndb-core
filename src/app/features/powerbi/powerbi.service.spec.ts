@@ -1,61 +1,46 @@
 import { TestBed } from "@angular/core/testing";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { NEVER, of, throwError } from "rxjs";
+import { signal } from "@angular/core";
+import { of } from "rxjs";
 import type { Mock } from "vitest";
 import { environment } from "#src/environments/environment";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
-import { PowerBiService } from "./powerbi.service";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
+import { Logging } from "#src/app/core/logging/logging.service";
+import {
+  PowerBiService,
+  logPowerBiError,
+  powerBiErrorMessage,
+} from "./powerbi.service";
 
 describe("PowerBiService", () => {
   let mockHttpClient: { get: Mock; post: Mock; put: Mock };
   let ability: { can: Mock };
+  let mockFeatures: { enabled: Mock };
 
   beforeEach(() => {
     mockHttpClient = { get: vi.fn(), post: vi.fn(), put: vi.fn() };
     ability = { can: vi.fn() };
+    mockFeatures = { enabled: vi.fn().mockReturnValue(signal(true)) };
     TestBed.configureTestingModule({
       providers: [
         { provide: HttpClient, useValue: mockHttpClient },
+        { provide: BackendFeatureFlagsService, useValue: mockFeatures },
         { provide: EntityAbility, useValue: ability },
       ],
     });
   });
 
-  it.each([
-    ["enables it", of({ powerbi: { enabled: true } }), true],
-    ["has it disabled", of({ powerbi: { enabled: false } }), false],
-    ["does not have the module", of({ skill: { enabled: true } }), false],
-    [
-      "is not deployed",
-      throwError(() => new HttpErrorResponse({ status: 504 })),
-      false,
-    ],
-  ])(
-    "offers Power BI only if the backend %s",
-    async (_, featuresResponse, expected) => {
-      mockHttpClient.get.mockReturnValue(featuresResponse);
+  it.each<[boolean | undefined]>([[true], [false], [undefined]])(
+    "offers Power BI as the backend features say: %s",
+    (feature) => {
+      mockFeatures.enabled.mockReturnValue(signal(feature));
       const service = TestBed.inject(PowerBiService);
 
-      TestBed.tick();
-      await vi.waitFor(() =>
-        expect(mockHttpClient.get).toHaveBeenCalledWith(
-          environment.API_PROXY_PREFIX + "/actuator/features",
-        ),
-      );
-      await new Promise((resolve) => setTimeout(resolve));
-
-      expect(service.isAvailable()).toBe(expected);
+      expect(mockFeatures.enabled).toHaveBeenCalledWith("powerbi");
+      expect(service.isAvailable()).toBe(feature);
     },
   );
-
-  it("does not know yet whether Power BI is offered while the backend is still asked", () => {
-    mockHttpClient.get.mockReturnValue(NEVER);
-    const service = TestBed.inject(PowerBiService);
-
-    TestBed.tick();
-
-    expect(service.isAvailable()).toBeUndefined();
-  });
 
   it("checks the update permission on the record of the dashboard", () => {
     mockHttpClient.get.mockReturnValue(of({}));
@@ -82,5 +67,44 @@ describe("PowerBiService", () => {
         "/v1/powerbi/dashboard/programme%20results/refresh",
       null,
     );
+  });
+
+  it.each([
+    [403, undefined, "not allowed"],
+    [409, undefined, "already running"],
+    [
+      422,
+      "Daily refresh limit reached",
+      "did not start the update: Daily refresh limit reached",
+    ],
+    [422, undefined, "did not start the update."],
+    [502, "Power BI sign-in failed", "Power BI sign-in failed"],
+  ])(
+    "tells the user what a failed request with status %s means",
+    (status, backendMessage, expectedMessage) => {
+      const error = new HttpErrorResponse({
+        status,
+        error: { errorMessage: backendMessage },
+      });
+
+      expect(powerBiErrorMessage(error)).toContain(expectedMessage);
+    },
+  );
+
+  it.each<[number, "debug" | "warn"]>([
+    [0, "debug"],
+    [409, "debug"],
+    [422, "debug"],
+    [500, "warn"],
+    [502, "debug"],
+  ])("logs a failed request with status %s as %s", (status, expectedLevel) => {
+    const debug = vi.spyOn(Logging, "debug").mockImplementation(() => {});
+    const warn = vi.spyOn(Logging, "warn").mockImplementation(() => {});
+
+    logPowerBiError("failed", new HttpErrorResponse({ status }));
+
+    expect(debug).toHaveBeenCalledTimes(expectedLevel === "debug" ? 1 : 0);
+    expect(warn).toHaveBeenCalledTimes(expectedLevel === "warn" ? 1 : 0);
+    vi.restoreAllMocks();
   });
 });

@@ -1,3 +1,4 @@
+import { createDashboardGroup } from "./powerbi-settings-form";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { HttpErrorResponse } from "@angular/common/http";
@@ -55,7 +56,7 @@ describe("PowerBiSettingsDialogComponent", () => {
 
   it("keeps the stored secret if no new one is entered", async () => {
     await render();
-    expect(component.canSave).toBe(true);
+    expect(component.canSave()).toBe(true);
 
     await component.save();
 
@@ -70,28 +71,30 @@ describe("PowerBiSettingsDialogComponent", () => {
 
   it("requires a secret until one is stored", async () => {
     await render({ clientSecretConfigured: false });
-    expect(component.canSave).toBe(false);
+    expect(component.canSave()).toBe(false);
 
     component.form.controls.clientSecret.setValue("new-secret");
 
-    expect(component.canSave).toBe(true);
+    expect(component.canSave()).toBe(true);
   });
 
   it("does not save two dashboards with the same key", async () => {
     await render();
 
-    component.addDashboard({ ...dashboard, name: "Copy" });
+    component.form.controls.dashboards.push(
+      createDashboardGroup({ ...dashboard, name: "Copy" }),
+    );
 
     const keyControls = component.form.controls.dashboards.controls.map(
       (group) => group.controls.key,
     );
     expect(keyControls[1].hasError("duplicate")).toBe(true);
-    expect(component.canSave).toBe(false);
+    expect(component.canSave()).toBe(false);
 
     keyControls[1].setValue("other");
 
     expect(keyControls[1].hasError("duplicate")).toBe(false);
-    expect(component.canSave).toBe(true);
+    expect(component.canSave()).toBe(true);
   });
 
   it("does not accept a secret that is only spaces", async () => {
@@ -99,7 +102,7 @@ describe("PowerBiSettingsDialogComponent", () => {
 
     component.form.controls.clientSecret.setValue("   ");
 
-    expect(component.canSave).toBe(false);
+    expect(component.canSave()).toBe(false);
   });
 
   it.each(["Bad Key", "-leading-dash", "UPPER", ""])(
@@ -109,7 +112,7 @@ describe("PowerBiSettingsDialogComponent", () => {
 
       component.form.controls.dashboards.at(0).controls.key.setValue(key);
 
-      expect(component.canSave).toBe(false);
+      expect(component.canSave()).toBe(false);
     },
   );
 
@@ -143,7 +146,7 @@ describe("PowerBiSettingsDialogComponent", () => {
     });
 
     expect(component.loadFailed()).toBe(true);
-    expect(component.canSave).toBe(false);
+    expect(component.canSave()).toBe(false);
 
     await component.load();
 

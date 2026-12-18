@@ -148,7 +148,7 @@
     color="accent"
     type="button"
     (click)="save()"
-    [disabled]="loading() || !canSave"
+    [disabled]="loading() || !canSave()"
   >
     <ng-container i18n="Button label">Save</ng-container>
   </button>
