@@ -80,13 +80,37 @@ export class FilterComponent<T extends Entity = Entity> {
    */
   filterObjChange = output<DataFilter<T>>();
 
+  /**
+   * The filter last given as input or reported through `filterObjChange`.
+   * Changes are only reported against this, so that removing the last filter is also reported
+   * when the parent only listens to `filterObjChange` (and the input stays empty).
+   */
+  private readonly currentFilter = linkedSignal<DataFilter<T>>(
+    () => this.filterObj() ?? {},
+  );
+
   filterSelections = linkedSignal<Filter<T>[]>(
     () => this.generatedFilterSelections.value() ?? [],
   );
 
-  hasActiveFilters = computed(() =>
-    this.filterSelections().some((f) => f.selectedOptionValues?.length > 0),
+  /**
+   * How many filters have a selection.
+   * Counted from the selections rather than the combined `filterObj`,
+   * because the condition of a single filter option can itself use `$and`.
+   */
+  private readonly activeFilterCount = computed(
+    () =>
+      this.filterSelections().filter((f) => f.selectedOptionValues?.length > 0)
+        .length,
   );
+
+  /**
+   * Notifies how many filters have a selection, e.g. to show it where the filters are hidden.
+   * The free-text search is not counted.
+   */
+  activeFilterCountChange = output<number>();
+
+  hasActiveFilters = computed(() => this.activeFilterCount() > 0);
 
   private readonly configuredFilterIds = computed(
     () => new Set((this.filterConfig() ?? []).map((f) => f.id)),
@@ -150,6 +174,14 @@ export class FilterComponent<T extends Entity = Entity> {
         subscriptions.forEach((subscription) => subscription.unsubscribe()),
       );
     });
+
+    effect(() => {
+      // while the filters are (re)generated, there are no selections yet
+      if (this.generatedFilterSelections.isLoading()) {
+        return;
+      }
+      this.activeFilterCountChange.emit(this.activeFilterCount());
+    });
   }
 
   filterOptionSelected(filter: Filter<T>, selectedOptions: string[]) {
@@ -179,7 +211,7 @@ export class FilterComponent<T extends Entity = Entity> {
   private applyFilterSelections(
     selections: Filter<T>[] = this.filterSelections(),
   ) {
-    const previousFilter: string = JSON.stringify(this.filterObj() ?? {});
+    const previousFilter: string = JSON.stringify(this.currentFilter());
 
     const newFilter: DataFilter<T> =
       this.filterService.combineFilters<T>(selections);
@@ -188,7 +220,12 @@ export class FilterComponent<T extends Entity = Entity> {
       return;
     }
 
-    this.filterObjChange.emit(newFilter);
+    this.reportFilter(newFilter);
+  }
+
+  private reportFilter(filter: DataFilter<T>) {
+    this.currentFilter.set(filter);
+    this.filterObjChange.emit(filter);
   }
 
   /**
@@ -303,7 +340,7 @@ export class FilterComponent<T extends Entity = Entity> {
       filter.selectedOptionChange.emit(filter.selectedOptionValues ?? []);
     });
 
-    this.filterObjChange.emit({});
+    this.reportFilter({});
     this.dataSource()?.searchText.set("");
 
     if (this.useUrlQueryParams()) {
