@@ -87,6 +87,13 @@
                     <span class="hint-text" i18n>Not updated yet</span>
                   }
                 }
+                @let updatesToday = row.state?.refreshesToday;
+                @if (updatesToday !== undefined && updatesToday !== null) {
+                  <div class="hint-text" i18n>
+                    Updates used today: {{ updatesToday }} · resets at
+                    {{ row.state.nextResetAt | customDate: "short" }}
+                  </div>
+                }
               }
             </td>
           </ng-container>

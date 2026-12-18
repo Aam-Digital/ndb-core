@@ -151,6 +151,10 @@ export class PowerBiRefreshListComponent {
     try {
       const state = await this.powerBiService.startRefresh(key);
       this.updateRow(key, { state });
+      if (state.status !== "RUNNING") {
+        // the answer to starting has no count of the recent updates
+        await this.refreshState(key);
+      }
     } catch (err) {
       logRequestError("Could not start a Power BI update", err);
       this.alertService.addDanger(powerBiErrorMessage(err));

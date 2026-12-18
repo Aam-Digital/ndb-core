@@ -91,6 +91,23 @@ describe("PowerBiRefreshListComponent", () => {
     expect(await (await updateButtons())[0].isDisabled()).toBe(true);
   });
 
+  it("reads the state again when starting finished at once, as the answer has no count of recent updates", async () => {
+    await render({ initialState: completed });
+    powerBiService.startRefresh.mockResolvedValue(completed);
+    powerBiService.getRefreshState.mockResolvedValue({
+      ...completed,
+      refreshesToday: 3,
+      nextResetAt: "2026-12-16T03:00:00Z",
+    });
+
+    await (await updateButtons())[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(powerBiService.getRefreshState).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).toContain("3");
+  });
+
   it("disables the button if an update is already running", async () => {
     await render({ initialState: running });
 
