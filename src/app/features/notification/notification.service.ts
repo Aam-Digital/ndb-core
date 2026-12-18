@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, resource, signal } from "@angular/core";
+import { computed, inject, Injectable, signal } from "@angular/core";
 import { Logging } from "app/core/logging/logging.service";
 import { HttpClient } from "@angular/common/http";
 import { KeycloakAuthService } from "app/core/session/auth/keycloak/keycloak-auth.service";

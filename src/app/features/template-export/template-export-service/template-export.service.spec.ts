@@ -1,11 +1,9 @@
 import { TestBed } from "@angular/core/testing";
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { of, throwError } from "rxjs";
 
 import { TemplateExportService } from "./template-export.service";
 import { MatDialog } from "@angular/material/dialog";
 import { TemplateExportSelectionDialogComponent } from "../template-export-selection-dialog/template-export-selection-dialog.component";
-import { environment } from "#src/environments/environment";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 import { TestEntity } from "../../../utils/test-utils/TestEntity";
 import type { Mock } from "vitest";
 
@@ -13,32 +11,21 @@ type MatDialogMock = {
   open: Mock;
 };
 
-type HttpClientMock = {
-  get: Mock;
-  post: Mock;
-  delete: Mock;
-};
-
 describe("TemplateExportService", () => {
   let service: TemplateExportService;
   let mockDialog: MatDialogMock;
-  let mockHttpClient: HttpClientMock;
-  const baseUrl = environment.API_PROXY_PREFIX + "/actuator/features";
+  let mockFeatures: { isEnabled: Mock };
 
   beforeEach(() => {
     mockDialog = {
       open: vi.fn().mockName("MatDialog.open"),
     };
-    mockHttpClient = {
-      get: vi.fn().mockName("HttpClient.get"),
-      post: vi.fn().mockName("HttpClient.post"),
-      delete: vi.fn().mockName("HttpClient.delete"),
-    };
+    mockFeatures = { isEnabled: vi.fn().mockName("isEnabled") };
 
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: mockDialog },
-        { provide: HttpClient, useValue: mockHttpClient },
+        { provide: BackendFeatureFlagsService, useValue: mockFeatures },
       ],
     });
     service = TestBed.inject(TemplateExportService);
@@ -66,52 +53,13 @@ describe("TemplateExportService", () => {
     expect(result).toBe(true);
   });
 
-  it("should return true when API is reachable and export feature flag is enabled", async () => {
-    const mockResponse = {
-      export: { enabled: true },
-      notification: { enabled: false },
-    };
-    mockHttpClient.get.mockReturnValue(of(mockResponse));
+  it.each([true, false])(
+    "should tell if the export feature of the backend is enabled: %s",
+    async (enabled) => {
+      mockFeatures.isEnabled.mockResolvedValue(enabled);
 
-    const result = await service.isExportServerEnabled();
-    expect(mockHttpClient.get).toHaveBeenCalledWith(baseUrl);
-    expect(result).toBe(true);
-  });
-
-  it("should return false when API is reachable and export feature flag is disabled", async () => {
-    const mockResponse = {
-      export: { enabled: false },
-      notification: { enabled: true },
-    };
-    mockHttpClient.get.mockReturnValue(of(mockResponse));
-
-    const result = await service.isExportServerEnabled();
-    expect(mockHttpClient.get).toHaveBeenCalledWith(baseUrl);
-    expect(result).toBe(false);
-  });
-
-  it("should return false when API is reachable but export feature is not mentioned in response", async () => {
-    const mockResponse = {
-      notification: { enabled: true },
-      health: { enabled: true },
-    };
-    mockHttpClient.get.mockReturnValue(of(mockResponse));
-
-    const result = await service.isExportServerEnabled();
-    expect(mockHttpClient.get).toHaveBeenCalledWith(baseUrl);
-    expect(result).toBe(false);
-  });
-
-  it("should return false when API is not reachable (504 Gateway Timeout)", async () => {
-    const errorResponse = new HttpErrorResponse({
-      error: "Gateway Timeout",
-      status: 504,
-      statusText: "Gateway Timeout",
-    });
-    mockHttpClient.get.mockReturnValue(throwError(() => errorResponse));
-
-    const result = await service.isExportServerEnabled();
-    expect(mockHttpClient.get).toHaveBeenCalledWith(baseUrl);
-    expect(result).toBe(false);
-  });
+      expect(await service.isExportServerEnabled()).toBe(enabled);
+      expect(mockFeatures.isEnabled).toHaveBeenCalledWith("export");
+    },
+  );
 });

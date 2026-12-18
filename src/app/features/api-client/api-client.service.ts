@@ -1,9 +1,7 @@
-import { computed, inject, Injectable, resource } from "@angular/core";
+import { computed, inject, Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { failedHttpResponse } from "#src/app/utils/failed-http-response";
 import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
-import { Logging } from "#src/app/core/logging/logging.service";
 import { getScopeDocumentation } from "./api-client-scopes";
 import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 

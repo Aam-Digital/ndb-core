@@ -1,9 +1,5 @@
-import { Logging } from "#src/app/core/logging/logging.service";
-import { environment } from "#src/environments/environment";
-import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { catchError, firstValueFrom, map, of } from "rxjs";
 import { Entity } from "../../../core/entity/model/entity";
 import { TemplateExportSelectionDialogComponent } from "../template-export-selection-dialog/template-export-selection-dialog.component";
 import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
