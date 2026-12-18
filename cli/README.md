@@ -21,6 +21,7 @@ npm run cli -- migrate run --help
 | `couchdb edit <regex> <replace>` | Regex replace inside entity documents                                                             |
 | `couchdb conflicts`              | List conflicted documents                                                                         |
 | `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply)                                |
+| `couchdb lost-attachments`       | Find attachments deleted while their record still exists (`--restore`: preview → confirm → apply) |
 | `couchdb missing-files`          | Find files records reference but `app-attachments` lacks (`--restore`: preview → confirm → apply) |
 | `statistics`                     | Print entity and user counts per org                                                              |
 | `credentials merge <file>`       | Merge a server-collected credentials.json in                                                      |
@@ -54,6 +55,77 @@ Settings, in the shell or `cli/.env`:
 | `CHATWOOT_ACCOUNT_ID` | yes      | Chatwoot account id (in the URL of the Chatwoot app)                |
 | `CHATWOOT_URL`        | no       | default `https://app.chatwoot.com`                                  |
 | `CHATWOOT_PORTAL`     | no       | slug of the Help Center portal, default `aam-digital`               |
+
+## Finding lost attachments
+
+`couchdb lost-attachments` lists `app-attachments` docs that were deleted as a whole although their
+entity still exists in `app`. Each such record has lost all its files. Older clients could cause this
+by syncing a local purge as a deletion (Aam-Digital/internal#430).
+Restoring a deleted record with "undo" after a deletion leaves the same trace.
+`couchdb missing-files` (below) finds missing files however they got lost.
+
+```bash
+npm run cli -- couchdb lost-attachments --output lost-attachments.json
+```
+
+Several orgs are scanned at a time (`--parallel <n>`, default 4), and each org's report is printed as soon
+as it is done.
+
+A record counts as **resolved** once all files it references are present again, however they got back
+(uploaded again by a user, restored by this command or from a backup), or if it references none anymore
+(fields cleared). The files a record references are the values of its fields of dataType `file` or `photo`
+(from the entity type's attributes in the system's `Config:CONFIG_ENTITY`, plus the built-in ones such as
+`Note.attachment`): the app stores each as attachment `<field>` of the attachments doc, with the original
+file name as the field's value. For entity types without such fields, the files of the revision before the
+deletion decide instead.
+
+Resolved records are only counted. For the others, the report shows how many are still missing files and
+recoverable or not recoverable, their deletions grouped by day and user, and every record whose files can be
+restored, with the missing fields and file names. `--output` also writes all details as JSON: per record when
+and by whom the attachments were deleted (if `app-attachments-audit` has the record), whether it is `resolved`
+and which files it misses (`missingFields`), and, for records not resolved, whether the revision before the
+deletion is still in CouchDB (`recoverable`, with its `previousRev`, `files` and `missingFiles`). That revision
+disappears once CouchDB compacts the database shard, which can happen within days, so restore recoverable
+files promptly. The summary at the end lists only the orgs with records not resolved.
+
+For records that are not recoverable, the report shows per deletion day from which time a backup still holds
+the files. Uploads are not in any audit log, but the app saves the record with the file name in its field right
+before it uploads the file: the latest change in `app-audit` that set the field to that file name tells when the
+file was uploaded (`uploadedAt` of each of `missingFields` in the JSON), so any backup taken between that time and
+the deletion has it. Without such a change (e.g. the field was set before auditing started), the last backup
+before the deletion should have it.
+
+Add `--details-file <file>` to write each missing file of these records as a row of a tab-separated file (to open
+or paste into a spreadsheet) with the org, the label of the file's field, the record's entity type, its name as the
+app shows it (the entity type's `toStringAttributes` from the system's config; also in the JSON as `recordText`) and
+its ID, the name the file was uploaded with and when, e.g. to tell the users which files to upload again. Two more
+columns answer whether the record's data itself is still there and untouched: "Record data" states the changes to
+the record in `app-audit` since the deletion of its files (also in the JSON as `recordChangesSinceAttachmentDeletion`) and
+its conflicting versions in `app` (`recordConflicts`), and "Link" opens the record in the app (empty for entity
+types without a details view in the config). The scan also tells when the change log (`app-audit`) started, from
+its oldest record (`changeLogStartedAt`): uploads and changes before are not in it, which the details file says
+where it matters:
+
+```bash
+npm run cli -- --org <name> couchdb lost-attachments --details-file not-recoverable.tsv
+```
+
+To restore recoverable files:
+
+```bash
+npm run cli -- --org <name> couchdb lost-attachments --restore
+```
+
+The scan report is the preview. After confirmation, the missing files the record references are copied from
+the revision before each deletion into the current attachments doc as a new revision, which compaction keeps.
+Resolved records are never touched, and files present in the current doc (e.g. uploaded again since) are never
+overwritten. Files are copied one request per file, like an upload in the app, so no request exceeds the
+proxy's upload limit. If a record fails, the others go on and the error is listed with its cause; run the
+command again to retry the failed ones.
+
+Where `app-attachments-audit` exists, the restore appends one audit record per restored record (user
+`ndb-cli`, `operation: "update"`, a `comment` saying what was restored, and `restoreOf` with the deleted revs),
+unless a restore of that deletion is recorded already. Existing audit records are never changed.
 
 ## Finding missing files
 
