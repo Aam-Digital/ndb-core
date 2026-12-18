@@ -1,10 +1,9 @@
-import { computed, inject, Injectable, resource } from "@angular/core";
+import { computed, inject, Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
-import { failedHttpResponse } from "#src/app/utils/failed-http-response";
 import { firstValueFrom } from "rxjs";
 import { environment } from "#src/environments/environment";
-import { Logging } from "#src/app/core/logging/logging.service";
 import { getScopeDocumentation } from "./api-client-scopes";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 /**
  * A Keycloak client that an external system uses to access the API (client credentials flow).
@@ -51,14 +50,6 @@ export interface ApiConnectionDetails {
 export const API_CLIENT_ID_PREFIX = "api-";
 
 /**
- * Feature flags from the backend's `/actuator/features` endpoint;
- * sub-features are nested under their parent feature (e.g. `admin.api-client`).
- */
-type BackendFeatureFlags = Record<string, { enabled: boolean }> & {
-  admin?: { enabled: boolean; "api-client"?: { enabled: boolean } };
-};
-
-/**
  * Self-service management of API clients, through the admin module of the aam-services backend.
  * see https://github.com/Aam-Digital/aam-services/blob/main/docs/api-specs/admin-api-v1.yaml
  */
@@ -71,35 +62,21 @@ export class ApiClientService {
   private readonly API_URL =
     environment.API_PROXY_PREFIX + "/v1/admin/api-client";
 
-  private readonly featureFlagsResource = resource({
-    loader: async () => {
-      try {
-        return await firstValueFrom(
-          this.http.get<BackendFeatureFlags>(
-            environment.API_PROXY_PREFIX + "/actuator/features",
-          ),
-        );
-      } catch (err) {
-        // without the backend (usually a 504) the feature is just not available
-        Logging.debug("API client management not available", err);
-        return {};
-      }
-    },
-  });
+  private readonly apiClientFeature = inject(
+    BackendFeatureFlagsService,
+  ).enabled("admin", "api-client");
 
   /**
    * Whether it is still being checked if the backend can manage API clients ({@link isAvailable}).
    */
-  readonly isCheckingAvailability = this.featureFlagsResource.isLoading;
+  readonly isCheckingAvailability = computed(
+    () => this.apiClientFeature() === undefined,
+  );
 
   /**
    * Whether the backend of this system can manage API clients.
    */
-  readonly isAvailable = computed(
-    () =>
-      this.featureFlagsResource.value()?.["admin"]?.["api-client"]?.enabled ??
-      false,
-  );
+  readonly isAvailable = computed(() => this.apiClientFeature() ?? false);
 
   getApiClients(): Promise<ApiClient[]> {
     return firstValueFrom(this.http.get<ApiClient[]>(this.API_URL));
@@ -188,32 +165,4 @@ export class ApiClientService {
       ),
     ].join("\n");
   }
-}
-
-/**
- * Log a failed request to the api-client module of the backend.
- * Expected failures (4xx, e.g. a duplicate client id, or no connection) are only logged as debug,
- * so that they are not reported to the error monitoring; server errors (5xx) are logged as warning.
- */
-export function logRequestError(message: string, err: unknown) {
-  const status = failedHttpResponse(err)?.status;
-  if (status === 0 || (status >= 400 && status < 500)) {
-    Logging.debug(message, err);
-  } else {
-    Logging.warn(message, err);
-  }
-}
-
-/**
- * The message for the user of a failed request to the api-client module of the backend.
- */
-export function errorMessageOf(err: unknown): string {
-  const response = failedHttpResponse(err);
-  if (response?.status === 0) {
-    return $localize`Could not connect to the server. Please check your network connection and try again.`;
-  }
-  const backendMessage = response?.error?.errorMessage;
-  return backendMessage
-    ? $localize`Something went wrong: ${backendMessage}`
-    : $localize`Something went wrong. Please try again later or contact support.`;
 }

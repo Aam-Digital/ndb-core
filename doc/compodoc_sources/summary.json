@@ -92,6 +92,10 @@
         "file": "../../src/app/features/external-links/README.md"
       },
       {
+        "title": "Power BI Dashboards",
+        "file": "../../src/app/features/powerbi/README.md"
+      },
+      {
         "title": "Template Export (File / PDF Generation)",
         "file": "../../src/app/features/template-export/README.md"
       },
