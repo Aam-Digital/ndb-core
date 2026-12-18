@@ -118,6 +118,8 @@ export class PowerBiSettingsDialogComponent {
   });
 
   readonly loading = signal(true);
+  /** the form stays hidden after a failed load: saving it would replace the stored settings with an empty form */
+  readonly loadFailed = signal(false);
   readonly saving = signal(false);
   readonly error = signal<string | undefined>(undefined);
   readonly secretConfigured = signal(false);
@@ -136,7 +138,11 @@ export class PowerBiSettingsDialogComponent {
     void this.load();
   }
 
-  private async load() {
+  async load() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.error.set(undefined);
+    this.form.controls.dashboards.clear();
     try {
       const settings = await this.powerBiService.getSettings();
       this.form.patchValue({
@@ -155,6 +161,7 @@ export class PowerBiSettingsDialogComponent {
     } catch (err) {
       logRequestError("Could not load the Power BI settings", err);
       this.error.set(powerBiErrorMessage(err));
+      this.loadFailed.set(true);
     } finally {
       this.loading.set(false);
     }
@@ -171,7 +178,7 @@ export class PowerBiSettingsDialogComponent {
   }
 
   get canSave(): boolean {
-    return this.form.valid && !this.saving();
+    return this.form.valid && !this.saving() && !this.loadFailed();
   }
 
   async save() {

@@ -128,4 +128,26 @@ describe("PowerBiSettingsDialogComponent", () => {
     expect(component.error()).toContain("tenantId must not be blank");
     expect(component.saving()).toBe(false);
   });
+
+  it("cannot be saved after the settings failed to load, until loading is tried again", async () => {
+    await render();
+    powerBiService.getSettings.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 502 }),
+    );
+
+    await component.load();
+    component.form.patchValue({
+      tenantId: "11111111-1111-1111-1111-111111111111",
+      clientId: "22222222-2222-2222-2222-222222222222",
+      clientSecret: "typed-in",
+    });
+
+    expect(component.loadFailed()).toBe(true);
+    expect(component.canSave).toBe(false);
+
+    await component.load();
+
+    expect(component.loadFailed()).toBe(false);
+    expect(component.form.controls.dashboards.length).toBe(1);
+  });
 });

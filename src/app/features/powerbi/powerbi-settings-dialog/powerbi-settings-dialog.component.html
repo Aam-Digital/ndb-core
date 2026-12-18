@@ -4,6 +4,11 @@
 <mat-dialog-content>
   @if (loading()) {
     <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else if (loadFailed()) {
+    <p class="color-error" role="alert">{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="load()">
+      <ng-container i18n="Button label">Try again</ng-container>
+    </button>
   } @else {
     <form [formGroup]="form" (ngSubmit)="save()" class="flex-column">
       <p i18n>
