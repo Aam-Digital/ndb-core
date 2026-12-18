@@ -203,6 +203,9 @@ export class SchemaEmbedDatatype<
     value: EntityType,
     schemaField?: EntitySchemaField,
   ): DBType {
+    if (value === null || value === undefined) {
+      return value as unknown as DBType;
+    }
     const schema = this.getEffectiveSchema(schemaField);
     return this.schemaService.transformEntityToDatabaseFormat(
       value as any,
@@ -214,6 +217,9 @@ export class SchemaEmbedDatatype<
     value: DBType,
     schemaField?: EntitySchemaField,
   ): EntityType {
+    if (value === null || value === undefined) {
+      return value as unknown as EntityType;
+    }
     const schema = this.getEffectiveSchema(schemaField);
 
     const transformedValue =
