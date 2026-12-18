@@ -25,8 +25,11 @@ export interface PowerBiRefreshState {
   /** ISO-8601 timestamps */
   startTime?: string | null;
   endTime?: string | null;
-  /** refreshes of any kind (e.g. scheduled ones too) that started in the last 24 hours; only when the status is read */
-  refreshesLast24Hours?: number | null;
+  /**
+   * refreshes of any kind (e.g. scheduled ones too) that started today, in the time zone of the dataset's
+   * refresh settings (the day Power BI counts its daily limit in); only when the status is read
+   */
+  refreshesToday?: number | null;
 }
 
 /** A dashboard with the identifiers of its Power BI dataset. */

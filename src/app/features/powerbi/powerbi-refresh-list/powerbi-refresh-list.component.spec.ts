@@ -96,7 +96,7 @@ describe("PowerBiRefreshListComponent", () => {
     powerBiService.startRefresh.mockResolvedValue(completed);
     powerBiService.getRefreshState.mockResolvedValue({
       ...completed,
-      refreshesLast24Hours: 3,
+      refreshesToday: 3,
     });
 
     await (await updateButtons())[0].click();
