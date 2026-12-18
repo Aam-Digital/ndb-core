@@ -8,7 +8,7 @@ Aam Digital sends no data to Power BI; the button only asks Power BI to fetch it
 
 ## What users see
 
-The page lists the dashboards the user may see, with the status of the latest update (updating since, updated at, failed at), how many updates started today (scheduled ones of Power BI too; a day is counted in the time zone of the dataset's refresh settings, like Power BI's daily limit),
+The page lists the dashboards the user may see, with the status of the latest update (updating since, updated at, failed at)
 and an "Update dashboard data" button. While an update is running the button is disabled and the status is read again every 10 seconds.
 If the backend refuses to start an update (already running, daily limit of Power BI reached), the message is shown and the status is read again.
 
