@@ -138,6 +138,18 @@ export class Couchdb {
     return res.json();
   }
 
+  /** GET a raw attachment binary, e.g. `/app-attachments/Child:1/photo?rev=2-x` */
+  async getAttachment(path: string): Promise<Buffer> {
+    if (!path.startsWith("/")) path = "/" + path;
+    const headers = { Authorization: this.authHeader };
+    let res = await fetch(`${this.baseUrl}/couchdb${path}`, { headers });
+    if (!res.ok && shouldTryAltPath(res.status)) {
+      res = await fetch(`${this.baseUrl}${path}`, { headers });
+    }
+    if (!res.ok) throwHttpError(res);
+    return Buffer.from(await res.arrayBuffer());
+  }
+
   /** Whether a database exists at all (as opposed to a doc within it). */
   async databaseExists(db: string): Promise<boolean> {
     const headers = { Authorization: this.authHeader };
