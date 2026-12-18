@@ -295,15 +295,15 @@ export class InheritedValueService extends DefaultValueStrategy {
     inheritedValue: unknown,
     fieldConfig: EntitySchemaField,
   ): unknown {
-    if (inheritedValue === undefined) {
-      return undefined;
+    if (inheritedValue === undefined || inheritedValue === null) {
+      return inheritedValue;
     }
 
     // always wrap a single source value in an array if the target field holds several values
-    return this.entitySchemaService.valueToEntityFormat(
-      fieldConfig.isArray ? asArray(inheritedValue) : inheritedValue,
-      fieldConfig,
-    );
+    const value = fieldConfig.isArray
+      ? asArray(inheritedValue).filter((v) => v !== undefined)
+      : inheritedValue;
+    return this.entitySchemaService.valueToEntityFormat(value, fieldConfig);
   }
 
   /**
@@ -398,12 +398,13 @@ export class InheritedValueService extends DefaultValueStrategy {
     field: FormFieldConfig,
     config: DefaultValueConfigInheritedField,
   ): DefaultValueHint | undefined {
-    const collectedValues = this.valuesFromLinkingRecords
+    const rawCollectedValues = this.valuesFromLinkingRecords
       .get(form)
       ?.get(field.id);
-    if (!collectedValues) {
+    if (!rawCollectedValues) {
       return;
     }
+    const collectedValues = rawCollectedValues.filter((v) => v !== undefined);
     if (collectedValues.length === 0) {
       return this.getUpdatedFromLinkingRecordsUiHint(config);
     }
@@ -448,9 +449,7 @@ export class InheritedValueService extends DefaultValueStrategy {
   ) {
     form.formGroup
       .get(field.id)
-      .setValue(
-        this.entitySchemaService.valueToEntityFormat(databaseValue, field),
-      );
+      .setValue(this.toEntityFormat(databaseValue, field) as any);
   }
 
   /**

@@ -367,5 +367,48 @@ describe("Schema data type: schema-embed", () => {
         expect(datatype.sortValue(value)).toBe(expected);
       },
     );
+
+    it("returns null and undefined unchanged in transformToObjectFormat and transformToDatabaseFormat", () => {
+      const arrayField = ConfigTestEntity.schema.get("embeddedArray");
+      const singleField = ConfigTestEntity.schema.get("embedded");
+
+      expect(
+        entitySchemaService.valueToEntityFormat(undefined, singleField),
+      ).toBeUndefined();
+      expect(
+        entitySchemaService.valueToEntityFormat(null, singleField),
+      ).toBeNull();
+      expect(
+        entitySchemaService.valueToEntityFormat(undefined, arrayField),
+      ).toEqual([undefined]);
+      expect(
+        entitySchemaService.valueToEntityFormat(
+          [undefined, { value: "2020-01", value2: 5 }],
+          arrayField,
+        ),
+      ).toEqual([undefined, { value: expect.any(Date), value2: 5 }]);
+
+      expect(
+        entitySchemaService.valueToDatabaseFormat(undefined, singleField),
+      ).toBeUndefined();
+      expect(
+        entitySchemaService.valueToDatabaseFormat(null, singleField),
+      ).toBeNull();
+      expect(
+        entitySchemaService.valueToDatabaseFormat(
+          [undefined, { value: moment("2020-01-01").toDate(), value2: 5 }],
+          arrayField,
+        ),
+      ).toEqual([undefined, { value: "2020-01", value2: 5 }]);
+
+      const loaded = new ConfigTestEntity();
+      entitySchemaService.loadDataIntoEntity(loaded, {
+        embeddedArray: [undefined, { value: "2020-01", value2: 5 }],
+      });
+      expect(loaded.embeddedArray).toEqual([
+        undefined,
+        { value: expect.any(Date), value2: 5 },
+      ]);
+    });
   });
 });

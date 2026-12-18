@@ -1385,4 +1385,90 @@ describe("InheritedValueService", () => {
       expect(children.map((c) => c.region)).toEqual(["north", "south"]);
     });
   });
+
+  describe("syncing empty or sparse array values from parent or linked records", () => {
+    it("resets an array field to undefined instead of passing undefined to valueToEntityFormat", async () => {
+      vi.useFakeTimers();
+      try {
+        const entitySchemaService = TestBed.inject(EntitySchemaService);
+        const valueToEntitySpy = vi.spyOn(
+          entitySchemaService,
+          "valueToEntityFormat",
+        );
+
+        const form = getDefaultInheritedForm({
+          field: {
+            dataType: "schema-embed",
+            isArray: true,
+            defaultValue: {
+              mode: "inherited-field",
+              config: {
+                sourceValueField: "embeddedArray",
+                sourceReferenceField: "reference-1",
+              },
+            },
+          },
+        });
+        form.entity._rev = "1-existing";
+        form.formGroup.get("reference-1").setValue("Entity:1");
+        form.formGroup.get("field").setValue([{ individual: "existing" }]);
+
+        const parent = new Entity("Entity:1");
+        parent["embeddedArray"] = undefined;
+        mockEntityMapperService.load.mockResolvedValue(parent);
+
+        await initFormWithDefaultValues(defaultValueService, form);
+        await vi.advanceTimersByTimeAsync(0);
+
+        const hint = defaultValueService.getDefaultValueUiHint(form, "field");
+        expect(hint.isInSync).toBe(false);
+
+        valueToEntitySpy.mockClear();
+        hint.syncFromParentField();
+
+        expect(form.formGroup.get("field").value).toBeUndefined();
+        expect(valueToEntitySpy).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("drops undefined entries when syncing an array field from parent", async () => {
+      vi.useFakeTimers();
+      try {
+        const form = getDefaultInheritedForm({
+          field: {
+            dataType: "schema-embed",
+            isArray: true,
+            defaultValue: {
+              mode: "inherited-field",
+              config: {
+                sourceValueField: "embeddedArray",
+                sourceReferenceField: "reference-1",
+              },
+            },
+          },
+        });
+        form.entity._rev = "1-existing";
+        form.formGroup.get("reference-1").setValue("Entity:1");
+        form.formGroup.get("field").setValue([]);
+
+        const parent = new Entity("Entity:1");
+        parent["embeddedArray"] = [undefined, { individual: "a" }];
+        mockEntityMapperService.load.mockResolvedValue(parent);
+
+        await initFormWithDefaultValues(defaultValueService, form);
+        await vi.advanceTimersByTimeAsync(0);
+
+        const hint = defaultValueService.getDefaultValueUiHint(form, "field");
+        hint.syncFromParentField();
+
+        expect(form.formGroup.get("field").value).toEqual([
+          { individual: "a" },
+        ]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
