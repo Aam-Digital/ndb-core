@@ -70,3 +70,24 @@ export function getFileFields(
     ...new Set([...(BUILT_IN_FILE_FIELDS[entityType] ?? []), ...configured]),
   ];
 }
+
+/**
+ * All entity types with file fields (see {@link getFileFields}): those configured in the system and
+ * those defined in code, even if the system's config does not mention them.
+ *
+ * @return the file fields by entity type; types without file fields are left out
+ */
+export function getFileFieldsByType(
+  entityConfig: EntityConfig,
+): Map<string, string[]> {
+  const types = new Set([
+    ...Object.keys(BUILT_IN_FILE_FIELDS),
+    ...Object.keys(entityConfig),
+  ]);
+  const result = new Map<string, string[]>();
+  for (const type of types) {
+    const fields = getFileFields(entityConfig, type);
+    if (fields.length > 0) result.set(type, fields);
+  }
+  return result;
+}
