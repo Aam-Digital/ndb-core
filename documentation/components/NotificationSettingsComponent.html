@@ -443,8 +443,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="211"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:211</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="205"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:205</a></div>
                         </td>
                     </tr>
 
@@ -482,8 +482,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="255"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:255</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="249"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:249</a></div>
                         </td>
                     </tr>
 
@@ -551,8 +551,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="248"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:248</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="242"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:242</a></div>
                         </td>
                     </tr>
 
@@ -588,8 +588,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="284"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:284</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="278"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:278</a></div>
                         </td>
                     </tr>
 
@@ -627,8 +627,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="175"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:175</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="169"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:169</a></div>
                         </td>
                     </tr>
 
@@ -696,8 +696,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="187"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:187</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="181"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:181</a></div>
                         </td>
                     </tr>
 
@@ -763,8 +763,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="231"
-                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:231</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="225"
+                                    class="link-to-prism">src/app/features/notification/notification-settings/notification-settings.component.ts:225</a></div>
                         </td>
                     </tr>
 
@@ -1142,18 +1142,12 @@ export class NotificationSettingsComponent {
 
       if (!userEntityId) {
         // rules about the current user need a user entity linked to the account
+        // (the backend skips such rules, so they would never notify)
         templateRules &#x3D; templateRules.filter(
           (rule) &#x3D;&gt; !JSON.stringify(rule).includes(PLACEHOLDERS.CURRENT_USER),
         );
       }
-
-      // replace user entity in template rules
-      templateRules &#x3D; JSON.parse(
-        JSON.stringify(templateRules).replaceAll(
-          PLACEHOLDERS.CURRENT_USER,
-          userEntityId,
-        ),
-      );
+      // &#x60;$current_user&#x60; is kept as it is and resolved by the backend at runtime
 
       config &#x3D; new NotificationConfig(this.userId);
       config.notificationRules &#x3D; templateRules;
@@ -1161,7 +1155,7 @@ export class NotificationSettingsComponent {
       Logging.debug(&quot;No NotificationConfig template found&quot;);
 
       // use fixed default config as fallback
-      config &#x3D; generateDefaultNotificationConfig(this.userId, userEntityId);
+      config &#x3D; generateDefaultNotificationConfig(this.userId, !!userEntityId);
     }
 
     const saved &#x3D; await this.saveNotificationConfig(config);
@@ -1289,9 +1283,12 @@ export class NotificationSettingsComponent {
   }
 }
 
-function generateDefaultNotificationConfig(userId: string, userEntity: string) {
+function generateDefaultNotificationConfig(
+  userId: string,
+  hasLinkedUserEntity: boolean,
+) {
   const config &#x3D; new NotificationConfig(userId);
-  if (!userEntity) {
+  if (!hasLinkedUserEntity) {
     // all default rules are about the current user and need a linked user entity
     config.notificationRules &#x3D; [];
     return config;
@@ -1303,7 +1300,7 @@ function generateDefaultNotificationConfig(userId: string, userEntity: string) {
       notificationType: &quot;entity_change&quot;,
       entityType: &quot;Todo&quot;,
       changeType: [&quot;created&quot;, &quot;updated&quot;],
-      conditions: { assignedTo: { $elemMatch: userEntity } },
+      conditions: { assignedTo: { $elemMatch: PLACEHOLDERS.CURRENT_USER } },
       enabled: true,
     },
     {
@@ -1311,7 +1308,7 @@ function generateDefaultNotificationConfig(userId: string, userEntity: string) {
       notificationType: &quot;entity_change&quot;,
       entityType: &quot;Note&quot;,
       changeType: [&quot;created&quot;, &quot;updated&quot;],
-      conditions: { authors: { $elemMatch: userEntity } },
+      conditions: { authors: { $elemMatch: PLACEHOLDERS.CURRENT_USER } },
       enabled: false,
     },
   ];
