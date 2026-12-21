@@ -10,6 +10,7 @@ import { UserAdminService } from "app/core/user/user-admin-service/user-admin.se
 import { of, throwError } from "rxjs";
 import { DatabaseEntity } from "app/core/entity/database-entity.decorator";
 import { Entity } from "app/core/entity/model/entity";
+import { DatabaseField } from "app/core/entity/database-field.decorator";
 import {
   mockConfirmationDialog,
   mockMatDialogRef,
@@ -17,6 +18,12 @@ import {
 @DatabaseEntity("TestEntityWithUserAccountsComp")
 class TestEntityWithUserAccounts extends Entity {
   static override readonly enableUserAccounts = true;
+}
+
+@DatabaseEntity("TestEntityWithPhotoAndUserAccountsComp")
+class TestEntityWithPhotoAndUserAccounts extends Entity {
+  static override readonly enableUserAccounts = true;
+  @DatabaseField({ dataType: "photo", label: "Photo" }) photo: string;
 }
 
 describe("BulkMergeRecordsComponent", () => {
@@ -95,6 +102,7 @@ describe("BulkMergeRecordsComponent account warning", () => {
     options: {
       getUser?: (id: string) => any;
       entityConstructor?: any;
+      entitiesToMerge?: Entity[];
     } = {},
   ) {
     confirmationDialog = mockConfirmationDialog();
@@ -115,7 +123,10 @@ describe("BulkMergeRecordsComponent account warning", () => {
           provide: MAT_DIALOG_DATA,
           useValue: {
             entityConstructor,
-            entitiesToMerge: [mergeTestEntity1, mergeTestEntity2],
+            entitiesToMerge: options.entitiesToMerge ?? [
+              mergeTestEntity1,
+              mergeTestEntity2,
+            ],
           },
         },
         { provide: EntityFormService, useValue: mockFormSetup },
@@ -241,4 +252,46 @@ describe("BulkMergeRecordsComponent account warning", () => {
     expect(result).toBe(false);
     expect(mockDialogRef.close).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["record A, as record B with the account is kept", [true, false], 1, true],
+    ["record B, as record A is kept by default", [false, true], null, true],
+    ["no record, as the removed record has no file", [false, true], 1, false],
+  ])(
+    "warns that files are lost for %s",
+    async (_, hasPhoto, accountIndex, expectWarning) => {
+      const entities = hasPhoto.map((photo) => {
+        const entity = new TestEntityWithPhotoAndUserAccounts();
+        entity.photo = photo ? "photo.jpg" : undefined;
+        return entity;
+      });
+      await setupModule({
+        entityConstructor: TestEntityWithPhotoAndUserAccounts,
+        entitiesToMerge: entities,
+        getUser: vi
+          .fn()
+          .mockImplementation((id: string) =>
+            accountIndex !== null && id === entities[accountIndex].getId()
+              ? of(mockAccount)
+              : throwError(() => ({ status: 404 })),
+          ),
+      });
+
+      await fixture.componentInstance.confirmAndMergeRecords();
+
+      const titles = confirmationDialog.getConfirmation.mock.calls.map(
+        (c: string[]) => c[0],
+      );
+      expect(titles.some((t: string) => t.includes("file attachments"))).toBe(
+        expectWarning,
+      );
+      expect(mockDialogRef.close).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mergedEntity: expect.objectContaining({
+            _id: entities[accountIndex ?? 0].getId(),
+          }),
+        }),
+      );
+    },
+  );
 });
