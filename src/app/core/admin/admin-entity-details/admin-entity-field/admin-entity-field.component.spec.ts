@@ -167,7 +167,6 @@ describe("AdminEntityFieldComponent", () => {
     }
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     let additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
@@ -176,7 +175,6 @@ describe("AdminEntityFieldComponent", () => {
     );
 
     dataTypeForm.setValue(StringDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeUndefined();
@@ -186,7 +184,6 @@ describe("AdminEntityFieldComponent", () => {
     );
 
     dataTypeForm.setValue(EntityDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
@@ -258,7 +255,6 @@ describe("AdminEntityFieldComponent", () => {
     }
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     expect(await findMultiValueCheckbox()).toBeTruthy();
 
@@ -653,8 +649,7 @@ describe("AdminEntityFieldComponent", () => {
           additional,
           validators: { selectionCondition: condition },
         } as EntitySchemaField);
-        await new Promise((resolve) => setTimeout(resolve));
-        await fixture.whenStable();
+        await whenDatatypeSettingsLoaded();
 
         expect(dialogData.entitySchemaField.validators).toEqual({
           selectionCondition: condition,
