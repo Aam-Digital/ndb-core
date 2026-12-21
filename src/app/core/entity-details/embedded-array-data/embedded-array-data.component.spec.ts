@@ -70,10 +70,8 @@ describe("EmbeddedArrayDataComponent", () => {
    * (zone.js does not track native dynamic imports), so polling is needed to observe it.
    */
   async function waitForRowTexts(expected: string[][]) {
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(rowTexts()).toEqual(expected);
-    });
+    await render();
+    expect(rowTexts()).toEqual(expected);
   }
 
   function headerTexts(): string[] {

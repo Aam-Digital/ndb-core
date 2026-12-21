@@ -4,6 +4,7 @@ import {
   Input,
   OnChanges,
   OnDestroy,
+  PendingTasks,
   Type,
   ViewContainerRef,
   inject,
@@ -26,6 +27,7 @@ import { Logging } from "../../logging/logging.service";
 export class DynamicComponentDirective implements OnChanges, OnDestroy {
   viewContainerRef = inject(ViewContainerRef);
   private components = inject(ComponentRegistry);
+  private readonly pendingTasks = inject(PendingTasks);
   private isDestroyed = false;
   /**
    * Tracks the latest async load request.
@@ -38,7 +40,10 @@ export class DynamicComponentDirective implements OnChanges, OnDestroy {
   @Input() appDynamicComponent: DynamicComponentConfig;
 
   ngOnChanges() {
-    return this.loadDynamicComponent();
+    // Angular does not track a dynamic import itself: as a pending task, the load is part of
+    // `whenStable()`, which tests rely on to find the component once it is created.
+    const loaded = this.pendingTasks.add();
+    return this.loadDynamicComponent().finally(loaded);
   }
 
   ngOnDestroy(): void {

@@ -120,15 +120,13 @@ describe("AdminEntityFieldComponent", () => {
   }
 
   /**
-   * The settings a datatype provides for its `additional` are rendered by a component that the
-   * registry loads with a dynamic import, which Angular's stability tracking does not cover.
+   * The settings a datatype provides for its `additional` are rendered by a component that is
+   * loaded asynchronously.
    */
   async function whenDatatypeSettingsLoaded() {
-    for (let i = 0; i < 5; i++) {
-      await new Promise((resolve) => setTimeout(resolve));
-      fixture.detectChanges();
-    }
+    fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
   }
 
   it("should generate id (if new field) from label", async () => {
@@ -170,7 +168,6 @@ describe("AdminEntityFieldComponent", () => {
     }
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     let additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
@@ -179,7 +176,6 @@ describe("AdminEntityFieldComponent", () => {
     );
 
     dataTypeForm.setValue(StringDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeUndefined();
@@ -189,7 +185,6 @@ describe("AdminEntityFieldComponent", () => {
     );
 
     dataTypeForm.setValue(EntityDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     additionalInput = await findAdditionalInputComponent();
     expect(additionalInput).toBeTruthy();
@@ -261,7 +256,6 @@ describe("AdminEntityFieldComponent", () => {
     }
 
     dataTypeForm.setValue(ConfigurableEnumDatatype.dataType);
-    fixture.detectChanges();
     await whenDatatypeSettingsLoaded();
     expect(await findMultiValueCheckbox()).toBeTruthy();
 
@@ -656,8 +650,7 @@ describe("AdminEntityFieldComponent", () => {
           additional,
           validators: { selectionCondition: condition },
         } as EntitySchemaField);
-        await new Promise((resolve) => setTimeout(resolve));
-        await fixture.whenStable();
+        await whenDatatypeSettingsLoaded();
 
         expect(dialogData.entitySchemaField.validators).toEqual({
           selectionCondition: condition,
