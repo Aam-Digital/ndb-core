@@ -844,24 +844,40 @@ describe("RemotePouchDatabase tests", () => {
       ).toHaveLength(2);
     });
 
-    it("fails if creating the sort index fails with another server error", async () => {
-      database.init("");
-      const pouchDB = (database as any).pouchDB;
-      const createIndexSpy = vi.spyOn(pouchDB, "createIndex").mockRejectedValue(
-        new ServerError("Server error response from DB", {
-          status: HttpStatusCode.InternalServerError,
-          details: { actualResponseBody: '{"error":"internal_server_error"}' },
-        }),
-      );
+    it.each([
+      {
+        failure: "the same conflict again",
+        error: "error_saving_ddoc",
+        attempts: 2,
+      },
+      {
+        failure: "another server error",
+        error: "internal_server_error",
+        attempts: 1,
+      },
+    ])(
+      "fails after $attempts attempt(s) if creating the sort index fails with $failure",
+      async ({ error, attempts }) => {
+        database.init("");
+        const pouchDB = (database as any).pouchDB;
+        const createIndexSpy = vi
+          .spyOn(pouchDB, "createIndex")
+          .mockRejectedValue(
+            new ServerError("Server error response from DB", {
+              status: HttpStatusCode.InternalServerError,
+              details: { actualResponseBody: JSON.stringify({ error }) },
+            }),
+          );
 
-      await expect(
-        (database as RemotePouchDatabase).find("Test", {}, undefined, {
-          prop: "name",
-          dir: "asc",
-        }),
-      ).rejects.toThrow();
-      expect(createIndexSpy).toHaveBeenCalledTimes(1);
-    });
+        await expect(
+          (database as RemotePouchDatabase).find("Test", {}, undefined, {
+            prop: "name",
+            dir: "asc",
+          }),
+        ).rejects.toThrow();
+        expect(createIndexSpy).toHaveBeenCalledTimes(attempts);
+      },
+    );
 
     it("queries the docs without the sort property through their own partial index, as the sort index skips them", async () => {
       database.init("");
