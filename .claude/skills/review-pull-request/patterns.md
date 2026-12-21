@@ -78,3 +78,33 @@ reviewers keep finding on top of that.
 21. **Names, docs and comments no longer true.** After the change, the names, JSDoc,
     comments and user-facing docs around it still describe what the code does, and no
     stale wording is left behind.
+
+## Risky changes
+
+A PR that touches deleting data (records or files), sync/replication, login and tokens,
+or permissions gets these extra checks on top of the list above. A recent data-loss
+incident came from several of these patterns together, while each part had been tested
+and reviewed on its own (see Aam-Digital/replication-backend#425).
+
+- **Swallowed errors (fail-open).** Error handling that turns a failure into a different,
+  valid-looking state instead of failing: an empty `catch {}` or `.catch(() => {})`, a
+  failed lookup that goes on with empty defaults (no projects, no roles), an invalid
+  login treated as anonymous, stale state kept with only a warning, or a lower log level
+  on a path that drops or deletes data. Here an error should fail the request or
+  operation and be logged at error level.
+- **Expired or missing login.** What happens when the token is expired, missing or
+  invalid in the middle of an operation, e.g. during a long sync? Request paths can use
+  different tokens (PouchDB sync vs. `HttpClient`), so check each of them.
+- **Unusual input.** IDs and names from users or URLs are encoded or validated before
+  they are used to build a URL, query or file name: `..`, `/`, encoded slashes, empty
+  values.
+- **Can it delete data?** Check whether a deletion can follow from a derived or local
+  event (a local purge, a synthetic `_deleted` change, an undo, an import) instead of a
+  deletion the server confirmed. Delete server-side data only after the server has
+  confirmed the deletion, with a grace period where Undo or a restore needs it.
+- **Whole-chain test.** A test covers the change together with the parts it interacts
+  with (app + replication-backend + CouchDB), not only unit tests with mocks. A few
+  scenario tests are worth more than many generated unit tests. For generated tests,
+  review the list of scenarios they cover rather than every line (see #4339).
+- **Second reviewer.** Such a PR should get a second reviewer before merge. Say so in
+  the report's summary.

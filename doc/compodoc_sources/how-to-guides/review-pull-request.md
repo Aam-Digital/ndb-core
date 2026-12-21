@@ -97,6 +97,19 @@ You can review the PR's code changes easily on GitHub:
 3. "Finish your review" in GitHub.
    If there are issues or questions remaining, set the review status "Comment" or "Request Changes" instead of "Approve".
 
+### Risky changes: deleting data, sync, login, permissions
+
+PRs that touch deleting data (records or files), sync/replication, login and tokens,
+or permissions need an extra look, because a mistake there can lose or expose data.
+Each part of such a change can look fine on its own and still cause problems together with the rest.
+
+For these PRs:
+
+- Ask a second team member to review the PR as well.
+- Go through the [risky changes checklist](https://github.com/Aam-Digital/ndb-core/blob/master/.claude/skills/review-pull-request/patterns.md#risky-changes):
+  swallowed errors, expired or missing login, unusual input, deletions the server did not confirm, and tests of the whole chain.
+- Try the scenario with the app, replication-backend and CouchDB together, not only through unit tests.
+
 ## Finish up
 
 **_That's it - thank you for improving the project with your feedback through your PR review!_**
