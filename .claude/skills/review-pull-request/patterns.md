@@ -81,7 +81,7 @@ reviewers keep finding on top of that.
 
 ## Risky changes
 
-A PR that touches deleting data (records or files), sync/replication, login and tokens,
+A PR that touches deleting or overwriting data (records or files), sync/replication, login and tokens,
 or permissions gets these extra checks on top of the list above. Each can be checked in
 the diff. A recent data-loss incident came from several of these together, while each
 part looked fine in its own review (see Aam-Digital/replication-backend#425).
@@ -95,9 +95,12 @@ part looked fine in its own review (see Aam-Digital/replication-backend#425).
   changed code does with such a response.
 - **Unencoded input.** IDs and field names from the request or the user that go into a
   URL, query or file name are encoded or validated (`..`, `/`, empty values).
-- **Deletions from local events.** Flag any deletion of server data that follows from a
-  local or derived event (a local purge, a synthetic `_deleted` change, an undo, an
-  import) and ask how the server's state is confirmed first.
+- **Deletes and overwrites from local events.** Flag any deletion or overwrite of
+  server data that follows from a local or derived event (a local purge, a synthetic
+  `_deleted` change, an undo, an import, a retried or cancelled upload) and ask how the
+  server's current state is checked first. A write that replaces a whole document or
+  file, instead of only the changed part, can drop data that another device or user
+  added in the meantime.
 - **A test for the failure path.** Besides the normal case, a test covers the failure the
   change handles (error response, expired token, missing record), with responses shaped
   as the real system sends them, e.g. a deleted row from CouchDB's `_all_docs`.

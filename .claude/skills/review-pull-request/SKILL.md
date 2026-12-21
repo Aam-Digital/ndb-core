@@ -69,7 +69,7 @@ you can.
    check them against the conventions in `AGENTS.md` (the conventions check of
    `/code-review` only looks at `CLAUDE.md` files, so it skips them). Check each
    pattern on purpose, and do not skip one because it "looks irrelevant" before you
-   have looked. If the PR touches deleting data, sync/replication, login and tokens, or
+   have looked. If the PR touches deleting or overwriting data, sync/replication, login and tokens, or
    permissions, also run the [risky changes](patterns.md#risky-changes) checks there and
    flag it in the summary for an additional critical review by a core maintainer.
 5. **Report** in the format below and nothing else, and write the same report to
