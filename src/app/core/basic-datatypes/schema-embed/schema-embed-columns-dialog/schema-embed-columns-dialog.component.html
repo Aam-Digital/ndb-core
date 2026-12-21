@@ -13,7 +13,11 @@
 
   <div cdkDropList (cdkDropListDropped)="drop($event)" class="columns">
     @for (row of rows(); track row.id) {
-      <div cdkDrag [cdkDragDisabled]="data.readonly" class="column-row">
+      <div
+        cdkDrag
+        [cdkDragDisabled]="data.readonly"
+        class="column-row flex-row align-center"
+      >
         <app-fa-dynamic-icon
           icon="grip-vertical"
           class="drag-handle"
@@ -21,7 +25,7 @@
           i18n-matTooltip
         ></app-fa-dynamic-icon>
 
-        <span class="truncate-text" [matTooltip]="row.label">{{
+        <span class="flex-grow truncate-text" [matTooltip]="row.label">{{
           row.label
         }}</span>
         <span class="hint-text truncate-text">{{ row.dataTypeLabel }}</span>

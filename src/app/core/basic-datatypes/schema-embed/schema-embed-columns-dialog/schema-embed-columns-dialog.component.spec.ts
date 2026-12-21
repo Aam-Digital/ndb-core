@@ -120,6 +120,17 @@ describe("SchemaEmbedColumnsDialogComponent", () => {
     expect(dialogRef.close).toHaveBeenCalledWith({ columns: existingColumns });
   });
 
+  it.each([
+    // a type the editor does not offer has no name for admins, where "any" would say nothing
+    ["date", "date"],
+    ["date-only", "date"],
+  ])("names a column of type %j as %j", async (dataType, expected) => {
+    await createComponent({ columns: { issued: { dataType } } });
+
+    expect(fixture.nativeElement.textContent).toContain(expected);
+    expect(fixture.nativeElement.textContent).not.toContain("any");
+  });
+
   it("stores the columns in the order they were dragged into", async () => {
     await createComponent({
       columns: {

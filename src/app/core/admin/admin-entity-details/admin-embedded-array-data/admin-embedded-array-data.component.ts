@@ -18,10 +18,7 @@ import { EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { getSchemaEmbedDatatype } from "#src/app/core/entity/schema/embedded-schema-field.util";
-import {
-  mergeLocaleConfig,
-  resolveLocaleText,
-} from "#src/app/core/language/active-locale";
+import { resolveLocaleText } from "#src/app/core/language/active-locale";
 import { EntityConfigService } from "#src/app/core/entity/entity-config.service";
 import { SchemaEmbedDatatypeAdditional } from "#src/app/core/basic-datatypes/schema-embed/schema-embed.datatype";
 
@@ -104,9 +101,11 @@ export class AdminEmbeddedArrayDataComponent {
     fieldId: string,
     schemaField: EntitySchemaField,
   ): SchemaEmbedDatatypeAdditional | null {
-    const raw = this.entityConfigService.getRawEntityConfig(this.entityType())
-      ?.attributes?.[fieldId]?.additional;
-    return mergeLocaleConfig(raw, schemaField.additional ?? null);
+    return this.entityConfigService.getRawFieldAdditional(
+      this.entityType(),
+      fieldId,
+      schemaField.additional ?? null,
+    );
   }
 
   /** Whether all columns are in `additional`, which a datatype with an `embeddedType` only overrides there. */

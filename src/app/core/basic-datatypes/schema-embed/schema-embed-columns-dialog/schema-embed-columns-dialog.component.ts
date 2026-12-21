@@ -23,6 +23,7 @@ import { YesNoButtons } from "#src/app/core/common-components/confirmation-dialo
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import { FaDynamicIconComponent } from "#src/app/core/common-components/fa-dynamic-icon/fa-dynamic-icon.component";
 import { createEmbeddedEntityType } from "#src/app/core/entity/model/embedded-entity";
+import { DefaultDatatype } from "#src/app/core/entity/default-datatype/default.datatype";
 import { EntitySchema } from "#src/app/core/entity/schema/entity-schema";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
@@ -96,11 +97,17 @@ export class SchemaEmbedColumnsDialogComponent {
     this.fields().map((field) => ({
       ...field,
       label: resolveLocaleText(field.schema.label) ?? field.id,
-      dataTypeLabel: this.schemaService.getDatatypeOrDefault(
-        field.schema.dataType,
-      )?.label,
+      dataTypeLabel: this.dataTypeLabel(field.schema.dataType),
     })),
   );
+
+  /** the type's name for admins, or its id for one that defines none (and is not offered in the editor) */
+  private dataTypeLabel(dataType: string): string {
+    const datatype = this.schemaService.getDatatypeOrDefault(dataType);
+    return datatype.label === DefaultDatatype.label
+      ? (datatype.dataType ?? dataType)
+      : datatype.label;
+  }
 
   protected async addField() {
     const added = await this.editInFieldDialog({});

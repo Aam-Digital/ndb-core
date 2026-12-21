@@ -11,6 +11,7 @@ import { Entity } from "#src/app/core/entity/model/entity";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { EntityConfigService } from "#src/app/core/entity/entity-config.service";
 import { SchemaEmbedDatatype } from "#src/app/core/basic-datatypes/schema-embed/schema-embed.datatype";
+import { AttendanceItem } from "#src/app/features/attendance/model/attendance-item";
 import {
   MatDialogMock,
   mockMatDialog,
@@ -29,7 +30,7 @@ const configuredColumnsDatatype: SchemaEmbedDatatype = Object.create(
 /** a datatype taking its columns from a class, which `additional` only overrides (like "attendance") */
 const inheritedColumnsDatatype: SchemaEmbedDatatype = Object.assign(
   Object.create(SchemaEmbedDatatype.prototype),
-  { embeddedType: class AttendanceItemStub {} },
+  { embeddedType: AttendanceItem },
 );
 
 describe("AdminEmbeddedArrayDataComponent", () => {
@@ -61,7 +62,7 @@ describe("AdminEmbeddedArrayDataComponent", () => {
         {
           // the config document is not part of these tests: nothing to restore from it
           provide: EntityConfigService,
-          useValue: { getRawEntityConfig: () => undefined },
+          useValue: { getRawFieldAdditional: (_t, _id, edited) => edited },
         },
         {
           provide: EntitySchemaService,

@@ -6,16 +6,9 @@
 }
 
 .column-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
   gap: sizes.$small;
+  // opaque, so that a row being dragged does not show the ones below it
   background: var(--mat-sys-surface);
-
-  // the label takes the space the type and the buttons leave
-  > :nth-child(2) {
-    flex: 1;
-  }
 }
 
 .drag-handle {

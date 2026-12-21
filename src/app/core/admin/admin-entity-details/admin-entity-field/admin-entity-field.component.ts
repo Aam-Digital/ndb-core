@@ -44,7 +44,6 @@ import { RulesUsingFieldComponent } from "#src/app/features/inherited-field/rule
 import { TranslatableTextInputComponent } from "../../../config/translatable-text-input/translatable-text-input.component";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import {
-  mergeLocaleConfig,
   mergeLocaleTranslations,
   resolveLocaleText,
 } from "../../../language/active-locale";
@@ -486,27 +485,26 @@ export class AdminEntityFieldComponent implements OnInit {
   resetToBaseFieldSettings() {
     this.dialogRef.close(this.fieldIdForm.getRawValue());
   }
-  /**
-   * The raw, unresolved value of a schema field property, taken from the config
-   * document so that all configured languages are available for editing.
-   * The runtime schema only holds the text of the currently active language.
-   */
-  /**
-   * The field's `additional` with the texts of all languages, which the runtime schema does not
-   * hold: the config is resolved to the active language before it becomes the schema.
-   */
+
+  /** The field's `additional`, with the texts of all languages restored from the config document. */
   private rawAdditional(): unknown {
     const edited = this.data.entitySchemaField.additional;
     if (this.editsInnerField) {
       // an inner field is not in the config document; its own values are raw already
       return edited;
     }
-    const raw = this.entityConfigService.getRawEntityConfig(
+    return this.entityConfigService.getRawFieldAdditional(
       this.data.entityType,
-    )?.attributes?.[this.data.entitySchemaField.id]?.additional;
-    return mergeLocaleConfig(raw, edited);
+      this.data.entitySchemaField.id,
+      edited,
+    );
   }
 
+  /**
+   * The raw, unresolved value of a schema field property, taken from the config
+   * document so that all configured languages are available for editing.
+   * The runtime schema only holds the text of the currently active language.
+   */
   private rawSchemaValue(property: string): TranslatableText | undefined {
     const value = this.data.entitySchemaField[property];
 
