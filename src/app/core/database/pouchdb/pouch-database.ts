@@ -543,6 +543,9 @@ export class PouchDatabase extends Database {
     });
   }
 
+  /** How long to wait before creating an index again that another client was saving at the same time. */
+  private readonly INDEX_CONFLICT_RETRY_DELAY_MS = 500;
+
   /** Create a query's index (unless it exists already) and run the query through it. */
   private async findIndexed(
     { index, findOptions }: IndexedQuery,
@@ -551,11 +554,24 @@ export class PouchDatabase extends Database {
     const pouchDB = await this.getPouchDBOnceReady();
     // Unlike other writes this is safe to retry like a read: creating an index
     // that already exists changes nothing (CouchDB answers "exists").
-    const created = await this.withReadRetry(() =>
-      pouchDB.createIndex({ index }),
-    ).catch((err) => {
-      throw databaseError(err);
-    });
+    const createIndex = () =>
+      this.withReadRetry(() => pouchDB.createIndex({ index }));
+    const created = await createIndex()
+      .catch(async (err) => {
+        if (!isIndexSaveConflict(err)) {
+          throw err;
+        }
+        // another client (or tab) is saving the same index right now:
+        // once it has, CouchDB answers "exists"
+        Logging.debug("Conflict creating a query index, retrying", err);
+        await new Promise((resolve) =>
+          setTimeout(resolve, this.INDEX_CONFLICT_RETRY_DELAY_MS),
+        );
+        return createIndex();
+      })
+      .catch((err) => {
+        throw databaseError(err);
+      });
     // the installed @types/pouchdb-find does not declare `id`
     return this.findPage({ ...findOptions, use_index: created["id"] }, page);
   }
@@ -750,3 +766,23 @@ export class PouchDatabase extends Database {
 }
 
 export { DatabaseException } from "./database-exception";
+
+/**
+ * Whether creating an index failed because another client saved the same
+ * design document at the same moment: CouchDB answers the `_index` request with
+ * a 500 `error_saving_ddoc` (or a 409 conflict).
+ */
+function isIndexSaveConflict(err: unknown): boolean {
+  const { status, details } = (err ?? {}) as {
+    status?: unknown;
+    details?: { actualResponseBody?: unknown };
+  };
+  if (status === HttpStatusCode.Conflict) {
+    return true;
+  }
+  return (
+    status === HttpStatusCode.InternalServerError &&
+    typeof details?.actualResponseBody === "string" &&
+    details.actualResponseBody.includes("error_saving_ddoc")
+  );
+}

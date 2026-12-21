@@ -810,6 +810,77 @@ describe("RemotePouchDatabase tests", () => {
       });
     });
 
+    it.each([
+      [
+        "a 500 error_saving_ddoc",
+        HttpStatusCode.InternalServerError,
+        {
+          error: "error_saving_ddoc",
+          reason: "Unknown error while saving the design document: conflict",
+        },
+        true,
+      ],
+      [
+        "a 409 conflict",
+        HttpStatusCode.Conflict,
+        { error: "conflict", reason: "Document update conflict." },
+        true,
+      ],
+      [
+        "another 500 (not retried)",
+        HttpStatusCode.InternalServerError,
+        { error: "unknown_error", reason: "function_clause" },
+        false,
+      ],
+    ])(
+      "retries creating an index that another client saves at the same time: %s",
+      async (_case, status, body, retried) => {
+        (database as any).INDEX_CONFLICT_RETRY_DELAY_MS = 0;
+        database.init("");
+
+        let indexRequests = 0;
+        (PouchDB.fetch as Mock).mockImplementation(async (url: string) => {
+          if (url.includes("/_index")) {
+            indexRequests++;
+            return indexRequests === 1
+              ? new Response(JSON.stringify(body), { status })
+              : new Response(
+                  JSON.stringify({
+                    result: "exists",
+                    id: "_design/idx",
+                    name: "idx",
+                  }),
+                  { status: HttpStatusCode.Ok },
+                );
+          }
+          if (url.includes("/_find")) {
+            return new Response(JSON.stringify({ docs: [] }), {
+              status: HttpStatusCode.Ok,
+            });
+          }
+          return new Response("{}", { status: HttpStatusCode.Ok });
+        });
+
+        const result = (database as RemotePouchDatabase).find(
+          "Test",
+          {},
+          undefined,
+          { prop: "name", dir: "asc" },
+        );
+
+        if (retried) {
+          await expect(result).resolves.toEqual(
+            expect.objectContaining({ docs: [] }),
+          );
+          // the sort index twice, then the index of the docs without the sort property
+          expect(indexRequests).toBe(3);
+        } else {
+          await expect(result).rejects.toThrow("Server error response from DB");
+          expect(indexRequests).toBe(1);
+        }
+      },
+    );
+
     it("queries the docs without the sort property through their own partial index, as the sort index skips them", async () => {
       database.init("");
       const pouchDB = (database as any).pouchDB;
