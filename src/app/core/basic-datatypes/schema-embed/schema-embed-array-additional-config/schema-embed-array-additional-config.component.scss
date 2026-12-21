@@ -1,0 +1,11 @@
+@use "variables/sizes";
+
+:host {
+  display: block;
+  margin-bottom: sizes.$regular;
+}
+
+.label {
+  display: block;
+  margin-bottom: sizes.$small;
+}

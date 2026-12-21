@@ -164,6 +164,19 @@ The inner fields are defined in the `additional` config of the field, in the sam
 - Wherever the value is only displayed (e.g. in table columns), the first column's values of the first entries are
   shown (e.g. "Passport, ID Card +1 more"). Hovering shows a preview table with all entries.
 
+**Admin UI**
+
+Admins define the inner fields in [`SchemaEmbedColumnsDialogComponent`](schema-embed/schema-embed-columns-dialog/schema-embed-columns-dialog.component.ts),
+which adds, edits, removes and reorders them (their order is the order of the columns).
+The same popup is opened from the settings of the field in the field editor and from the
+`EmbeddedArrayData` section of the details view, so both configure the columns the same way.
+
+Each inner field is edited in the normal field editor (`AdminEntityFieldComponent`), which is given
+the entries' stand-in record type (`createEmbeddedEntityType`) as its `entityType`. The inner fields
+are that type's schema, so the editor treats them like the fields of a record type - including the
+uniqueness of their ids and labels. Only the options that an inner field does not support yet are
+hidden there ([#4841](https://github.com/Aam-Digital/ndb-core/issues/4841)).
+
 **Inner fields** behave like the fields of a record: they can use any datatype and the same `validators`
 (e.g. `readonlyAfterSet` locks a value once its entry has been saved). Inner fields left empty are not stored.
 Not supported yet:
@@ -171,6 +184,7 @@ Not supported yet:
 - the `uniqueId` validator (ignored for inner fields)
 - default values for new entries
 - file and photo fields ([#4624](https://github.com/Aam-Digital/ndb-core/issues/4624))
+- an embedded table inside an embedded table (not offered in the Admin UI)
 
 **Panel in the entity details**
 
@@ -240,9 +254,9 @@ values of one entry are at the same position in every column. A single embedded 
 `isArray`) is exported as one column per inner field. See
 [`schema-embed-export-columns.ts`](schema-embed/schema-embed-export-columns.ts).
 
-**Not yet configurable in the Admin UI.** The Admin UI cannot configure the inner fields yet
-([#3840](https://github.com/Aam-Digital/ndb-core/issues/3840)), so the type is not offered in its field type
-dropdown (the datatype has no `label`). Define such fields in the config JSON.
+**Not yet configurable in the Admin UI:** the inner fields of a datatype that takes them from a class
+(`embeddedType`, e.g. `attendance`). The columns editor only shows what is in `additional`, so it is not offered
+for those; define their overrides in the config JSON until it handles the effective schema.
 
 **For developers:** a subclass can set `embeddedType` to a class with `@DatabaseField()` annotations instead of (or in
 addition to) defining the inner fields in `additional`; the config is merged over the annotations. See

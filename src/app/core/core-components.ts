@@ -402,4 +402,11 @@ export const coreComponents: ComponentTuple[] = [
         (c) => c.DisplaySchemaEmbedArrayComponent,
       ),
   ],
+  [
+    "SchemaEmbedArrayAdditionalConfig",
+    () =>
+      import("./basic-datatypes/schema-embed/schema-embed-array-additional-config/schema-embed-array-additional-config.component").then(
+        (c) => c.SchemaEmbedArrayAdditionalConfigComponent,
+      ),
+  ],
 ];

@@ -1,5 +1,6 @@
 import {
   isTranslatableText,
+  mergeTranslatableConfig,
   mergeTranslatableValues,
   pickForLocale,
   RawConfig,
@@ -273,6 +274,78 @@ describe("multi-lingual-config", () => {
       );
 
       expect(merged).toEqual(expected);
+    });
+  });
+
+  describe("mergeTranslatableConfig", () => {
+    // the columns of an embedded table, as held in a field's `additional`
+    const rawColumns = {
+      documentType: {
+        dataType: "string",
+        label: { "en-US": "Document Type", de: "Dokumententyp" },
+      },
+      issueDate: {
+        dataType: "date",
+        label: { "en-US": "Issue Date", de: "Ausstellungsdatum" },
+      },
+    };
+
+    it("keeps the other languages of a nested text the admin did not change", () => {
+      // what an en-US admin was shown and saved back, with one label edited
+      const edited = {
+        documentType: { dataType: "string", label: "Document Type" },
+        issueDate: { dataType: "date", label: "Date of Issue" },
+      };
+
+      const merged = mergeTranslatableConfig(
+        rawColumns,
+        edited,
+        "en-US",
+        DEFAULT,
+        LOCALES,
+      );
+
+      expect(merged).toEqual({
+        documentType: {
+          dataType: "string",
+          label: { "en-US": "Document Type", de: "Dokumententyp" },
+        },
+        issueDate: {
+          dataType: "date",
+          label: { "en-US": "Date of Issue", de: "Ausstellungsdatum" },
+        },
+      });
+    });
+
+    it("keeps a column the admin added and drops one they removed", () => {
+      const edited = {
+        documentType: { dataType: "string", label: "Document Type" },
+        documentNumber: { dataType: "string", label: "Number" },
+      };
+
+      const merged = mergeTranslatableConfig(
+        rawColumns,
+        edited,
+        "en-US",
+        DEFAULT,
+        LOCALES,
+      );
+
+      expect(Object.keys(merged)).toEqual(["documentType", "documentNumber"]);
+      expect(merged.documentNumber).toEqual({
+        dataType: "string",
+        label: "Number",
+      });
+    });
+
+    it.each([
+      ["a text instead of an object", "Child", "Child"],
+      ["nothing configured", null, null],
+      ["a list", ["Child", "School"], ["Child", "School"]],
+    ])("returns %s unchanged", (_case, edited, expected) => {
+      expect(
+        mergeTranslatableConfig(rawColumns, edited, "en-US", DEFAULT, LOCALES),
+      ).toEqual(expected);
     });
   });
 
