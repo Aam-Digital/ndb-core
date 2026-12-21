@@ -50,7 +50,12 @@ you can.
    issue / no linked issue.
 3. **Read the diff for bugs.** If the built-in `/code-review` is available (Claude Code),
    run it on the fetched ref (`/code-review pr-<n>`, never with `--comment` or `--fix`)
-   and do not read the diff for general bugs yourself as well. Its list reaches only you,
+   and do not read the diff for general bugs yourself as well. It must not change the
+   user's working copy: if it needs files checked out, use a separate worktree, and
+   compare `git branch --show-current` and `git status` before and after. If it did switch
+   the branch, switch back and tell the user. If you or it ran an experiment to back a
+   finding, the report states what was run, in what order and on which state of the tree
+   (which ref, with or without local changes), or the number is not used as evidence. Its list reaches only you,
    not the user, and it does not verify its findings: check each against the code, drop
    those that do not hold or are in files the PR does not change (see step 1), and
    report the rest like your own. Otherwise read every hunk, plus the whole function
@@ -156,6 +161,13 @@ The report is the overview. Then decide on each item, without losing track of th
   `open`, `fixed (<sha>)`, `commented`, `dismissed: <reason>` or `intended`. Update it after
   each decision. An item can also be refined in a separate conversation ("work on S3 of
   the review of PR 1234"), which updates its status there.
+- **Fix or comment, by default.** On the user's own PR, fix should-fix items directly. On
+  someone else's PR, comment inline, and give a clear, local bug a `suggestion` block.
+  Design or scope questions are always comments, never fixes. A decision per item in the
+  walk-through or by number overrides this default.
+- **Edge cases for testers.** Edge cases that need a tester to try them in the app can also
+  be added to the manual testing steps of the PR description (on the user's own PR), so
+  they are read where testers look. They stay in the report too.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
   anchored at its line and labelled by kind (``**Should fix:** …``, ``**Minor:** …``,
   ``**Edge case to verify:** …``), so each gets its own thread and reply. Inline items get
