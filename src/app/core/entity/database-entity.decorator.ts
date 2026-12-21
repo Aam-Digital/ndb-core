@@ -23,6 +23,28 @@ export class EntityRegistry extends Registry<EntityConstructor> {
     }
     return entities;
   }
+
+  /**
+   * Whether a record type of this id exists and users can select it,
+   * so that a field can be configured to link to it (see {@link getEntityTypes}).
+   * Unlike {@link has}, this does not count the internal, administrative types.
+   */
+  isUserFacing(entityType: string): boolean {
+    return this.getEntityTypes(true).some(
+      ({ value }) => value.ENTITY_TYPE === entityType,
+    );
+  }
+
+  /**
+   * The entity types whose records can be the profile of a user account (`enableUserAccounts`),
+   * in registry order.
+   * `enableUserAccounts` is set from the config, so this is complete only once the config is applied.
+   */
+  getUserAccountTypes(): EntityConstructor[] {
+    return this.getEntityTypes()
+      .map(({ value }) => value)
+      .filter((type) => type.enableUserAccounts);
+  }
 }
 
 export const entityRegistry = new EntityRegistry((key, constructor) => {

@@ -16,6 +16,24 @@ A field can take its value from the records it is linked to, configured as its `
   - it is a one-time copy: the field is compared with the parent only until the record is saved;
   - later changes of the parent are not passed on to it.
 
+Both kinds are stored at the target field. `inherited-field-rules.ts` describes each rule as a data flow from its source
+to its target field, which the update and the hints below use alike. For inherit rules, the link field can point to
+several entity types: the rule then passes on the field of each of them, and a record linking to parents of different
+types inherits the value they share.
+
+## Where the rules are shown
+
+| Place                                   | Source field                                                                                                                                                                                                                                                                | Target field                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Admin field dialog (Advanced Options)   | "Passes its value on to": the target fields; clicking one edits it in a dialog on top, saved together with the admin page (see the [Admin README](../../core/admin/README.md)). Targets on the same record type, and all targets in the public form editor, are only listed | the rule itself (Default Value)                                                                                                 |
+| Form of a saved record (field's button) | ⬆ re-runs the rules of this field for all its related records, whether the field was changed or not                                                                                                                                                                         | ⬇ shows where the value comes from, replaced by a warning icon if it differs from the source; a click resets an inherited value |
+
+The ⬆ button shows for inherit rules without looking up the records that link to the record (that would cost a database
+query per field); if none needs an update, the user is informed. It only shows if the user may update the target field.
+The ⬇ hint of an automation rule only shows in forms of saved records, as no records link to a new one yet. While it
+has no value to reset to (a rule replacing the value, or one collecting values while no linked record has one), it is
+disabled and only says where the value comes from.
+
 ## When related records are updated
 
 After a change is saved, `AutomatedFieldUpdateConfigService` finds the records that the rules affect and shows them in

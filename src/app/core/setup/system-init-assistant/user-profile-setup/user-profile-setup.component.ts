@@ -139,10 +139,7 @@ export class UserProfileSetupComponent implements OnInit {
    * config-applied static that is not set before that.
    */
   private getUserEntityTypes(): EntityConstructor[] {
-    return this.entityRegistry
-      .getEntityTypes()
-      .filter(({ value }) => value.enableUserAccounts)
-      .map(({ value }) => value);
+    return this.entityRegistry.getUserAccountTypes();
   }
 
   async selectType(type: EntityConstructor) {

@@ -27,6 +27,7 @@ import { ActivatedRoute } from "@angular/router";
 import { of } from "rxjs";
 import { EntitySchemaField } from "../../entity/schema/entity-schema-field";
 import { AdminEntityLinkedRecordsComponent } from "./admin-entity-linked-records/admin-entity-linked-records.component";
+import { AdminEntityService } from "../admin-entity.service";
 import { AdminEntitySectionsService } from "./admin-entity-sections.service";
 import { DynamicComponentConfig } from "../../config/dynamic-components/dynamic-component-config.interface";
 
@@ -49,6 +50,12 @@ describe("AdminEntityComponent", () => {
 
     @DatabaseField({ label: "Name" })
     name: string;
+  }
+
+  @DatabaseEntity("AdminRelatedTest")
+  class AdminRelatedTestEntity extends Entity {
+    @DatabaseField({ label: "Related" })
+    related: string;
   }
 
   beforeEach(() => {
@@ -140,6 +147,36 @@ describe("AdminEntityComponent", () => {
     // cleanup
     AdminTestEntity.schema.delete("testCancelField");
   });
+
+  it.each([
+    ["save", "Changed"],
+    ["cancel", "Related"],
+  ] as const)(
+    "should include other entity types edited from the page on %s",
+    async (action, expectedLabel) => {
+      const adminEntityService = TestBed.inject(AdminEntityService);
+      adminEntityService.updateSchemaField(AdminRelatedTestEntity, "related", {
+        label: "Changed",
+      });
+      adminEntityService.relatedEntityModified.next(AdminRelatedTestEntity);
+
+      await component[action]();
+
+      expect(AdminRelatedTestEntity.schema.get("related").label).toBe(
+        expectedLabel,
+      );
+      const savedConfig = entityMapper.get(
+        Config.ENTITY_TYPE,
+        Config.CONFIG_KEY,
+      ) as Config;
+      expect(
+        savedConfig.data["entity:AdminRelatedTest"]?.attributes.related.label,
+      ).toBe(action === "save" ? "Changed" : undefined);
+
+      // cleanup
+      AdminRelatedTestEntity.schema.set("related", { label: "Related" });
+    },
+  );
 
   it("should show a section registered by a feature module when its nav item is clicked", () => {
     TestBed.inject(AdminEntitySectionsService).addSections({

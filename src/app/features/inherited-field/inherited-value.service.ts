@@ -1,3 +1,4 @@
+import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
 import { inject, Injectable, Signal, signal } from "@angular/core";
 import { AbstractControl } from "@angular/forms";
 import { EntitySchemaField } from "../../core/entity/schema/entity-schema-field";
@@ -69,6 +70,7 @@ export class InheritedValueService extends DefaultValueStrategy {
   override readonly mode = "inherited-field";
 
   private readonly entitySchemaService = inject(EntitySchemaService);
+  private readonly entityRegistry = inject(EntityRegistry);
   private readonly automatedFieldUpdateConfigService = inject(
     AutomatedFieldUpdateConfigService,
   );
@@ -330,9 +332,16 @@ export class InheritedValueService extends DefaultValueStrategy {
       (form.entity.isNew &&
         !!getRuleForNewRecord(field, form.entity.getConstructor()));
     if (!showsParentValue) {
-      return isCollectingFromLinkedRecords(field)
-        ? this.getCollectedValuesUiHint(form, field, defaultConfig)
-        : undefined;
+      if (isCollectingFromLinkedRecords(field)) {
+        return this.getCollectedValuesUiHint(form, field, defaultConfig);
+      }
+      if (defaultConfig.sourceReferenceEntity) {
+        // only for saved records in forms initialized with default values (not e.g. new records or when merging records)
+        return this.valuesFromLinkingRecords.has(form)
+          ? this.getUpdatedFromLinkingRecordsUiHint(defaultConfig)
+          : undefined;
+      }
+      return undefined;
     }
 
     // only watched for inheritance configs and values copied into new records (not other automation rules)
@@ -373,8 +382,27 @@ export class InheritedValueService extends DefaultValueStrategy {
   }
 
   /**
+   * Hint for a field that the records linking to this record update when their value changes (an automation rule),
+   * without a value to sync from.
+   * Not shown for a source type that is no longer configured.
+   */
+  private getUpdatedFromLinkingRecordsUiHint(
+    config: DefaultValueConfigInheritedField,
+  ): DefaultValueHint | undefined {
+    if (!this.entityRegistry.has(config.sourceReferenceEntity)) {
+      return;
+    }
+    return {
+      inheritedFromField: config.sourceReferenceField,
+      isEmpty: true,
+      updatedFromType: config.sourceReferenceEntity,
+    };
+  }
+
+  /**
    * Hint for a field collecting the values of all records that link to this entity.
-   * No hint is shown as long as there are no values of linked records to sync from.
+   * As long as no linked record has a value to sync from, the hint only says where the values come from.
+   * No hint is shown if the linked records are not loaded (e.g. new records or loading failed).
    */
   private getCollectedValuesUiHint<T extends Entity>(
     form: EntityForm<T>,
@@ -384,8 +412,11 @@ export class InheritedValueService extends DefaultValueStrategy {
     const collectedValues = this.valuesFromLinkingRecords
       .get(form)
       ?.get(field.id);
-    if (!collectedValues?.length) {
+    if (!collectedValues) {
       return;
+    }
+    if (collectedValues.length === 0) {
+      return this.getUpdatedFromLinkingRecordsUiHint(config);
     }
 
     return {

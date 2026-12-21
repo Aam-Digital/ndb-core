@@ -7,13 +7,11 @@ import {
   OnInit,
   signal,
   viewChild,
-  WritableSignal,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { Entity, EntityConstructor } from "../../../entity/model/entity";
+import { EntityConstructor } from "../../../entity/model/entity";
 import {
   MAT_DIALOG_DATA,
-  MatDialog,
   MatDialogModule,
   MatDialogRef,
 } from "@angular/material/dialog";
@@ -30,10 +28,6 @@ import {
 } from "@angular/forms";
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { MatTabsModule } from "@angular/material/tabs";
-import {
-  MatSlideToggleModule,
-  MatSlideToggleChange,
-} from "@angular/material/slide-toggle";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { MatTooltipModule } from "@angular/material/tooltip";
@@ -41,11 +35,9 @@ import { BasicAutocompleteComponent } from "../../../common-components/basic-aut
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
 import { EntityDatatype } from "../../../basic-datatypes/entity/entity.datatype";
-import { ConfigurableEnumService } from "../../../basic-datatypes/configurable-enum/configurable-enum.service";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
-import { ConfigureEnumPopupComponent } from "../../../basic-datatypes/configurable-enum/configure-enum-popup/configure-enum-popup.component";
-import { ConfigurableEnum } from "../../../basic-datatypes/configurable-enum/configurable-enum";
 import { EntityConfigService } from "../../../entity/entity-config.service";
+import { RulesUsingFieldComponent } from "#src/app/features/inherited-field/rules-using-field/rules-using-field.component";
 import { TranslatableTextInputComponent } from "../../../config/translatable-text-input/translatable-text-input.component";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import {
@@ -60,20 +52,12 @@ import { uniquePropertyValidator } from "app/core/common-components/entity-form/
 import { ConfigureEntityFieldValidatorComponent } from "./configure-entity-field-validator/configure-entity-field-validator.component";
 import { FormValidatorConfig } from "app/core/common-components/entity-form/dynamic-form-validators/form-validator-config";
 import { AnonymizeOptionsComponent } from "./anonymize-options/anonymize-options.component";
-import { MatCheckbox, MatCheckboxChange } from "@angular/material/checkbox";
+import { MatCheckbox } from "@angular/material/checkbox";
 import { AdminDefaultValueComponent } from "../../../default-values/admin-default-value/admin-default-value.component";
-import { EntityTypeSelectComponent } from "app/core/entity/entity-type-select/entity-type-select.component";
 import { AdminSearchableCheckboxComponent } from "./admin-searchable-checkbox/admin-searchable-checkbox.component";
 import { SimpleDropdownValue } from "app/core/common-components/basic-autocomplete/simple-dropdown-value.interface";
-import { ConfirmationDialogService } from "app/core/common-components/confirmation-dialog/confirmation-dialog.service";
-import { YesNoButtons } from "app/core/common-components/confirmation-dialog/confirmation-dialog/confirmation-dialog.component";
-import { AttendanceDatatype } from "#src/app/features/attendance/model/attendance.datatype";
 import { asArray } from "app/utils/asArray";
-import { DateRangeDatatype } from "../../../basic-datatypes/date-range/date-range.datatype";
-import { DateRangeFilterConfigOption } from "../../../entity-list/EntityListConfig";
-import { LongTextDatatype } from "../../../basic-datatypes/string/long-text.datatype";
-import { JsonEditorService } from "../../json-editor/json-editor.service";
-import { FaDynamicIconComponent } from "../../../common-components/fa-dynamic-icon/fa-dynamic-icon.component";
+import { ConfigureFieldAdditionalComponent } from "./configure-field-additional/configure-field-additional.component";
 
 /**
  * Dialog data for AdminEntityFieldComponent
@@ -108,13 +92,13 @@ export interface AdminEntityFieldData {
     "../../../common-components/entity-form/entity-form/entity-form.component.scss",
   ],
   imports: [
+    RulesUsingFieldComponent,
     MatDialogModule,
     MatButtonModule,
     DialogCloseComponent,
     MatInputModule,
     FormsModule,
     MatTabsModule,
-    MatSlideToggleModule,
     ReactiveFormsModule,
     FontAwesomeModule,
     MatTooltipModule,
@@ -124,10 +108,9 @@ export interface AdminEntityFieldData {
     AnonymizeOptionsComponent,
     MatCheckbox,
     AdminDefaultValueComponent,
-    EntityTypeSelectComponent,
     AdminSearchableCheckboxComponent,
     TranslatableTextInputComponent,
-    FaDynamicIconComponent,
+    ConfigureFieldAdditionalComponent,
   ],
 })
 export class AdminEntityFieldComponent implements OnInit {
@@ -135,13 +118,9 @@ export class AdminEntityFieldComponent implements OnInit {
   private dialogRef = inject<MatDialogRef<any>>(MatDialogRef);
   private fb = inject(FormBuilder);
   private allDataTypes = inject(DefaultDatatype);
-  private configurableEnumService = inject(ConfigurableEnumService);
   private entityRegistry = inject(EntityRegistry);
-  private dialog = inject(MatDialog);
-  private readonly confirmationDialog = inject(ConfirmationDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly entityConfigService = inject(EntityConfigService);
-  private readonly jsonEditorService = inject(JsonEditorService);
   private readonly labelValue = signal<TranslatableText | undefined>(undefined);
 
   /** the label text of the active language, for display outside the form field */
@@ -171,10 +150,7 @@ export class AdminEntityFieldComponent implements OnInit {
     this.additionalForm.valueChanges,
     { initialValue: this.additionalForm.value },
   );
-  typeAdditionalOptions: SimpleDropdownValue[] = [];
   dataTypes: SimpleDropdownValue[] = [];
-  entityAdditionalMultiSelect: WritableSignal<boolean> = signal(false);
-  attendanceParticipantTypesForm = new FormControl<string[]>([]);
 
   /** the data type selected in the form, for the validator settings that depend on it */
   readonly selectedDataType = signal<string>(
@@ -198,11 +174,6 @@ export class AdminEntityFieldComponent implements OnInit {
       return this.entityRegistry.get(types[0]);
     });
 
-  /** whether a "date-range" field offers predefined periods (`additional` is not an empty list) */
-  datePresetsOffered: WritableSignal<boolean> = signal(true);
-  /** the periods that were configured for the field, to offer them again after they were switched off */
-  private customDatePresets: DateRangeFilterConfigOption[] | undefined;
-
   /**
    * dataTypes for which a field can hold multiple values (`isArray`),
    * so that the "allow multiple values" option is offered to the user.
@@ -211,28 +182,6 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigurableEnumDatatype.dataType,
     EntityDatatype.dataType,
   ];
-
-  /**
-   * dataTypes whose `additional` options have no specific UI here yet
-   * and can be edited as raw JSON instead, with an example of the options shown as tooltip.
-   */
-  private static readonly RAW_JSON_ADDITIONAL_DATATYPES: Record<
-    string,
-    string
-  > = {
-    [LongTextDatatype.dataType]: $localize`Advanced settings for this field as JSON. For example, ${'{"rows": 10, "maxRows": 30}'}:EXAMPLE_JSON: makes the text box in forms at least 10 lines high (instead of 4), growing with its text up to 30 lines (instead of 20).`,
-  };
-
-  /**
-   * Tooltip with an example of the `additional` options, if the selected dataType offers to edit them as raw JSON
-   * (undefined otherwise).
-   */
-  protected readonly rawJsonAdditionalTooltip = computed<string | undefined>(
-    () =>
-      AdminEntityFieldComponent.RAW_JSON_ADDITIONAL_DATATYPES[
-        this.selectedDataType()
-      ],
-  );
 
   ngOnInit() {
     this.entityType = this.data.entityType;
@@ -358,36 +307,17 @@ export class AdminEntityFieldComponent implements OnInit {
         // labelShort should never be empty string, in that case it has to be removed so that label works as fallback
         this.schemaFieldsForm.get("labelShort").setValue(null);
       });
-    // Sync attendance participant type selection back to additionalForm in nested format
-    this.attendanceParticipantTypesForm.valueChanges
-      .pipe(
-        filter(
-          () => this.schemaFieldsForm.get("dataType").value === "attendance",
-        ),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((types) => {
-        this.additionalForm.setValue(this.buildAttendanceAdditional(types));
-      });
-
-    const initialDataType = this.schemaFieldsForm.get("dataType").value;
-    if (
-      [
-        ConfigurableEnumDatatype.dataType,
-        EntityDatatype.dataType,
-        AttendanceDatatype.dataType,
-        DateRangeDatatype.dataType,
-      ].includes(initialDataType)
-    ) {
-      this.updateDataTypeAdditional(initialDataType);
-    }
-    // for other dataTypes (e.g. "schema-embed-array") this dialog has no UI for `additional`:
-    // keep it as is when opening, so that saving does not wipe it. It is only reset on a dataType change.
+    // `additional` is kept as it is when opening, so that saving does not wipe it:
+    // it is only reset when the type changes, and then filled by that type's own settings component.
     this.schemaFieldsForm
       .get("dataType")
-      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .valueChanges.pipe(
+        // re-selecting the same type must not reset the settings it already has
+        filter((v) => v !== this.selectedDataType()),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((v) => {
-        this.updateDataTypeAdditional(v);
+        // `additional` is reset and validated where it is edited (ConfigureFieldAdditionalComponent)
         this.resetIsArrayIfUnsupported(v);
         this.selectedDataType.set(v);
       });
@@ -457,9 +387,6 @@ export class AdminEntityFieldComponent implements OnInit {
 
   objectToLabel = (v: SimpleDropdownValue) => v?.label;
   objectToValue = (v: SimpleDropdownValue) => v?.value;
-  createNewAdditionalOption: (input: string) => SimpleDropdownValue;
-  createNewAdditionalOptionAsync = async (input) =>
-    this.createNewAdditionalOption(input);
 
   /**
    * Whether the user can choose to hold multiple values in one field of the given dataType,
@@ -499,236 +426,6 @@ export class AdminEntityFieldComponent implements OnInit {
     isArrayControl.setValue(null);
   }
 
-  private updateDataTypeAdditional(
-    dataType: string,
-    newAdditional: any = this.data.entitySchemaField.additional,
-  ) {
-    this.resetAdditional();
-
-    if (dataType === ConfigurableEnumDatatype.dataType) {
-      this.initAdditionalForEnum(
-        typeof newAdditional === "string" ? newAdditional : undefined,
-      );
-    } else if (dataType === EntityDatatype.dataType) {
-      this.initAdditionalForEntityRef(newAdditional);
-    } else if (dataType === AttendanceDatatype.dataType) {
-      this.initAdditionalForAttendance(newAdditional);
-    } else if (dataType === DateRangeDatatype.dataType) {
-      this.initAdditionalForDateRange(newAdditional);
-    }
-
-    // hasInnerType: [ArrayDatatype.dataType].includes(d.dataType),
-
-    // TODO: this mapping of having an "additional" schema should probably become part of Datatype classes
-  }
-
-  /** Edit the `additional` options of the field as raw JSON, for dataTypes without a specific UI for them. */
-  editAdditionalAsJson() {
-    this.jsonEditorService
-      .openJsonEditorDialog(this.additionalForm.value ?? {})
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((result) => {
-        if (result === null || result === undefined) {
-          // cancelled
-          return;
-        }
-        const isEmptyObject =
-          typeof result === "object" &&
-          !Array.isArray(result) &&
-          Object.keys(result).length === 0;
-        this.additionalForm.setValue(isEmptyObject ? null : result);
-      });
-  }
-
-  private initAdditionalForEnum(newAdditional?: string) {
-    this.typeAdditionalOptions = this.configurableEnumService
-      .listEnums()
-      .map((x) => ({
-        label: Entity.extractEntityIdFromId(x), // TODO: add human-readable label to configurable-enum entities
-        value: Entity.extractEntityIdFromId(x),
-      }));
-    this.additionalForm.addValidators(Validators.required);
-
-    this.createNewAdditionalOption = (text) => ({
-      value: generateIdFromLabel(text),
-      label: text,
-    });
-
-    if (newAdditional) {
-      this.additionalForm.setValue(newAdditional);
-    } else if (this.schemaFieldsForm.get("label").value) {
-      // when switching to enum datatype in the form, if unset generate a suggested enum-id immediately
-      const newOption = this.createNewAdditionalOption(
-        // resolve first: `generateIdFromLabel` returns undefined for a per-language map
-        resolveLocaleText(this.schemaFieldsForm.get("label").value),
-      );
-      this.typeAdditionalOptions.push(newOption);
-      this.additionalForm.setValue(newOption.value);
-    }
-  }
-
-  private initAdditionalForEntityRef(newAdditional?: string | string[]) {
-    this.additionalForm.addValidators(Validators.required);
-    this.entityAdditionalMultiSelect.set(Array.isArray(newAdditional));
-
-    if (Array.isArray(newAdditional)) {
-      const validValues = newAdditional.filter((value) =>
-        this.isValidEntityType(value),
-      );
-      this.additionalForm.setValue(validValues);
-      return;
-    }
-
-    if (this.isValidEntityType(newAdditional)) {
-      this.additionalForm.setValue(newAdditional);
-    }
-  }
-
-  private resetAdditional() {
-    this.additionalForm.removeValidators(Validators.required);
-    this.additionalForm.reset(null);
-    this.typeAdditionalOptions = [];
-    this.createNewAdditionalOption = undefined;
-    this.entityAdditionalMultiSelect.set(false);
-    this.attendanceParticipantTypesForm.reset([]);
-    this.datePresetsOffered.set(true);
-    this.customDatePresets = undefined;
-  }
-
-  private initAdditionalForAttendance(newAdditional?: any) {
-    // Extract participant types from the nested additional format
-    let participantTypes: string[] = [];
-    if (newAdditional?.participant?.additional) {
-      const raw = newAdditional.participant.additional;
-      participantTypes = Array.isArray(raw) ? [...raw] : [raw];
-    }
-
-    const validValues = participantTypes.filter((value) =>
-      this.isValidEntityType(value),
-    );
-
-    if (validValues.length > 0) {
-      this.additionalForm.setValue(
-        this.buildAttendanceAdditional(validValues, newAdditional),
-      );
-    }
-
-    // not emitted: `additional` already holds these types, with the rest of its config
-    this.attendanceParticipantTypesForm.setValue(validValues, {
-      emitEvent: false,
-    });
-  }
-
-  private initAdditionalForDateRange(newAdditional?: unknown) {
-    if (!Array.isArray(newAdditional)) {
-      return;
-    }
-    this.additionalForm.setValue(newAdditional);
-    this.datePresetsOffered.set(newAdditional.length > 0);
-    this.customDatePresets =
-      newAdditional.length > 0 ? newAdditional : undefined;
-  }
-
-  /** An empty list switches the predefined periods off, no value brings back the default (or the configured) ones. */
-  onDatePresetsChange(change: MatCheckboxChange) {
-    this.datePresetsOffered.set(change.checked);
-    this.additionalForm.setValue(
-      change.checked ? (this.customDatePresets ?? null) : [],
-    );
-  }
-
-  /**
-   * The `additional` of an attendance field with the given participant types,
-   * keeping the other config of its embedded fields (e.g. set in the JSON config).
-   */
-  private buildAttendanceAdditional(
-    types: string[],
-    previous = this.additionalForm.value,
-  ): object | null {
-    if (!types || types.length === 0) {
-      return null;
-    }
-
-    const base =
-      typeof previous === "object" && !Array.isArray(previous)
-        ? previous
-        : undefined;
-    const { validators, ...participant } = base?.participant ?? {};
-    const { selectionCondition, ...otherValidators } = validators ?? {};
-    const sameTypes =
-      JSON.stringify(asArray(participant.additional ?? [])) ===
-      JSON.stringify(types);
-    const keptValidators = {
-      ...otherValidators,
-      // a selection filter refers to fields of the previous participant types
-      ...(sameTypes && selectionCondition ? { selectionCondition } : {}),
-    };
-    return {
-      ...base,
-      participant: {
-        ...participant,
-        dataType: "entity",
-        additional: types,
-        ...(Object.keys(keptValidators).length > 0
-          ? { validators: keptValidators }
-          : {}),
-      },
-    };
-  }
-
-  private isValidEntityType(type: string): boolean {
-    return this.entityRegistry
-      .getEntityTypes(true)
-      .some((x) => x.value.ENTITY_TYPE === type);
-  }
-
-  async onEntityAdditionalSelectionModeChange(change: MatSlideToggleChange) {
-    if (
-      this.schemaFieldsForm.get("dataType")?.value !== EntityDatatype.dataType
-    ) {
-      change.source.checked = this.entityAdditionalMultiSelect();
-      return;
-    }
-
-    const isMulti = change.checked;
-
-    if (this.entityAdditionalMultiSelect() === isMulti) {
-      return;
-    }
-
-    const currentValue = this.additionalForm.value;
-
-    if (isMulti) {
-      this.entityAdditionalMultiSelect.set(true);
-      this.additionalForm.setValue(currentValue ? [currentValue] : []);
-      return;
-    }
-
-    // Switching to single-select with 0 or 1 values - no confirmation needed
-    if (!Array.isArray(currentValue) || currentValue.length <= 1) {
-      this.entityAdditionalMultiSelect.set(false);
-      this.additionalForm.setValue(
-        Array.isArray(currentValue) ? (currentValue[0] ?? null) : null,
-      );
-      return;
-    }
-
-    // Switching to single-select with multiple values - ask for confirmation
-    const confirmed = await this.confirmationDialog.getConfirmation(
-      $localize`:Entity field config switch mode title:Switch to single selection?`,
-      $localize`:Entity field config switch mode body:You selected multiple target record types. Switching to single selection will clear this selection. Continue?`,
-      YesNoButtons,
-    );
-
-    if (confirmed) {
-      this.entityAdditionalMultiSelect.set(false);
-      this.additionalForm.setValue(null);
-    } else {
-      // cancelled: reset the toggle and keep checked
-      change.source.checked = true;
-    }
-  }
-
   async save() {
     this.form.markAllAsTouched();
     // Recalculates the value and validation status of the control, also updates the value and validity of its ancestors.
@@ -749,22 +446,6 @@ export class AdminEntityFieldComponent implements OnInit {
     if (this.form.invalid || settingsInvalid) return;
     this.data.entitySchemaField.id = this.fieldIdForm.getRawValue();
     this.dialogRef.close(this.data.entitySchemaField);
-  }
-
-  openEnumOptions(event: Event) {
-    event.stopPropagation(); // do not open the autocomplete dropdown when clicking the settings icon
-
-    let enumEntity = this.configurableEnumService.getEnum(
-      this.additionalForm.value,
-    );
-    if (!enumEntity) {
-      // if the user makes changes, the dialog component itself is saving the new entity to the database already
-      enumEntity = new ConfigurableEnum(this.additionalForm.value);
-    }
-    this.dialog.open(ConfigureEnumPopupComponent, {
-      data: enumEntity,
-      disableClose: true,
-    });
   }
 
   resetToBaseFieldSettings() {

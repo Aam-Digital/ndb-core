@@ -1,0 +1,74 @@
+name: Help Center Pull
+# Opens a pull request with the edits made to Help Center articles in Chatwoot (help.aam-digital.com) since the last
+# sync, e.g. when the workflow "Help Center Push" failed because of such an edit. Started by hand ("Run workflow").
+# Articles changed both here and in Chatwoot are skipped and listed in the pull request.
+# Uses the same environment as help-center-push.yml. See doc/help-center/README.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the branch
+  pull-requests: write
+
+concurrency:
+  group: help-center-pull
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    environment: help-center
+    defaults:
+      run:
+        shell: bash # with pipefail, so that a failed pull fails the job
+    steps:
+      - name: Checkout repository files
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-progress
+
+      - name: Pull the articles from Chatwoot
+        env:
+          CHATWOOT_API_TOKEN: ${{ secrets.CHATWOOT_API_TOKEN }}
+          CHATWOOT_ACCOUNT_ID: ${{ vars.CHATWOOT_ACCOUNT_ID }}
+        # never --force: changes of the repository that are not pushed yet are kept
+        run: npm run --silent cli -- help-center pull 2>&1 | tee "$RUNNER_TEMP/pull.log"
+
+      - name: Open a pull request with the changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # a new branch for each run, so commits added to an earlier pull request are not overwritten
+          BRANCH: help-center-pull-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          { echo '```'; cat "$RUNNER_TEMP/pull.log"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/log.md"
+          git add doc/help-center
+          if git diff --cached --quiet; then
+            echo "Nothing to pull." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          {
+            echo "Edits made to Help Center articles in Chatwoot since the last sync."
+            echo
+            echo "**Close and reopen this pull request to run the checks:** they do not start for one opened by a workflow."
+            echo
+            cat "$RUNNER_TEMP/log.md"
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git commit --message "docs(help-center): pull edits made in Chatwoot"
+          gh auth setup-git
+          git push origin "$BRANCH"
+          gh pr create --base master --head "$BRANCH" \
+            --title "docs(help-center): pull edits made in Chatwoot" \
+            --body-file "$RUNNER_TEMP/body.md" | tee -a "$GITHUB_STEP_SUMMARY"
