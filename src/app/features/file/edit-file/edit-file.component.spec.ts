@@ -203,6 +203,17 @@ describe("EditFileComponent", () => {
     expect(mockFileService.uploadFile).not.toHaveBeenCalled();
   });
 
+  it("should not upload a newly selected file with the same name as the stored file if the form is canceled", () => {
+    setupComponent("image.jpg");
+    component.formControl.enable();
+
+    component.onFileSelected(new File(["x"], "image.jpg"));
+    cancelForm();
+
+    expect(component.formControl.value).toEqual("image.jpg");
+    expect(mockFileService.uploadFile).not.toHaveBeenCalled();
+  });
+
   it("should remove a file if the file input was cleared and saved", () => {
     mockFileService.removeFile.mockReturnValue(of({ ok: true }));
     setupComponent(file.name);

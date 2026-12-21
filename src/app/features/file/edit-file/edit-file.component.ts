@@ -123,6 +123,12 @@ export class EditFileComponent
       )
       .subscribe((value) => {
         this.hasControlValue.set(!!value);
+        // a value set from outside (e.g. the form being reset on "Cancel") discards a pending change,
+        // even if it is the same file name as the newly selected file.
+        // (Disabling the control on save also emits a value change, with the control already disabled.)
+        if (this.formControl.enabled) {
+          this.discardPendingChange();
+        }
       });
   }
 
@@ -135,9 +141,15 @@ export class EditFileComponent
   async onFileSelected(file: File) {
     // directly reset input so subsequent selections with the same name also trigger the change event
     this.fileUploadInput.nativeElement.value = "";
-    this.selectedFile = file;
     this.formControl.markAsDirty();
     this.formControl.setValue(file.name);
+    // set after the value, because any value change discards a pending change
+    this.selectedFile = file;
+  }
+
+  private discardPendingChange() {
+    this.selectedFile = undefined;
+    this.removeClicked = false;
   }
 
   protected saveNewFile(file: File) {
@@ -227,8 +239,8 @@ export class EditFileComponent
   delete() {
     this.formControl.markAsDirty();
     this.formControl.setValue(undefined);
-    this.selectedFile = undefined;
-    // remove is only necessary if an initial value was set
+    // set after the value, because any value change discards a pending change
+    // (remove is only necessary if an initial value was set)
     this.removeClicked = true;
   }
 
