@@ -83,8 +83,7 @@ reviewers keep finding on top of that.
 
 A PR that touches deleting or overwriting data (records or files), sync/replication, login and tokens,
 or permissions gets these extra checks on top of the list above. Each can be checked in
-the diff. A recent data-loss incident came from several of these together, while each
-part looked fine in its own review (see Aam-Digital/replication-backend#425).
+the diff.
 
 - **Swallowed errors.** An empty `catch {}` or `.catch(() => {})`, a failed lookup that
   goes on with empty defaults (no projects, no roles), stale state kept with only a
