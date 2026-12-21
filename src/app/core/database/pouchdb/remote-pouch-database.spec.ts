@@ -810,6 +810,59 @@ describe("RemotePouchDatabase tests", () => {
       });
     });
 
+    it("asks again for the sort index if another client created the same index at the same moment", async () => {
+      database.init("");
+      const pouchDB = (database as any).pouchDB;
+
+      let sortIndexCalls = 0;
+      const createIndexSpy = vi
+        .spyOn(pouchDB, "createIndex")
+        .mockImplementation(async (opts: any) => {
+          if (opts.index.name === "Test_name" && ++sortIndexCalls === 1) {
+            // what CouchDB answers to the second of two concurrent requests
+            throw new ServerError("Server error response from DB", {
+              status: HttpStatusCode.InternalServerError,
+              details: {
+                actualResponseBody:
+                  '{"error":"error_saving_ddoc","reason":"Encountered a conflict while saving the design document."}',
+              },
+            });
+          }
+          return { result: "exists", id: "_design/idx", name: opts.index.name };
+        });
+      vi.spyOn(pouchDB, "find").mockResolvedValue({ docs: [] });
+
+      await (database as RemotePouchDatabase).find("Test", {}, undefined, {
+        prop: "name",
+        dir: "asc",
+      });
+
+      expect(
+        createIndexSpy.mock.calls.filter(
+          ([opts]: any) => opts.index.name === "Test_name",
+        ),
+      ).toHaveLength(2);
+    });
+
+    it("fails if creating the sort index fails with another server error", async () => {
+      database.init("");
+      const pouchDB = (database as any).pouchDB;
+      const createIndexSpy = vi.spyOn(pouchDB, "createIndex").mockRejectedValue(
+        new ServerError("Server error response from DB", {
+          status: HttpStatusCode.InternalServerError,
+          details: { actualResponseBody: '{"error":"internal_server_error"}' },
+        }),
+      );
+
+      await expect(
+        (database as RemotePouchDatabase).find("Test", {}, undefined, {
+          prop: "name",
+          dir: "asc",
+        }),
+      ).rejects.toThrow();
+      expect(createIndexSpy).toHaveBeenCalledTimes(1);
+    });
+
     it("queries the docs without the sort property through their own partial index, as the sort index skips them", async () => {
       database.init("");
       const pouchDB = (database as any).pouchDB;
