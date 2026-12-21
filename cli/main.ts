@@ -4,6 +4,7 @@ import { Command } from "commander";
 import { registerCheckCommand } from "./commands/check.js";
 import { registerCouchdbCommand } from "./commands/couchdb.js";
 import { registerCredentialsCommand } from "./commands/credentials.js";
+import { registerHelpCenterCommand } from "./commands/help-center.js";
 import { registerMigrateCommand } from "./commands/migrate.js";
 import { registerStatisticsCommand } from "./commands/statistics.js";
 
@@ -39,6 +40,7 @@ registerMigrateCommand(program);
 registerCouchdbCommand(program);
 registerCredentialsCommand(program);
 registerStatisticsCommand(program);
+registerHelpCenterCommand(program);
 
 // ─── Bootstrap ───────────────────────────────────────────────────────────────
 

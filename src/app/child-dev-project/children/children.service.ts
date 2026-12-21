@@ -4,6 +4,7 @@ import { ChildSchoolRelation } from "./model/childSchoolRelation";
 import { DatabaseIndexingService } from "../../core/entity/database-indexing/database-indexing.service";
 import { Entity } from "../../core/entity/model/entity";
 import { groupBy } from "../../utils/utils";
+import { asArray } from "../../utils/asArray";
 
 @Injectable({ providedIn: "root" })
 export class ChildrenService {
@@ -47,7 +48,8 @@ export class ChildrenService {
     const active = relations.filter(
       (r) => !r.inactive && r.isActiveAt(new Date()),
     );
-    child["schoolId"] = active.map((r) => r.schoolId);
+    // schoolId may be configured as multi-select (isArray), so flatten all linked schools
+    child["schoolId"] = active.flatMap((r) => asArray(r.schoolId));
     if (active.length > 0) {
       child["schoolClass"] = active[0]["schoolClass"];
     }
@@ -64,7 +66,7 @@ export class ChildrenService {
             };
             const start = new Date(doc.start || '3000-01-01').getTime();
             emit([doc.childId, start]);
-            emit([doc.schoolId, start]);
+            [].concat(doc.schoolId).forEach((schoolId) => emit([schoolId, start]));
             return;
           }`,
         },

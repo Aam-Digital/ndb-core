@@ -115,6 +115,43 @@ describe("ChildrenService", () => {
     expect(child3["schoolId"]).toEqual(["School:1"]);
   });
 
+  describe("schoolId configured as multi-select", () => {
+    it("lists the linked schools of all active relations as a flat list", async () => {
+      const multiSchool = new ChildSchoolRelation();
+      multiSchool.childId = "Child:2";
+      (multiSchool as Entity)["schoolId"] = ["School:1", "School:2"];
+      const singleSchool = new ChildSchoolRelation();
+      singleSchool.childId = "Child:2";
+      singleSchool.schoolId = "School:3";
+      vi.spyOn(service, "queryRelations").mockResolvedValue([
+        multiSchool,
+        singleSchool,
+      ]);
+
+      const child2 = await service.getChild("Child:2");
+
+      expect(child2["schoolId"]).toEqual(["School:1", "School:2", "School:3"]);
+    });
+
+    it("finds a relation through each of its linked schools", async () => {
+      await TestBed.inject(DatabaseResolverService)
+        .getDatabase()
+        .put({
+          _id: "ChildSchoolRelation:multi",
+          childId: "Child:2",
+          schoolId: ["School:1", "School:2"],
+          start: "2020-01-01",
+        });
+
+      for (const school of ["School:1", "School:2"]) {
+        const relations = await service.queryRelations(school);
+        expect(relations.map((r) => r.getId())).toContain(
+          "ChildSchoolRelation:multi",
+        );
+      }
+    });
+  });
+
   it("should get the relations for a child in sorted order", async () => {
     const relations = await service.queryRelations("Child:3");
 
