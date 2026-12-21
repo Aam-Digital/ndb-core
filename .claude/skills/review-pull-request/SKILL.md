@@ -169,8 +169,8 @@ The report is the overview. Then decide on each item, without losing track of th
   be added to the manual testing steps of the PR description (on the user's own PR), so
   they are read where testers look. They stay in the report too.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
-  anchored at its line and labelled by kind (``**Should fix:** …``, ``**Minor:** …``,
-  ``**Edge case to verify:** …``), so each gets its own thread and reply. Inline items get
+  anchored at its line and labelled by kind (`**Should fix:** …`, `**Minor:** …`,
+  `**Edge case to verify:** …`), so each gets its own thread and reply. Inline items get
   answers, a list of bullets in one top-level comment mostly does not. Keep the review body
   to the linked-issue part and one line saying the comments are AI-assisted and checked by
   the poster. For a small, self-contained fix, add a GitHub `suggestion` block the author
