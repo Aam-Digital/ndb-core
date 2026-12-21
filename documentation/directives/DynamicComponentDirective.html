@@ -333,7 +333,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-2" colspan="2">
-                                    <div class="io-line">Defined in <a href="" data-line="38" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component.directive.ts:38</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component.directive.ts:40</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -373,7 +373,7 @@
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="27" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component.directive.ts:27</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="28" class="link-to-prism">src/app/core/config/dynamic-components/dynamic-component.directive.ts:28</a></div>
                         </td>
                     </tr>
 
@@ -392,6 +392,7 @@
   Input,
   OnChanges,
   OnDestroy,
+  PendingTasks,
   Type,
   ViewContainerRef,
   inject,
@@ -414,6 +415,7 @@ import { Logging } from &quot;../../logging/logging.service&quot;;
 export class DynamicComponentDirective implements OnChanges, OnDestroy {
   viewContainerRef &#x3D; inject(ViewContainerRef);
   private components &#x3D; inject(ComponentRegistry);
+  private readonly pendingTasks &#x3D; inject(PendingTasks);
   private isDestroyed &#x3D; false;
   /**
    * Tracks the latest async load request.
@@ -426,7 +428,10 @@ export class DynamicComponentDirective implements OnChanges, OnDestroy {
   @Input() appDynamicComponent: DynamicComponentConfig;
 
   ngOnChanges() {
-    return this.loadDynamicComponent();
+    // Angular does not track a dynamic import itself: as a pending task, the load is part of
+    // &#x60;whenStable()&#x60;, which tests rely on to find the component once it is created.
+    const loaded &#x3D; this.pendingTasks.add();
+    return this.loadDynamicComponent().finally(loaded);
   }
 
   ngOnDestroy(): void {
