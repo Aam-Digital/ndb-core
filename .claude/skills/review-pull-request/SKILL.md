@@ -71,7 +71,7 @@ you can.
    pattern on purpose, and do not skip one because it "looks irrelevant" before you
    have looked. If the PR touches deleting data, sync/replication, login and tokens, or
    permissions, also run the [risky changes](patterns.md#risky-changes) checks there and
-   say in the summary that it needs a second reviewer.
+   flag it in the summary for an additional critical review by a core maintainer.
 5. **Report** in the format below and nothing else, and write the same report to
    `.review/pr-<n>.md` (git ignores `.review/`). On a re-review, update that file instead of
    starting a new one: keep the IDs and statuses of earlier items and add new items with the

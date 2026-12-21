@@ -105,7 +105,7 @@ Each part of such a change can look fine on its own and still cause problems tog
 
 For these PRs:
 
-- Ask a second team member to review the PR as well.
+- Flag the PR for an additional critical review by a core maintainer, and name the risky areas it touches.
 - Go through the [risky changes checklist](https://github.com/Aam-Digital/ndb-core/blob/master/.claude/skills/review-pull-request/patterns.md#risky-changes):
   swallowed errors, expired or missing login, unusual input, deletions the server did not confirm, and tests of the whole chain.
 - Try the scenario with the app, replication-backend and CouchDB together, not only through unit tests.

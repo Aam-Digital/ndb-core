@@ -106,5 +106,6 @@ and reviewed on its own (see Aam-Digital/replication-backend#425).
   with (app + replication-backend + CouchDB), not only unit tests with mocks. A few
   scenario tests are worth more than many generated unit tests. For generated tests,
   review the list of scenarios they cover rather than every line (see #4339).
-- **Second reviewer.** Such a PR should get a second reviewer before merge. Say so in
-  the report's summary.
+- **Critical review by a core maintainer.** Flag such a PR in the report's summary as
+  needing an additional critical review by a core maintainer before merge, with the
+  risky areas it touches, so they know where to look.
