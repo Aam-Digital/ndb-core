@@ -48,7 +48,7 @@ const TOKEN_REFRESH_RETRY_DELAYS_MS = [2_000, 5_000];
 
 /**
  * Minimum remaining lifetime (in seconds) requested when refreshing the
- * token in the background. Matches keycloak-js's `updateToken(minValidity)`
+ * token, in the background and before PouchDB requests. Matches keycloak-js's `updateToken(minValidity)`
  * argument.
  */
 const TOKEN_MIN_VALIDITY_SECONDS = 30;
@@ -437,7 +437,45 @@ export class KeycloakAuthService {
   }
 
   /**
+   * Make sure the cached {@link accessToken} is valid for at least
+   * {@link TOKEN_MIN_VALIDITY_SECONDS} before it is sent with a request,
+   * refreshing it first if needed.
+   *
+   * Requests through Angular's `HttpClient` get this from keycloak-angular's bearer
+   * interceptor; requests that bypass `HttpClient` (e.g. the PouchDB `fetch`)
+   * have to call this before {@link addAuthHeader}, otherwise they may send a token
+   * that expired while the background refresh had not run yet (e.g. after the device slept).
+   *
+   * Parallel calls share one refresh. Never rejects: if the token cannot be refreshed
+   * (e.g. offline), the cached token is kept and the server's 401 triggers the re-login.
+   */
+  ensureValidToken = reuseFirstAsync(async (): Promise<void> => {
+    if (
+      !this.accessToken ||
+      !this.keycloak.isLoggedIn() ||
+      !this.keycloak.isTokenExpired(TOKEN_MIN_VALIDITY_SECONDS)
+    ) {
+      return;
+    }
+
+    try {
+      await firstValueFrom(
+        keycloakOperation(() =>
+          this.keycloak.updateToken(TOKEN_MIN_VALIDITY_SECONDS),
+        ),
+      );
+      await this.cacheCurrentToken();
+    } catch (err) {
+      Logging.debug(
+        "token refresh before request failed; sending cached token",
+        err,
+      );
+    }
+  });
+
+  /**
    * Add the Bearer auth header to a existing header object.
+   * For requests outside of Angular's `HttpClient`, call {@link ensureValidToken} first.
    * @param headers
    */
   addAuthHeader(headers: any) {

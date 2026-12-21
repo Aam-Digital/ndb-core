@@ -28,6 +28,8 @@ type KeycloakServiceMock = {
   login: Mock;
   init: Mock;
   logout: Mock;
+  isLoggedIn: Mock;
+  isTokenExpired: Mock;
   keycloakEvents$: Subject<KeycloakEvent>;
 };
 
@@ -66,6 +68,8 @@ describe("KeycloakAuthService", () => {
       login: vi.fn(),
       init: vi.fn(),
       logout: vi.fn(),
+      isLoggedIn: vi.fn().mockReturnValue(true),
+      isTokenExpired: vi.fn().mockReturnValue(false),
       keycloakEvents$: new Subject(),
     };
     mockKeycloak.getToken.mockResolvedValue(keycloakToken);
@@ -141,6 +145,57 @@ describe("KeycloakAuthService", () => {
     const objHeaders = {};
     service.addAuthHeader(objHeaders);
     expect(objHeaders["Authorization"]).toBe(`Bearer ${keycloakToken}`);
+  });
+
+  describe("ensureValidToken (before requests bypassing HttpClient)", () => {
+    const refreshedToken = "refreshed-token";
+
+    beforeEach(async () => {
+      await service.login();
+      mockKeycloak.updateToken.mockClear();
+    });
+
+    it("refreshes an expiring cached token so the next auth header carries the new one", async () => {
+      mockKeycloak.isTokenExpired.mockReturnValue(true);
+      mockKeycloak.getToken.mockResolvedValue(refreshedToken);
+
+      await service.ensureValidToken();
+
+      const headers = new Headers();
+      service.addAuthHeader(headers);
+      expect(mockKeycloak.updateToken).toHaveBeenCalledWith(30);
+      expect(headers.get("Authorization")).toBe(`Bearer ${refreshedToken}`);
+    });
+
+    it("shares one refresh between parallel requests", async () => {
+      mockKeycloak.isTokenExpired.mockReturnValue(true);
+
+      await Promise.all([
+        service.ensureValidToken(),
+        service.ensureValidToken(),
+        service.ensureValidToken(),
+      ]);
+
+      expect(mockKeycloak.updateToken).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not contact Keycloak while the token is still valid", async () => {
+      await service.ensureValidToken();
+
+      expect(mockKeycloak.updateToken).not.toHaveBeenCalled();
+    });
+
+    it("keeps the cached token if the refresh fails (e.g. offline)", async () => {
+      mockKeycloak.isTokenExpired.mockReturnValue(true);
+      mockKeycloak.updateToken.mockRejectedValue(
+        new TypeError("Failed to fetch"),
+      );
+      mockKeycloak.getToken.mockResolvedValue(refreshedToken);
+
+      await expect(service.ensureValidToken()).resolves.toBeUndefined();
+
+      expect(service.accessToken).toBe(keycloakToken);
+    });
   });
 
   it("resetKeycloakInit clears the memoised init so the next call re-runs init", async () => {

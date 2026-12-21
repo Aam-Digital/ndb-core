@@ -50,6 +50,7 @@ describe("RemotePouchDatabase tests", () => {
     mockAuthService = {
       login: vi.fn(),
       addAuthHeader: vi.fn(),
+      ensureValidToken: vi.fn().mockResolvedValue(undefined),
     };
     mockAuthService.addAuthHeader.mockImplementation(() => {});
     // Prevent real HTTP requests from PouchDB during tests
@@ -96,6 +97,24 @@ describe("RemotePouchDatabase tests", () => {
     expect(PouchDB.fetch).toHaveBeenCalledTimes(2);
     expect(mockAuthService.login).toHaveBeenCalled();
     expect(mockAuthService.addAuthHeader).toHaveBeenCalledTimes(2);
+  });
+
+  it("makes sure the token is valid before adding the auth header to a request", async () => {
+    database.init("");
+    const calls: string[] = [];
+    mockAuthService.ensureValidToken.mockImplementation(async () => {
+      calls.push("ensureValidToken");
+    });
+    mockAuthService.addAuthHeader.mockImplementation(() =>
+      calls.push("addAuthHeader"),
+    );
+
+    await (database as any).defaultFetch(
+      `${environment.DB_PROXY_PREFIX}/unit-test-db/Entity:ABC`,
+      { headers: {} },
+    );
+
+    expect(calls).toEqual(["ensureValidToken", "addAuthHeader"]);
   });
 
   it("should set ngsw-bypass header on fetch requests", async () => {
