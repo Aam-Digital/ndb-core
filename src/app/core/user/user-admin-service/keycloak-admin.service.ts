@@ -24,17 +24,26 @@ import { SessionType } from "../../session/session-type";
  *     - "(realm-management) manage-users"
  *     - "(realm-management) view-realm" (to access roles)
  *     - ... these can be added as "Associated Roles" to the "account_manager" role so that they do not have to be assigned individually
+ * - Realm role "aam-all-roles" with every role of the app as a child, mapped into the token of client "app"
+ *   (ndb-setup creates both); a role created here is added to it
  */
 @Injectable({ providedIn: "root" })
 export class KeycloakAdminService extends UserAdminService {
   private http = inject(HttpClient);
   private baseLocale = inject(LOCALE_ID);
 
-  // These roles are created by Keycloak automatically and should not be added or removed from users.
+  /**
+   * Has every role of the app as a child. Without Keycloak's deprecated "Full scope allowed" switch,
+   * a token of the "app" client only carries the roles that are children of this one.
+   */
+  private static readonly APP_ROLES_COMPOSITE = "aam-all-roles";
+
+  // Technical roles (from Keycloak or the server setup) that are not added to or removed from users.
   private static readonly KEYCLOAK_DEFAULT_ROLES = [
     "default-roles",
     "offline_access",
     "uma_authorization",
+    KeycloakAdminService.APP_ROLES_COMPOSITE,
   ];
 
   private readonly keycloakUrl: string;
@@ -324,7 +333,6 @@ export class KeycloakAdminService extends UserAdminService {
         description: role.description,
       })
       .pipe(
-        map(() => undefined),
         catchError((originalError) =>
           throwError(() => {
             if (originalError?.status === 409) {
@@ -336,6 +344,29 @@ export class KeycloakAdminService extends UserAdminService {
             return this.transformStandardError(originalError);
           }),
         ),
+        switchMap(() => this.addToAppRoles(role.name)),
+      );
+  }
+
+  private addToAppRoles(roleName: string): Observable<void> {
+    return this.http
+      .get<Role>(`${this.keycloakUrl}/roles/${encodeURIComponent(roleName)}`)
+      .pipe(
+        switchMap((created) =>
+          this.http
+            .post(
+              `${this.keycloakUrl}/roles/${KeycloakAdminService.APP_ROLES_COMPOSITE}/composites`,
+              [created],
+            )
+            .pipe(
+              catchError((err) =>
+                // a realm set up without it still puts every role into the token
+                err?.status === 404 ? of(undefined) : throwError(() => err),
+              ),
+            ),
+        ),
+        map(() => undefined),
+        catchError((err) => throwError(() => this.transformStandardError(err))),
       );
   }
 
