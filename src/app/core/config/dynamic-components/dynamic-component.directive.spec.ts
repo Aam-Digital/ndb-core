@@ -1,5 +1,10 @@
 import { TestBed } from "@angular/core/testing";
-import { Component, ViewContainerRef, input } from "@angular/core";
+import {
+  ApplicationRef,
+  Component,
+  ViewContainerRef,
+  input,
+} from "@angular/core";
 import { DynamicComponentDirective } from "./dynamic-component.directive";
 import { ComponentRegistry } from "../../../dynamic-components";
 import { Logging } from "../../logging/logging.service";
@@ -136,6 +141,31 @@ describe("DynamicComponentDirective", () => {
       { component: "EditAge", id: "some-entity-id" },
     );
     expect(mockContainer.createComponent).not.toHaveBeenCalled();
+  });
+
+  it("should keep the application unstable until the component is created", async () => {
+    directive.appDynamicComponent = { component: "TestComp" };
+    let resolveComponent: (component: any) => void;
+    mockRegistry.get.mockReturnValue(
+      () =>
+        new Promise<any>((resolve) => {
+          resolveComponent = resolve;
+        }),
+    );
+
+    const loadPromise = directive.ngOnChanges();
+    let stable = false;
+    const whenStable = TestBed.inject(ApplicationRef)
+      .whenStable()
+      .then(() => (stable = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(stable).toBe(false);
+
+    resolveComponent({} as any);
+    await whenStable;
+
+    expect(mockContainer.createComponent).toHaveBeenCalled();
+    await loadPromise;
   });
 
   it("should skip component creation if destroyed before async load resolves", async () => {
