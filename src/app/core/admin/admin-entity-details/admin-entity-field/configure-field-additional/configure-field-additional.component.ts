@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  PendingTasks,
   signal,
   untracked,
 } from "@angular/core";
@@ -46,6 +47,7 @@ export class ConfigureFieldAdditionalComponent {
   private readonly schemaService = inject(EntitySchemaService);
   private readonly components = inject(ComponentRegistry);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pendingTasks = inject(PendingTasks);
 
   /**
    * the `additional` config of the field, as the datatype's component writes it.
@@ -116,13 +118,18 @@ export class ConfigureFieldAdditionalComponent {
    * The settings component is loaded from the registry asynchronously, and the one of the
    * previous datatype is still displayed until it is there. This waits for it, to not treat
    * what that outgoing component holds as the settings of the new datatype.
+   *
+   * The load is a pending task, as Angular does not track a dynamic import itself,
+   * so that `whenStable()` (which tests rely on) includes it.
    */
   private awaitSettingsComponent() {
     effect(() => {
       const name = this.configComponent()?.component;
       this.settingsLoaded.set(!name);
       if (name) {
-        untracked(() => this.loadSettingsComponent(name));
+        untracked(() =>
+          this.pendingTasks.run(() => this.loadSettingsComponent(name)),
+        );
       }
     });
   }
