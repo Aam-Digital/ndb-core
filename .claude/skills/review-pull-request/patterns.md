@@ -82,30 +82,24 @@ reviewers keep finding on top of that.
 ## Risky changes
 
 A PR that touches deleting data (records or files), sync/replication, login and tokens,
-or permissions gets these extra checks on top of the list above. A recent data-loss
-incident came from several of these patterns together, while each part had been tested
-and reviewed on its own (see Aam-Digital/replication-backend#425).
+or permissions gets these extra checks on top of the list above. Each can be checked in
+the diff. A recent data-loss incident came from several of these together, while each
+part looked fine in its own review (see Aam-Digital/replication-backend#425).
 
-- **Swallowed errors (fail-open).** Error handling that turns a failure into a different,
-  valid-looking state instead of failing: an empty `catch {}` or `.catch(() => {})`, a
-  failed lookup that goes on with empty defaults (no projects, no roles), an invalid
-  login treated as anonymous, stale state kept with only a warning, or a lower log level
-  on a path that drops or deletes data. Here an error should fail the request or
-  operation and be logged at error level.
-- **Expired or missing login.** What happens when the token is expired, missing or
-  invalid in the middle of an operation, e.g. during a long sync? Request paths can use
-  different tokens (PouchDB sync vs. `HttpClient`), so check each of them.
-- **Unusual input.** IDs and names from users or URLs are encoded or validated before
-  they are used to build a URL, query or file name: `..`, `/`, encoded slashes, empty
-  values.
-- **Can it delete data?** Check whether a deletion can follow from a derived or local
-  event (a local purge, a synthetic `_deleted` change, an undo, an import) instead of a
-  deletion the server confirmed. Delete server-side data only after the server has
-  confirmed the deletion, with a grace period where Undo or a restore needs it.
-- **Whole-chain test.** A test covers the change together with the parts it interacts
-  with (app + replication-backend + CouchDB), not only unit tests with mocks. A few
-  scenario tests are worth more than many generated unit tests. For generated tests,
-  review the list of scenarios they cover rather than every line (see #4339).
-- **Critical review by a core maintainer.** Flag such a PR in the report's summary as
-  needing an additional critical review by a core maintainer before merge, with the
-  risky areas it touches, so they know where to look.
+- **Swallowed errors.** An empty `catch {}` or `.catch(() => {})`, a failed lookup that
+  goes on with empty defaults (no projects, no roles), stale state kept with only a
+  warning, or a log level lowered on a path that drops or deletes data. On these paths
+  an error should fail the operation and be logged as an error.
+- **"No access" is not "no data".** A 401, an expired token or an anonymous answer must
+  not be read as "the user may see nothing" or "the record is gone". Look at what the
+  changed code does with such a response.
+- **Unencoded input.** IDs and field names from the request or the user that go into a
+  URL, query or file name are encoded or validated (`..`, `/`, empty values).
+- **Deletions from local events.** Flag any deletion of server data that follows from a
+  local or derived event (a local purge, a synthetic `_deleted` change, an undo, an
+  import) and ask how the server's state is confirmed first.
+- **A test for the failure path.** Besides the normal case, a test covers the failure the
+  change handles (error response, expired token, missing record), with responses shaped
+  as the real system sends them, e.g. a deleted row from CouchDB's `_all_docs`.
+- **Core maintainer review.** Flag the PR in the report's summary for an additional
+  critical review by a core maintainer, and name the risky areas it touches.

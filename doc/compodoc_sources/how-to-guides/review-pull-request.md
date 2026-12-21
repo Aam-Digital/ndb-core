@@ -107,8 +107,7 @@ For these PRs:
 
 - Flag the PR for an additional critical review by a core maintainer, and name the risky areas it touches.
 - Go through the [risky changes checklist](https://github.com/Aam-Digital/ndb-core/blob/master/.claude/skills/review-pull-request/patterns.md#risky-changes):
-  swallowed errors, expired or missing login, unusual input, deletions the server did not confirm, and tests of the whole chain.
-- Try the scenario with the app, replication-backend and CouchDB together, not only through unit tests.
+  swallowed errors, "no access" read as "no data", unencoded input, deletions from local events, and a test for the failure path.
 
 ## Finish up
 
