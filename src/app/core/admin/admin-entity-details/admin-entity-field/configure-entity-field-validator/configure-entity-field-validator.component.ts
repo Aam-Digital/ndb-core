@@ -20,6 +20,7 @@ import { MatSelectModule } from "@angular/material/select";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { EntitySchemaField } from "app/core/entity/schema/entity-schema-field";
 import { EntityConstructor } from "app/core/entity/model/entity";
+import { isEmbeddedEntityType } from "app/core/entity/model/embedded-entity";
 import {
   FormValidatorConfig,
   WARNING_ONLY_KEY,
@@ -114,11 +115,14 @@ export class ConfigureEntityFieldValidatorComponent {
     additional: this.additional() ?? this.entitySchemaField()?.additional,
   }));
 
-  private readonly applicableRules = computed(() =>
-    [...this.validators.rules.values()].filter((rule) =>
-      rule.appliesTo(this.datatype(), this.currentField()),
-    ),
-  );
+  private readonly applicableRules = computed(() => {
+    const editsEntry = isEmbeddedEntityType(this.entityType());
+    return [...this.validators.rules.values()].filter(
+      (rule) =>
+        rule.appliesTo(this.datatype(), this.currentField()) &&
+        (!editsEntry || rule.supportedInEntries),
+    );
+  });
 
   private readonly applicableKeys = computed(
     () => new Set(this.applicableRules().map((rule) => rule.key)),

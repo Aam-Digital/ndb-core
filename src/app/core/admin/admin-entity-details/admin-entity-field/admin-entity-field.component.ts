@@ -38,6 +38,7 @@ import { DefaultDatatype } from "../../../entity/default-datatype/default.dataty
 import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
 import { EntityDatatype } from "../../../basic-datatypes/entity/entity.datatype";
 import { SchemaEmbedDatatype } from "../../../basic-datatypes/schema-embed/schema-embed.datatype";
+import { FileDatatype } from "#src/app/features/file/file.datatype";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
 import { EntityConfigService } from "../../../entity/entity-config.service";
 import { RulesUsingFieldComponent } from "#src/app/features/inherited-field/rules-using-field/rules-using-field.component";
@@ -65,6 +66,17 @@ import { ConfigureFieldAdditionalComponent } from "./configure-field-additional/
 /** Columns are stored under their ids as the keys of one object, which sorts a number to the front. */
 const idIsNotOnlyDigits: ValidatorFn = (control) =>
   /^\d+$/.test(control.value ?? "") ? { onlyDigitsId: true } : null;
+
+/**
+ * Whether a column of this type works in an entry of an embedded table: entries cannot hold
+ * entries of their own, and a file is attached to a record, which an entry is not
+ * (see the basic-datatypes README).
+ */
+function supportedInEntries(datatype: DefaultDatatype): boolean {
+  return !(
+    datatype instanceof SchemaEmbedDatatype || datatype instanceof FileDatatype
+  );
+}
 
 /** An entry uses some ids for its own API (e.g. `isNew`), where it cannot hold a value. */
 const idIsNotReserved =
@@ -150,7 +162,7 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigureEntityFieldValidatorComponent,
   );
 
-  /** the index of the shown tab: 0 "Basics", 1 "Advanced Options", 2 "Validation" */
+  /** the index of the shown tab: 0 "Basics", then "Advanced Options" and "Validation" (see {@link validationTab}) */
   protected readonly selectedTab = signal(0);
 
   /**
@@ -409,10 +421,7 @@ export class AdminEntityFieldComponent implements OnInit {
   private initAvailableDatatypes(dataTypes: DefaultDatatype[]) {
     this.dataTypes = dataTypes
       .filter((d) => d.label !== DefaultDatatype.label) // hide "internal" technical dataTypes that did not define a human-readable label
-      // a table of entries cannot hold another table of entries inside its entries
-      .filter(
-        (d) => !this.editsInnerField || !(d instanceof SchemaEmbedDatatype),
-      )
+      .filter((d) => !this.editsInnerField || supportedInEntries(d))
       .map((d) => ({
         label: d.label,
         value: d.dataType,

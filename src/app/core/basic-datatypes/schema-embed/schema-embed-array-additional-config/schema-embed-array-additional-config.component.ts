@@ -4,8 +4,7 @@ import {
   DestroyRef,
   inject,
   input,
-  OnInit,
-  signal,
+  linkedSignal,
 } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -38,9 +37,7 @@ import {
   templateUrl: "./schema-embed-array-additional-config.component.html",
   styleUrl: "./schema-embed-array-additional-config.component.scss",
 })
-export class SchemaEmbedArrayAdditionalConfigComponent
-  implements AdditionalConfigComponent<SchemaEmbedDatatypeAdditional>, OnInit
-{
+export class SchemaEmbedArrayAdditionalConfigComponent implements AdditionalConfigComponent<SchemaEmbedDatatypeAdditional> {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -50,8 +47,8 @@ export class SchemaEmbedArrayAdditionalConfigComponent
   /** the field that is edited, for the title of the popup */
   readonly field = input<EntitySchemaField>();
 
-  /** the configured columns, as a signal so that the summary follows what the popup applies */
-  private readonly columns = signal<SchemaEmbedDatatypeAdditional | null>(null);
+  /** the configured columns, set by the popup so that the summary follows what it applies */
+  private readonly columns = linkedSignal(() => this.formControl().value);
 
   /** the labels of the configured columns, in display order */
   protected readonly columnLabels = computed(() =>
@@ -59,10 +56,6 @@ export class SchemaEmbedArrayAdditionalConfigComponent
       ([id, column]) => resolveLocaleText(column?.label) ?? id,
     ),
   );
-
-  ngOnInit() {
-    this.columns.set(this.formControl().value);
-  }
 
   protected async openColumnsDialog() {
     const data: SchemaEmbedColumnsDialogData = {

@@ -183,7 +183,8 @@ Not supported yet:
 
 - the `uniqueId` validator (ignored for inner fields)
 - default values for new entries
-- file and photo fields ([#4624](https://github.com/Aam-Digital/ndb-core/issues/4624))
+- file and photo fields, which are attached to a record rather than to an entry, so the Admin UI
+  does not offer them as a column type ([#4624](https://github.com/Aam-Digital/ndb-core/issues/4624))
 - an embedded table inside an embedded table (not offered in the Admin UI)
 
 **Panel in the entity details**

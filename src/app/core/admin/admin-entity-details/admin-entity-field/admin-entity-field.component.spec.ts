@@ -28,6 +28,7 @@ import { ConfirmationDialogService } from "app/core/common-components/confirmati
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { AttendanceDatatype } from "#src/app/features/attendance/model/attendance.datatype";
+import { FileDatatype } from "#src/app/features/file/file.datatype";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
@@ -95,6 +96,7 @@ describe("AdminEntityFieldComponent", () => {
         { provide: ConfirmationDialogService, useValue: confirmationDialog },
         { provide: JsonEditorService, useValue: mockJsonEditor },
         { provide: DefaultDatatype, useClass: AttendanceDatatype, multi: true },
+        { provide: DefaultDatatype, useClass: FileDatatype, multi: true },
       ],
     });
     // the components that edit the settings of the validation rules
@@ -970,6 +972,25 @@ describe("AdminEntityFieldComponent", () => {
         expect(component.fieldIdForm.hasError("onlyDigitsId")).toBe(rejected);
       },
     );
+
+    it("does not offer types that an entry cannot hold", async () => {
+      await recreateComponentWithData({ dataType: "string" });
+      // both are offered for a field of a record type
+      expect(component.dataTypes.map((t) => t.value)).toEqual(
+        expect.arrayContaining(["file", "attendance"]),
+      );
+
+      await recreateComponentWithData(
+        { dataType: "string" },
+        columnsOf("documentType"),
+      );
+
+      const offered = component.dataTypes.map((t) => t.value);
+      // entries cannot hold entries of their own, and a file is attached to a record
+      expect(offered).not.toContain("attendance");
+      expect(offered).not.toContain("file");
+      expect(offered).toContain("string");
+    });
 
     it.each([
       // an entry is wrapped as an EmbeddedEntity, whose own members cannot hold a value
