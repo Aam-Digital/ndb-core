@@ -362,6 +362,29 @@ export class DefaultDatatype<EntityType = any, DBType = any> {
   importConfigComponent?: string;
 
   /**
+   * Name in the `ComponentRegistry` of the admin component that edits the `additional` config
+   * of a field of this datatype (see `AdditionalConfigComponent`).
+   * Without one, the field editor offers no settings for `additional`.
+   */
+  additionalConfigComponent?: string;
+
+  /**
+   * Explains the `additional` config of this datatype to admins,
+   * passed to the {@link additionalConfigComponent} as its `description`.
+   */
+  additionalConfigDescription?: string;
+
+  /**
+   * Whether a field of this datatype is unusable without its `additional` config
+   * (e.g. a dropdown without a set of options, a link without a record type).
+   *
+   * The field editor then requires it, independently of the settings component:
+   * that component is loaded asynchronously, so a field could otherwise be saved
+   * before it appears, or if it fails to load at all.
+   */
+  additionalConfigRequired: boolean = false;
+
+  /**
    * A dialog component in which the import transformation is configured
    * (see {@link MappingDialogData} for the data it receives).
    *

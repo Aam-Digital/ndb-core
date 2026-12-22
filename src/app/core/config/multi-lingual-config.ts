@@ -10,8 +10,15 @@
 export type TranslatableText = string | Record<string, string>;
 
 /** Names of the config properties that hold a user-facing text. */
-type TranslatableTextProperty =
-  "label" | "labelShort" | "labelPlural" | "description" | "title" | "header";
+export const TRANSLATABLE_TEXT_PROPERTIES = [
+  "label",
+  "labelShort",
+  "labelPlural",
+  "description",
+  "title",
+  "header",
+] as const;
+type TranslatableTextProperty = (typeof TRANSLATABLE_TEXT_PROPERTIES)[number];
 
 /**
  * Config as it is stored, before it is resolved to the active language: every

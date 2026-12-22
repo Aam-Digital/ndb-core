@@ -153,6 +153,25 @@ describe("EntityFieldLabelComponent", () => {
     expect(spanElement).toBeFalsy();
   });
 
+  it("should update the label on every schema update", () => {
+    @DatabaseEntity("RelabelledEntity")
+    class RelabelledEntity extends Entity {
+      @DatabaseField({ label: "Original" })
+      name: string;
+    }
+    fixture.componentRef.setInput("field", "name");
+    fixture.componentRef.setInput("entityType", RelabelledEntity);
+    fixture.detectChanges();
+
+    for (const label of ["First rename", "Second rename"]) {
+      RelabelledEntity.schema.set("name", { label });
+      schemaUpdateSubject.next();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent.trim()).toBe(label);
+    }
+  });
+
   it("should update when field changes", () => {
     // Set initial field
     fixture.componentRef.setInput("field", "name");

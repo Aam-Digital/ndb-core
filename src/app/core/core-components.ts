@@ -16,6 +16,13 @@ export const coreComponents: ComponentTuple[] = [
       ),
   ],
   [
+    "ConfigurableEnumAdditionalConfig",
+    () =>
+      import("./basic-datatypes/configurable-enum/configurable-enum-additional-config/configurable-enum-additional-config.component").then(
+        (c) => c.ConfigurableEnumAdditionalConfigComponent,
+      ),
+  ],
+  [
     "Form",
     () =>
       import("./entity-details/form/form.component").then(
@@ -27,6 +34,13 @@ export const coreComponents: ComponentTuple[] = [
     () =>
       import("./basic-datatypes/entity/edit-entity/edit-entity.component").then(
         (c) => c.EditEntityComponent,
+      ),
+  ],
+  [
+    "EntityAdditionalConfig",
+    () =>
+      import("./basic-datatypes/entity/entity-additional-config/entity-additional-config.component").then(
+        (c) => c.EntityAdditionalConfigComponent,
       ),
   ],
   [
@@ -90,6 +104,13 @@ export const coreComponents: ComponentTuple[] = [
     () =>
       import("./basic-datatypes/date-range/edit-date-range/edit-date-range.component").then(
         (c) => c.EditDateRangeComponent,
+      ),
+  ],
+  [
+    "DateRangeAdditionalConfig",
+    () =>
+      import("./basic-datatypes/date-range/date-range-additional-config/date-range-additional-config.component").then(
+        (c) => c.DateRangeAdditionalConfigComponent,
       ),
   ],
   [

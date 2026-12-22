@@ -141,18 +141,12 @@ export class NotificationSettingsComponent {
 
       if (!userEntityId) {
         // rules about the current user need a user entity linked to the account
+        // (the backend skips such rules, so they would never notify)
         templateRules = templateRules.filter(
           (rule) => !JSON.stringify(rule).includes(PLACEHOLDERS.CURRENT_USER),
         );
       }
-
-      // replace user entity in template rules
-      templateRules = JSON.parse(
-        JSON.stringify(templateRules).replaceAll(
-          PLACEHOLDERS.CURRENT_USER,
-          userEntityId,
-        ),
-      );
+      // `$current_user` is kept as it is and resolved by the backend at runtime
 
       config = new NotificationConfig(this.userId);
       config.notificationRules = templateRules;
@@ -160,7 +154,7 @@ export class NotificationSettingsComponent {
       Logging.debug("No NotificationConfig template found");
 
       // use fixed default config as fallback
-      config = generateDefaultNotificationConfig(this.userId, userEntityId);
+      config = generateDefaultNotificationConfig(this.userId, !!userEntityId);
     }
 
     const saved = await this.saveNotificationConfig(config);
@@ -288,9 +282,12 @@ export class NotificationSettingsComponent {
   }
 }
 
-function generateDefaultNotificationConfig(userId: string, userEntity: string) {
+function generateDefaultNotificationConfig(
+  userId: string,
+  hasLinkedUserEntity: boolean,
+) {
   const config = new NotificationConfig(userId);
-  if (!userEntity) {
+  if (!hasLinkedUserEntity) {
     // all default rules are about the current user and need a linked user entity
     config.notificationRules = [];
     return config;
@@ -302,7 +299,7 @@ function generateDefaultNotificationConfig(userId: string, userEntity: string) {
       notificationType: "entity_change",
       entityType: "Todo",
       changeType: ["created", "updated"],
-      conditions: { assignedTo: { $elemMatch: userEntity } },
+      conditions: { assignedTo: { $elemMatch: PLACEHOLDERS.CURRENT_USER } },
       enabled: true,
     },
     {
@@ -310,7 +307,7 @@ function generateDefaultNotificationConfig(userId: string, userEntity: string) {
       notificationType: "entity_change",
       entityType: "Note",
       changeType: ["created", "updated"],
-      conditions: { authors: { $elemMatch: userEntity } },
+      conditions: { authors: { $elemMatch: PLACEHOLDERS.CURRENT_USER } },
       enabled: false,
     },
   ];

@@ -514,7 +514,9 @@ export async function loadApp(page: Page, entities?: Entity[]) {
 
   // Setting up the demo system (importing the base config and, without `entities`,
   // generating the default demo data) takes 5-10s on a CI runner shared by two workers.
-  await page.getByText("Start Exploring").click({ timeout: 30_000 });
+  // The "Start Exploring" button is located by its container, as its text is translated
+  // when the app runs in another language.
+  await page.locator(".demo-actions button").click({ timeout: 30_000 });
 }
 
 /**

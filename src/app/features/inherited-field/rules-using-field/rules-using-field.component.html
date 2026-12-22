@@ -1,0 +1,54 @@
+@if (rules().length > 0) {
+  <div class="margin-top-small margin-bottom-small">
+    <div class="rules-title" i18n>Passes its value on to</div>
+    <ul class="margin-top-x-small remove-margin-bottom padding-start-regular">
+      @for (r of rules(); track r.entityType.ENTITY_TYPE + r.fieldId) {
+        <li class="margin-bottom-x-small">
+          <!-- a field of this same record type is edited on this admin page itself, not in a nested dialog -->
+          @if (readonly() || r.entityType === entityType()) {
+            <div>
+              {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
+              <app-entity-field-label
+                [field]="r.fieldId"
+                [entityType]="r.entityType"
+              ></app-entity-field-label>
+            </div>
+          } @else {
+            <button
+              mat-button
+              type="button"
+              (click)="editTargetField(r)"
+              matTooltip="Edit the target field, where the rule is configured. Changes are saved together with this page."
+              i18n-matTooltip
+            >
+              {{ r.entityType.ENTITY_TYPE | entityTypeLabel }} ›
+              <app-entity-field-label
+                [field]="r.fieldId"
+                [entityType]="r.entityType"
+              ></app-entity-field-label>
+              <app-fa-dynamic-icon
+                icon="pen-to-square"
+                class="margin-start-x-small"
+              ></app-fa-dynamic-icon>
+            </button>
+          }
+          <div class="hint-text">
+            @if (r.kind === "inherit") {
+              <span i18n
+                >to the records that link here in their field "{{
+                  r.rule.sourceReferenceField | entityFieldLabel: r.entityType
+                }}"</span
+              >
+            } @else {
+              <span i18n
+                >to the records linked in the field "{{
+                  r.rule.sourceReferenceField | entityFieldLabel: entityType()
+                }}"</span
+              >
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+}

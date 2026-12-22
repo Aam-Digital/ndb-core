@@ -69,3 +69,12 @@ reviewers keep finding on top of that.
     classes, and the component `.scss` only what no global class gives (e.g.
     `min-width: 0` for a flex child). See the
     [UX guidelines](doc/compodoc_sources/concepts/ux-guidelines.md#styling).
+19. **Existing service or schema feature already does this?** Before accepting new code,
+    look for a service, util or schema/config option that already covers it, and use that
+    instead of a parallel implementation.
+20. **Two flags or states that could be one.** A new boolean or state next to an existing
+    one that always changes together with it, or can be derived from it. Merge them so
+    invalid combinations cannot exist.
+21. **Names, docs and comments no longer true.** After the change, the names, JSDoc,
+    comments and user-facing docs around it still describe what the code does, and no
+    stale wording is left behind.

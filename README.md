@@ -129,11 +129,13 @@ A feature usually goes through them in this order: use cases, prototype, plan, t
 | `review-pull-request`    | Review a pull request                                          |
 | `refactor-clean-code`    | Simplify existing code for readability ("Clean Code")          |
 | `translate-base-configs` | Translate the base configs of a use case into another language |
+| `help-center-articles`   | Write, update, translate and publish Help Center articles      |
 
 Set up once: open Claude Code in this repository and trust the folder, and log in to the GitHub CLI
 (`gh auth login`). `design-prototype` needs the Artifact tool (log in with your Claude account) and view access
 to the **Aam Digital** design system, `figma-mockups` the Figma connector. The skills write drafts and never
-post to GitHub, you paste the result yourself.
+post to GitHub, you paste the result yourself. `help-center-articles` pushes articles to Chatwoot after asking
+you, with the settings in [`doc/help-center/README.md`](doc/help-center/README.md#commands).
 
 ## MCP Servers
 

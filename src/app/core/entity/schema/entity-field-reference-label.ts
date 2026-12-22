@@ -1,6 +1,5 @@
 /**
- * Human-readable references to a field of an entity type, e.g. for the inheritance
- * options in the admin UI or the import actions in the entity context menu.
+ * Human-readable references to a field of an entity type, e.g. for the import actions in the entity context menu.
  * Kept here so that all places referring to such a relation read the same.
  */
 
@@ -15,12 +14,4 @@ export function entityToFieldReferenceLabel(
   fieldLabel: string,
 ): string {
   return `${entityLabel} > ${fieldReferenceLabel(fieldLabel)}`;
-}
-
-/** `field "Linked School" > School` */
-export function fieldToEntityReferenceLabel(
-  fieldLabel: string,
-  entityLabel: string,
-): string {
-  return `${fieldReferenceLabel(fieldLabel)} > ${entityLabel}`;
 }

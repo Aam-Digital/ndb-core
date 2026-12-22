@@ -45,7 +45,8 @@
     }
   },
   "exclude": [
-    "e2e"
+    "e2e",
+    "doc/help-center"
   ],
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
