@@ -52,9 +52,12 @@ export abstract class FileService {
   protected syncState = inject(SyncStateSubject);
   protected schemaService = inject(EntitySchemaService);
 
-  constructor() {
-    // this listener has to be active from app start on, not only once a file component
-    // is rendered - see the app initializer in FileModule that creates this service eagerly
+  /**
+   * Delete the files of records once these are deleted.
+   * Called once at app start (see `FileModule`), only for the service that stores the
+   * files of records: other subclasses must not listen for deleted records as well.
+   */
+  startFileCleanup() {
     this.syncState
       // Only start listening to changes once the initial sync has been completed
       .pipe(waitForChangeTo(SyncState.COMPLETED))

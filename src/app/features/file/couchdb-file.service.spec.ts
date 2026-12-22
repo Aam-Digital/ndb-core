@@ -2,6 +2,9 @@ import type { Mock } from "vitest";
 import { TestBed } from "@angular/core/testing";
 
 import { CouchdbFileService } from "./couchdb-file.service";
+import { FileModule } from "./file.module";
+import { FileService } from "./file.service";
+import { ComponentRegistry } from "../../dynamic-components";
 import {
   HttpClient,
   HttpErrorResponse,
@@ -130,6 +133,7 @@ describe("CouchdbFileService", () => {
       ],
     });
     service = TestBed.inject(CouchdbFileService);
+    service.startFileCleanup();
   });
 
   afterEach(() => {
@@ -385,10 +389,6 @@ describe("CouchdbFileService", () => {
 
   it("should watch record types whose only attachment field is a photo", () => {
     // "photo" is a datatype extending "file", so comparing dataType names misses it
-    receiveUpdates.mockClear();
-
-    TestBed.runInInjectionContext(() => new CouchdbFileService());
-
     expect(receiveUpdates).toHaveBeenCalledWith(PhotoOnlyFileTestEntity);
   });
 
@@ -845,5 +845,23 @@ describe("CouchdbFileService", () => {
         url.endsWith("twoUploads/testProp"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("FileModule", () => {
+  it("starts the cleanup of files of deleted records at app start", () => {
+    const startFileCleanup = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [FileModule],
+      providers: [
+        ComponentRegistry,
+        { provide: FileService, useValue: { startFileCleanup } },
+      ],
+    });
+
+    // creating the injector runs the app initializers
+    TestBed.inject(FileService);
+
+    expect(startFileCleanup).toHaveBeenCalledTimes(1);
   });
 });
