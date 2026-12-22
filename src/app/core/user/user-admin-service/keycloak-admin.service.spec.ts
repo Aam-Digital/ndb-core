@@ -404,7 +404,7 @@ describe("KeycloakAdminService", () => {
     expect(created).toBe(true);
   });
 
-  it("should report an error if the new role cannot be added to 'aam-all-roles'", () => {
+  it("should remove the new role again and report an error if it cannot be added to 'aam-all-roles'", () => {
     let error: UserAdminApiError;
     service
       .createRole({ name: "field_supervisor" })
@@ -417,6 +417,11 @@ describe("KeycloakAdminService", () => {
     httpTestingController
       .expectOne(`${BASE_URL}/roles/aam-all-roles/composites`)
       .flush("forbidden", { status: 403, statusText: "Forbidden" });
+    const rollback = httpTestingController.expectOne(
+      `${BASE_URL}/roles/field_supervisor`,
+    );
+    expect(rollback.request.method).toEqual("DELETE");
+    rollback.flush(null);
 
     expect(error).toBeInstanceOf(UserAdminApiError);
     expect(error.status).toBe(403);

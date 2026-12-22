@@ -349,25 +349,30 @@ export class KeycloakAdminService extends UserAdminService {
   }
 
   private addToAppRoles(roleName: string): Observable<void> {
-    return this.http
-      .get<Role>(`${this.keycloakUrl}/roles/${encodeURIComponent(roleName)}`)
-      .pipe(
-        switchMap((created) =>
-          this.http
-            .post(
-              `${this.keycloakUrl}/roles/${KeycloakAdminService.APP_ROLES_COMPOSITE}/composites`,
-              [created],
-            )
-            .pipe(
-              catchError((err) =>
-                // a realm set up without it still puts every role into the token
-                err?.status === 404 ? of(undefined) : throwError(() => err),
-              ),
+    const roleUrl = `${this.keycloakUrl}/roles/${encodeURIComponent(roleName)}`;
+    return this.http.get<Role>(roleUrl).pipe(
+      switchMap((created) =>
+        this.http
+          .post(
+            `${this.keycloakUrl}/roles/${KeycloakAdminService.APP_ROLES_COMPOSITE}/composites`,
+            [created],
+          )
+          .pipe(
+            catchError((err) =>
+              // a realm set up without it still puts every role into the token
+              err?.status === 404 ? of(undefined) : throwError(() => err),
             ),
+          ),
+      ),
+      map(() => undefined),
+      // remove the role again, so that creating it can simply be retried
+      catchError((err) =>
+        this.http.delete(roleUrl).pipe(
+          catchError(() => of(undefined)),
+          switchMap(() => throwError(() => this.transformStandardError(err))),
         ),
-        map(() => undefined),
-        catchError((err) => throwError(() => this.transformStandardError(err))),
-      );
+      ),
+    );
   }
 
   override updateRole(
