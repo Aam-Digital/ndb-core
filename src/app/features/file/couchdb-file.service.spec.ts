@@ -307,16 +307,38 @@ describe("CouchdbFileService", () => {
       "no-files",
     ],
     [
-      "a server error",
+      "a server error when checking the record",
       () => failRequests(failedDbRequest(500)),
       "warn",
       expect.any(ServerError),
     ],
     [
-      "a missing permission",
+      "a missing permission when checking the record",
       () => failRequests(failedDbRequest(401, NOT_PERMITTED)),
       "debug",
       expect.any(NotPermittedError),
+    ],
+    [
+      "a missing permission for the files of a deleted record",
+      () =>
+        mockHttp.get.mockImplementation((url: string) =>
+          throwError(() =>
+            url.startsWith(attachmentUrlPrefix)
+              ? failedDbRequest(401, NOT_PERMITTED)
+              : failedDbRequest(HttpStatusCode.NotFound),
+          ),
+        ),
+      "debug",
+      expect.any(NotPermittedError),
+    ],
+    [
+      "a server error when deleting the files of a deleted record",
+      () => {
+        mockServer(false);
+        mockHttp.delete.mockReturnValue(throwError(() => failedDbRequest(500)));
+      },
+      "warn",
+      expect.any(ServerError),
     ],
     [
       "a failed sync, which has logged its failure already",
