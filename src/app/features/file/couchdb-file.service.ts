@@ -181,8 +181,8 @@ export class CouchdbFileService extends FileService {
   }
 
   /**
-   * A "remove" update of the local database is not always a deletion on the server
-   * (e.g. a local purge of records the user may no longer read).
+   * A deletion in the local database is not always a deletion on the server
+   * (e.g. if the server refused it).
    * Deleting the files then would destroy them although their record still exists.
    */
   private isDeletedOnServer(entity: Entity): Observable<boolean> {

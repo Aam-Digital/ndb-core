@@ -15,7 +15,7 @@ import { DatabaseResolverService } from "../../database/database-resolver.servic
 import { SyncStateSubject } from "app/core/session/session-type";
 import { DatabaseFactoryService } from "../../database/database-factory.service";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
-import { firstValueFrom } from "rxjs";
+import { firstValueFrom, filter } from "rxjs";
 import { EntityAbility } from "../../permissions/ability/entity-ability";
 import { EntityPermissionError } from "./entity-permission-error";
 import { createEmbeddedEntity } from "../model/embedded-entity";
@@ -214,6 +214,26 @@ describe("EntityMapperService", () => {
     expect(await updatePromise).toEqual({
       type: "remove",
       entity: expect.objectContaining({ _id: testId }),
+    });
+  });
+
+  it("marks the update of an entity that was only purged from the local database", async () => {
+    const testId = "TestEntity:test-purge-event";
+    await entityMapper.save(new TestEntity(testId));
+    // the memory adapter does not support purging
+    (testDatabase.getPouchDB() as any).purge = vi.fn().mockResolvedValue({});
+    const updatePromise = firstValueFrom(
+      entityMapper
+        .receiveUpdates(TestEntity)
+        .pipe(filter(({ type }) => type === "remove")),
+    );
+
+    await testDatabase.purge(testId);
+
+    expect(await updatePromise).toEqual({
+      type: "remove",
+      entity: expect.objectContaining({ _id: testId }),
+      purged: true,
     });
   });
 

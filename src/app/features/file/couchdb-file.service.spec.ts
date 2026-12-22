@@ -193,7 +193,7 @@ describe("CouchdbFileService", () => {
     }
   });
 
-  it("should keep the files of a record that still exists on the server (e.g. only purged locally)", async () => {
+  it("should keep the files of a record that still exists on the server (e.g. because it refused the deletion)", async () => {
     vi.useFakeTimers();
     try {
       mockServer(true);
@@ -204,6 +204,26 @@ describe("CouchdbFileService", () => {
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
       );
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should ignore records that were only purged from the local database", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(false);
+
+      updates.next({
+        entity: new Entity("testId"),
+        type: "remove",
+        purged: true,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockDb.ensureSynced).not.toHaveBeenCalled();
+      expect(mockHttp.get).not.toHaveBeenCalled();
       expect(mockHttp.delete).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();

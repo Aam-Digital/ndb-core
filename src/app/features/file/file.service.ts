@@ -67,7 +67,10 @@ export abstract class FileService {
     entitiesWithFiles.forEach((entity) => {
       this.entityMapper
         .receiveUpdates(entity)
-        .pipe(filter(({ type }) => type === "remove"))
+        .pipe(
+          // the files of a record that was only purged from this device are still needed
+          filter(({ type, purged }) => type === "remove" && !purged),
+        )
         .subscribe(({ entity }) => {
           this.removeAllFiles(entity).subscribe({
             next: (result) =>
@@ -143,8 +146,8 @@ export abstract class FileService {
   /**
    * Removes all files linked with an entity that has been deleted.
    *
-   * Called for every "remove" update of the local database, which is not always a
-   * deletion on the server (e.g. a local purge of records the user may no longer read):
+   * Called for every deletion in the local database (but not for a purge). The record may
+   * still exist on the server, e.g. if the server refused the deletion:
    * implementations storing files on a server must only delete them once the server
    * confirms the deletion of the record.
    * @param entity
