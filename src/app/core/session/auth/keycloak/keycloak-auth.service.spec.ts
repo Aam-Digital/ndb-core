@@ -155,6 +155,8 @@ describe("KeycloakAuthService", () => {
       mockKeycloak.updateToken.mockClear();
     });
 
+    afterEach(() => vi.restoreAllMocks());
+
     it("refreshes an expiring cached token so the next auth header carries the new one", async () => {
       mockKeycloak.isTokenExpired.mockReturnValue(true);
       mockKeycloak.getToken.mockResolvedValue(refreshedToken);
@@ -179,21 +181,29 @@ describe("KeycloakAuthService", () => {
       expect(mockKeycloak.updateToken).toHaveBeenCalledTimes(1);
     });
 
-    it("does not contact Keycloak while the token is still valid", async () => {
+    it("uses a token another request refreshed already, without contacting Keycloak", async () => {
+      // e.g. refreshed by the bearer interceptor of an HttpClient request
+      mockKeycloak.getToken.mockResolvedValue(refreshedToken);
+
       await service.ensureValidToken();
 
+      const headers = new Headers();
+      service.addAuthHeader(headers);
       expect(mockKeycloak.updateToken).not.toHaveBeenCalled();
+      expect(headers.get("Authorization")).toBe(`Bearer ${refreshedToken}`);
     });
 
-    it("keeps the cached token if the refresh fails (e.g. offline)", async () => {
+    it("logs a failed refresh and keeps sending the cached token", async () => {
       mockKeycloak.isTokenExpired.mockReturnValue(true);
-      mockKeycloak.updateToken.mockRejectedValue(
-        new TypeError("Failed to fetch"),
-      );
-      mockKeycloak.getToken.mockResolvedValue(refreshedToken);
+      // KeycloakService catches the failure of keycloak-js and resolves `false`
+      mockKeycloak.updateToken.mockResolvedValue(false);
+      const debugLog = vi.spyOn(Logging, "debug");
 
       await expect(service.ensureValidToken()).resolves.toBeUndefined();
 
+      expect(debugLog).toHaveBeenCalledWith(
+        expect.stringContaining("token refresh before request failed"),
+      );
       expect(service.accessToken).toBe(keycloakToken);
     });
   });

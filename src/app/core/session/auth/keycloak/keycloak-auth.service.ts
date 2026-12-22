@@ -450,27 +450,33 @@ export class KeycloakAuthService {
    * (e.g. offline), the cached token is kept and the server's 401 triggers the re-login.
    */
   ensureValidToken = reuseFirstAsync(async (): Promise<void> => {
-    if (
-      !this.accessToken ||
-      !this.keycloak.isLoggedIn() ||
-      !this.keycloak.isTokenExpired(TOKEN_MIN_VALIDITY_SECONDS)
-    ) {
+    if (!this.accessToken || !this.keycloak.isLoggedIn()) {
       return;
     }
 
-    try {
-      await firstValueFrom(
-        keycloakOperation(() =>
-          this.keycloak.updateToken(TOKEN_MIN_VALIDITY_SECONDS),
-        ),
-      );
-      await this.cacheCurrentToken();
-    } catch (err) {
-      Logging.debug(
-        "token refresh before request failed; sending cached token",
-        err,
-      );
+    if (this.keycloak.isTokenExpired(TOKEN_MIN_VALIDITY_SECONDS)) {
+      try {
+        // KeycloakService resolves `false` instead of rejecting if the refresh failed
+        const refreshed = await firstValueFrom(
+          keycloakOperation(() =>
+            this.keycloak.updateToken(TOKEN_MIN_VALIDITY_SECONDS),
+          ),
+        );
+        if (!refreshed) {
+          Logging.debug(
+            "token refresh before request failed; sending cached token",
+          );
+        }
+      } catch (err) {
+        Logging.debug(
+          "token refresh before request failed; sending cached token",
+          err,
+        );
+      }
     }
+
+    // also picks up a token that another request (e.g. through `HttpClient`) refreshed already
+    await this.cacheCurrentToken();
   });
 
   /**
