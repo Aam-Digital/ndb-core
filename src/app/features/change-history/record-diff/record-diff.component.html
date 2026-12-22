@@ -36,7 +36,9 @@
           <span class="value-caption" i18n="Change history diff inline caption"
             >↳ before:</span
           >
-          @if (row.hasFrom) {
+          @if (row.hasFrom && row.oldFile) {
+            {{ row.oldFile }}
+          } @else if (row.hasFrom) {
             <app-entity-field-view
               [entity]="row.oldEntity"
               [field]="row.field"
@@ -57,7 +59,9 @@
           <span class="value-caption" i18n="Change history diff inline caption"
             >↳ after:</span
           >
-          @if (row.hasTo) {
+          @if (row.hasTo && row.newFile) {
+            {{ row.newFile }}
+          } @else if (row.hasTo) {
             <app-entity-field-view
               [entity]="row.newEntity"
               [field]="row.field"

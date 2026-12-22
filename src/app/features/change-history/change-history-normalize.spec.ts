@@ -215,3 +215,59 @@ it("orders events newest-first", () => {
     "2026-06-01T10:00:00.000Z",
   ]);
 });
+
+describe("file changes", () => {
+  const oldFile = { content_type: "text/plain", length: 14, digest: "md5-a" };
+
+  function fileDoc(diff: unknown, timestamp = "2026-06-03T11:00:00.000Z") {
+    return doc({ database: "app-attachments", timestamp, diff });
+  }
+
+  it("lists an uploaded, replaced and removed file with its details", () => {
+    const events = buildChangeEvents([
+      fileDoc({ consent: [oldFile] }, "2026-06-03T11:00:00.000Z"),
+      fileDoc(
+        { consent: { length: [14, 26], digest: ["md5-a", "md5-b"] } },
+        "2026-06-03T12:00:00.000Z",
+      ),
+      fileDoc({ consent: [oldFile, 0, 0] }, "2026-06-03T13:00:00.000Z"),
+    ]);
+
+    expect(
+      events.map(({ fileAction, changes }) => [fileAction, changes]),
+    ).toEqual([
+      ["fileRemoved", [{ field: "consent", from: oldFile, to: undefined }]],
+      [
+        "fileReplaced",
+        [
+          {
+            field: "consent",
+            from: { length: 14, digest: "md5-a" },
+            to: { length: 26, digest: "md5-b" },
+          },
+        ],
+      ],
+      ["fileUploaded", [{ field: "consent", from: undefined, to: oldFile }]],
+    ]);
+  });
+
+  it("does not mix file details into the values of the record", () => {
+    const [latest] = buildChangeEvents([
+      doc({
+        operation: "create",
+        timestamp: "2026-06-03T10:00:00.000Z",
+        diff: [{ consent: "a.pdf" }],
+      }),
+      fileDoc({ consent: [oldFile] }),
+      doc({
+        timestamp: "2026-06-03T12:00:00.000Z",
+        diff: { consent: ["a.pdf", "b.pdf"] },
+      }),
+    ]);
+
+    expect(latest.fileAction).toBeUndefined();
+    expect(latest.changes).toEqual([
+      { field: "consent", from: "a.pdf", to: "b.pdf" },
+    ]);
+  });
+});
