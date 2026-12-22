@@ -7,7 +7,7 @@ import { EntityFormService } from "app/core/common-components/entity-form/entity
 import { TestEntity } from "app/utils/test-utils/TestEntity";
 import { BulkMergeRecordsComponent } from "./bulk-merge-records.component";
 import { UserAdminService } from "app/core/user/user-admin-service/user-admin.service";
-import { of, throwError } from "rxjs";
+import { of, Subject, throwError } from "rxjs";
 import { DatabaseEntity } from "app/core/entity/database-entity.decorator";
 import { Entity } from "app/core/entity/model/entity";
 import { DatabaseField } from "app/core/entity/database-field.decorator";
@@ -262,7 +262,7 @@ describe("BulkMergeRecordsComponent account warning", () => {
     async (_, hasPhoto, accountIndex, expectWarning) => {
       const entities = hasPhoto.map((photo) => {
         const entity = new TestEntityWithPhotoAndUserAccounts();
-        entity.photo = photo ? "photo.jpg" : undefined;
+        entity.photo = photo ? "photo.jpg" : "";
         return entity;
       });
       await setupModule({
@@ -279,12 +279,14 @@ describe("BulkMergeRecordsComponent account warning", () => {
 
       await fixture.componentInstance.confirmAndMergeRecords();
 
-      const titles = confirmationDialog.getConfirmation.mock.calls.map(
-        (c: string[]) => c[0],
+      const fileWarning = confirmationDialog.getConfirmation.mock.calls.find(
+        (c: string[]) => c[0].includes("file attachments"),
       );
-      expect(titles.some((t: string) => t.includes("file attachments"))).toBe(
-        expectWarning,
-      );
+      expect(!!fileWarning).toBe(expectWarning);
+      if (fileWarning) {
+        const removedRecord = accountIndex === 1 ? "record A" : "record B";
+        expect(fileWarning[1]).toContain(`Files from "${removedRecord}"`);
+      }
       expect(mockDialogRef.close).toHaveBeenCalledWith(
         expect.objectContaining({
           mergedEntity: expect.objectContaining({
@@ -294,4 +296,30 @@ describe("BulkMergeRecordsComponent account warning", () => {
       );
     },
   );
+
+  it("keeps the record with the account even if the merge is confirmed while accounts are still loading", async () => {
+    const accountOfB = new Subject<typeof mockAccount>();
+    await setupModule({
+      getUser: vi
+        .fn()
+        .mockImplementation((id: string) =>
+          id === mergeTestEntity2.getId()
+            ? accountOfB
+            : throwError(() => ({ status: 404 })),
+        ),
+    });
+
+    const merging = fixture.componentInstance.confirmAndMergeRecords();
+    accountOfB.next(mockAccount);
+    accountOfB.complete();
+    await merging;
+
+    expect(mockDialogRef.close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mergedEntity: expect.objectContaining({
+          _id: mergeTestEntity2.getId(),
+        }),
+      }),
+    );
+  });
 });

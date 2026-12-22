@@ -73,8 +73,12 @@ export class MergeAccountSectionComponent implements OnInit {
     return selectedIndex == null ? null : String(selectedIndex);
   });
 
+  /** resolves once the accounts are loaded and the record to keep is decided */
+  private initialized: Promise<void> = Promise.resolve();
+
   ngOnInit(): Promise<void> {
-    return this.initializeAccountData();
+    this.initialized = this.initializeAccountData();
+    return this.initialized;
   }
 
   private async initializeAccountData(): Promise<void> {
@@ -253,6 +257,8 @@ export class MergeAccountSectionComponent implements OnInit {
   }
 
   async validateAndGetDecision(): Promise<false | AccountMergeDecision> {
+    // the decision depends on the accounts, which may still be loading if the user merges right away
+    await this.initialized;
     this.deleteSecondaryAccount.set(true);
 
     if (
