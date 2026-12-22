@@ -54,26 +54,33 @@ export async function getKeycloakToken(
   return data.access_token;
 }
 
-export async function getUsersFromKeycloak(
+/**
+ * The number of enabled users of a realm. Uses the count endpoint, because
+ * Keycloak limits the user list to 100 entries unless told otherwise.
+ */
+export async function getUserCountFromKeycloak(
   org: string,
   token: string,
   config?: KeycloakConfig,
-): Promise<unknown[]> {
+): Promise<number> {
   const url = config?.url ?? process.env["KEYCLOAK_URL"];
   if (!url)
     throw new Error(
       "Keycloak URL not configured (set keycloak.url in credentials.json or KEYCLOAK_URL env)",
     );
 
-  const res = await fetch(`${url}/admin/realms/${org}/users?enabled=true`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: createTimeoutSignal(),
-  });
+  const res = await fetch(
+    `${url}/admin/realms/${org}/users/count?enabled=true`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: createTimeoutSignal(),
+    },
+  );
   if (!res.ok) {
     const errBody = await res.text();
     throw new Error(
-      `Keycloak users request failed for realm "${org}" (${res.status}): ${errBody}`,
+      `Keycloak user count request failed for realm "${org}" (${res.status}): ${errBody}`,
     );
   }
-  return res.json() as Promise<unknown[]>;
+  return res.json() as Promise<number>;
 }

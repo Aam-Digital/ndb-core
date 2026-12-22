@@ -42,7 +42,7 @@ async function upsertStatisticsView(couchdb: Couchdb): Promise<void> {
 
 export async function getOrgStatistics(
   couchdb: Couchdb,
-  users: unknown[],
+  users: number,
   usersError = false,
 ): Promise<OrgStatistics> {
   let hasError = usersError;
@@ -89,7 +89,7 @@ export async function getOrgStatistics(
 
   return {
     name: couchdb.url,
-    users: users.length,
+    users,
     entities,
     error: hasError || undefined,
   };

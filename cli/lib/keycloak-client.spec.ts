@@ -38,17 +38,17 @@ describe("KeycloakClient", () => {
     expect(opts.signal).toBeDefined();
   });
 
-  it("getUsersFromKeycloak fetches enabled users for org and returns array", async () => {
-    const { getUsersFromKeycloak } = await import("./keycloak-client");
-    const users = [{ id: "u1" }, { id: "u2" }];
-    mockFetch.mockResolvedValueOnce(makeJsonResponse(users));
+  it("getUserCountFromKeycloak returns the number of enabled users, not limited to a page of the user list", async () => {
+    const { getUserCountFromKeycloak } = await import("./keycloak-client");
+    mockFetch.mockResolvedValueOnce(makeJsonResponse(116));
 
-    const result = await getUsersFromKeycloak("demo", "tok123");
+    const result = await getUserCountFromKeycloak("demo", "tok123");
 
-    expect(result).toEqual(users);
+    expect(result).toBe(116);
     const [url, opts] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/admin/realms/demo/users");
-    expect(url).toContain("enabled=true");
+    expect(url).toBe(
+      "https://auth.example.com/admin/realms/demo/users/count?enabled=true",
+    );
     expect((opts.headers as Record<string, string>)["Authorization"]).toBe(
       "Bearer tok123",
     );
@@ -71,5 +71,4 @@ describe("KeycloakClient", () => {
       /Keycloak client secret not configured/,
     );
   });
-
 });
