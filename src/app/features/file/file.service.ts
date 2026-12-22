@@ -25,6 +25,16 @@ import { inject, Injectable } from "@angular/core";
 import { ShowFileComponent } from "./show-file/show-file.component";
 import { MatDialog } from "@angular/material/dialog";
 import { AlertService } from "../../core/alerts/alert.service";
+import { NotAvailableOfflineError } from "../../core/session/not-available-offline.error";
+import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-database";
+
+/**
+ * What {@link FileService.removeAllFiles} did with the files of a record:
+ * - `deleted`: the files were deleted
+ * - `kept`: nothing was deleted, e.g. because the record still exists on the server
+ * - `no-files`: there was nothing to delete, no files are stored for the record
+ */
+export type FilesRemovalResult = "deleted" | "kept" | "no-files";
 
 /**
  * This service allow handles the logic for files/attachments.
@@ -58,14 +68,34 @@ export abstract class FileService {
       this.entityMapper
         .receiveUpdates(entity)
         .pipe(filter(({ type }) => type === "remove"))
-        .subscribe(({ entity, type }) => {
+        .subscribe(({ entity }) => {
           this.removeAllFiles(entity).subscribe({
-            next: () => Logging.debug(`deleted all files of ${entity}`),
-            error: (err) =>
-              Logging.debug(`no files found for ${entity}: ${err}`),
+            next: (result) =>
+              Logging.debug(
+                "Files of a removed record",
+                result,
+                entity.getId(),
+              ),
+            error: (err) => this.logFailedFilesRemoval(err, entity),
           });
         });
     });
+  }
+
+  private logFailedFilesRemoval(err: unknown, entity: Entity) {
+    const message = "Could not clean up files of a removed record";
+    // only the type: record ids have no place in remote monitoring
+    const context = { entityType: entity.getType() };
+
+    if (
+      err instanceof NotAvailableOfflineError ||
+      // already logged by the sync itself
+      err instanceof SyncFailedError
+    ) {
+      Logging.debug(message, err, context);
+    } else {
+      Logging.warn(message, err, context);
+    }
   }
 
   private getEntitiesWithFileDataType() {
@@ -118,8 +148,11 @@ export abstract class FileService {
    * implementations storing files on a server must only delete them once the server
    * confirms the deletion of the record.
    * @param entity
+   * @returns what happened to the files: `deleted` only if they really were deleted,
+   *   `kept` if they were left in place, `no-files` if none are stored for the record.
+   *   Errors if this could not be determined or the deletion failed.
    */
-  abstract removeAllFiles(entity: Entity): Observable<any>;
+  abstract removeAllFiles(entity: Entity): Observable<FilesRemovalResult>;
 
   /**
    * If a file is available, downloads this file and shows it in a new tab.
