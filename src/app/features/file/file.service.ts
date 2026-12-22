@@ -25,7 +25,6 @@ import { inject, Injectable } from "@angular/core";
 import { ShowFileComponent } from "./show-file/show-file.component";
 import { MatDialog } from "@angular/material/dialog";
 import { AlertService } from "../../core/alerts/alert.service";
-import { NotAvailableOfflineError } from "../../core/session/not-available-offline.error";
 import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-database";
 
 /**
@@ -90,11 +89,8 @@ export abstract class FileService {
     // only the type: record ids have no place in remote monitoring
     const context = { entityType: entity.getType() };
 
-    if (
-      err instanceof NotAvailableOfflineError ||
-      // already logged by the sync itself
-      err instanceof SyncFailedError
-    ) {
+    // already logged by the sync itself
+    if (err instanceof SyncFailedError) {
       Logging.debug(message, err, context);
     } else {
       Logging.warn(message, err, context);
