@@ -25,7 +25,7 @@ describe("parseCredentialsFile", () => {
   it("keeps unknown top-level keys such as keycloak", () => {
     const result = parseCredentialsFile(
       JSON.stringify({
-        keycloak: { url: "https://kc.example.com", adminPassword: "kc" },
+        keycloak: { url: "https://kc.example.com", clientSecret: "kc" },
         orgs: [{ name: "demo", password: "pw" }],
       }),
       "local.json",
@@ -33,7 +33,7 @@ describe("parseCredentialsFile", () => {
 
     expect(result.keycloak).toEqual({
       url: "https://kc.example.com",
-      adminPassword: "kc",
+      clientSecret: "kc",
     });
   });
 
@@ -99,7 +99,7 @@ describe("parseCredentialsFile", () => {
 
 describe("mergeCredentials", () => {
   const existing: RawCredentialsFile = {
-    keycloak: { url: "https://kc.example.com", adminPassword: "kc" },
+    keycloak: { url: "https://kc.example.com", clientSecret: "kc" },
     orgs: [
       { name: "demo", password: "old-pw", category: "prod" },
       {
@@ -332,7 +332,7 @@ describe("mergeCredentials", () => {
 
 describe("applyOrgOverrides", () => {
   const file: RawCredentialsFile = {
-    keycloak: { url: "https://kc.example.com", adminPassword: "kc" },
+    keycloak: { url: "https://kc.example.com", clientSecret: "kc" },
     orgs: [
       { name: "existing", password: "a", category: "prod" },
       { name: "fresh", password: "b" },

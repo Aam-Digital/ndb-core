@@ -15,7 +15,7 @@ describe("KeycloakClient", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("KEYCLOAK_URL", "https://auth.example.com");
-    vi.stubEnv("KEYCLOAK_ADMIN_PASSWORD", "secret");
+    vi.stubEnv("KEYCLOAK_CLIENT_SECRET", "secret");
   });
 
   it("getKeycloakToken sends correct form body and returns access_token", async () => {
@@ -32,10 +32,9 @@ describe("KeycloakClient", () => {
       "https://auth.example.com/realms/master/protocol/openid-connect/token",
     );
     const params = new URLSearchParams(opts.body as string);
-    expect(params.get("grant_type")).toBe("password");
-    expect(params.get("client_id")).toBe("admin-cli");
-    expect(params.get("username")).toBe("admin");
-    expect(params.get("password")).toBe("secret");
+    expect(params.get("grant_type")).toBe("client_credentials");
+    expect(params.get("client_id")).toBe("ndb-core-cli");
+    expect(params.get("client_secret")).toBe("secret");
     expect(opts.signal).toBeDefined();
   });
 
@@ -64,12 +63,12 @@ describe("KeycloakClient", () => {
       /Keycloak URL not configured/,
     );
   });
-  it("throws with readable message when KEYCLOAK_ADMIN_PASSWORD is not set", async () => {
-    vi.stubEnv("KEYCLOAK_ADMIN_PASSWORD", "");
+  it("throws with readable message when KEYCLOAK_CLIENT_SECRET is not set", async () => {
+    vi.stubEnv("KEYCLOAK_CLIENT_SECRET", "");
     const { getKeycloakToken } = await import("./keycloak-client");
 
     await expect(getKeycloakToken()).rejects.toThrow(
-      /Keycloak admin password not configured/,
+      /Keycloak client secret not configured/,
     );
   });
 

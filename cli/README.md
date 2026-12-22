@@ -108,7 +108,7 @@ Place a `credentials.json` in the `cli/` folder of your ndb-core checkout (it is
   ],
   "keycloak": {
     "url": "https://keycloak.aam-digital.com",
-    "adminPassword": "kc-admin-password"
+    "clientSecret": "ndb-core-cli-client-secret"
   }
 }
 ```
@@ -125,11 +125,23 @@ Org fields:
 
 If `url` is omitted, the CLI builds it as `<name>.<DOMAIN>` where `DOMAIN` is read from the environment.
 
-The `keycloak` block is required by the `statistics` command. As a fallback, set `KEYCLOAK_URL` and `KEYCLOAK_ADMIN_PASSWORD` env vars instead.
+The `keycloak` block is required by the `statistics` command. As a fallback, set `KEYCLOAK_URL` and `KEYCLOAK_CLIENT_SECRET` env vars instead (see [Keycloak access](#keycloak-access)).
 
-Env vars (`DOMAIN`, `KEYCLOAK_URL`, `KEYCLOAK_ADMIN_PASSWORD`, `NEW_USERNAME`) can be set in the
+Env vars (`DOMAIN`, `KEYCLOAK_URL`, `KEYCLOAK_CLIENT_SECRET`, `NEW_USERNAME`) can be set in the
 shell, or dropped into a `cli/.env` file (`KEY=value` per line, git-ignored) — the CLI loads it
 automatically on startup. A value already exported in the shell takes precedence over `.env`.
+
+### Keycloak access
+
+The `statistics` command authenticates as the client `ndb-core-cli` in Keycloak's `master` realm, which can only read
+user accounts. Set it up once per Keycloak server, in the Admin Console with realm `master` selected:
+
+1. Clients → Create client: Client ID `ndb-core-cli`, "Client authentication" on. As authentication flow, enable only
+   "Service accounts roles".
+2. Client scopes → Add client scope → `kc-admin-api`, as "Default" (required since Keycloak 26.8.2).
+3. Service accounts roles → Assign role → client roles: `view-users` of the `<realm>-realm` client of every realm to
+   include. A realm created later needs this too; until then, `statistics` warns that it couldn't get its users.
+4. Credentials → copy the client secret into `keycloak.clientSecret` of your `credentials.json`.
 
 ### Generating credentials.json on the server
 
