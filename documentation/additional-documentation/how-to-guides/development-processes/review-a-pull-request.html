@@ -214,6 +214,16 @@ or to solve it differently - share your suggestions.</li>
 <li>&quot;Finish your review&quot; in GitHub.
 If there are issues or questions remaining, set the review status &quot;Comment&quot; or &quot;Request Changes&quot; instead of &quot;Approve&quot;.</li>
 </ol>
+<h3>Risky changes: deleting or overwriting data, sync, login, permissions</h3>
+<p>PRs that touch deleting or overwriting data (records or files), sync/replication, login and tokens,
+or permissions need an extra look, because a mistake there can lose or expose data.
+Each part of such a change can look fine on its own and still cause problems together with the rest.</p>
+<p>For these PRs:</p>
+<ul>
+<li>Flag the PR for an additional critical review by a core maintainer, and name the risky areas it touches.</li>
+<li>Go through the <a href="https://github.com/Aam-Digital/ndb-core/blob/master/.claude/skills/review-pull-request/patterns.md#risky-changes">risky changes checklist</a>:
+swallowed errors, &quot;no access&quot; read as &quot;no data&quot;, unencoded input, deletes and overwrites from local events, and a test for the failure path.</li>
+</ul>
 <h2>Finish up</h2>
 <p><strong><em>That&#39;s it - thank you for improving the project with your feedback through your PR review!</em></strong></p>
 <p>If you commented with questions or suggestions, please try to follow up quickly when you receive replies.
