@@ -23,6 +23,10 @@ npm run cli -- migrate run --help
 | `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply) |
 | `statistics`                     | Print entity and user counts per org                               |
 | `credentials merge <file>`       | Merge a server-collected credentials.json in                       |
+| `help-center status`             | Compare the Help Center articles with Chatwoot                     |
+| `help-center pull [articles...]` | Write the Help Center articles from Chatwoot into the repository   |
+| `help-center push <paths...>`    | Create or update Help Center articles in Chatwoot                  |
+| `help-center labels <locale> …`  | Look up the exact UI texts of the app in a language                |
 
 The `statistics` command requires Keycloak credentials (see below).
 It supports `--format csv` for spreadsheet export — use `npm run --silent` to suppress npm's script header when redirecting to a file:
@@ -30,6 +34,25 @@ It supports `--format csv` for spreadsheet export — use `npm run --silent` to 
 ```bash
 npm run --silent cli -- statistics --format csv > stats.csv
 ```
+
+## Help Center articles (Chatwoot)
+
+The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article.
+How to write, translate and sync them, and how the commands work: [`doc/help-center/README.md`](../doc/help-center/README.md).
+
+```bash
+npm run cli -- help-center status
+npm run cli -- help-center push doc/help-center/change-log
+```
+
+Settings, in the shell or `cli/.env`:
+
+| Variable              | Required | Description                                                         |
+| --------------------- | -------- | ------------------------------------------------------------------- |
+| `CHATWOOT_API_TOKEN`  | yes      | Access token of the Chatwoot user (Profile Settings > Access Token) |
+| `CHATWOOT_ACCOUNT_ID` | yes      | Chatwoot account id (in the URL of the Chatwoot app)                |
+| `CHATWOOT_URL`        | no       | default `https://app.chatwoot.com`                                  |
+| `CHATWOOT_PORTAL`     | no       | slug of the Help Center portal, default `aam-digital`               |
 
 ## Migration backups & restore
 

@@ -332,12 +332,14 @@ describe("NotificationSettingComponent", () => {
         expected: [
           {
             entityType: "Todo",
-            conditions: { assignedTo: { $elemMatch: "TestEntity:demo" } },
+            conditions: {
+              assignedTo: { $elemMatch: PLACEHOLDERS.CURRENT_USER },
+            },
             enabled: true,
           },
           {
             entityType: "Note",
-            conditions: { authors: { $elemMatch: "TestEntity:demo" } },
+            conditions: { authors: { $elemMatch: PLACEHOLDERS.CURRENT_USER } },
           },
         ],
       },
@@ -348,7 +350,7 @@ describe("NotificationSettingComponent", () => {
         expected: [],
       },
       {
-        name: "template rules with the current user filled in everywhere",
+        name: "template rules keeping the current user placeholder",
         profileId: "demo",
         template: [
           todoRule("first", PLACEHOLDERS.CURRENT_USER),
@@ -357,11 +359,15 @@ describe("NotificationSettingComponent", () => {
         expected: [
           {
             label: "first",
-            conditions: { assignedTo: { $elemMatch: "TestEntity:demo" } },
+            conditions: {
+              assignedTo: { $elemMatch: PLACEHOLDERS.CURRENT_USER },
+            },
           },
           {
             label: "second",
-            conditions: { assignedTo: { $elemMatch: "TestEntity:demo" } },
+            conditions: {
+              assignedTo: { $elemMatch: PLACEHOLDERS.CURRENT_USER },
+            },
           },
         ],
       },

@@ -37,8 +37,6 @@ export interface QueuedChange {
   changedFields: string[];
   /** the field of the changed entity that this change is based on (not set for the changed entity itself) */
   sourceFieldId?: string;
-  /** only update the entities that the entity links to (not the ones linking to it) */
-  onlyLinkedEntities?: boolean;
 }
 
 /**
@@ -91,7 +89,6 @@ export interface AffectedEntitiesContext {
     parentIds: string[],
     rule: DefaultValueConfigInheritedField,
     options?: {
-      parentType?: EntityConstructor;
       loadedParents?: Entity[];
       changeSet?: ChangeSet;
     },
@@ -187,11 +184,10 @@ export class AffectedEntitiesCalculation {
    */
   async run(): Promise<AffectedEntity[]> {
     const queue: QueuedChange[] = this.triggers.map(
-      ({ entity, changedFields, onlyLinkedEntities }) => ({
+      ({ entity, changedFields }) => ({
         entity,
         level: 0,
         changedFields,
-        onlyLinkedEntities,
       }),
     );
 
@@ -531,7 +527,6 @@ export class AffectedEntitiesCalculation {
       otherIds,
       rule,
       {
-        parentType: sourceEntity.getConstructor(),
         loadedParents: [sourceEntity],
         // the changes are used instead of the saved values
         changeSet: this.changeSet,

@@ -70,11 +70,19 @@
           conditionFormFieldConfigs.get(conditionId + "");
           as formFieldConfig
         ) {
-          @if (reference.isReference) {
+          @if (reference.mode !== "value") {
             <mat-form-field class="value-input" floatLabel="always">
-              <mat-label i18n>Field of the edited record</mat-label>
+              @if (reference.mode === "user") {
+                <mat-label i18n>Field of the current user</mat-label>
+              } @else {
+                <mat-label i18n>Field of the edited record</mat-label>
+              }
               <app-entity-field-select
-                [options]="referenceFieldOptions()"
+                [options]="
+                  reference.mode === 'user'
+                    ? userFieldOptions()
+                    : referenceFieldOptions()
+                "
                 [value]="reference.referencedField"
                 [hideOption]="referenceFieldFilters.get(conditionId + '')"
                 (valueChange)="onReferencedFieldChange(conditionId, $event)"
@@ -138,19 +146,19 @@
   </div>
 </div>
 
-<!-- whether a row compares with a fixed value or with a field of the edited record -->
+<!-- whether a row compares with a fixed value, a field of the edited record or a field of the current user -->
 <ng-template #compareMode let-conditionId>
   <mat-button-toggle-group
     class="compare-mode"
-    [value]="rowReferences()[conditionId].isReference"
-    (change)="setReferenceRow(conditionId, $event.value)"
+    [value]="rowReferences()[conditionId].mode"
+    (change)="setCompareMode(conditionId, $event.value)"
     [disabled]="disabled"
     hideSingleSelectionIndicator
     aria-label="Compared with"
     i18n-aria-label
   >
     <mat-button-toggle
-      [value]="false"
+      value="value"
       aria-label="a fixed value"
       i18n-aria-label
       matTooltip="a fixed value"
@@ -159,7 +167,7 @@
       <app-fa-dynamic-icon icon="circle"></app-fa-dynamic-icon>
     </mat-button-toggle>
     <mat-button-toggle
-      [value]="true"
+      value="record"
       aria-label="a field of the edited record"
       i18n-aria-label
       matTooltip="a field of the edited record"
@@ -169,6 +177,15 @@
         icon="circle-left"
         class="mirror-in-rtl"
       ></app-fa-dynamic-icon>
+    </mat-button-toggle>
+    <mat-button-toggle
+      value="user"
+      aria-label="a field of the current user"
+      i18n-aria-label
+      matTooltip="a field of the current user"
+      i18n-matTooltip
+    >
+      <app-fa-dynamic-icon icon="user"></app-fa-dynamic-icon>
     </mat-button-toggle>
   </mat-button-toggle-group>
 </ng-template>

@@ -220,3 +220,6 @@ cli/.env
 # The wildcard also covers the .bak/.tmp files that `credentials merge` creates.
 credentials.json*
 cli/credentials.json*
+
+# local PR review working files (review-pull-request skill)
+/.review/

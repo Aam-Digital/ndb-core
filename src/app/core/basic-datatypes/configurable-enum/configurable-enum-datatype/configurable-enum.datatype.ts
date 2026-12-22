@@ -20,6 +20,9 @@ export class ConfigurableEnumDatatype extends DiscreteDatatype<
   public override readonly editComponent = "EditConfigurableEnum";
   public override readonly offersOptions = true;
 
+  override additionalConfigComponent = "ConfigurableEnumAdditionalConfig";
+  override additionalConfigRequired = true;
+
   /**
    * transforms Objects of InteractionType to strings to save in DB
    * @param value Object to be saved as specified in config file; e.g. `{id: 'CALL', label:'Phone Call', color:'#FFFFFF'}`

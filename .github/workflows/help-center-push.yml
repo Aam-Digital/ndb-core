@@ -1,0 +1,48 @@
+name: Help Center Push
+# Pushes the Help Center articles of master that are not in sync with Chatwoot (help.aam-digital.com), with their
+# images loaded from that commit. The sync state is kept in tags of the articles in Chatwoot, so nothing is written
+# back to the repository. Each run pushes every article not in sync, so a failed or cancelled run is caught up by the
+# next. Needs the secret CHATWOOT_API_TOKEN and the variable CHATWOOT_ACCOUNT_ID of the environment "help-center".
+# See doc/help-center/README.md.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "doc/help-center/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: help-center-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    # holds the token: limit the environment to master, so no other branch's workflow can use it
+    environment: help-center
+    steps:
+      # the latest master, also for a re-run of an older run
+      - name: Checkout repository files
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-progress
+
+      - name: Push the articles to Chatwoot
+        env:
+          CHATWOOT_API_TOKEN: ${{ secrets.CHATWOOT_API_TOKEN }}
+          CHATWOOT_ACCOUNT_ID: ${{ vars.CHATWOOT_ACCOUNT_ID }}
+        # never --force: an article edited in Chatwoot is not pushed (and fails the job) until it is pulled
+        run: npm run cli -- help-center push doc/help-center --ref "$(git rev-parse HEAD)" --yes --skip-problems

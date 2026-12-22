@@ -28,7 +28,9 @@ export const DYNAMIC_VALIDATORS = [
    * through a placeholder like `"$current_record.location"`, including its unsaved changes.
    * If such a referenced field is empty, the rows of the condition referencing it are not applied
    * (with the "any" combinator, `$or`, the whole condition then is not applied).
-   * The same applies if there is no single record, like in bulk edit.
+   * The same applies to these rows if there is no single record, like in bulk edit.
+   * Values can also refer to the logged-in user's profile record (`"$current_user"`, `"$current_user.<fieldId>"`),
+   * see the filter README.
    *
    * A placeholder can also refer to a field of a record that the edited record links to (one level only),
    * like `"$current_record.parentAction.locations"`: the values of all records linked in `parentAction`.

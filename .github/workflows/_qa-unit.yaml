@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         description: If true, skip steps that require credentials (for fork PRs)
+      skip-tests:
+        type: boolean
+        required: false
+        default: false
+        description: If true, skip the unit tests but not the code quality checks (for PRs that cannot affect the app)
 
 permissions:
   contents: read
@@ -30,6 +35,9 @@ jobs:
       - run: npm run check-i18n-duplicates
 
   test-unit:
+    # A skipped job counts as passed for the required status check. Skip it here and not the calling job, because
+    # the check would then never be reported and block the PR.
+    if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write # for QLTY code coverage (https://docs.qlty.sh/migration/coverage)

@@ -35,6 +35,8 @@ export class AttendanceDatatype extends SchemaEmbedArrayDatatype {
   override editComponent = "EditAttendance";
   override viewComponent = "DisplayAttendance";
 
+  override additionalConfigComponent = "AttendanceAdditionalConfig";
+
   /**
    * Returns the attendance percentage (0–1) for use as the sort key in list columns.
    * Calculated as present / (present + absent), ignoring participants with IGNORE status (e.g. Excused).

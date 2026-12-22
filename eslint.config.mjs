@@ -63,7 +63,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["e2e/**/*.ts"],
+    files: ["e2e/**/*.ts", "doc/help-center/**/*.ts"],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,

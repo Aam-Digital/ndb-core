@@ -56,6 +56,10 @@
         "file": "../../src/app/core/config/README.md"
       },
       {
+        "title": "Admin UI",
+        "file": "../../src/app/core/admin/README.md"
+      },
+      {
         "title": "Filters and Conditions",
         "file": "../../src/app/core/filter/README.md"
       },
@@ -146,6 +150,10 @@
       {
         "title": "End-to-end tests",
         "file": "../../e2e/README.md"
+      },
+      {
+        "title": "Write Help Center Articles",
+        "file": "../help-center/README.md"
       },
       {
         "title": "Display Dialogs and Notifications",
