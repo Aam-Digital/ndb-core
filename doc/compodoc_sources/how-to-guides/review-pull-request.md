@@ -97,6 +97,18 @@ You can review the PR's code changes easily on GitHub:
 3. "Finish your review" in GitHub.
    If there are issues or questions remaining, set the review status "Comment" or "Request Changes" instead of "Approve".
 
+### Risky changes: deleting or overwriting data, sync, login, permissions
+
+PRs that touch deleting or overwriting data (records or files), sync/replication, login and tokens,
+or permissions need an extra look, because a mistake there can lose or expose data.
+Each part of such a change can look fine on its own and still cause problems together with the rest.
+
+For these PRs:
+
+- Flag the PR for an additional critical review by a core maintainer, and name the risky areas it touches.
+- Go through the [risky changes checklist](https://github.com/Aam-Digital/ndb-core/blob/master/.claude/skills/review-pull-request/patterns.md#risky-changes):
+  swallowed errors, "no access" read as "no data", unencoded input, deletes and overwrites from local events, and a test for the failure path.
+
 ## Finish up
 
 **_That's it - thank you for improving the project with your feedback through your PR review!_**

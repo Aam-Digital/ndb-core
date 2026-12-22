@@ -78,3 +78,30 @@ reviewers keep finding on top of that.
 21. **Names, docs and comments no longer true.** After the change, the names, JSDoc,
     comments and user-facing docs around it still describe what the code does, and no
     stale wording is left behind.
+
+## Risky changes
+
+A PR that touches deleting or overwriting data (records or files), sync/replication, login and tokens,
+or permissions gets these extra checks on top of the list above. Each can be checked in
+the diff.
+
+- **Swallowed errors.** An empty `catch {}` or `.catch(() => {})`, a failed lookup that
+  goes on with empty defaults (no projects, no roles), stale state kept with only a
+  warning, or a log level lowered on a path that drops or deletes data. On these paths
+  an error should fail the operation and be logged as an error.
+- **"No access" is not "no data".** A 401, an expired token or an anonymous answer must
+  not be read as "the user may see nothing" or "the record is gone". Look at what the
+  changed code does with such a response.
+- **Unencoded input.** IDs and field names from the request or the user that go into a
+  URL, query or file name are encoded or validated (`..`, `/`, empty values).
+- **Deletes and overwrites from local events.** Flag any deletion or overwrite of
+  server data that follows from a local or derived event (a local purge, a synthetic
+  `_deleted` change, an undo, an import, a retried or cancelled upload) and ask how the
+  server's current state is checked first. A write that replaces a whole document or
+  file, instead of only the changed part, can drop data that another device or user
+  added in the meantime.
+- **A test for the failure path.** Besides the normal case, a test covers the failure the
+  change handles (error response, expired token, missing record), with responses shaped
+  as the real system sends them, e.g. a deleted row from CouchDB's `_all_docs`.
+- **Core maintainer review.** Flag the PR in the report's summary for an additional
+  critical review by a core maintainer, and name the risky areas it touches.
