@@ -3,6 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { AdminEntityService } from "./admin-entity.service";
 import { mockEntityMapperProvider } from "../entity/entity-mapper/mock-entity-mapper-service";
 import {
+  DatabaseEntity,
   entityRegistry,
   EntityRegistry,
 } from "../entity/database-entity.decorator";
@@ -10,7 +11,6 @@ import { EntityConfigService } from "../entity/entity-config.service";
 import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
 import { Config } from "../config/config";
 import { Entity } from "../entity/model/entity";
-import { DatabaseEntity } from "../entity/database-entity.decorator";
 
 @DatabaseEntity("AdminEntityServiceTest")
 class AdminEntityServiceTest extends Entity {}
