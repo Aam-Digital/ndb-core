@@ -57,8 +57,8 @@ settle this first:
    `gh pr view`), even if local copies exist from an earlier review:
    - PR: `git fetch origin +pull/<n>/head:pr-<n>`. The `+` replaces an older `pr-<n>`,
      also after a force-push.
-   - Base (current repository): `git fetch origin <base>:<base>`. `/code-review` and `git
-     diff <base>...pr-<n>` compare against the local branch, and a stale one pulls
+   - Base (current repository): `git fetch origin <base>:<base>`. `/code-review` and
+     `git diff <base>...pr-<n>` compare against the local branch, and a stale one pulls
      everything merged since into the review. If git refuses because the base is checked out
      in a working copy, run `git pull --ff-only` there if it has no uncommitted changes,
      otherwise ask the user.
