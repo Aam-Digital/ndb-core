@@ -566,6 +566,95 @@ describe("PublicFormComponent", () => {
     }
   });
 
+  it("should apply the default to a field the form renders as a dropdown itself", async () => {
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      config.entity = TestEntity.ENTITY_TYPE;
+      // "name" is a plain text field in the schema
+      config.columns = [
+        {
+          fields: [
+            {
+              id: "name",
+              dataType: "configurable-enum",
+              additional: "genders",
+            },
+          ],
+        },
+      ];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual(
+        expect.objectContaining({
+          additional: { enumId: "genders", displayFullLengthOptionLabel: true },
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should keep a form that switched the full option labels off before the move", async () => {
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      config.entity = TestEntity.ENTITY_TYPE;
+      config.columns = [
+        {
+          fields: [
+            { id: "category", displayFullLengthOptionLabel: false } as any,
+          ],
+        },
+      ];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual(
+        expect.objectContaining({
+          additional: {
+            enumId: "genders",
+            displayFullLengthOptionLabel: false,
+          },
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should show the full option labels even when the field switches them off", async () => {
+    const original = TestEntity.schema.get("category");
+    TestEntity.schema.set("category", {
+      ...original,
+      additional: { enumId: "genders", displayFullLengthOptionLabel: false },
+    });
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      config.entity = TestEntity.ENTITY_TYPE;
+      config.columns = [{ fields: ["category"] }];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual({
+        id: "category",
+        displayFullLengthLabel: true,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: true },
+      });
+    } finally {
+      vi.useRealTimers();
+      TestEntity.schema.set("category", original);
+    }
+  });
+
   it("should migrate linkedEntities from old FormFieldConfig[] format to string[] format", () => {
     const { migratePublicFormConfig } = require("./public-form.component");
 

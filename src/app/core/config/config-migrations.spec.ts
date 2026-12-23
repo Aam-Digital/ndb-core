@@ -58,7 +58,12 @@ describe("applyConfigMigrations", () => {
       ],
       [
         { additional: "status-options", displayFullLengthOptionLabel: false },
-        { additional: "status-options" },
+        {
+          additional: {
+            enumId: "status-options",
+            displayFullLengthOptionLabel: false,
+          },
+        },
       ],
     ])(
       "moves the display setting of a dropdown field into its options config (%j)",

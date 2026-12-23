@@ -395,15 +395,22 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
         };
 
         const schemaField = schema?.get(fieldConfig.id);
-        if (schemaField?.dataType === ConfigurableEnumDatatype.dataType) {
+        // the form can render a field as a dropdown that the schema does not define as one
+        const dataType = fieldConfig.dataType ?? schemaField?.dataType;
+        if (dataType === ConfigurableEnumDatatype.dataType) {
           // the whole config of the field, so that its options set survives the override
           const configured = normalizeEnumAdditional(
-            fieldConfig.additional ?? schemaField.additional,
+            fieldConfig.additional ?? schemaField?.additional,
           );
           withDefaults.additional = {
             ...configured,
+            // the form shows them in full whatever the field itself configures,
+            // unless this form says otherwise for the field
             displayFullLengthOptionLabel:
-              configured?.displayFullLengthOptionLabel ?? true,
+              normalizeEnumAdditional(fieldConfig.additional)
+                ?.displayFullLengthOptionLabel ??
+              legacyFullLengthOptionLabel(fieldConfig) ??
+              true,
           };
         }
 
@@ -424,6 +431,18 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
       ? this.entities.get(entityType).schema
       : undefined;
   }
+}
+
+/**
+ * Forms configured before the setting moved into the field's `additional` hold it
+ * as a property of the column itself (see {@link ConfigurableEnumAdditional}).
+ * Can be removed once no form config uses that format anymore.
+ */
+function legacyFullLengthOptionLabel(
+  fieldConfig: FormFieldConfig,
+): boolean | undefined {
+  return (fieldConfig as { displayFullLengthOptionLabel?: boolean })
+    .displayFullLengthOptionLabel;
 }
 
 export function migratePublicFormConfig(

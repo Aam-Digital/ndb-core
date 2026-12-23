@@ -67,7 +67,12 @@ import {
         [valueMapper]="optionToValue"
         [createOption]="createOption"
       ></app-basic-autocomplete>
-      <button mat-icon-button matSuffix (click)="openOptionsEditor($event)">
+      <button
+        mat-icon-button
+        matSuffix
+        [disabled]="!optionsSet.value"
+        (click)="openOptionsEditor($event)"
+      >
         <fa-icon icon="wrench"></fa-icon>
       </button>
     </mat-form-field>

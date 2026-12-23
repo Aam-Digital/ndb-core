@@ -155,6 +155,16 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
     await button.click();
   }
 
+  it("does not offer to edit options before a set is chosen", async () => {
+    render(null);
+
+    const button =
+      await TestbedHarnessEnvironment.loader(fixture).getHarness(
+        MatButtonHarness,
+      );
+    expect(await button.isDisabled()).toBe(true);
+  });
+
   it("edits the options of the chosen set", async () => {
     const existing = new ConfigurableEnum("genders");
     enumService.getEnum.mockReturnValue(existing);

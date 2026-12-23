@@ -46,12 +46,9 @@ const migrateEnumDisplayFullLengthOptionLabel: ConfigMigration = (
   // it overrides. The setting is left where it is rather than silently dropped.
   const settings = normalizeEnumAdditional(configPart.additional);
   if (settings?.enumId) {
-    if (displayFullLengthOptionLabel) {
-      configPart.additional = {
-        ...settings,
-        displayFullLengthOptionLabel: true,
-      };
-    }
+    // also an explicit `false`: a public form shows the full labels by default,
+    // so there it is not the same as configuring nothing
+    configPart.additional = { ...settings, displayFullLengthOptionLabel };
     delete configPart.displayFullLengthOptionLabel;
   }
 
