@@ -17,6 +17,7 @@ import { FileService } from "../../../features/file/file.service";
 import { CoreTestingModule } from "../../../utils/core-testing.module";
 import { DefaultDatatype } from "../default-datatype/default.datatype";
 import { FileDatatype } from "../../../features/file/file.datatype";
+import { PhotoDatatype } from "../../../features/file/photo.datatype";
 import moment from "moment";
 import {
   allEntities,
@@ -45,6 +46,7 @@ describe("EntityAnonymizeService", () => {
         ...mockEntityMapperProvider(allEntities.map((e) => e.copy())),
         { provide: FileService, useValue: mockFileService },
         { provide: DefaultDatatype, useClass: FileDatatype, multi: true },
+        { provide: DefaultDatatype, useClass: PhotoDatatype, multi: true },
         { provide: PublicFormsService, useValue: {} },
       ],
     });
@@ -84,6 +86,9 @@ describe("EntityAnonymizeService", () => {
 
     @DatabaseField({ dataType: "file" })
     file: string;
+
+    @DatabaseField({ dataType: "photo" })
+    photo: string;
 
     @DatabaseField({
       anonymize: "retain-anonymized",
@@ -230,17 +235,19 @@ describe("EntityAnonymizeService", () => {
     );
   });
 
-  it("should anonymize file values, actively deleting file attachments", async () => {
+  it("should anonymize file and photo values, actively deleting their attachments", async () => {
     const entity = new AnonymizableEntity();
     entity.file = "test-file.txt";
+    entity.photo = "test-photo.jpg";
 
     await service.anonymizeEntity(entity);
 
     AnonymizableEntity.expectAnonymized(
       entity.getId(),
-      AnonymizableEntity.create({ file: null }),
+      AnonymizableEntity.create({ file: null, photo: null }),
     );
-    expect(mockFileService.removeFile).toHaveBeenCalled();
+    expect(mockFileService.removeFile).toHaveBeenCalledWith(entity, "file");
+    expect(mockFileService.removeFile).toHaveBeenCalledWith(entity, "photo");
   });
 
   it("should not anonymize fields if Entity type is set to not have PII", async () => {

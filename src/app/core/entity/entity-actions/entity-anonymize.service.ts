@@ -104,10 +104,11 @@ export class EntityAnonymizeService extends CascadingEntityAction {
   }
 
   private async removeProperty(entity: Entity, key: string) {
-    if (
-      entity.getSchema().get(key).dataType === FileDatatype.dataType &&
-      entity[key]
-    ) {
+    const dataType = this.schemaService.getDatatypeOrDefault(
+      entity.getSchema().get(key).dataType,
+    );
+    // also covers datatypes extending the file datatype (e.g. "photo")
+    if (dataType instanceof FileDatatype && entity[key]) {
       await firstValueFrom(this.fileService.removeFile(entity, key));
     }
 
