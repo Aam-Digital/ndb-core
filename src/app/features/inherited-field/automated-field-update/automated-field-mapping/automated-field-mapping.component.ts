@@ -21,7 +21,10 @@ import {
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.service";
-import { ConfigurableEnumValue } from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.types";
+import {
+  ConfigurableEnumValue,
+  enumIdOf,
+} from "#src/app/core/basic-datatypes/configurable-enum/configurable-enum.types";
 import { Entity, EntityConstructor } from "#src/app/core/entity/model/entity";
 import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
 import { DialogCloseComponent } from "../../../../core/common-components/dialog-close/dialog-close.component";
@@ -99,7 +102,7 @@ export class AutomatedFieldMappingComponent {
 
     // labels resolved for display; the option ids stay untouched below
     const values = this.configurableEnumService.getEnumValues(
-      this.sourceValueFieldSchema().additional,
+      enumIdOf(this.sourceValueFieldSchema().additional),
     );
     return values.map((sourceValue) => {
       const sourceValueRaw = sourceValue.id; // database format of the source value

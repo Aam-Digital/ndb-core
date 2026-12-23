@@ -16,6 +16,7 @@ import { generateIdFromLabel } from "#src/app/utils/generate-id-from-label/gener
 import { ConfigurableEnumService } from "../configurable-enum.service";
 import { ConfigurableEnum } from "../configurable-enum";
 import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
+import { EnumAdditional, enumIdOf } from "../configurable-enum.types";
 
 /**
  * Settings of a "configurable-enum" field: which set of dropdown options it offers,
@@ -70,12 +71,12 @@ import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-e
   `,
 })
 export class ConfigurableEnumAdditionalConfigComponent
-  implements AdditionalConfigComponent<string>, OnInit
+  implements AdditionalConfigComponent<EnumAdditional>, OnInit
 {
   private readonly enumService = inject(ConfigurableEnumService);
   private readonly dialog = inject(MatDialog);
 
-  readonly formControl = input.required<FormControl<string | null>>();
+  readonly formControl = input.required<FormControl<EnumAdditional | null>>();
 
   /** the field that is edited, to suggest an options set named after its label */
   readonly field = input<EntitySchemaField>();
@@ -120,9 +121,9 @@ export class ConfigurableEnumAdditionalConfigComponent
     event.stopPropagation(); // do not open the autocomplete dropdown when clicking the settings icon
 
     // if the user makes changes, the dialog component itself is saving the new entity to the database already
+    const enumId = enumIdOf(this.formControl().value);
     const enumEntity =
-      this.enumService.getEnum(this.formControl().value) ??
-      new ConfigurableEnum(this.formControl().value);
+      this.enumService.getEnum(enumId) ?? new ConfigurableEnum(enumId);
 
     this.dialog.open(ConfigureEnumPopupComponent, {
       data: enumEntity,
