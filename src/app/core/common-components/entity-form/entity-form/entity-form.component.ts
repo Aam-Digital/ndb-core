@@ -328,12 +328,9 @@ export class EntityFormComponent<T extends Entity = Entity> {
         control.reset(externallyUpdatedEntity[key]);
       }
     }
-    // validators of kept fields may depend on the updated values of other fields (e.g. `selectionCondition`)
-    for (const [key, control] of controls) {
-      if (keptFields.has(key)) {
-        control.updateValueAndValidity({ emitEvent: false });
-      }
-    }
+    // the form itself is notified even if all its controls are kept (e.g. for its `currentRecord`);
+    // kept fields depending on a reset field are validated again through `revalidateOnDependencyChange`
+    this.form().formGroup.updateValueAndValidity();
   }
 
   private formIsUpToDate(entity: T): boolean {

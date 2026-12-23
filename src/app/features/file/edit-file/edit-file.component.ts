@@ -71,6 +71,11 @@ export class EditFileComponent
   private selectedFile: File;
   /** Whether the user removed the file, deleted when the form is saved (i.e. the control disabled). */
   private removeClicked = false;
+  /**
+   * Counts the times the form was saved or cancelled (i.e. the control disabled),
+   * so that a file still being processed (e.g. a photo being resized) can be ignored if its edit session has ended.
+   */
+  protected editSessionsEnded = 0;
   /** True while this component itself sets the control value from a user action. */
   private isSettingValueFromUserAction = false;
   initialValue: string;
@@ -103,6 +108,7 @@ export class EditFileComponent
         if (status !== "DISABLED") {
           return;
         }
+        this.editSessionsEnded++;
 
         if (
           this.selectedFile &&
