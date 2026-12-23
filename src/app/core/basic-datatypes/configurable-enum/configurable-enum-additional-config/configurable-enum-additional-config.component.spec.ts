@@ -118,6 +118,34 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
     expect(control.value).toBe("categories");
   });
 
+  it("reads whether the field shows the full option labels", () => {
+    render({ enumId: "genders", displayFullLengthOptionLabel: true });
+
+    expect(component.fullLengthOptionLabels.value).toBe(true);
+  });
+
+  it("stores that the field shows the full option labels", () => {
+    const control = render("genders");
+
+    component.fullLengthOptionLabels.setValue(true);
+
+    expect(control.value).toEqual({
+      enumId: "genders",
+      displayFullLengthOptionLabel: true,
+    });
+  });
+
+  it("drops the setting again, back to naming the options set alone", () => {
+    const control = render({
+      enumId: "genders",
+      displayFullLengthOptionLabel: true,
+    });
+
+    component.fullLengthOptionLabels.setValue(false);
+
+    expect(control.value).toBe("genders");
+  });
+
   /** the wrench button next to the dropdown, to edit the options of the chosen set */
   async function openOptionsEditor() {
     const button =

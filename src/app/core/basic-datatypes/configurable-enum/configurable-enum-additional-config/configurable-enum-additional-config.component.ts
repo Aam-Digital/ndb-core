@@ -110,7 +110,7 @@ export class ConfigurableEnumAdditionalConfigComponent
 
   /** the two settings, edited separately and written to `additional` together */
   readonly optionsSet = new FormControl<string | null>(null);
-  protected readonly fullLengthOptionLabels = new FormControl<boolean>(false);
+  readonly fullLengthOptionLabels = new FormControl<boolean>(false);
 
   protected readonly optionToLabel = (v: SimpleDropdownValue) => v?.label;
   protected readonly optionToValue = (v: SimpleDropdownValue) => v?.value;
