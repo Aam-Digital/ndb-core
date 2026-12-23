@@ -12,6 +12,7 @@ import {
   DbConfig,
   IndexeddbMigrationService,
 } from "./indexeddb-migration.service";
+import { computeDbNames } from "./db-name-helpers";
 import { environment } from "../../../environments/environment";
 import { SessionType } from "../session/session-type";
 import { isRemoteOnlyDatabase } from "./remote-only-databases";
@@ -169,7 +170,7 @@ export class DatabaseResolverService {
     this.dbConfig = await this.migrationService.resolveDbConfig(session);
 
     // must run before init() below, which would (re-)create an empty database
-    await this.checkForVanishedLocalDatabase(this.dbConfig);
+    await this.checkForVanishedLocalDatabase(this.dbConfig, session);
     this.checkStorageHealth();
 
     this.initializeAppDatabaseForCurrentUser(session);
@@ -183,9 +184,15 @@ export class DatabaseResolverService {
    * Must run BEFORE the database is opened again (which recreates an empty DB
    * and would make this check always pass).
    */
-  private async checkForVanishedLocalDatabase(dbConfig: DbConfig) {
+  private async checkForVanishedLocalDatabase(
+    dbConfig: DbConfig,
+    session: SessionInfo,
+  ) {
     try {
       const dbName = dbConfig.dbNames.app;
+      // legacy names contain the username, which must not be sent to Sentry
+      const reportedDbName =
+        dbName === computeDbNames(session).app ? dbName : undefined;
       const lastSyncTime = this.localStorage.getItem(
         LAST_SYNC_KEY_PREFIX + dbName,
       );
@@ -197,7 +204,7 @@ export class DatabaseResolverService {
       );
 
       Logging.addContext("Aam Digital local database", {
-        dbName,
+        dbName: reportedDbName,
         adapter: dbConfig.adapter,
         dbExists,
         "last sync completed": lastSyncTime,
@@ -207,15 +214,12 @@ export class DatabaseResolverService {
         Logging.error(
           "Local database is missing although a previous sync was recorded on this device - locally stored data was lost (possibly browser storage eviction)",
           {
-            dbName,
+            dbName: reportedDbName,
             adapter: dbConfig.adapter,
             lastSyncCompleted: lastSyncTime,
-            existingDbs: existingDbs.map((db) => db.name),
-            // checkStorageHealth() runs only after this check, so read the
-            // persistence state here (persisted() never prompts the user)
-            storagePersisted: await this.navigator?.storage
-              ?.persisted?.()
-              .catch(() => undefined),
+            existingDbsCount: existingDbs.length,
+            // the state at this login, not at the time of the loss
+            storagePersisted: await this.readStoragePersisted(),
           },
         );
         this.alertService.addWarning(
@@ -224,6 +228,26 @@ export class DatabaseResolverService {
       }
     } catch (err) {
       Logging.debug("Could not check for vanished local database", err);
+    }
+  }
+
+  /**
+   * Whether the browser currently grants persistent storage (never prompts the user);
+   * undefined if this cannot be read or takes too long.
+   */
+  private async readStoragePersisted(): Promise<boolean | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        this.navigator?.storage?.persisted?.(),
+        new Promise<undefined>((resolve) => {
+          timer = setTimeout(() => resolve(undefined), 1000);
+        }),
+      ]);
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
     }
   }
 

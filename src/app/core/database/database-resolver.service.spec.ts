@@ -16,6 +16,7 @@ import {
   NAVIGATOR_TOKEN,
   WINDOW_TOKEN,
 } from "#src/app/utils/di-tokens";
+import { createFakeStorage } from "#src/app/utils/test-utils/fake-storage";
 import { LAST_SYNC_KEY_PREFIX } from "#src/bootstrap-reset";
 import { AlertService } from "../alerts/alert.service";
 import { Logging } from "../logging/logging.service";
@@ -325,63 +326,139 @@ describe("DatabaseResolverService", () => {
     });
   });
 
-  it("should tell the user if the local database was deleted by the browser although it had been synced", async () => {
-    const storage = new Map<string, string>([
-      [LAST_SYNC_KEY_PREFIX + testDbConfig.dbNames.app, "2026-10-01T10:00:00Z"],
-    ]);
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: DatabaseFactoryService, useValue: factory },
-        { provide: IndexeddbMigrationService, useValue: migrationServiceSpy },
-        {
-          provide: WINDOW_TOKEN,
-          useValue: { indexedDB: { databases: async () => [] } },
-        },
-        {
-          provide: NAVIGATOR_TOKEN,
-          useValue: {
-            storage: {
-              persisted: async () => false,
-              persist: async () => false,
-            },
-          } as Partial<Navigator>,
-        },
-        {
-          provide: LOCAL_STORAGE_TOKEN,
-          useValue: {
-            getItem: (key: string) => storage.get(key) ?? null,
-            setItem: (key: string, value: string) => storage.set(key, value),
-            removeItem: (key: string) => storage.delete(key),
-          },
-        },
-      ],
-    });
-    const svc = TestBed.inject(DatabaseResolverService);
-    // @ts-ignore - forcing this for stable test conditions
-    svc["sessionType"] = SessionType.mock;
-    const alertService = TestBed.inject(AlertService);
-    vi.spyOn(alertService, "addWarning").mockImplementation(() => undefined);
-    const errorSpy = vi.spyOn(Logging, "error").mockImplementation(() => {});
+  describe("local database deleted by the browser", () => {
+    const testSession = {
+      name: "test-user",
+      id: "test-uuid",
+      roles: [],
+    } as SessionInfo;
 
-    try {
-      await svc.initDatabasesForSession({
-        name: "test-user",
-        id: "test-uuid",
-        roles: [],
-      } as SessionInfo);
+    let addContextSpy: ReturnType<typeof vi.spyOn>;
+    let errorSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      addContextSpy = vi
+        .spyOn(Logging, "addContext")
+        .mockImplementation(() => undefined);
+      errorSpy = vi.spyOn(Logging, "error").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      addContextSpy.mockRestore();
+      errorSpy.mockRestore();
+    });
+
+    /** Set up a device whose synced database is missing, next to one of another user. */
+    function setupVanishedDb(
+      dbName: string,
+      persisted: () => Promise<boolean> = async () => false,
+    ) {
+      const storage = createFakeStorage({
+        [LAST_SYNC_KEY_PREFIX + dbName]: "2026-10-01T10:00:00Z",
+      });
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: DatabaseFactoryService, useValue: factory },
+          { provide: IndexeddbMigrationService, useValue: migrationServiceSpy },
+          {
+            provide: WINDOW_TOKEN,
+            useValue: {
+              indexedDB: {
+                databases: async () => [{ name: "_pouch_other-user-app" }],
+              },
+            },
+          },
+          {
+            provide: NAVIGATOR_TOKEN,
+            useValue: {
+              storage: { persisted, persist: async () => false },
+            } as Partial<Navigator>,
+          },
+          { provide: LOCAL_STORAGE_TOKEN, useValue: storage },
+        ],
+      });
+      const svc = TestBed.inject(DatabaseResolverService);
+      // @ts-ignore - forcing this for stable test conditions
+      svc["sessionType"] = SessionType.mock;
+      const addWarning = vi
+        .spyOn(TestBed.inject(AlertService), "addWarning")
+        .mockImplementation(() => undefined);
+      return { svc, addWarning };
+    }
+
+    it("should tell the user if the local database was deleted by the browser although it had been synced", async () => {
+      const { svc, addWarning } = setupVanishedDb(testDbConfig.dbNames.app);
+
+      await svc.initDatabasesForSession(testSession);
 
       // still reported: real data loss worth monitoring
       expect(errorSpy).toHaveBeenCalled();
       // persistence state is recorded on the event itself
       expect(errorSpy.mock.calls[0][1]).toMatchObject({
         storagePersisted: false,
+        existingDbsCount: 1,
       });
-      expect(alertService.addWarning).toHaveBeenCalledWith(
+      expect(addWarning).toHaveBeenCalledWith(
         expect.stringContaining("may have been lost"),
       );
-    } finally {
-      errorSpy.mockRestore();
-    }
+    });
+
+    it.each([
+      ["test-user-app", "idb", undefined],
+      ["test-uuid-app", "indexeddb", "test-uuid-app"],
+      // legacy adapter, but already with the UUID-based name
+      ["test-uuid-app", "idb", "test-uuid-app"],
+    ])(
+      "should report database %s (%s) with the name %s, never a username",
+      async (app, adapter, reportedName) => {
+        migrationServiceSpy.resolveDbConfig.mockResolvedValue({
+          ...testDbConfig,
+          dbNames: { ...testDbConfig.dbNames, app },
+          adapter,
+        });
+        const { svc } = setupVanishedDb(app);
+
+        await svc.initDatabasesForSession(testSession);
+
+        const context = addContextSpy.mock.calls.find(
+          ([name]) => name === "Aam Digital local database",
+        );
+        for (const reported of [context, errorSpy.mock.calls[0]]) {
+          expect((reported?.[1] as { dbName?: string }).dbName).toBe(
+            reportedName,
+          );
+          expect(JSON.stringify(reported)).not.toMatch(/test-user|other-user/);
+        }
+      },
+    );
+
+    it.each<[string, () => Promise<boolean>]>([
+      [
+        "throws",
+        () => {
+          throw new Error("not available");
+        },
+      ],
+      ["never resolves", () => new Promise<boolean>(() => undefined)],
+    ])(
+      "should still report the loss, warn the user and log in if reading the persistence state %s",
+      async (_, persisted) => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const { svc, addWarning } = setupVanishedDb(
+          testDbConfig.dbNames.app,
+          persisted,
+        );
+        const initSpy = vi.spyOn(svc.getDatabase(), "init");
+
+        void svc.initDatabasesForSession(testSession);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(errorSpy).toHaveBeenCalled();
+        expect(addWarning).toHaveBeenCalled();
+        expect(initSpy).toHaveBeenCalled();
+      },
+    );
   });
 });
