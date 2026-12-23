@@ -32,4 +32,59 @@ describe("applyConfigMigrations", () => {
       },
     );
   });
+
+  describe("migrateEnumDisplayFullLengthOptionLabel", () => {
+    it.each([
+      [
+        { additional: "status-options", displayFullLengthOptionLabel: true },
+        {
+          additional: {
+            enumId: "status-options",
+            displayFullLengthOptionLabel: true,
+          },
+        },
+      ],
+      [
+        {
+          additional: { enumId: "status-options" },
+          displayFullLengthOptionLabel: true,
+        },
+        {
+          additional: {
+            enumId: "status-options",
+            displayFullLengthOptionLabel: true,
+          },
+        },
+      ],
+      [
+        { additional: "status-options", displayFullLengthOptionLabel: false },
+        {
+          additional: {
+            enumId: "status-options",
+            displayFullLengthOptionLabel: false,
+          },
+        },
+      ],
+    ])(
+      "moves the display setting of a dropdown field into its options config (%j)",
+      (field, expected) => {
+        expect(
+          applyConfigMigrations({
+            "entity:X": { attributes: { status: field } },
+          }),
+        ).toEqual({ "entity:X": { attributes: { status: expected } } });
+      },
+    );
+
+    it("keeps the setting on a field override that does not name the options set", () => {
+      // an `additional` written here would replace the one of the field it overrides
+      const view = {
+        "view:x": {
+          columns: [{ id: "status", displayFullLengthOptionLabel: true }],
+        },
+      };
+
+      expect(applyConfigMigrations(view)).toEqual(view);
+    });
+  });
 });

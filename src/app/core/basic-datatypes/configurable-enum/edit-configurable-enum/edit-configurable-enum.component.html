@@ -9,9 +9,7 @@
     [options]="options()"
     [optionToString]="enumValueToString"
     [createOption]="createNewOption()"
-    [displayFullLengthOptionLabel]="
-      formFieldConfig()?.displayFullLengthOptionLabel
-    "
+    [displayFullLengthOptionLabel]="displayFullLengthOptionLabel()"
     display="chips"
   >
     <ng-template let-option>

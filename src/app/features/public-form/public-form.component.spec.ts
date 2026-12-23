@@ -530,10 +530,14 @@ describe("PublicFormComponent", () => {
         {
           fields: [
             "name",
+            "category",
             {
               id: "category",
               displayFullLengthLabel: false,
-              displayFullLengthOptionLabel: false,
+              additional: {
+                enumId: "genders",
+                displayFullLengthOptionLabel: false,
+              },
             },
           ],
         },
@@ -543,22 +547,120 @@ describe("PublicFormComponent", () => {
       await vi.advanceTimersByTimeAsync(0);
 
       const fields = component.entityFormEntries()[0].config.columns[0].fields;
-      expect(fields[0]).toEqual(
+      // a field that is not a dropdown keeps its config, only the label default is added
+      expect(fields[0]).toEqual({ id: "name", displayFullLengthLabel: true });
+      // a dropdown gets the setting, keeping the options set configured on the field
+      expect(fields[1]).toEqual({
+        id: "category",
+        displayFullLengthLabel: true,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: true },
+      });
+      // what the form configures itself is kept
+      expect(fields[2]).toEqual({
+        id: "category",
+        displayFullLengthLabel: false,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: false },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should apply the default to a field the form renders as a dropdown itself", async () => {
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      // "name" is a plain text field in the schema
+      config.forms = [
+        {
+          entity: TestEntity.ENTITY_TYPE,
+          columns: [
+            {
+              fields: [
+                {
+                  id: "name",
+                  dataType: "configurable-enum",
+                  additional: "genders",
+                },
+              ],
+            },
+          ],
+        },
+      ];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual(
         expect.objectContaining({
-          id: "name",
-          displayFullLengthLabel: true,
-          displayFullLengthOptionLabel: true,
-        }),
-      );
-      expect(fields[1]).toEqual(
-        expect.objectContaining({
-          id: "category",
-          displayFullLengthLabel: false,
-          displayFullLengthOptionLabel: false,
+          additional: { enumId: "genders", displayFullLengthOptionLabel: true },
         }),
       );
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("should keep a form that switched the full option labels off before the move", async () => {
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      config.forms = [
+        {
+          entity: TestEntity.ENTITY_TYPE,
+          columns: [
+            {
+              fields: [
+                { id: "category", displayFullLengthOptionLabel: false } as any,
+              ],
+            },
+          ],
+        },
+      ];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual(
+        expect.objectContaining({
+          additional: {
+            enumId: "genders",
+            displayFullLengthOptionLabel: false,
+          },
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should show the full option labels even when the field switches them off", async () => {
+    const original = TestEntity.schema.get("category");
+    TestEntity.schema.set("category", {
+      ...original,
+      additional: { enumId: "genders", displayFullLengthOptionLabel: false },
+    });
+    vi.useFakeTimers();
+    try {
+      const config = new PublicFormConfig();
+      config.forms = [
+        { entity: TestEntity.ENTITY_TYPE, columns: [{ fields: ["category"] }] },
+      ];
+
+      initComponent(config);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const [field] = component.entityFormEntries()[0].config.columns[0].fields;
+      expect(field).toEqual({
+        id: "category",
+        displayFullLengthLabel: true,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: true },
+      });
+    } finally {
+      vi.useRealTimers();
+      TestEntity.schema.set("category", original);
     }
   });
 

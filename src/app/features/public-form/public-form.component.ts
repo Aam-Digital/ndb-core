@@ -22,6 +22,8 @@ import {
 import { EntityFormComponent } from "../../core/common-components/entity-form/entity-form/entity-form.component";
 import { MatButtonModule } from "@angular/material/button";
 import { ConfigService } from "../../core/config/config.service";
+import { ConfigurableEnumDatatype } from "../../core/basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
+import { normalizeEnumAdditional } from "../../core/basic-datatypes/configurable-enum/configurable-enum.types";
 import { MatCardModule } from "@angular/material/card";
 import { UntilDestroy, untilDestroyed } from "@ngneat/until-destroy";
 import { FieldGroup } from "../../core/entity-details/form/field-group";
@@ -382,22 +384,65 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
   private applyDefaultPublicFormFieldDisplaySettings(
     formConfig: PublicFormEntityFormConfig,
   ): PublicFormEntityFormConfig {
+    const schema = this.schemaOf(formConfig.entity);
+
     formConfig.columns = (formConfig.columns ?? []).map((group) => {
       group.fields = group.fields.map((field) => {
         const fieldConfig = toFormFieldConfig(field);
-
-        return {
+        const withDefaults: FormFieldConfig = {
           ...fieldConfig,
           displayFullLengthLabel: fieldConfig.displayFullLengthLabel ?? true,
-          displayFullLengthOptionLabel:
-            fieldConfig.displayFullLengthOptionLabel ?? true,
         };
+
+        const schemaField = schema?.get(fieldConfig.id);
+        // the form can render a field as a dropdown that the schema does not define as one
+        const dataType = fieldConfig.dataType ?? schemaField?.dataType;
+        if (dataType === ConfigurableEnumDatatype.dataType) {
+          // the whole config of the field, so that its options set survives the override
+          const configured = normalizeEnumAdditional(
+            fieldConfig.additional ?? schemaField?.additional,
+          );
+          withDefaults.additional = {
+            ...configured,
+            // the form shows them in full whatever the field itself configures,
+            // unless this form says otherwise for the field
+            displayFullLengthOptionLabel:
+              normalizeEnumAdditional(fieldConfig.additional)
+                ?.displayFullLengthOptionLabel ??
+              legacyFullLengthOptionLabel(fieldConfig) ??
+              true,
+          };
+        }
+
+        return withDefaults;
       });
       return group;
     });
 
     return formConfig;
   }
+
+  /**
+   * A public form has the room to show the full labels of its dropdown options,
+   * which the fields themselves configure (see {@link ConfigurableEnumAdditional}).
+   */
+  private schemaOf(entityType: string) {
+    return this.entities.has(entityType)
+      ? this.entities.get(entityType).schema
+      : undefined;
+  }
+}
+
+/**
+ * Forms configured before the setting moved into the field's `additional` hold it
+ * as a property of the column itself (see {@link ConfigurableEnumAdditional}).
+ * Can be removed once no form config uses that format anymore.
+ */
+function legacyFullLengthOptionLabel(
+  fieldConfig: FormFieldConfig,
+): boolean | undefined {
+  return (fieldConfig as { displayFullLengthOptionLabel?: boolean })
+    .displayFullLengthOptionLabel;
 }
 
 export function migratePublicFormConfig(
