@@ -1,6 +1,6 @@
 ---
 name: review-pull-request
-description: Review an ndb-core or replication-backend pull request before merge, from a session in either repository. Checks what the linked issue asks for, reads the whole diff for bugs, and runs the checklist of problems our reviews catch again and again. Use when someone says "review this PR", "can you do a code review", "check PR 1234", "look at my pull request", "is this ready to merge", or wants a self-review of their own PR before asking for a human review. Works with a PR URL or number, or with the PR of the current branch.
+description: Review a pull request of ndb-core or any other Aam Digital repository (e.g. replication-backend, aam-services, ndb-setup) before merge. Checks what the linked issue asks for, reads the whole diff for bugs, and runs the checklist of problems our reviews catch again and again. Use when someone says "review this PR", "can you do a code review", "check PR 1234", "look at my pull request", "is this ready to merge", or wants a self-review of their own PR before asking for a human review. Works with a PR URL or number, or with the PR of the current branch.
 argument-hint: <pr-url-or-number> (optional, defaults to the PR of the current branch)
 ---
 
@@ -17,32 +17,38 @@ you can.
 
 ## Which repository
 
-This is the one workflow for `Aam-Digital/ndb-core` and `Aam-Digital/replication-backend`.
-Only the checklist differs. The session may run in the other repository than the PR, so
-settle this first:
+This is the one workflow for all repositories of the `Aam-Digital` organization. Only the
+conventions and the checklist differ. The session may run in another repository than the PR,
+so settle this first:
 
 1. **The PR's repository** is the one in the PR URL or named in the request, otherwise the
-   current one (`gh repo view`). The same number can exist in both: if a bare number is not
-   an open PR in the current repository but is one in the other, ask which one is meant.
+   current one (`gh repo view`). The same number can exist in several: if a bare number is not
+   an open PR in the current repository, ask which repository is meant.
 2. **Its clone.** Run every `git` command in a clone of the PR's repository, and every `gh`
    command with `-R Aam-Digital/<repo>`. If that is not the current repository, use the clone
    next to the main clone of the current one (`<repo>`, check its `origin`), or clone it into a
    temporary folder. There, fetch the PR as `pr-<n>` as in step 1, but do not update the local
    base branch: run `git fetch origin <base>` and use `origin/<base>` wherever the steps say
    `<base>`.
-3. **Its rules.** Read them from the default branch, never from the PR, which could change
-   its own rules. `AGENTS.md` of the current repository does not apply to a PR of the other.
+3. **Its rules.** Read them from the default branch (`master` or `main`), never from the PR,
+   which could change its own rules. The `AGENTS.md` of the current repository does not apply
+   to a PR of another one.
 
    ```bash
    gh api "repos/Aam-Digital/<repo>/contents/<path>" -H "Accept: application/vnd.github.raw"
    ```
 
-   - `AGENTS.md` of the PR's repository
-   - the checklist: the sections "All repositories" and "Risky changes" of ndb-core's
-     `.claude/skills/review-pull-request/patterns.md`, plus the section "ndb-core" there, or
-     for another repository its own file at the same path
+   - **Conventions:** `AGENTS.md` of the PR's repository. If it has none, use its `README.md`
+     and the style of the surrounding code.
+   - **Shared checklist:** the sections "All repositories" and "Risky changes" of ndb-core's
+     `.claude/skills/review-pull-request/patterns.md`.
+   - **Own checklist:** for ndb-core the section "ndb-core" of that file, for any other
+     repository its own file at the same path. Not every repository has one (404). Then work
+     out from its README and the code around the change what can go wrong there, and say in the
+     summary that there is no own checklist.
 
-   If a file cannot be loaded, say in the summary which checks are missing.
+   If a file cannot be loaded for another reason (e.g. no access), say in the summary which
+   checks are missing.
 
 ## Steps
 
@@ -108,10 +114,12 @@ settle this first:
    again, and say if its fix does not cover the finding. Problems that existed before the PR
    and that it neither causes nor claims to fix go under "Older problems".
 6. **Report** in the format below and nothing else, and write the same report to
-   `.review/pr-<n>.md` in the clone of the PR's repository (git ignores `.review/`), or, if
-   that is a temporary clone, to `.review/<repo>-pr-<n>.md` in the current one. On a re-review, update that file instead of
-   starting a new one: keep the IDs and statuses of earlier items and add new items with the
-   next free number. Do not post anything to GitHub unless the user explicitly asks for that.
+   `.review/pr-<n>.md` in the clone of the PR's repository. If that is a temporary clone or git
+   does not ignore `.review/` there, use `.review/<repo>-pr-<n>.md` in the ndb-core clone, or a
+   temporary folder if there is none, and name the path in the report. On a re-review, update
+   that file instead of starting a new one: keep the IDs and statuses of earlier items and add
+   new items with the next free number. Do not post anything to GitHub unless the user
+   explicitly asks for that.
 
 ## Delegate the reading to sub-agents
 
@@ -126,7 +134,7 @@ nothing and that no rule in `AGENTS.md` or patterns.md covers. Use your own mode
 not a smaller one, because a finding it misses cannot be recovered from its report. Check
 each of its findings against the code before you report it and drop what does not hold.
 
-Without `/code-review` (also when the PR is in the other repository), the sub-agent does
+Without `/code-review` (also when the PR is in another repository), the sub-agent does
 step 3 as well. For a larger PR, first let a fast exploration agent collect the code outside
 the diff that the change touches (callers of changed functions, users of changed types,
 state or config keys), as locations with one line on what is there each, and pass that on.
@@ -216,11 +224,12 @@ The report is the overview. Then decide on each item, without losing track of th
 - **Edge cases for testers.** Edge cases that need a tester to try them in the app can also
   be added to the manual testing steps of the PR description (on the user's own PR), so
   they are read where testers look. They stay in the report too.
-- **Security gaps stay private.** The repositories are public. A way around the permissions,
+- **Security gaps stay private.** Most of our repositories are public. A way around the permissions,
   a data leak or an outage anyone can cause that works on the base branch is told to the user
   only, marked `SECURITY`. Never post it on the PR, also not if the user says "post all".
   Offer an issue in the private `Aam-Digital/internal` instead, and do not link or mention it
-  publicly. A gap that only exists in the unmerged PR can be posted normally.
+  publicly. A gap that only exists in the unmerged PR can be posted normally. Never
+  copy anything from a private repository into a public one.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
   anchored at its line and labelled by kind (`**Should fix:** …`, `**Minor:** …`,
   `**Edge case to verify:** …`), so each gets its own thread and reply. Inline items get

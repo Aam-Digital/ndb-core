@@ -6,8 +6,8 @@ review comments (`gh api` on `pulls/<n>/comments`) and update it, without PR num
 
 The conventions in `AGENTS.md` are the baseline for every PR. The lists below are what
 reviewers keep finding on top of that. "All repositories" and "Risky changes" also apply to
-PRs of our other repositories, which keep only their own checks in a `patterns.md` at the
-same path.
+PRs of our other repositories. These keep only their own checks, in a `patterns.md` at the
+same path, if they have any.
 
 ## All repositories
 
