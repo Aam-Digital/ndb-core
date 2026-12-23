@@ -67,8 +67,12 @@ export class EditFileComponent
   formFieldConfig = input<FormFieldConfig>();
 
   @ViewChild("fileUpload") fileUploadInput: ElementRef<HTMLInputElement>;
+  /** The file chosen by the user, uploaded when the form is saved (i.e. the control disabled). */
   private selectedFile: File;
+  /** Whether the user removed the file, deleted when the form is saved (i.e. the control disabled). */
   private removeClicked = false;
+  /** True while this component itself sets the control value from a user action. */
+  private isSettingValueFromUserAction = false;
   initialValue: string;
   readonly isControlEnabled = signal<boolean>(false);
   readonly hasControlValue = signal<boolean>(false);
@@ -123,10 +127,7 @@ export class EditFileComponent
       )
       .subscribe((value) => {
         this.hasControlValue.set(!!value);
-        // a value set from outside (e.g. the form being reset on "Cancel") discards a pending change,
-        // even if it is the same file name as the newly selected file.
-        // (Disabling the control on save also emits a value change, with the control already disabled.)
-        if (this.formControl.enabled) {
+        if (this.isValueSetFromOutside()) {
           this.discardPendingChange();
         }
       });
@@ -141,12 +142,35 @@ export class EditFileComponent
   async onFileSelected(file: File) {
     // directly reset input so subsequent selections with the same name also trigger the change event
     this.fileUploadInput.nativeElement.value = "";
-    this.formControl.markAsDirty();
-    this.formControl.setValue(file.name);
-    // set after the value, because any value change discards a pending change
     this.selectedFile = file;
+    this.setValueFromUserAction(file.name);
   }
 
+  private setValueFromUserAction(value: string | undefined) {
+    this.isSettingValueFromUserAction = true;
+    try {
+      this.formControl.markAsDirty();
+      this.formControl.setValue(value);
+    } finally {
+      this.isSettingValueFromUserAction = false;
+    }
+  }
+
+  /**
+   * Whether the value was changed by someone else than this component while the form is being edited,
+   * e.g. by the form being reset to the saved value when the user clicks "Cancel".
+   *
+   * (Saving the form only disables the control, which also emits a value change, but with the control already disabled.)
+   */
+  private isValueSetFromOutside(): boolean {
+    return this.formControl.enabled && !this.isSettingValueFromUserAction;
+  }
+
+  /**
+   * The user's pending file change no longer applies if the value was set from outside.
+   * Otherwise, after a "Cancel" resetting the value to the saved file name,
+   * a newly selected file with the same name would be uploaded when the control is disabled.
+   */
   private discardPendingChange() {
     this.selectedFile = undefined;
     this.removeClicked = false;
@@ -237,11 +261,10 @@ export class EditFileComponent
   }
 
   delete() {
-    this.formControl.markAsDirty();
-    this.formControl.setValue(undefined);
-    // set after the value, because any value change discards a pending change
-    // (remove is only necessary if an initial value was set)
+    this.selectedFile = undefined;
+    // remove is only necessary if an initial value was set
     this.removeClicked = true;
+    this.setValueFromUserAction(undefined);
   }
 
   protected deleteExistingFile() {
