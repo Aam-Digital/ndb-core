@@ -132,7 +132,7 @@ export class SchemaEmbedColumnsDialogComponent {
   protected async removeField(field: InnerField) {
     const confirmed = await this.confirmationDialog.getConfirmation(
       $localize`:Embedded table column delete title:Remove column?`,
-      $localize`:Embedded table column delete body:Values that records already hold for this column are not displayed anymore. Do you want to remove it?`,
+      $localize`:Embedded table column delete body:Values that records already hold for this column are lost the next time each record is saved. This cannot be undone. Do you want to remove it?`,
       YesNoButtons,
     );
     if (confirmed) {

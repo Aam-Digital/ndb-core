@@ -53,6 +53,13 @@ import { SchemaEmbedDatatypeAdditional } from "#src/app/core/basic-datatypes/sch
       >
         Configure field "{{ field.label }}"
       </app-icon-button>
+
+      @if (config()?.columns?.length) {
+        <p class="hint-text" i18n>
+          This section shows its own selection of columns, so a column added
+          here is not displayed in it automatically.
+        </p>
+      }
     } @else {
       <p class="hint-text" i18n>
         The field "{{ config()?.property }}" displayed in this section does not

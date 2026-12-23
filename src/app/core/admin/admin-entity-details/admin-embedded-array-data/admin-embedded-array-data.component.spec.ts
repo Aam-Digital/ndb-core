@@ -145,6 +145,18 @@ describe("AdminEmbeddedArrayDataComponent", () => {
     );
   });
 
+  it("says that a section with its own column selection does not follow the field", () => {
+    fixture.componentRef.setInput("config", {
+      property: "contactPersons",
+      columns: ["role"],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      "shows its own selection of columns",
+    );
+  });
+
   it("stores the columns applied in the popup in the field's settings", () => {
     const columns = {
       role: { dataType: "string", label: "Role" },

@@ -317,6 +317,32 @@ describe("multi-lingual-config", () => {
       });
     });
 
+    it("does not bring back a nested text the admin cleared", () => {
+      const raw = {
+        documentType: {
+          label: { "en-US": "Document Type", de: "Dokumententyp" },
+          description: { "en-US": "The kind of document", de: "Art" },
+        },
+      };
+      // clearing a text removes the property (see AdminEntityFieldComponent)
+      const edited = { documentType: { label: "Document Type" } };
+
+      const merged = mergeTranslatableConfig(
+        raw,
+        edited,
+        "en-US",
+        DEFAULT,
+        LOCALES,
+      );
+
+      expect(merged.documentType).not.toHaveProperty("description");
+      // the text that is still there keeps its other languages
+      expect(merged.documentType.label).toEqual({
+        "en-US": "Document Type",
+        de: "Dokumententyp",
+      });
+    });
+
     it("keeps a column the admin added and drops one they removed", () => {
       const edited = {
         documentType: { dataType: "string", label: "Document Type" },

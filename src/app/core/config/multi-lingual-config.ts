@@ -227,12 +227,15 @@ export function mergeTranslatableConfig<T>(
   }
 
   const rawObject = raw as Record<string, any>;
+  const editedObject = edited as Record<string, any>;
   const merged = mergeTranslatableValues(
     rawObject,
-    edited as Record<string, any>,
+    editedObject,
     activeLocale,
     defaultLocale,
     validLocaleIds,
+    // only a text that is still there gets its other languages back: a cleared one stays cleared
+    Object.keys(editedObject),
   );
   for (const [key, value] of Object.entries(merged)) {
     // a text of this level was already merged above, anything else can hold nested texts
