@@ -13,6 +13,7 @@ import { ConfirmationDialogService } from "../../../common-components/confirmati
 import { UserAdminApiError } from "../../../user/user-admin-service/user-admin.service";
 import { PermissionsConfigService } from "../../../permissions/permissions-config.service";
 import { EntityPermissionError } from "../../../entity/entity-mapper/entity-permission-error";
+import { Logging } from "../../../logging/logging.service";
 
 describe("AdminRoleDetailsComponent", () => {
   let component: AdminRoleDetailsComponent;
@@ -301,8 +302,10 @@ describe("AdminRoleDetailsComponent", () => {
     expect(component.nameControl.hasError("pattern")).toBe(false);
   });
 
-  it("surfaces the specific server error message when creation is rejected", async () => {
+  it("shows a name clash reported by the server at the name field instead of reporting an error", async () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), "open");
+    const errorSpy = vi.spyOn(Logging, "error");
+    onTestFinished(() => errorSpy.mockRestore());
     component.isNew.set(true);
     component.editing.set(true);
     component.nameControl.enable();
@@ -311,11 +314,29 @@ describe("AdminRoleDetailsComponent", () => {
       new UserAdminApiError(409, "A role with this name already exists."),
     );
 
-    component.nameControl.setValue("duplicate_role");
+    component.nameControl.setValue("hidden_role");
+    await component.save();
+
+    expect(component.nameControl.hasError("duplicate")).toBe(true);
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("surfaces the specific server error message when creation is rejected", async () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), "open");
+    component.isNew.set(true);
+    component.editing.set(true);
+    component.nameControl.enable();
+    component.model.set({ rows: [], unsupportedRules: [] });
+    mockRolePermissions.createRole.mockRejectedValue(
+      new UserAdminApiError(500, "The user account server failed."),
+    );
+
+    component.nameControl.setValue("new_role");
     await component.save();
 
     expect(openSpy).toHaveBeenCalledWith(
-      "A role with this name already exists.",
+      "The user account server failed.",
       undefined,
       expect.anything(),
     );
