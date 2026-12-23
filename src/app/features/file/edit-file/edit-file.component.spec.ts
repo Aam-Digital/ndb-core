@@ -214,6 +214,19 @@ describe("EditFileComponent", () => {
     expect(mockFileService.uploadFile).not.toHaveBeenCalled();
   });
 
+  it("ignores a file that arrives after the form was cancelled (e.g. a photo still being resized)", () => {
+    setupComponent("image.jpg");
+    component.formControl.enable();
+    cancelForm();
+
+    component.onFileSelected(new File(["x"], "new.jpg"));
+    component.formControl.enable();
+    component.formControl.disable();
+
+    expect(component.formControl.value).toEqual("image.jpg");
+    expect(mockFileService.uploadFile).not.toHaveBeenCalled();
+  });
+
   it("should remove a file if the file input was cleared and saved", () => {
     mockFileService.removeFile.mockReturnValue(of({ ok: true }));
     setupComponent(file.name);

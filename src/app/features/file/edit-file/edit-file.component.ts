@@ -142,6 +142,10 @@ export class EditFileComponent
   async onFileSelected(file: File) {
     // directly reset input so subsequent selections with the same name also trigger the change event
     this.fileUploadInput.nativeElement.value = "";
+    if (this.formControl.disabled) {
+      // the form was saved or cancelled while the file was still being processed (e.g. resizing a photo)
+      return;
+    }
     this.selectedFile = file;
     this.setValueFromUserAction(file.name);
   }
@@ -157,8 +161,9 @@ export class EditFileComponent
   }
 
   /**
-   * Whether the value was changed by someone else than this component while the form is being edited,
-   * e.g. by the form being reset to the saved value when the user clicks "Cancel".
+   * Whether the value changed without a user action in this component while the form is being edited,
+   * e.g. the form being reset to the saved value when the user clicks "Cancel",
+   * and also the value change emitted when the form is enabled by clicking "Edit" (nothing is pending at that point).
    *
    * (Saving the form only disables the control, which also emits a value change, but with the control already disabled.)
    */
