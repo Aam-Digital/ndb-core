@@ -292,7 +292,7 @@ describe("getCredentials", () => {
 
   it("parses object format with keycloak config and orgs array", async () => {
     const raw = JSON.stringify({
-      keycloak: { url: "https://kc.example.com", adminPassword: "kc-secret" },
+      keycloak: { url: "https://kc.example.com", clientSecret: "kc-secret" },
       orgs: [{ name: "demo", password: "pw" }],
     });
     vi.mocked(fs.existsSync).mockImplementation((p) =>
@@ -305,7 +305,7 @@ describe("getCredentials", () => {
 
     expect(result.keycloak).toEqual({
       url: "https://kc.example.com",
-      adminPassword: "kc-secret",
+      clientSecret: "kc-secret",
     });
     expect(result.orgs[0].name).toBe("demo");
   });

@@ -6,7 +6,7 @@ import {
 import { Couchdb } from "../lib/couchdb-client.js";
 import {
   getKeycloakToken,
-  getUsersFromKeycloak,
+  getUserCountFromKeycloak,
 } from "../lib/keycloak-client.js";
 import { loadCredentials } from "../lib/load-credentials.js";
 import { OrgRunner } from "../lib/org-runner.js";
@@ -37,14 +37,14 @@ export function registerStatisticsCommand(program: Command): void {
       const stats = [];
       for (const org of orgs) {
         const couchdb = new Couchdb(org.url, org.password, org.username);
-        let users: unknown[] = [];
+        let users = 0;
         let usersError = false;
         try {
           const parsedUrl = new URL(
             org.url.includes("://") ? org.url : `https://${org.url}`,
           );
           const realm = org.name?.trim() || parsedUrl.hostname.split(".")[0];
-          users = await getUsersFromKeycloak(realm, token, keycloak);
+          users = await getUserCountFromKeycloak(realm, token, keycloak);
         } catch {
           console.warn("Couldn't get users from Keycloak for", org.url);
           usersError = true;

@@ -15,7 +15,7 @@ describe("KeycloakClient", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("KEYCLOAK_URL", "https://auth.example.com");
-    vi.stubEnv("KEYCLOAK_ADMIN_PASSWORD", "secret");
+    vi.stubEnv("KEYCLOAK_CLIENT_SECRET", "secret");
   });
 
   it("getKeycloakToken sends correct form body and returns access_token", async () => {
@@ -32,24 +32,23 @@ describe("KeycloakClient", () => {
       "https://auth.example.com/realms/master/protocol/openid-connect/token",
     );
     const params = new URLSearchParams(opts.body as string);
-    expect(params.get("grant_type")).toBe("password");
-    expect(params.get("client_id")).toBe("admin-cli");
-    expect(params.get("username")).toBe("admin");
-    expect(params.get("password")).toBe("secret");
+    expect(params.get("grant_type")).toBe("client_credentials");
+    expect(params.get("client_id")).toBe("ndb-core-cli");
+    expect(params.get("client_secret")).toBe("secret");
     expect(opts.signal).toBeDefined();
   });
 
-  it("getUsersFromKeycloak fetches enabled users for org and returns array", async () => {
-    const { getUsersFromKeycloak } = await import("./keycloak-client");
-    const users = [{ id: "u1" }, { id: "u2" }];
-    mockFetch.mockResolvedValueOnce(makeJsonResponse(users));
+  it("getUserCountFromKeycloak returns the number of enabled users, not limited to a page of the user list", async () => {
+    const { getUserCountFromKeycloak } = await import("./keycloak-client");
+    mockFetch.mockResolvedValueOnce(makeJsonResponse(116));
 
-    const result = await getUsersFromKeycloak("demo", "tok123");
+    const result = await getUserCountFromKeycloak("demo", "tok123");
 
-    expect(result).toEqual(users);
+    expect(result).toBe(116);
     const [url, opts] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/admin/realms/demo/users");
-    expect(url).toContain("enabled=true");
+    expect(url).toBe(
+      "https://auth.example.com/admin/realms/demo/users/count?enabled=true",
+    );
     expect((opts.headers as Record<string, string>)["Authorization"]).toBe(
       "Bearer tok123",
     );
@@ -64,13 +63,12 @@ describe("KeycloakClient", () => {
       /Keycloak URL not configured/,
     );
   });
-  it("throws with readable message when KEYCLOAK_ADMIN_PASSWORD is not set", async () => {
-    vi.stubEnv("KEYCLOAK_ADMIN_PASSWORD", "");
+  it("throws with readable message when KEYCLOAK_CLIENT_SECRET is not set", async () => {
+    vi.stubEnv("KEYCLOAK_CLIENT_SECRET", "");
     const { getKeycloakToken } = await import("./keycloak-client");
 
     await expect(getKeycloakToken()).rejects.toThrow(
-      /Keycloak admin password not configured/,
+      /Keycloak client secret not configured/,
     );
   });
-
 });

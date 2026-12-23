@@ -37,7 +37,7 @@ describe("getOrgStatistics", () => {
       ],
     });
 
-    const result = await getOrgStatistics(couchdb, [{ id: "user1" }]);
+    const result = await getOrgStatistics(couchdb, 1);
 
     expect(result.entities["Child"]).toEqual({ all: 50, active: 45 });
     expect(result.entities["User"]).toEqual({ all: 10, active: 8 });
@@ -54,7 +54,7 @@ describe("getOrgStatistics", () => {
       ],
     });
 
-    const result = await getOrgStatistics(couchdb, []);
+    const result = await getOrgStatistics(couchdb, 0);
 
     expect(result.entities["Note"]).toEqual({ all: 0, active: 5 });
   });
@@ -62,7 +62,7 @@ describe("getOrgStatistics", () => {
   it("returns empty entities when both views return empty", async () => {
     const couchdb = makeStubCouchdb({});
 
-    const result = await getOrgStatistics(couchdb, []);
+    const result = await getOrgStatistics(couchdb, 0);
 
     expect(result.entities).toEqual({});
     expect(result.users).toBe(0);

@@ -1,5 +1,8 @@
 import type { KeycloakConfig } from "./credentials.js";
 
+/** The client in the `master` realm the CLI authenticates as (see cli/README.md). */
+const KEYCLOAK_CLIENT_ID = "ndb-core-cli";
+
 const KEYCLOAK_FETCH_TIMEOUT_MS = 15_000;
 
 function createTimeoutSignal(): AbortSignal {
@@ -15,23 +18,22 @@ export async function getKeycloakToken(
   config?: KeycloakConfig,
 ): Promise<string> {
   const url = config?.url ?? process.env["KEYCLOAK_URL"];
-  const password =
-    config?.adminPassword ?? process.env["KEYCLOAK_ADMIN_PASSWORD"];
+  const clientSecret =
+    config?.clientSecret ?? process.env["KEYCLOAK_CLIENT_SECRET"];
   if (!url)
     throw new Error(
       "Keycloak URL not configured (set keycloak.url in credentials.json or KEYCLOAK_URL env)",
     );
-  if (!password) {
+  if (!clientSecret) {
     throw new Error(
-      "Keycloak admin password not configured (set keycloak.adminPassword in credentials.json or KEYCLOAK_ADMIN_PASSWORD env)",
+      "Keycloak client secret not configured (set keycloak.clientSecret in credentials.json or KEYCLOAK_CLIENT_SECRET env)",
     );
   }
 
   const params = new URLSearchParams();
-  params.set("username", "admin");
-  params.set("password", password);
-  params.set("grant_type", "password");
-  params.set("client_id", "admin-cli");
+  params.set("grant_type", "client_credentials");
+  params.set("client_id", KEYCLOAK_CLIENT_ID);
+  params.set("client_secret", clientSecret);
 
   const res = await fetch(
     `${url}/realms/master/protocol/openid-connect/token`,
@@ -52,26 +54,33 @@ export async function getKeycloakToken(
   return data.access_token;
 }
 
-export async function getUsersFromKeycloak(
+/**
+ * The number of enabled users of a realm. Uses the count endpoint, because
+ * Keycloak limits the user list to 100 entries unless told otherwise.
+ */
+export async function getUserCountFromKeycloak(
   org: string,
   token: string,
   config?: KeycloakConfig,
-): Promise<unknown[]> {
+): Promise<number> {
   const url = config?.url ?? process.env["KEYCLOAK_URL"];
   if (!url)
     throw new Error(
       "Keycloak URL not configured (set keycloak.url in credentials.json or KEYCLOAK_URL env)",
     );
 
-  const res = await fetch(`${url}/admin/realms/${org}/users?enabled=true`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: createTimeoutSignal(),
-  });
+  const res = await fetch(
+    `${url}/admin/realms/${org}/users/count?enabled=true`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: createTimeoutSignal(),
+    },
+  );
   if (!res.ok) {
     const errBody = await res.text();
     throw new Error(
-      `Keycloak users request failed for realm "${org}" (${res.status}): ${errBody}`,
+      `Keycloak user count request failed for realm "${org}" (${res.status}): ${errBody}`,
     );
   }
-  return res.json() as Promise<unknown[]>;
+  return res.json() as Promise<number>;
 }
