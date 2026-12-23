@@ -472,6 +472,25 @@ describe("EntityFormComponent", () => {
     );
   });
 
+  it("keeps a user edit untouched (without emitting a value change) when a synced change of another field is applied", async () => {
+    // edit components may discard state on a value change from outside, e.g. the selected file of a file field
+    await setupInitialForm(new TestEntity(), testColumns);
+    const editedControl = component.form().formGroup.get("other");
+    editedControl.setValue("my edit");
+    editedControl.markAsDirty();
+    const valueChanges = vi.fn();
+    editedControl.valueChanges.subscribe(valueChanges);
+
+    const updatedEntity = new TestEntity(component.entity().getId());
+    updatedEntity.name = "changed";
+    await TestBed.inject(EntityMapperService).save(updatedEntity);
+
+    expect(component.form().formGroup.get("name").value).toBe("changed");
+    expect(editedControl.value).toBe("my edit");
+    expect(editedControl.dirty).toBe(true);
+    expect(valueChanges).not.toHaveBeenCalled();
+  });
+
   it("should not show popup if date was saved as day-only", async () => {
     const form = { dateOfBirth: new DateWithAge() };
     const dateOnly = new DateWithAge();
