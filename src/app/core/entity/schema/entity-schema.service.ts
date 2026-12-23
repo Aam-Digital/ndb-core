@@ -219,12 +219,15 @@ export class EntitySchemaService {
     formField: FormFieldConfig,
     propertySchema: EntitySchemaField | undefined,
   ): FormFieldConfig {
+    // deep copy to avoid modifying the original schema
+    const schema = JSON.parse(JSON.stringify(propertySchema ?? {}));
     // formField config has precedence over schema
-    const fullField: FormFieldConfig = Object.assign(
-      {},
-      JSON.parse(JSON.stringify(propertySchema ?? {})), // deep copy to avoid modifying the original schema
-      formField,
-    );
+    const fullField: FormFieldConfig = Object.assign({}, schema, formField);
+
+    const additional = mergeAdditional(schema.additional, formField.additional);
+    if (additional !== undefined) {
+      fullField.additional = additional;
+    }
 
     fullField.editComponent =
       fullField.editComponent || this.getComponent(propertySchema, "edit");
@@ -325,4 +328,27 @@ export function resolveTranslatableLabels(field: FormFieldConfig) {
     }
     field[property] = resolveLocaleText(field[property]);
   }
+}
+
+/**
+ * A view overrides the individual settings it names, not all of `additional`:
+ * it does not know the rest (a dropdown would lose its set of options).
+ * Formats without individual settings (an id, a list) replace as a whole.
+ */
+function mergeAdditional(schemaAdditional: any, fieldAdditional: any): any {
+  if (fieldAdditional === undefined) {
+    return schemaAdditional;
+  }
+  if (isSettingsObject(schemaAdditional) && isSettingsObject(fieldAdditional)) {
+    return { ...schemaAdditional, ...fieldAdditional };
+  }
+  return fieldAdditional;
+}
+
+function isSettingsObject(additional: unknown): boolean {
+  return (
+    typeof additional === "object" &&
+    additional !== null &&
+    !Array.isArray(additional)
+  );
 }
