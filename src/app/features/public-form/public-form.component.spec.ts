@@ -570,15 +570,19 @@ describe("PublicFormComponent", () => {
     vi.useFakeTimers();
     try {
       const config = new PublicFormConfig();
-      config.entity = TestEntity.ENTITY_TYPE;
       // "name" is a plain text field in the schema
-      config.columns = [
+      config.forms = [
         {
-          fields: [
+          entity: TestEntity.ENTITY_TYPE,
+          columns: [
             {
-              id: "name",
-              dataType: "configurable-enum",
-              additional: "genders",
+              fields: [
+                {
+                  id: "name",
+                  dataType: "configurable-enum",
+                  additional: "genders",
+                },
+              ],
             },
           ],
         },
@@ -602,11 +606,15 @@ describe("PublicFormComponent", () => {
     vi.useFakeTimers();
     try {
       const config = new PublicFormConfig();
-      config.entity = TestEntity.ENTITY_TYPE;
-      config.columns = [
+      config.forms = [
         {
-          fields: [
-            { id: "category", displayFullLengthOptionLabel: false } as any,
+          entity: TestEntity.ENTITY_TYPE,
+          columns: [
+            {
+              fields: [
+                { id: "category", displayFullLengthOptionLabel: false } as any,
+              ],
+            },
           ],
         },
       ];
@@ -637,8 +645,9 @@ describe("PublicFormComponent", () => {
     vi.useFakeTimers();
     try {
       const config = new PublicFormConfig();
-      config.entity = TestEntity.ENTITY_TYPE;
-      config.columns = [{ fields: ["category"] }];
+      config.forms = [
+        { entity: TestEntity.ENTITY_TYPE, columns: [{ fields: ["category"] }] },
+      ];
 
       initComponent(config);
       await vi.advanceTimersByTimeAsync(0);
