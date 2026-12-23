@@ -298,8 +298,8 @@ as data may be stored across multiple different instances.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="109"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:109</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="110"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:110</a></div>
                         </td>
                     </tr>
 
@@ -335,8 +335,8 @@ as data may be stored across multiple different instances.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="90"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:90</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="91"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:91</a></div>
                         </td>
                     </tr>
 
@@ -406,8 +406,8 @@ as data may be stored across multiple different instances.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="307"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:307</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="336"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:336</a></div>
                         </td>
                     </tr>
 
@@ -445,8 +445,8 @@ as data may be stored across multiple different instances.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="163"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:163</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="164"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:164</a></div>
                         </td>
                     </tr>
 
@@ -518,8 +518,8 @@ i.e. configuring the access for that account after login
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="285"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:285</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="314"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:314</a></div>
                         </td>
                     </tr>
 
@@ -589,8 +589,8 @@ to avoid flooding to console with errors.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="133"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:133</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="134"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:134</a></div>
                         </td>
                     </tr>
 
@@ -636,8 +636,8 @@ whatever the config says, and the in-memory adapter does not support <code>purge
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="99"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:99</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="100"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:100</a></div>
                         </td>
                     </tr>
 
@@ -675,8 +675,8 @@ whatever the config says, and the in-memory adapter does not support <code>purge
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="150"
-                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:150</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="151"
+                                    class="link-to-prism">src/app/core/database/database-resolver.service.ts:151</a></div>
                         </td>
                     </tr>
 
@@ -720,7 +720,7 @@ SyncedPouchDatabase, so they have no checkpoints to clear.</p>
                 </tr>
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="54" class="link-to-prism">src/app/core/database/database-resolver.service.ts:54</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="55" class="link-to-prism">src/app/core/database/database-resolver.service.ts:55</a></div>
                                 </td>
                             </tr>
                     <tr>
@@ -757,6 +757,7 @@ import {
   DbConfig,
   IndexeddbMigrationService,
 } from &quot;./indexeddb-migration.service&quot;;
+import { computeDbNames } from &quot;./db-name-helpers&quot;;
 import { environment } from &quot;../../../environments/environment&quot;;
 import { SessionType } from &quot;../session/session-type&quot;;
 import { isRemoteOnlyDatabase } from &quot;./remote-only-databases&quot;;
@@ -914,7 +915,7 @@ export class DatabaseResolverService {
     this.dbConfig &#x3D; await this.migrationService.resolveDbConfig(session);
 
     // must run before init() below, which would (re-)create an empty database
-    await this.checkForVanishedLocalDatabase(this.dbConfig);
+    await this.checkForVanishedLocalDatabase(this.dbConfig, session);
     this.checkStorageHealth();
 
     this.initializeAppDatabaseForCurrentUser(session);
@@ -928,9 +929,15 @@ export class DatabaseResolverService {
    * Must run BEFORE the database is opened again (which recreates an empty DB
    * and would make this check always pass).
    */
-  private async checkForVanishedLocalDatabase(dbConfig: DbConfig) {
+  private async checkForVanishedLocalDatabase(
+    dbConfig: DbConfig,
+    session: SessionInfo,
+  ) {
     try {
       const dbName &#x3D; dbConfig.dbNames.app;
+      // legacy names contain the username, which must not be sent to Sentry
+      const reportedDbName &#x3D;
+        dbName &#x3D;&#x3D;&#x3D; computeDbNames(session).app ? dbName : undefined;
       const lastSyncTime &#x3D; this.localStorage.getItem(
         LAST_SYNC_KEY_PREFIX + dbName,
       );
@@ -942,7 +949,7 @@ export class DatabaseResolverService {
       );
 
       Logging.addContext(&quot;Aam Digital local database&quot;, {
-        dbName,
+        dbName: reportedDbName,
         adapter: dbConfig.adapter,
         dbExists,
         &quot;last sync completed&quot;: lastSyncTime,
@@ -952,10 +959,12 @@ export class DatabaseResolverService {
         Logging.error(
           &quot;Local database is missing although a previous sync was recorded on this device - locally stored data was lost (possibly browser storage eviction)&quot;,
           {
-            dbName,
+            dbName: reportedDbName,
             adapter: dbConfig.adapter,
             lastSyncCompleted: lastSyncTime,
-            existingDbs: existingDbs.map((db) &#x3D;&gt; db.name),
+            existingDbsCount: existingDbs.length,
+            // the state at this login, not at the time of the loss
+            storagePersisted: await this.readStoragePersisted(),
           },
         );
         this.alertService.addWarning(
@@ -964,6 +973,26 @@ export class DatabaseResolverService {
       }
     } catch (err) {
       Logging.debug(&quot;Could not check for vanished local database&quot;, err);
+    }
+  }
+
+  /**
+   * Whether the browser currently grants persistent storage (never prompts the user);
+   * undefined if this cannot be read or takes too long.
+   */
+  private async readStoragePersisted(): Promise&lt;boolean | undefined&gt; {
+    let timer: ReturnType&lt;typeof setTimeout&gt; | undefined;
+    try {
+      return await Promise.race([
+        this.navigator?.storage?.persisted?.(),
+        new Promise&lt;undefined&gt;((resolve) &#x3D;&gt; {
+          timer &#x3D; setTimeout(() &#x3D;&gt; resolve(undefined), 1000);
+        }),
+      ]);
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
