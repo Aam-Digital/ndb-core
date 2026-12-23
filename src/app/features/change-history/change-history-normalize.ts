@@ -160,11 +160,17 @@ export function buildChangeEvents(rawDocs: RawAuditDoc[]): ChangeEvent[] {
   return events.reverse();
 }
 
-/** chronological: by server timestamp, then by revision generation */
+/**
+ * chronological: by server timestamp, then the baseline before the change it
+ * was written with, then by revision generation
+ */
 function byChronology(a: RawAuditDoc, b: RawAuditDoc): number {
-  const byTime =
-    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-  return byTime !== 0 ? byTime : revGeneration(a.rev) - revGeneration(b.rev);
+  return (
+    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() ||
+    // the revisions of a record and of its files are not comparable
+    Number(b.operation === "baseline") - Number(a.operation === "baseline") ||
+    revGeneration(a.rev) - revGeneration(b.rev)
+  );
 }
 
 function revGeneration(rev?: string): number {

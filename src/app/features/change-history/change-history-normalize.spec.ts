@@ -251,6 +251,21 @@ describe("file changes", () => {
     ]);
   });
 
+  it("lists a file change after the baseline written with it", () => {
+    const timestamp = "2026-06-03T11:00:00.000Z";
+    const events = buildChangeEvents([
+      doc({
+        database: "app-attachments",
+        rev: "1-a",
+        timestamp,
+        diff: { consent: [oldFile] },
+      }),
+      doc({ operation: "baseline", rev: "5-x", timestamp, diff: {} }),
+    ]);
+
+    expect(events.map((e) => e.operation)).toEqual(["update", "baseline"]);
+  });
+
   it("does not mix file details into the values of the record", () => {
     const [latest] = buildChangeEvents([
       doc({
