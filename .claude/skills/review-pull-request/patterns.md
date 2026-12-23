@@ -38,46 +38,46 @@ same path.
 
 ## ndb-core
 
-10. **Signals.** A new getter/setter, an `ngOnInit`-derived field, or a manual
-    `.subscribe()` that could be a `computed` or a writable signal. This is the single
-    most repeated comment (#3950, #3954, #3970, #3991, #4040, #4061, #4077). The reverse
-    bug also happens: an `input()` signal forwarded as the function itself instead of
-    called for its value (#4235). Also consider the use of `resource()`.
-11. **Null vs undefined vs empty.** A clear, reset or anonymize path must treat
-    array-shaped and single-value fields the same way, and the diff should make clear
-    which "empty" it means (#4319).
-12. **Template method calls.** An `@if` or `{{ }}` binding that calls a function reruns
-    on every change-detection cycle. It should read a signal or computed instead
-    (#4235, #4111).
-13. **Orphaned DI mocks.** Removing an injected dependency from a service should also
-    remove its mock provider and import from that service's spec (#4319).
-14. **Subscription teardown.** A raw `.subscribe()` that starts async work needs
-    `takeUntilDestroyed` or a signal-based `resource()` (#4160).
-15. **Sentry groups by stack, not message.** Flattening an error message does not flatten
-    the Sentry grouping unless the stack trace is normalized too (#4311).
-    Check the [logging/README](src/app/core/logging/README.md) for details.
-16. **i18n wrapping breaks tokens.** An icon tag, or a literal config keyword such as
-    the value of `aria-live`, inside an `i18n`-marked block can be broken or silenced
-    by a translation (#4225).
-17. **Permission and sync cleanup on repeat paths.** A purge triggered by a permission
-    or sync change must also fire on the ongoing-sync path, not only on the first
-    sync (#4328).
-18. **Test setup missing from the PR.** A change that needs a special config to try
-    (fields, rules, features) should add it to the all-features config in the PR, so
-    the manual testing steps need no admin-UI setup (#4526).
-19. **Config texts shown unresolved.** A `label`, `description` or other text read from
+1. **Signals.** A new getter/setter, an `ngOnInit`-derived field, or a manual
+   `.subscribe()` that could be a `computed` or a writable signal. This is the single
+   most repeated comment (#3950, #3954, #3970, #3991, #4040, #4061, #4077). The reverse
+   bug also happens: an `input()` signal forwarded as the function itself instead of
+   called for its value (#4235). Also consider the use of `resource()`.
+2. **Null vs undefined vs empty.** A clear, reset or anonymize path must treat
+   array-shaped and single-value fields the same way, and the diff should make clear
+   which "empty" it means (#4319).
+3. **Template method calls.** An `@if` or `{{ }}` binding that calls a function reruns
+   on every change-detection cycle. It should read a signal or computed instead
+   (#4235, #4111).
+4. **Orphaned DI mocks.** Removing an injected dependency from a service should also
+   remove its mock provider and import from that service's spec (#4319).
+5. **Subscription teardown.** A raw `.subscribe()` that starts async work needs
+   `takeUntilDestroyed` or a signal-based `resource()` (#4160).
+6. **Sentry groups by stack, not message.** Flattening an error message does not flatten
+   the Sentry grouping unless the stack trace is normalized too (#4311).
+   Check the [logging/README](src/app/core/logging/README.md) for details.
+7. **i18n wrapping breaks tokens.** An icon tag, or a literal config keyword such as
+   the value of `aria-live`, inside an `i18n`-marked block can be broken or silenced
+   by a translation (#4225).
+8. **Permission and sync cleanup on repeat paths.** A purge triggered by a permission
+   or sync change must also fire on the ongoing-sync path, not only on the first
+   sync (#4328).
+9. **Test setup missing from the PR.** A change that needs a special config to try
+   (fields, rules, features) should add it to the all-features config in the PR, so
+   the manual testing steps need no admin-UI setup (#4526).
+10. **Config texts shown unresolved.** A `label`, `description` or other text read from
     the config or an entity schema can be a translation map in a multilingual config,
     even where its type says `string` (e.g. `EntitySchemaField.label` in the Admin UI).
     Shown without `resolveLocaleText()` or the `localeText` pipe, it reads
     "[object Object]". See the [language README](src/app/core/language/README.md).
-20. **Physical left/right breaks right-to-left languages.** Stylelint catches `left` /
+11. **Physical left/right breaks right-to-left languages.** Stylelint catches `left` /
     `right` properties and values in `.scss` files, but not inline `styles` in a
     component `.ts`, `[style.*]` bindings, Material position inputs
     (`matTooltipPosition="right"` should be `"after"`), offsets computed in TypeScript
     or `translateX()`. Also check that direction-dependent icons (arrows, chevrons)
     carry `.mirror-in-rtl`, and that a `stylelint-disable` for `csstools/use-logical`
     gives a reason. See [RTL languages](src/app/core/language/README.md#right-to-left-rtl-languages).
-21. **New style that a global class already covers.** A new SCSS rule (or a custom class
+12. **New style that a global class already covers.** A new SCSS rule (or a custom class
     in a component `.scss`) that repeats what a class in `src/styles/globals/` already
     does, e.g. `display: flex` (`flex-row`, `flex-column`, `flex-grow`, `flex-wrap`),
     ellipsis overflow (`truncate-text`), margins and gaps (`margin-*`, `gap-*`). Grep

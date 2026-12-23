@@ -33,7 +33,7 @@ settle this first:
 3. **Its rules.** Read them from the default branch, never from the PR, which could change
    its own rules. `AGENTS.md` of the current repository does not apply to a PR of the other.
 
-   ```
+   ```bash
    gh api "repos/Aam-Digital/<repo>/contents/<path>" -H "Accept: application/vnd.github.raw"
    ```
 
@@ -57,10 +57,11 @@ settle this first:
    `gh pr view`), even if local copies exist from an earlier review:
    - PR: `git fetch origin +pull/<n>/head:pr-<n>`. The `+` replaces an older `pr-<n>`,
      also after a force-push.
-   - Base (current repository): `git fetch origin <base>:<base>`. `/code-review` and `git diff <base>...pr-<n>`
-     compare against the local branch, and a stale one pulls everything merged since into
-     the review. If git refuses because the base is checked out in a working copy, run
-     `git pull --ff-only` there if it has no uncommitted changes, otherwise ask the user.
+   - Base (current repository): `git fetch origin <base>:<base>`. `/code-review` and `git
+     diff <base>...pr-<n>` compare against the local branch, and a stale one pulls
+     everything merged since into the review. If git refuses because the base is checked out
+     in a working copy, run `git pull --ff-only` there if it has no uncommitted changes,
+     otherwise ask the user.
 
    Then check that `git diff --name-only <base>...pr-<n>` lists the same files as the PR
    (`gh pr view <n> --json files`). If it does not (e.g. the PR is stacked on another
@@ -116,20 +117,21 @@ settle this first:
 
 If your tool can start sub-agents (e.g. Claude Code), keep step 1, `/code-review` and the
 report in the main conversation, and hand steps 2 and 4 to one sub-agent that runs while
-`/code-review` does. It does not see this conversation: give it the PR's
-repository and clone, the PR number and fetched ref, `AGENTS.md` and the checklist you loaded, the linked issue, the earlier decisions from step 1, anything the user said
-about the review, steps 2 and 4 and the output format, and ask for the report only. Ask it for a file and line as proof
-of every claim, also about config or test data, and for no style nits that break nothing
-and that no rule in `AGENTS.md` or patterns.md covers. Use your own model for it, not a
-smaller one, because a finding it misses cannot be recovered from its report. Check each
-of its findings against the code before you report it and drop what does not hold.
+`/code-review` does. It does not see this conversation: give it the PR's repository and
+clone, the PR number and fetched ref, `AGENTS.md` and the checklist you loaded, the linked
+issue, the earlier decisions from step 1, anything the user said about the review, steps 2
+and 4 and the output format, and ask for the report only. Ask it for a file and line as
+proof of every claim, also about config or test data, and for no style nits that break
+nothing and that no rule in `AGENTS.md` or patterns.md covers. Use your own model for it,
+not a smaller one, because a finding it misses cannot be recovered from its report. Check
+each of its findings against the code before you report it and drop what does not hold.
 
-Without `/code-review` (also when the PR is in the other repository), the sub-agent does step 3 as well. For a larger PR, first let a
-fast exploration agent collect the code outside the diff that the change touches
-(callers of changed functions, users of changed types, state or config keys), as
-locations with one line on what is there each, and pass that on. It searches the
-fetched `pr-<n>` (`git grep <term> pr-<n>`, `git show pr-<n>:<path>` or a separate
-worktree), not the user's working copy, which may be on another branch.
+Without `/code-review` (also when the PR is in the other repository), the sub-agent does
+step 3 as well. For a larger PR, first let a fast exploration agent collect the code outside
+the diff that the change touches (callers of changed functions, users of changed types,
+state or config keys), as locations with one line on what is there each, and pass that on.
+It searches the fetched `pr-<n>` (`git grep <term> pr-<n>`, `git show pr-<n>:<path>` or a
+separate worktree), not the user's working copy, which may be on another branch.
 
 ## Output format
 
