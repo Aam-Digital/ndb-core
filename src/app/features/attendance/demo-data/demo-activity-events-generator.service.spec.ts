@@ -43,7 +43,11 @@ describe("DemoActivityEventsGenerator", () => {
     TestBed.configureTestingModule({
       providers: [
         DemoActivityEventsGeneratorService,
-        EntityRegistry,
+        // the generator builds on the activities, which are built from the participants
+        {
+          provide: EntityRegistry,
+          useValue: { has: (type) => type === "Child" },
+        },
         { provide: DemoEventsConfig, useValue: { forNLastYears: 2 } },
         {
           provide: DemoActivityGeneratorService,
