@@ -543,6 +543,29 @@ export class PouchDatabase extends Database {
     });
   }
 
+  /**
+   * Whether the error of creating an index says that another client is creating the same index
+   * right now. Only a remote database can tell (see {@link RemotePouchDatabase}).
+   */
+  protected isIndexCreationConflict(err: unknown): boolean {
+    return false;
+  }
+
+  private async createIndexAfterConflict(
+    pouchDB: PouchDB.Database,
+    index: IndexedQuery["index"],
+  ) {
+    try {
+      return await pouchDB.createIndex({ index });
+    } catch (err) {
+      if (!this.isIndexCreationConflict(err)) {
+        throw err;
+      }
+      // the index of the other client exists by now, so this is answered with "exists"
+      return pouchDB.createIndex({ index });
+    }
+  }
+
   /** Create a query's index (unless it exists already) and run the query through it. */
   private async findIndexed(
     { index, findOptions }: IndexedQuery,
@@ -552,7 +575,7 @@ export class PouchDatabase extends Database {
     // Unlike other writes this is safe to retry like a read: creating an index
     // that already exists changes nothing (CouchDB answers "exists").
     const created = await this.withReadRetry(() =>
-      pouchDB.createIndex({ index }),
+      this.createIndexAfterConflict(pouchDB, index),
     ).catch((err) => {
       throw databaseError(err);
     });
