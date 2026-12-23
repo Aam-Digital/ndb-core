@@ -284,6 +284,10 @@ Files can be uploaded, shown and removed.</p>
                             </li>
                             <li>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#startFileCleanup" >startFileCleanup</a>
+                            </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                     <span class="modifier">Abstract</span>
                                 <a href="#uploadFile" >uploadFile</a>
                             </li>
@@ -299,24 +303,6 @@ Files can be uploaded, shown and removed.</p>
 
 </section>
 
-            <section data-compodoc="block-constructor">
-    <h3 id="constructor">Constructor</h3>
-        <table class="table table-sm table-bordered">
-            <tbody>
-                <tr>
-                    <td class="col-md-4">
-<code>constructor()</code>
-                    </td>
-                </tr>
-                        <tr>
-                            <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="44" class="link-to-prism">src/app/features/file/file.service.ts:44</a></div>
-                            </td>
-                        </tr>
-
-            </tbody>
-        </table>
-</section>
 
             <section data-compodoc="block-methods">
     
@@ -346,8 +332,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="171"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:171</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="206"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:206</a></div>
                         </td>
                     </tr>
 
@@ -429,8 +415,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="178"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:178</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="213"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:213</a></div>
                         </td>
                     </tr>
 
@@ -512,8 +498,8 @@ Files can be uploaded, shown and removed.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="122"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:122</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="157"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:157</a></div>
                         </td>
                     </tr>
 
@@ -521,10 +507,12 @@ Files can be uploaded, shown and removed.</p>
             <tr>
                 <td class="col-md-4">
                         <div class="io-description"><p>Removes all files linked with an entity that has been deleted.</p>
-<p>Called for every &quot;remove&quot; update of the local database, which is not always a
-deletion on the server (e.g. a local purge of records the user may no longer read):
+<p>Called for every deletion in the local database (but not for a purge). The record may
+still exist on the server, e.g. if the server refused the deletion:
 implementations storing files on a server must only delete them once the server
-confirms the deletion of the record.</p>
+confirms the deletion of the record.
+  <code>kept</code> if they were left in place, <code>no-files</code> if none are stored for the record.
+  Errors if this could not be determined or the deletion failed.</p>
 </div>
 
                             <div class="io-description">
@@ -555,11 +543,14 @@ confirms the deletion of the record.</p>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>    <code>Observable&lt;any&gt;</code>
+                            <b>Returns : </b>        <code><a href="../miscellaneous/typealiases.html#FilesRemovalResult" target="_self" >Observable&lt;FilesRemovalResult&gt;</a></code>
 
                         </div>
                             <div class="io-description">
-                                
+                                <p>what happened to the files: <code>deleted</code> only if they really were deleted,
+<code>kept</code> if they were left in place, <code>no-files</code> if none are stored for the record.
+Errors if this could not be determined or the deletion failed.</p>
+
                             </div>
                 </td>
             </tr>
@@ -587,8 +578,8 @@ confirms the deletion of the record.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="111"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:111</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="143"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:143</a></div>
                         </td>
                     </tr>
 
@@ -677,8 +668,8 @@ confirms the deletion of the record.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="192"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:192</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="227"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:227</a></div>
                         </td>
                     </tr>
 
@@ -756,8 +747,8 @@ confirms the deletion of the record.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="129"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:129</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="164"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:164</a></div>
                         </td>
                     </tr>
 
@@ -828,6 +819,47 @@ confirms the deletion of the record.</p>
         <tbody>
             <tr>
                 <td class="col-md-4">
+                    <a name="startFileCleanup"></a>
+                    <span class="name">
+                        <span ><b>startFileCleanup</b></span>
+                        <a href="#startFileCleanup"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>startFileCleanup()</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Defined in <a href="" data-line="60"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:60</a></div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Delete the files of records once these are deleted.
+Called once at app start (see <code>FileModule</code>), only for the service that stores the
+files of records: other subclasses must not listen for deleted records as well.</p>
+</div>
+
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                        </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
                     <a name="uploadFile"></a>
                     <span class="name">
                             <span class="modifier">Abstract</span>
@@ -846,8 +878,8 @@ confirms the deletion of the record.</p>
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="186"
-                                    class="link-to-prism">src/app/features/file/file.service.ts:186</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="221"
+                                    class="link-to-prism">src/app/features/file/file.service.ts:221</a></div>
                         </td>
                     </tr>
 
@@ -962,7 +994,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="40" class="link-to-prism">src/app/features/file/file.service.ts:40</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="49" class="link-to-prism">src/app/features/file/file.service.ts:49</a></div>
                         </td>
                     </tr>
 
@@ -994,7 +1026,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="36" class="link-to-prism">src/app/features/file/file.service.ts:36</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="45" class="link-to-prism">src/app/features/file/file.service.ts:45</a></div>
                         </td>
                     </tr>
 
@@ -1026,7 +1058,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="42" class="link-to-prism">src/app/features/file/file.service.ts:42</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="51" class="link-to-prism">src/app/features/file/file.service.ts:51</a></div>
                         </td>
                     </tr>
 
@@ -1058,7 +1090,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="41" class="link-to-prism">src/app/features/file/file.service.ts:41</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="50" class="link-to-prism">src/app/features/file/file.service.ts:50</a></div>
                         </td>
                     </tr>
 
@@ -1092,7 +1124,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="37" class="link-to-prism">src/app/features/file/file.service.ts:37</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="46" class="link-to-prism">src/app/features/file/file.service.ts:46</a></div>
                         </td>
                     </tr>
 
@@ -1124,7 +1156,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="44" class="link-to-prism">src/app/features/file/file.service.ts:44</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="53" class="link-to-prism">src/app/features/file/file.service.ts:53</a></div>
                         </td>
                     </tr>
 
@@ -1156,7 +1188,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="35" class="link-to-prism">src/app/features/file/file.service.ts:35</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="44" class="link-to-prism">src/app/features/file/file.service.ts:44</a></div>
                         </td>
                     </tr>
 
@@ -1188,7 +1220,7 @@ confirms the deletion of the record.</p>
                 </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="43" class="link-to-prism">src/app/features/file/file.service.ts:43</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="52" class="link-to-prism">src/app/features/file/file.service.ts:52</a></div>
                         </td>
                     </tr>
 
@@ -1228,6 +1260,15 @@ import { inject, Injectable } from &quot;@angular/core&quot;;
 import { ShowFileComponent } from &quot;./show-file/show-file.component&quot;;
 import { MatDialog } from &quot;@angular/material/dialog&quot;;
 import { AlertService } from &quot;../../core/alerts/alert.service&quot;;
+import { SyncFailedError } from &quot;../../core/database/pouchdb/synced-pouch-database&quot;;
+
+/**
+ * What {@link FileService.removeAllFiles} did with the files of a record:
+ * - &#x60;deleted&#x60;: the files were deleted
+ * - &#x60;kept&#x60;: nothing was deleted, e.g. because the record still exists on the server
+ * - &#x60;no-files&#x60;: there was nothing to delete, no files are stored for the record
+ */
+export type FilesRemovalResult &#x3D; &quot;deleted&quot; | &quot;kept&quot; | &quot;no-files&quot;;
 
 /**
  * This service allow handles the logic for files/attachments.
@@ -1246,9 +1287,12 @@ export abstract class FileService {
   protected syncState &#x3D; inject(SyncStateSubject);
   protected schemaService &#x3D; inject(EntitySchemaService);
 
-  constructor() {
-    // this listener has to be active from app start on, not only once a file component
-    // is rendered - see the app initializer in FileModule that creates this service eagerly
+  /**
+   * Delete the files of records once these are deleted.
+   * Called once at app start (see &#x60;FileModule&#x60;), only for the service that stores the
+   * files of records: other subclasses must not listen for deleted records as well.
+   */
+  startFileCleanup() {
     this.syncState
       // Only start listening to changes once the initial sync has been completed
       .pipe(waitForChangeTo(SyncState.COMPLETED))
@@ -1260,15 +1304,35 @@ export abstract class FileService {
     entitiesWithFiles.forEach((entity) &#x3D;&gt; {
       this.entityMapper
         .receiveUpdates(entity)
-        .pipe(filter(({ type }) &#x3D;&gt; type &#x3D;&#x3D;&#x3D; &quot;remove&quot;))
-        .subscribe(({ entity, type }) &#x3D;&gt; {
+        .pipe(
+          // the files of a record that was only purged from this device are still needed
+          filter(({ type, purged }) &#x3D;&gt; type &#x3D;&#x3D;&#x3D; &quot;remove&quot; &amp;&amp; !purged),
+        )
+        .subscribe(({ entity }) &#x3D;&gt; {
           this.removeAllFiles(entity).subscribe({
-            next: () &#x3D;&gt; Logging.debug(&#x60;deleted all files of ${entity}&#x60;),
-            error: (err) &#x3D;&gt;
-              Logging.debug(&#x60;no files found for ${entity}: ${err}&#x60;),
+            next: (result) &#x3D;&gt;
+              Logging.debug(
+                &quot;Files of a removed record&quot;,
+                result,
+                entity.getId(),
+              ),
+            error: (err) &#x3D;&gt; this.logFailedFilesRemoval(err, entity),
           });
         });
     });
+  }
+
+  private logFailedFilesRemoval(err: unknown, entity: Entity) {
+    const message &#x3D; &quot;Could not clean up files of a removed record&quot;;
+    // only the type: record ids have no place in remote monitoring
+    const context &#x3D; { entityType: entity.getType() };
+
+    // already logged by the sync itself
+    if (err instanceof SyncFailedError) {
+      Logging.debug(message, err, context);
+    } else {
+      Logging.warn(message, err, context);
+    }
   }
 
   private getEntitiesWithFileDataType() {
@@ -1316,13 +1380,16 @@ export abstract class FileService {
   /**
    * Removes all files linked with an entity that has been deleted.
    *
-   * Called for every &quot;remove&quot; update of the local database, which is not always a
-   * deletion on the server (e.g. a local purge of records the user may no longer read):
+   * Called for every deletion in the local database (but not for a purge). The record may
+   * still exist on the server, e.g. if the server refused the deletion:
    * implementations storing files on a server must only delete them once the server
    * confirms the deletion of the record.
    * @param entity
+   * @returns what happened to the files: &#x60;deleted&#x60; only if they really were deleted,
+   *   &#x60;kept&#x60; if they were left in place, &#x60;no-files&#x60; if none are stored for the record.
+   *   Errors if this could not be determined or the deletion failed.
    */
-  abstract removeAllFiles(entity: Entity): Observable&lt;any&gt;;
+  abstract removeAllFiles(entity: Entity): Observable&lt;FilesRemovalResult&gt;;
 
   /**
    * If a file is available, downloads this file and shows it in a new tab.

@@ -188,6 +188,12 @@
                                 </a>
                         </li>
                         <li>
+                                    <span class="modifier">Optional</span>
+                                <a href="#_purged" class="reference-link ">
+                                    <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">_purged</span>
+                                </a>
+                        </li>
+                        <li>
                                 <a href="#_rev" class="reference-link ">
                                     <span class="reference-badge reference-badge--property" aria-hidden="true">P</span><span class="reference-link-label">_rev</span>
                                 </a>
@@ -212,7 +218,7 @@
                 </tr>
                         <tr>
                             <td class="col-md-4">
-                                <div class="io-line">Defined in <a href="" data-line="244" class="link-to-prism">src/app/core/database/database.ts:244</a></div>
+                                <div class="io-line">Defined in <a href="" data-line="251" class="link-to-prism">src/app/core/database/database.ts:251</a></div>
                             </td>
                         </tr>
             </tbody>
@@ -259,7 +265,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="244" class="link-to-prism">src/app/core/database/database.ts:244</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="245" class="link-to-prism">src/app/core/database/database.ts:245</a></div>
                                 </td>
                             </tr>
 
@@ -298,10 +304,61 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="242" class="link-to-prism">src/app/core/database/database.ts:242</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="243" class="link-to-prism">src/app/core/database/database.ts:243</a></div>
                                 </td>
                             </tr>
 
+                </tbody>
+            </table>
+            <table class="table table-sm table-bordered">
+                <tbody>
+                        <tr>
+                            <td class="col-md-4">
+                                <a name="_purged"></a>
+                                <span class="name "><b>_purged</b>
+                                    <a href="#_purged">
+                                        <span class="icon ion-ios-link"></span>
+                                    </a>
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <code>_purged:         <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+</code>
+                            </td>
+                        </tr>
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                                </td>
+                            </tr>
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <i>Optional</i>
+                                </td>
+                            </tr>
+
+
+
+                            <tr>
+                                <td class="col-md-4">
+                                    <div class="io-line">Defined in <a href="" data-line="251" class="link-to-prism">src/app/core/database/database.ts:251</a></div>
+                                </td>
+                            </tr>
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-description"><p>Set (together with <code>_deleted</code>) if the document was only dropped from the local database
+by <a href="Database.purge">Database.purge</a>: it may still exist on the server.</p>
+</div>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
             <table class="table table-sm table-bordered">
@@ -337,7 +394,7 @@
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="243" class="link-to-prism">src/app/core/database/database.ts:243</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="244" class="link-to-prism">src/app/core/database/database.ts:244</a></div>
                                 </td>
                             </tr>
 
@@ -452,6 +509,7 @@ export abstract class Database {
    * Permanently remove a document from the local database without syncing the deletion to the server.
    *
    * Unlike {@link remove}, purge leaves no tombstone and does not affect the remote database.
+   * {@link changes} reports it as a deletion marked with &#x60;_purged&#x60;.
    * Throws if not supported by the current implementation.
    *
    * @param id The document ID to purge
@@ -575,6 +633,12 @@ export interface DatabaseDocChange {
   _id: string;
   _rev: string;
   _deleted?: boolean;
+
+  /**
+   * Set (together with &#x60;_deleted&#x60;) if the document was only dropped from the local database
+   * by {@link Database.purge}: it may still exist on the server.
+   */
+  _purged?: boolean;
 
   [key: string]: any;
 }

@@ -331,7 +331,7 @@ and are missing from the generated file.</p>
 
     <div class="tab-pane fade  tab-source-code" id="source">
         <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { inject, Injectable } from &quot;@angular/core&quot;;
-import { FileService } from &quot;../../file/file.service&quot;;
+import { FileService, FilesRemovalResult } from &quot;../../file/file.service&quot;;
 import { SafeUrl } from &quot;@angular/platform-browser&quot;;
 import { Entity } from &quot;app/core/entity/model/entity&quot;;
 import { from, Observable, of, throwError } from &quot;rxjs&quot;;
@@ -461,9 +461,9 @@ export class TemplateExportApiService extends FileService {
     return of(true);
   }
 
-  removeAllFiles(entity: Entity): Observable&lt;any&gt; {
+  removeAllFiles(entity: Entity): Observable&lt;FilesRemovalResult&gt; {
     Logging.debug(&quot;skipping file removal for Template Export API&quot;);
-    return of(true);
+    return of(&quot;kept&quot;);
   }
 
   /*

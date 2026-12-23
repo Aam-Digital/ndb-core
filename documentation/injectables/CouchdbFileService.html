@@ -288,6 +288,10 @@ Running upload and download processes are shown with progress bars.</p>
                                 <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
                                 <a href="#showFile" >showFile</a>
                             </li>
+                            <li>
+                                <span class="reference-badge reference-badge--method" aria-hidden="true">M</span>
+                                <a href="#startFileCleanup" >startFileCleanup</a>
+                            </li>
                         </ul>
                     </td>
                 </tr>
@@ -335,7 +339,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:199</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:204</a></code>
 </div>
                         </td>
                     </tr>
@@ -420,7 +424,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:203</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:208</a></code>
 </div>
                         </td>
                     </tr>
@@ -525,7 +529,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:143</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:149</a></code>
 </div>
                         </td>
                     </tr>
@@ -533,6 +537,11 @@ Running upload and download processes are shown with progress bars.</p>
 
             <tr>
                 <td class="col-md-4">
+                        <div class="io-description"><p>This cleanup only has an effect on database-only deployments (without the replication-backend).
+The replication-backend deletes the files together with their record itself: this request then
+finds no files any more, or is refused as &quot;not permitted&quot;, because access to files is checked
+on their record, which is already gone. Both are expected there.</p>
+</div>
 
                             <div class="io-description">
                                 <b>Parameters :</b>
@@ -562,7 +571,7 @@ Running upload and download processes are shown with progress bars.</p>
                                 </table>
                             </div>
                         <div class="io-description">
-                            <b>Returns : </b>    <code>Observable&lt;any&gt;</code>
+                            <b>Returns : </b>        <code><a href="../miscellaneous/typealiases.html#FilesRemovalResult" target="_self" >Observable&lt;FilesRemovalResult&gt;</a></code>
 
                         </div>
                             <div class="io-description">
@@ -782,7 +791,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:192</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:227</a></code>
 </div>
                         </td>
                     </tr>
@@ -867,7 +876,7 @@ Running upload and download processes are shown with progress bars.</p>
                     </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:129</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:164</a></code>
 </div>
                         </td>
                     </tr>
@@ -935,6 +944,53 @@ Running upload and download processes are shown with progress bars.</p>
             </tr>
         </tbody>
     </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="startFileCleanup"></a>
+                    <span class="name">
+                        <span ><b>startFileCleanup</b></span>
+                        <a href="#startFileCleanup"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>startFileCleanup()</code>
+                </td>
+            </tr>
+
+
+                    <tr>
+                        <td class="col-md-4">
+                            <div class="io-line">Inherited from         <code><a href="../injectables/FileService.html" target="_self" >FileService</a></code>
+</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:60</a></code>
+</div>
+                        </td>
+                    </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>Delete the files of records once these are deleted.
+Called once at app start (see <code>FileModule</code>), only for the service that stores the
+files of records: other subclasses must not listen for deleted records as well.</p>
+</div>
+
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                        </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </section>
 
             <section data-compodoc="block-properties">
@@ -973,7 +1029,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:40</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:49</a></code>
 </div>
                         </td>
                     </tr>
@@ -1012,7 +1068,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:36</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:45</a></code>
 </div>
                         </td>
                     </tr>
@@ -1051,7 +1107,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:42</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:51</a></code>
 </div>
                         </td>
                     </tr>
@@ -1090,7 +1146,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:41</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:50</a></code>
 </div>
                         </td>
                     </tr>
@@ -1131,7 +1187,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:37</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:46</a></code>
 </div>
                         </td>
                     </tr>
@@ -1170,7 +1226,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:44</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:53</a></code>
 </div>
                         </td>
                     </tr>
@@ -1209,7 +1265,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:35</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:44</a></code>
 </div>
                         </td>
                     </tr>
@@ -1248,7 +1304,7 @@ Running upload and download processes are shown with progress bars.</p>
                         </tr>
                     <tr>
                         <td class="col-md-4">
-                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:43</a></code>
+                                <div class="io-line">        <code><a href="../injectables/FileService.html#source" target="_self" >FileService:52</a></code>
 </div>
                         </td>
                     </tr>
@@ -1274,7 +1330,7 @@ import {
 } from &quot;rxjs/operators&quot;;
 import { defer, EMPTY, from, Observable, of, throwError } from &quot;rxjs&quot;;
 import { Entity } from &quot;#src/app/core/entity/model/entity&quot;;
-import { FileService } from &quot;./file.service&quot;;
+import { FileService, FilesRemovalResult } from &quot;./file.service&quot;;
 import { Logging } from &quot;#src/app/core/logging/logging.service&quot;;
 import { ObservableQueue } from &quot;./observable-queue/observable-queue&quot;;
 import { DomSanitizer, SafeUrl } from &quot;@angular/platform-browser&quot;;
@@ -1404,44 +1460,49 @@ export class CouchdbFileService extends FileService {
       );
   }
 
-  removeAllFiles(entity: Entity): Observable&lt;any&gt; {
+  /**
+   * This cleanup only has an effect on database-only deployments (without the replication-backend).
+   * The replication-backend deletes the files together with their record itself: this request then
+   * finds no files any more, or is refused as &quot;not permitted&quot;, because access to files is checked
+   * on their record, which is already gone. Both are expected there.
+   */
+  removeAllFiles(entity: Entity): Observable&lt;FilesRemovalResult&gt; {
     return this.requestQueue.add(this.runAllFilesRemoval(entity));
   }
 
-  private runAllFilesRemoval(entity: Entity) {
-    const attachmentPath &#x3D; &#x60;${this.attachmentsUrl}/${entity.getId()}&#x60;;
+  private runAllFilesRemoval(entity: Entity): Observable&lt;FilesRemovalResult&gt; {
     // deferred: the sync must only start when this job&#x27;s turn in the queue comes
     return defer(() &#x3D;&gt; this.ensureDocIsSynced()).pipe(
       concatMap(() &#x3D;&gt; this.isDeletedOnServer(entity)),
-      concatMap((deleted) &#x3D;&gt; {
-        if (!deleted) {
-          Logging.debug(
-            &quot;keeping files: record still exists on the server&quot;,
-            entity.getId(),
-          );
-          return of({ ok: true });
-        }
-        return this.httpClient
-          .get&lt;{ _rev: string }&gt;(attachmentPath)
-          .pipe(
-            concatMap(({ _rev }) &#x3D;&gt;
-              this.httpClient.delete(&#x60;${attachmentPath}?rev&#x3D;${_rev}&#x60;),
-            ),
-          );
-      }),
+      concatMap((deleted) &#x3D;&gt;
+        deleted
+          ? this.deleteAttachmentsDocument(entity)
+          : of&lt;FilesRemovalResult&gt;(&quot;kept&quot;),
+      ),
+    );
+  }
+
+  private deleteAttachmentsDocument(
+    entity: Entity,
+  ): Observable&lt;FilesRemovalResult&gt; {
+    const attachmentPath &#x3D; &#x60;${this.attachmentsUrl}/${entity.getId()}&#x60;;
+    return this.httpClient.get&lt;{ _rev: string }&gt;(attachmentPath).pipe(
+      concatMap(({ _rev }) &#x3D;&gt;
+        this.httpClient.delete(&#x60;${attachmentPath}?rev&#x3D;${_rev}&#x60;),
+      ),
+      map((): FilesRemovalResult &#x3D;&gt; &quot;deleted&quot;),
       catchError((err) &#x3D;&gt; {
         if (failedHttpResponse(err)?.status &#x3D;&#x3D;&#x3D; HttpStatusCode.NotFound) {
-          return of({ ok: true });
-        } else {
-          throw err;
+          return of&lt;FilesRemovalResult&gt;(&quot;no-files&quot;);
         }
+        throw err;
       }),
     );
   }
 
   /**
-   * A &quot;remove&quot; update of the local database is not always a deletion on the server
-   * (e.g. a local purge of records the user may no longer read).
+   * A deletion in the local database is not always a deletion on the server
+   * (e.g. if the server refused it).
    * Deleting the files then would destroy them although their record still exists.
    */
   private isDeletedOnServer(entity: Entity): Observable&lt;boolean&gt; {

@@ -410,8 +410,8 @@
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="248"
-                                    class="link-to-prism">src/app/utils/storybook-base.module.ts:248</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="249"
+                                    class="link-to-prism">src/app/utils/storybook-base.module.ts:249</a></div>
                         </td>
                     </tr>
 
@@ -676,6 +676,7 @@ export const entityFormStorybookDefaultParameters &#x3D; {
     {
       provide: FileService,
       useValue: {
+        startFileCleanup: () &#x3D;&gt; undefined,
         uploadFile: () &#x3D;&gt; of({} as any),
         getDownloadUrl: () &#x3D;&gt; &quot;&quot;,
         deleteFile: () &#x3D;&gt; of(true),

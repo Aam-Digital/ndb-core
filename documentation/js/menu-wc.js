@@ -520,13 +520,13 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="modules/FileModule.html" data-type="entity-link" >FileModule</a>
                                 <li class="chapter inner">
                                     <div class="simple menu-toggler" data-bs-toggle="collapse" ${ isNormalMode ?
-                                        'data-bs-target="#injectables-links-module-FileModule-7092f306d339454e33362b64ba2adc2cc3b1f3f391025ca9e326df42558e7ac0b5f06b3257070d6b9ebae62b975f446431141a067775337568283e6a06ac8b28"' : 'data-bs-target="#xs-injectables-links-module-FileModule-7092f306d339454e33362b64ba2adc2cc3b1f3f391025ca9e326df42558e7ac0b5f06b3257070d6b9ebae62b975f446431141a067775337568283e6a06ac8b28"' }>
+                                        'data-bs-target="#injectables-links-module-FileModule-01f45bae3e6c399279370bafa5575e37d2fbc3511b99c14da4293b3de57854edcfe652f9e56267c4813a46706e62118f5e524c5193c5364f5f695fa9017411b1"' : 'data-bs-target="#xs-injectables-links-module-FileModule-01f45bae3e6c399279370bafa5575e37d2fbc3511b99c14da4293b3de57854edcfe652f9e56267c4813a46706e62118f5e524c5193c5364f5f695fa9017411b1"' }>
                                         <span class="icon ion-md-arrow-round-down"></span>
                                         <span>Injectables</span>
                                         <span class="icon ion-ios-arrow-down"></span>
                                     </div>
-                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-FileModule-7092f306d339454e33362b64ba2adc2cc3b1f3f391025ca9e326df42558e7ac0b5f06b3257070d6b9ebae62b975f446431141a067775337568283e6a06ac8b28"' :
-                                        'id="xs-injectables-links-module-FileModule-7092f306d339454e33362b64ba2adc2cc3b1f3f391025ca9e326df42558e7ac0b5f06b3257070d6b9ebae62b975f446431141a067775337568283e6a06ac8b28"' }>
+                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-FileModule-01f45bae3e6c399279370bafa5575e37d2fbc3511b99c14da4293b3de57854edcfe652f9e56267c4813a46706e62118f5e524c5193c5364f5f695fa9017411b1"' :
+                                        'id="xs-injectables-links-module-FileModule-01f45bae3e6c399279370bafa5575e37d2fbc3511b99c14da4293b3de57854edcfe652f9e56267c4813a46706e62118f5e524c5193c5364f5f695fa9017411b1"' }>
                                         <li class="link">
                                             <a href="injectables/CouchdbFileService.html" data-type="entity-link" data-context="sub-entity" data-context-id="modules" >CouchdbFileService</a>
                                         </li>
@@ -674,13 +674,13 @@ customElements.define('compodoc-menu', class extends HTMLElement {
                                 <a href="modules/StorybookBaseModule.html" data-type="entity-link" >StorybookBaseModule</a>
                                 <li class="chapter inner">
                                     <div class="simple menu-toggler" data-bs-toggle="collapse" ${ isNormalMode ?
-                                        'data-bs-target="#injectables-links-module-StorybookBaseModule-75568256420590959b3f6491d29b368692e1349109a3f24d54156e360432258cb96161daf1d7450cfef4a22375f56dfbfdba5a7761a5d45a4ffb93d9a1c64aec"' : 'data-bs-target="#xs-injectables-links-module-StorybookBaseModule-75568256420590959b3f6491d29b368692e1349109a3f24d54156e360432258cb96161daf1d7450cfef4a22375f56dfbfdba5a7761a5d45a4ffb93d9a1c64aec"' }>
+                                        'data-bs-target="#injectables-links-module-StorybookBaseModule-5fa990d2299534ef854e3e0919afa7b80982352c9a7e5898adc3a6b27f22a9a40eec0c3e55199a08578559d2940ff737be153f730667ead0ac4244a6cd6a7473"' : 'data-bs-target="#xs-injectables-links-module-StorybookBaseModule-5fa990d2299534ef854e3e0919afa7b80982352c9a7e5898adc3a6b27f22a9a40eec0c3e55199a08578559d2940ff737be153f730667ead0ac4244a6cd6a7473"' }>
                                         <span class="icon ion-md-arrow-round-down"></span>
                                         <span>Injectables</span>
                                         <span class="icon ion-ios-arrow-down"></span>
                                     </div>
-                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-StorybookBaseModule-75568256420590959b3f6491d29b368692e1349109a3f24d54156e360432258cb96161daf1d7450cfef4a22375f56dfbfdba5a7761a5d45a4ffb93d9a1c64aec"' :
-                                        'id="xs-injectables-links-module-StorybookBaseModule-75568256420590959b3f6491d29b368692e1349109a3f24d54156e360432258cb96161daf1d7450cfef4a22375f56dfbfdba5a7761a5d45a4ffb93d9a1c64aec"' }>
+                                    <ul class="links collapse" ${ isNormalMode ? 'id="injectables-links-module-StorybookBaseModule-5fa990d2299534ef854e3e0919afa7b80982352c9a7e5898adc3a6b27f22a9a40eec0c3e55199a08578559d2940ff737be153f730667ead0ac4244a6cd6a7473"' :
+                                        'id="xs-injectables-links-module-StorybookBaseModule-5fa990d2299534ef854e3e0919afa7b80982352c9a7e5898adc3a6b27f22a9a40eec0c3e55199a08578559d2940ff737be153f730667ead0ac4244a6cd6a7473"' }>
                                         <li class="link">
                                             <a href="injectables/AnalyticsService.html" data-type="entity-link" data-context="sub-entity" data-context-id="modules" >AnalyticsService</a>
                                         </li>

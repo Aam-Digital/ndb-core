@@ -932,8 +932,8 @@ doesn&#39;t allow strict type-checking and errors can only be discovered later</
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="350"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:350</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="352"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:352</a></div>
                         </td>
                     </tr>
 
@@ -1016,8 +1016,8 @@ doesn&#39;t allow strict type-checking and errors can only be discovered later</
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="357"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:357</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="359"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:359</a></div>
                         </td>
                     </tr>
 
@@ -1094,8 +1094,8 @@ doesn&#39;t allow strict type-checking and errors can only be discovered later</
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="265"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:265</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="267"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:267</a></div>
                         </td>
                     </tr>
 
@@ -1203,8 +1203,8 @@ if a conflict occurs without the forceUpdate flag being set, the save will fail,
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="292"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:292</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="294"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:294</a></div>
                         </td>
                     </tr>
 
@@ -1306,8 +1306,8 @@ if a conflict occurs without the forceUpdate flag being set, the save will fail,
 
                     <tr>
                         <td class="col-md-4">
-                            <div class="io-line">Defined in <a href="" data-line="398"
-                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:398</a></div>
+                            <div class="io-line">Defined in <a href="" data-line="400"
+                                    class="link-to-prism">src/app/core/entity/entity-mapper/entity-mapper.service.ts:400</a></div>
                         </td>
                     </tr>
 
@@ -1674,7 +1674,9 @@ export class EntityMapperService {
         const entity &#x3D; new ctor();
         this.entitySchemaService.loadDataIntoEntity(entity, doc);
         if (doc._deleted) {
-          return { type: &quot;remove&quot;, entity: entity };
+          return doc._purged
+            ? { type: &quot;remove&quot;, entity: entity, purged: true }
+            : { type: &quot;remove&quot;, entity: entity };
         } else if (doc._rev.startsWith(&quot;1-&quot;)) {
           // This does not cover all the cases as docs with higher rev-number might be synchronized for the first time
           return { type: &quot;new&quot;, entity: entity };
