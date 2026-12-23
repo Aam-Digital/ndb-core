@@ -32,9 +32,20 @@ export class EditPhotoComponent extends EditFileComponent implements OnInit {
   readonly imgPath = signal<SafeUrl>(this.defaultImage);
 
   override async onFileSelected(file: File): Promise<void> {
+    // the form may be saved or cancelled (and even edited again) while the photo is still being resized
+    const editSession = this.editSessionsEnded;
+    const isEditSessionOver = () =>
+      this.formControl.disabled || editSession !== this.editSessionsEnded;
+
     const cvs = await resizeImage(file, this.compression);
+    if (isEditSessionOver()) {
+      return;
+    }
     this.imgPath.set(cvs.toDataURL());
     const blob = await new Promise<Blob>((res) => cvs.toBlob(res));
+    if (isEditSessionOver()) {
+      return;
+    }
     const reducedFile = new File([blob], file.name, {
       type: file.type,
       lastModified: file.lastModified,
