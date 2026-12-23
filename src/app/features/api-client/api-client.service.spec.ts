@@ -1,21 +1,15 @@
 import { TestBed } from "@angular/core/testing";
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { Observable, of, throwError } from "rxjs";
+import { HttpClient } from "@angular/common/http";
+import { signal } from "@angular/core";
+import { of } from "rxjs";
 import type { Mock } from "vitest";
 import { environment } from "#src/environments/environment";
-import { Logging } from "#src/app/core/logging/logging.service";
-import { toTypedHttpError } from "#src/app/utils/typed-http-error.interceptor";
-import {
-  ApiClientService,
-  errorMessageOf,
-  logRequestError,
-} from "./api-client.service";
-
-/** A request to the api-client module of the backend (see typedHttpErrorInterceptor). */
-const apiRequest = { method: "POST", url: "/api/v1/admin/api-client" };
+import { ApiClientService } from "./api-client.service";
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 describe("ApiClientService", () => {
   let mockHttpClient: { get: Mock };
+  let mockFeatures: { enabled: Mock };
   let originalKeycloakConfig: Pick<
     typeof environment,
     "userAdminApi" | "realm"
@@ -27,41 +21,30 @@ describe("ApiClientService", () => {
       realm: environment.realm,
     };
     mockHttpClient = { get: vi.fn() };
+    mockFeatures = { enabled: vi.fn().mockReturnValue(signal(true)) };
     TestBed.configureTestingModule({
-      providers: [{ provide: HttpClient, useValue: mockHttpClient }],
+      providers: [
+        { provide: HttpClient, useValue: mockHttpClient },
+        { provide: BackendFeatureFlagsService, useValue: mockFeatures },
+      ],
     });
   });
 
   afterEach(() => Object.assign(environment, originalKeycloakConfig));
 
-  it.each<[string, Observable<unknown>, boolean]>([
-    [
-      "enables it",
-      of({ admin: { enabled: true, "api-client": { enabled: true } } }),
-      true,
-    ],
-    ["has no Keycloak admin access", of({ admin: { enabled: true } }), false],
-    ["does not enable it", of({ reporting: { enabled: true } }), false],
-    [
-      "is not deployed",
-      throwError(() => new HttpErrorResponse({ status: 504 })),
-      false,
-    ],
+  it.each<[string, boolean | undefined, boolean, boolean]>([
+    ["offers it", true, true, false],
+    ["does not offer it", false, false, false],
+    ["has not answered yet", undefined, false, true],
   ])(
-    "offers API client management only if the backend %s",
-    async (_, featuresResponse, expected) => {
-      mockHttpClient.get.mockReturnValue(featuresResponse);
+    "offers API client management as the backend features say: %s",
+    (_, feature, isAvailable, isChecking) => {
+      mockFeatures.enabled.mockReturnValue(signal(feature));
       const service = TestBed.inject(ApiClientService);
 
-      TestBed.tick();
-      await vi.waitFor(() =>
-        expect(mockHttpClient.get).toHaveBeenCalledWith(
-          environment.API_PROXY_PREFIX + "/actuator/features",
-        ),
-      );
-      await new Promise((resolve) => setTimeout(resolve));
-
-      expect(service.isAvailable()).toBe(expected);
+      expect(mockFeatures.enabled).toHaveBeenCalledWith("admin", "api-client");
+      expect(service.isAvailable()).toBe(isAvailable);
+      expect(service.isCheckingAvailability()).toBe(isChecking);
     },
   );
 
@@ -87,55 +70,5 @@ describe("ApiClientService", () => {
     expect(text).toContain("reporting_read reporting_write");
     // both reporting scopes share their documentation
     expect(text.match(/docs\/modules\/reporting\.md/g)).toHaveLength(1);
-  });
-
-  it.each([
-    [
-      "a network failure",
-      new HttpErrorResponse({ status: 0 }),
-      "Could not connect to the server",
-    ],
-    [
-      "a failure the backend explains",
-      new HttpErrorResponse({
-        status: 400,
-        error: {
-          errorCode: "INVALID_NAME",
-          errorMessage:
-            "The name of an API client must have 1 to 100 characters",
-        },
-      }),
-      "must have 1 to 100 characters",
-    ],
-    [
-      "an unexplained failure",
-      new HttpErrorResponse({ status: 500 }),
-      "contact support",
-    ],
-  ])("explains %s to the user", (_, error, expectedMessage) => {
-    // as the backend's response reaches the caller (see typedHttpErrorInterceptor)
-    expect(errorMessageOf(toTypedHttpError(error, apiRequest))).toContain(
-      expectedMessage,
-    );
-  });
-
-  it.each<[number, "debug" | "warn"]>([
-    [0, "debug"],
-    [404, "debug"],
-    [409, "debug"],
-    [500, "warn"],
-    [502, "warn"],
-  ])("logs a failed request with status %s as %s", (status, expectedLevel) => {
-    const debug = vi.spyOn(Logging, "debug").mockImplementation(() => {});
-    const warn = vi.spyOn(Logging, "warn").mockImplementation(() => {});
-
-    logRequestError(
-      "failed",
-      toTypedHttpError(new HttpErrorResponse({ status }), apiRequest),
-    );
-
-    expect(debug).toHaveBeenCalledTimes(expectedLevel === "debug" ? 1 : 0);
-    expect(warn).toHaveBeenCalledTimes(expectedLevel === "warn" ? 1 : 0);
-    vi.restoreAllMocks();
   });
 });

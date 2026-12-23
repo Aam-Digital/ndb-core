@@ -100,6 +100,7 @@ import { Logging } from "./core/logging/logging.service";
 import { TemplateExportModule } from "./features/template-export/template-export.module";
 import { PublicFormModule } from "./features/public-form/public-form.module";
 import { ExternalLinksModule } from "./features/external-links/external-links.module";
+import { PowerBiModule } from "./features/powerbi/powerbi.module";
 import { SkillModule } from "./features/skill/skill.module";
 import { BulkEditModule } from "./features/bulk-edit/bulk-edit.module";
 import { ChangeHistoryModule } from "./features/change-history/change-history.module";
@@ -165,6 +166,7 @@ import { DeDuplicationModule } from "./features/de-duplication/de-duplication-mo
     EmailClientServiceModule,
     PublicFormModule,
     ExternalLinksModule,
+    PowerBiModule,
     // top level component
     UiComponent,
     // Global Angular Material modules

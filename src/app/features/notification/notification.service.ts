@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, resource, signal } from "@angular/core";
+import { computed, inject, Injectable, signal } from "@angular/core";
 import { Logging } from "app/core/logging/logging.service";
 import { HttpClient } from "@angular/common/http";
 import { KeycloakAuthService } from "app/core/session/auth/keycloak/keycloak-auth.service";
@@ -15,21 +15,7 @@ import { DatabaseResolverService } from "../../core/database/database-resolver.s
 import { FirebaseMessagingServiceWorker } from "./firebase-messaging-service-worker";
 import { FirebaseMessagingService } from "./firebase-messaging.service";
 import type { MessagePayload } from "firebase/messaging";
-
-/**
- * Status of a backend feature, as reported by the `/actuator/features` endpoint.
- */
-interface FeatureFlag {
-  enabled: boolean;
-}
-
-/**
- * Feature flags from the `/actuator/features` endpoint.
- * Sub-features are nested under their parent feature (e.g. `notification.email`).
- */
-type FeatureFlags = Record<string, FeatureFlag> & {
-  notification?: FeatureFlag & { email?: FeatureFlag };
-};
+import { BackendFeatureFlagsService } from "#src/app/utils/backend-feature-flags.service";
 
 /**
  * Handles the interaction with Cloud Messaging.
@@ -43,6 +29,7 @@ type FeatureFlags = Record<string, FeatureFlag> & {
 export class NotificationService {
   private readonly firebaseMessaging = inject(FirebaseMessagingService);
   private readonly httpClient = inject(HttpClient);
+  private readonly backendFeatures = inject(BackendFeatureFlagsService);
   private readonly authService = inject(KeycloakAuthService);
   private readonly alertService = inject(AlertService);
   private readonly entityMapper = inject(EntityMapperService);
@@ -55,33 +42,18 @@ export class NotificationService {
   private tokenSubscription: Subscription | undefined = undefined;
   private messagesSubscription: Subscription | undefined = undefined;
 
-  private readonly featureFlagsResource = resource({
-    loader: async () => {
-      try {
-        return await firstValueFrom(
-          this.httpClient.get<FeatureFlags>(
-            environment.API_PROXY_PREFIX + "/actuator/features",
-          ),
-        );
-      } catch (err) {
-        Logging.debug("Notification API not available", err);
-        return {} as FeatureFlags;
-      }
-    },
-  });
-
   /**
    * Whether the backend has notifications enabled; undefined while this is still being checked.
    */
-  readonly isNotificationServerEnabled = computed(() => {
-    const flags = this.featureFlagsResource.value();
-    return flags ? (flags["notification"]?.enabled ?? false) : undefined;
-  });
+  readonly isNotificationServerEnabled =
+    this.backendFeatures.enabled("notification");
 
+  private readonly emailFeature = this.backendFeatures.enabled(
+    "notification",
+    "email",
+  );
   readonly isEmailNotificationEnabled = computed(
-    () =>
-      this.featureFlagsResource.value()?.["notification"]?.email?.enabled ??
-      false,
+    () => this.emailFeature() ?? false,
   );
 
   private readonly NOTIFICATION_API_URL =
