@@ -222,7 +222,7 @@ export class EntitySchemaService {
     // deep copy to avoid modifying the original schema
     const schema = JSON.parse(JSON.stringify(propertySchema ?? {}));
     // formField config has precedence over schema
-    const fullField: FormFieldConfig = Object.assign({}, schema, formField);
+    const fullField: FormFieldConfig = { ...schema, ...formField };
 
     const additional = mergeAdditional(schema.additional, formField.additional);
     if (additional !== undefined) {
