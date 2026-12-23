@@ -4,6 +4,7 @@ import { Injectable, inject } from "@angular/core";
 import { DiscreteDatatype } from "../../discrete/discrete.datatype";
 import { ConfigurableEnumValue } from "../configurable-enum.types";
 import { Ordering } from "../configurable-enum-ordering";
+import { enumIdOf } from "../configurable-enum.types";
 
 @Injectable()
 export class ConfigurableEnumDatatype extends DiscreteDatatype<
@@ -44,7 +45,7 @@ export class ConfigurableEnumDatatype extends DiscreteDatatype<
       return undefined;
     }
 
-    let enumId = schemaField.additional;
+    const enumId = enumIdOf(schemaField.additional);
     let enumOption = this.enumService
       .getEnumValues(enumId)
       ?.find((option) => String(option.id) === String(value));

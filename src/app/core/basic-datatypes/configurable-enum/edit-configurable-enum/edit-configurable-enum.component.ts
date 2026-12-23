@@ -35,7 +35,7 @@ import {
   InvalidEnumOptionException,
 } from "../configurable-enum";
 import { ConfigurableEnumService } from "../configurable-enum.service";
-import { ConfigurableEnumValue } from "../configurable-enum.types";
+import { ConfigurableEnumValue, enumIdOf } from "../configurable-enum.types";
 import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
 import { DisplayConfigurableEnumComponent } from "../display-configurable-enum/display-configurable-enum.component";
 
@@ -95,7 +95,9 @@ export class EditConfigurableEnumComponent
   readonly existingValues = computed(() =>
     getExistingValuesToHighlight<ConfigurableEnumValue>(this),
   );
-  readonly enumId = computed(() => this.formFieldConfig()?.additional);
+  readonly enumId = computed(() =>
+    enumIdOf(this.formFieldConfig()?.additional),
+  );
   readonly enumEntity = computed<ConfigurableEnum | undefined>(() => {
     this.enumRefreshTick();
     const enumId = this.enumId();
