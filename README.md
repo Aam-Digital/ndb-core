@@ -126,7 +126,7 @@ A feature usually goes through them in this order: use cases, prototype, plan, t
 | `design-prototype`       | Build a clickable prototype with the Aam Digital design system |
 | `figma-mockups`          | Design screens in the Aam Digital Figma design system file     |
 | `plan-implementation`    | Write the implementation plan for an issue                     |
-| `review-pull-request`    | Review a pull request                                          |
+| `review-pull-request`    | Review a pull request (also of `replication-backend`)          |
 | `refactor-clean-code`    | Simplify existing code for readability ("Clean Code")          |
 | `translate-base-configs` | Translate the base configs of a use case into another language |
 | `help-center-articles`   | Write, update, translate and publish Help Center articles      |

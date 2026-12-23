@@ -1,19 +1,48 @@
 ---
 name: review-pull-request
-description: Review an ndb-core pull request before merge. Checks what the linked issue asks for, reads the whole diff for bugs, and runs the checklist of problems our reviews catch again and again. Use when someone says "review this PR", "can you do a code review", "check PR 1234", "look at my pull request", "is this ready to merge", or wants a self-review of their own PR before asking for a human review. Works with a PR URL or number, or with the PR of the current branch.
+description: Review an ndb-core or replication-backend pull request before merge, from a session in either repository. Checks what the linked issue asks for, reads the whole diff for bugs, and runs the checklist of problems our reviews catch again and again. Use when someone says "review this PR", "can you do a code review", "check PR 1234", "look at my pull request", "is this ready to merge", or wants a self-review of their own PR before asking for a human review. Works with a PR URL or number, or with the PR of the current branch.
 argument-hint: <pr-url-or-number> (optional, defaults to the PR of the current branch)
 ---
 
 # Review a pull request
 
-Reviews an `ndb-core` PR the way our team's reviews usually go: first against what
-the linked issue asks for, then against the problems that came up most often in
-past reviews (see [patterns.md](patterns.md)). The result is a short terminal report.
+Reviews a PR the way our team's reviews usually go: first against what the linked issue
+asks for, then against the problems that came up most often in past reviews (the
+checklist, see [below](#which-repository)). The result is a short terminal report.
 
 It complements the other checks and does not replace them: the project conventions in
 `AGENTS.md` are the baseline, CodeRabbit and CI run automatically, and a manual test of
 the running PR deployment finds what no code review does. Do the manual test first when
 you can.
+
+## Which repository
+
+This is the one workflow for `Aam-Digital/ndb-core` and `Aam-Digital/replication-backend`.
+Only the checklist differs. The session may run in the other repository than the PR, so
+settle this first:
+
+1. **The PR's repository** is the one in the PR URL or named in the request, otherwise the
+   current one (`gh repo view`). The same number can exist in both: if a bare number is not
+   an open PR in the current repository but is one in the other, ask which one is meant.
+2. **Its clone.** Run every `git` command in a clone of the PR's repository, and every `gh`
+   command with `-R Aam-Digital/<repo>`. If that is not the current repository, use the clone
+   next to the main clone of the current one (`<repo>`, check its `origin`), or clone it into a
+   temporary folder. There, fetch the PR as `pr-<n>` as in step 1, but do not update the local
+   base branch: run `git fetch origin <base>` and use `origin/<base>` wherever the steps say
+   `<base>`.
+3. **Its rules.** Read them from the default branch, never from the PR, which could change
+   its own rules. `AGENTS.md` of the current repository does not apply to a PR of the other.
+
+   ```
+   gh api "repos/Aam-Digital/<repo>/contents/<path>" -H "Accept: application/vnd.github.raw"
+   ```
+
+   - `AGENTS.md` of the PR's repository
+   - the checklist: the sections "All repositories" and "Risky changes" of ndb-core's
+     `.claude/skills/review-pull-request/patterns.md`, plus the section "ndb-core" there, or
+     for another repository its own file at the same path
+
+   If a file cannot be loaded, say in the summary which checks are missing.
 
 ## Steps
 
@@ -28,7 +57,7 @@ you can.
    `gh pr view`), even if local copies exist from an earlier review:
    - PR: `git fetch origin +pull/<n>/head:pr-<n>`. The `+` replaces an older `pr-<n>`,
      also after a force-push.
-   - Base: `git fetch origin <base>:<base>`. `/code-review` and `git diff <base>...pr-<n>`
+   - Base (current repository): `git fetch origin <base>:<base>`. `/code-review` and `git diff <base>...pr-<n>`
      compare against the local branch, and a stale one pulls everything merged since into
      the review. If git refuses because the base is checked out in a working copy, run
      `git pull --ff-only` there if it has no uncommitted changes, otherwise ask the user.
@@ -40,7 +69,7 @@ you can.
 
    **Collect earlier decisions.** Read the PR description's `## Review notes` section, the
    replies in earlier review threads (resolved, "intended", "checked", "won't fix") and,
-   if it exists, the local working file `.review/pr-<n>.md` (see below). A finding that was
+   if it exists, the local working file (see step 6). A finding that was
    already fixed or dismissed is not raised again unless the code it points to changed
    since; then say so ("dismissed as intended in the last review, but line 80 changed").
    Also skip what an open CodeRabbit thread already raises, unless you disagree with it.
@@ -48,8 +77,8 @@ you can.
 2. **Check coverage.** Compare the ask with what the diff changes and state one of: fully
    addressed / partially addressed (name the gap) / diff does not obviously match the
    issue / no linked issue.
-3. **Read the diff for bugs.** If the built-in `/code-review` is available (Claude Code),
-   run it on the fetched ref (`/code-review pr-<n>`, never with `--comment` or `--fix`)
+3. **Read the diff for bugs.** If the built-in `/code-review` is available (Claude Code)
+   and the PR belongs to the current repository, run it on the fetched ref (`/code-review pr-<n>`, never with `--comment` or `--fix`)
    and do not read the diff for general bugs yourself as well. It must not change the
    user's working copy: if it needs files checked out, use a separate worktree, and
    compare `git branch --show-current` and `git status` before and after. If it did switch
@@ -65,15 +94,21 @@ you can.
    (e.g. a form can now be invalid with only a warning that may be saved), search the
    code outside the diff that relies on the old meaning and check it too: those callers
    break without being touched.
-4. **Run the checklist in [patterns.md](patterns.md)** against the changed files, and
+4. **Run the checklist** against the changed files, and
    check them against the conventions in `AGENTS.md` (the conventions check of
    `/code-review` only looks at `CLAUDE.md` files, so it skips them). Check each
    pattern on purpose, and do not skip one because it "looks irrelevant" before you
    have looked. If the PR touches deleting or overwriting data, sync/replication, login and tokens, or
-   permissions, also run the [risky changes](patterns.md#risky-changes) checks there and
+   permissions, also run the "Risky changes" checks of ndb-core's checklist and
    flag it in the summary for an additional critical review by a core maintainer.
-5. **Report** in the format below and nothing else, and write the same report to
-   `.review/pr-<n>.md` (git ignores `.review/`). On a re-review, update that file instead of
+5. **Compare with what is known.** Only now, so it does not steer the search, look for each
+   finding in the open and closed issues and open PRs of the PR's repository, and in the
+   private `Aam-Digital/internal` if you have access. Link a match instead of describing it
+   again, and say if its fix does not cover the finding. Problems that existed before the PR
+   and that it neither causes nor claims to fix go under "Older problems".
+6. **Report** in the format below and nothing else, and write the same report to
+   `.review/pr-<n>.md` in the clone of the PR's repository (git ignores `.review/`), or, if
+   that is a temporary clone, to `.review/<repo>-pr-<n>.md` in the current one. On a re-review, update that file instead of
    starting a new one: keep the IDs and statuses of earlier items and add new items with the
    next free number. Do not post anything to GitHub unless the user explicitly asks for that.
 
@@ -81,15 +116,15 @@ you can.
 
 If your tool can start sub-agents (e.g. Claude Code), keep step 1, `/code-review` and the
 report in the main conversation, and hand steps 2 and 4 to one sub-agent that runs while
-`/code-review` does. It does not see this conversation: give it the PR number and
-fetched ref, the linked issue, the earlier decisions from step 1, anything the user said
+`/code-review` does. It does not see this conversation: give it the PR's
+repository and clone, the PR number and fetched ref, `AGENTS.md` and the checklist you loaded, the linked issue, the earlier decisions from step 1, anything the user said
 about the review, steps 2 and 4 and the output format, and ask for the report only. Ask it for a file and line as proof
 of every claim, also about config or test data, and for no style nits that break nothing
 and that no rule in `AGENTS.md` or patterns.md covers. Use your own model for it, not a
 smaller one, because a finding it misses cannot be recovered from its report. Check each
 of its findings against the code before you report it and drop what does not hold.
 
-Without `/code-review`, the sub-agent does step 3 as well. For a larger PR, first let a
+Without `/code-review` (also when the PR is in the other repository), the sub-agent does step 3 as well. For a larger PR, first let a
 fast exploration agent collect the code outside the diff that the change touches
 (callers of changed functions, users of changed types, state or config keys), as
 locations with one line on what is there each, and pass that on. It searches the
@@ -100,8 +135,11 @@ worktree), not the user's working copy, which may be on another branch.
 
 ```
 ## Summary
+**<repo>#<n> — <PR title>**
 <n> should fix, <n> minor, <n> edge cases. <One sentence: safe to merge after the
 should-fix items, or what the biggest risk is.>
+<Only if it applies, one line each: needs a critical review by a core maintainer (name the
+risky areas) / tests or experiments run, on which commit / checks that were not possible.>
 
 ## Linked issue
 #<n> — <title>
@@ -118,6 +156,9 @@ should-fix items, or what the biggest risk is.>
 ## Edge cases to verify
 - **E1 · <the situation in plain terms>** — <why the diff does not rule it out>.
   Check: <what to test or look at>.
+
+## Older problems
+- **O1 · `<file>`, ~line <n>** — <what breaks and when>. Tracked: <#n / not tracked yet>.
 ```
 
 What goes where:
@@ -127,6 +168,9 @@ What goes where:
 - **Minor:** nothing breaks, but a rule in `AGENTS.md` or patterns.md is not followed, or a
   name or a duplicate makes the code harder to read. No taste-only nits. Leave the section
   out when it is empty.
+- **Older problems:** not caused by the PR (step 5), so they do not block it and are not
+  posted on it. Offer to create an issue for untracked ones. Leave the section out when it is
+  empty.
 - **Edge cases to verify:** written for someone deciding whether this is safe to ship, not
   for someone reading the code. Keep at most 5, most likely to break first, each
   answerable with "checked" or "intended". Leave out what a test in the PR already covers.
@@ -135,7 +179,7 @@ Rules for all sections:
 
 - One bullet per finding. Never merge two findings into one bullet.
 - Keep a bullet to 1-3 sentences. If it needs more, it is two findings.
-- Number items `S1`, `M1`, `E1`, … so the user can say which to fix, post or ignore (e.g.
+- Number items `S1`, `M1`, `E1`, `O1`, … so the user can say which to fix, post or ignore (e.g.
   "fix S1 S3 and all minor, post E2, ignore the rest"). The numbers are for the
   conversation and the working file only; leave them out of anything posted to GitHub.
 - Lead with the ID and location in bold (``**S1 · `file.ts`, ~line 243**``) so anyone can
@@ -170,6 +214,11 @@ The report is the overview. Then decide on each item, without losing track of th
 - **Edge cases for testers.** Edge cases that need a tester to try them in the app can also
   be added to the manual testing steps of the PR description (on the user's own PR), so
   they are read where testers look. They stay in the report too.
+- **Security gaps stay private.** The repositories are public. A way around the permissions,
+  a data leak or an outage anyone can cause that works on the base branch is told to the user
+  only, marked `SECURITY`. Never post it on the PR, also not if the user says "post all".
+  Offer an issue in the private `Aam-Digital/internal` instead, and do not link or mention it
+  publicly. A gap that only exists in the unmerged PR can be posted normally.
 - **Posting to GitHub** (only when asked): one review with an inline comment per item,
   anchored at its line and labelled by kind (`**Should fix:** …`, `**Minor:** …`,
   `**Edge case to verify:** …`), so each gets its own thread and reply. Inline items get
