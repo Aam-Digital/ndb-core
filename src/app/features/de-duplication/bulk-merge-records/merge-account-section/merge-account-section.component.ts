@@ -56,6 +56,8 @@ export class MergeAccountSectionComponent implements OnInit {
 
   readonly entityAccounts = signal<(UserAccount | null)[]>([null, null]);
   readonly accountLoadError = signal<boolean>(false);
+  /** whether the accounts are still loading, so the record to keep is not decided yet */
+  readonly loading = signal<boolean>(true);
   /** Index of the entity whose ID will be retained after merge. */
   readonly primaryIndex = signal<number>(0);
   readonly selectedAccountIndex = signal<number | null>(null);
@@ -82,11 +84,15 @@ export class MergeAccountSectionComponent implements OnInit {
   }
 
   private async initializeAccountData(): Promise<void> {
-    await this.loadAccounts();
-    if (!this.hasAnyUserAccount()) return;
+    try {
+      await this.loadAccounts();
+      if (!this.hasAnyUserAccount()) return;
 
-    await this.loadAvailableRoles();
-    this.setPrimaryIndex(this.primaryIndex());
+      await this.loadAvailableRoles();
+      this.setPrimaryIndex(this.primaryIndex());
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   private async loadAccounts(): Promise<void> {

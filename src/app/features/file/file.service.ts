@@ -7,7 +7,7 @@ import { catchError, filter, map, shareReplay } from "rxjs/operators";
 import { Logging } from "../../core/logging/logging.service";
 import { isNotPermittedError } from "../../core/logging/error-classification";
 import { SafeUrl } from "@angular/platform-browser";
-import { FileDatatype } from "./file.datatype";
+import { isFileDatatype } from "./file.datatype";
 import { waitForChangeTo } from "../../core/session/session-states/session-utils";
 import { SyncState } from "../../core/session/session-states/sync-state.enum";
 import { SyncStateSubject } from "../../core/session/session-type";
@@ -83,24 +83,11 @@ export abstract class FileService {
 
   private entityHasFileProperty(entity: EntityConstructor): boolean {
     for (const prop of entity.schema.values()) {
-      if (this.isFileDataType(prop.dataType)) {
+      if (isFileDatatype(this.schemaService, prop.dataType)) {
         return true;
       }
     }
     return false;
-  }
-
-  /**
-   * Whether values of the given datatype are stored as file attachments.
-   *
-   * Resolved through the datatype instance rather than comparing the name to
-   * `FileDatatype.dataType`, so that datatypes extending it (like "photo") are covered too.
-   */
-  private isFileDataType(dataType: string): boolean {
-    return (
-      !!dataType &&
-      this.schemaService.getDatatypeOrDefault(dataType) instanceof FileDatatype
-    );
   }
 
   /**

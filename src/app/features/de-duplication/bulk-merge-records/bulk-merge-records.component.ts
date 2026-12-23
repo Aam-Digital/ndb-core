@@ -36,6 +36,8 @@ import {
   MergeAccountSectionComponent,
 } from "./merge-account-section/merge-account-section.component";
 import { UserAccount } from "app/core/user/user-admin-service/user-account";
+import { EntitySchemaService } from "app/core/entity/schema/entity-schema.service";
+import { isFileDatatype } from "app/features/file/file.datatype";
 
 /** What the user chose in the merge dialog, returned when it closes to merge the records */
 export interface MergeDialogResult<
@@ -44,10 +46,6 @@ export interface MergeDialogResult<
   mergedEntity: E;
   /** the user account of each record to merge, if it has one */
   entityAccounts: (UserAccount | null)[];
-}
-
-function isFileField(dataType: string | undefined): boolean {
-  return dataType === "photo" || dataType === "file";
 }
 
 @Component({
@@ -77,6 +75,7 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
   private readonly entityFormService = inject(EntityFormService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly schemaService = inject(EntitySchemaService);
 
   readonly accountSection = viewChild(MergeAccountSectionComponent);
 
@@ -140,7 +139,7 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
       if (
         field.label &&
         hasValue &&
-        !isFileField(field.dataType) &&
+        !isFileDatatype(this.schemaService, field.dataType) &&
         !field.internalField
       ) {
         const formField: FormFieldConfig =
@@ -160,7 +159,8 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
   private hasFileOrPhoto(entity: E): boolean {
     return [...this.entityConstructor.schema.entries()].some(
       ([key, field]) =>
-        isFileField(field.dataType) && this.hasValue(entity[key]),
+        isFileDatatype(this.schemaService, field.dataType) &&
+        this.hasValue(entity[key]),
     );
   }
 

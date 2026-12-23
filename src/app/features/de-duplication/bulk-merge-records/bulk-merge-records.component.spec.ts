@@ -11,6 +11,8 @@ import { of, Subject, throwError } from "rxjs";
 import { DatabaseEntity } from "app/core/entity/database-entity.decorator";
 import { Entity } from "app/core/entity/model/entity";
 import { DatabaseField } from "app/core/entity/database-field.decorator";
+import { DefaultDatatype } from "app/core/entity/default-datatype/default.datatype";
+import { PhotoDatatype } from "app/features/file/photo.datatype";
 import {
   mockConfirmationDialog,
   mockMatDialogRef,
@@ -141,6 +143,7 @@ describe("BulkMergeRecordsComponent account warning", () => {
           provide: ConfirmationDialogService,
           useValue: confirmationDialog,
         },
+        { provide: DefaultDatatype, useClass: PhotoDatatype, multi: true },
       ],
     }).compileComponents();
 
@@ -253,6 +256,23 @@ describe("BulkMergeRecordsComponent account warning", () => {
     expect(mockDialogRef.close).not.toHaveBeenCalled();
   });
 
+  function photoEntities(hasPhoto: boolean[]) {
+    return hasPhoto.map((photo) => {
+      const entity = new TestEntityWithPhotoAndUserAccounts();
+      entity.photo = photo ? "photo.jpg" : "";
+      return entity;
+    });
+  }
+
+  function accountsFor(entities: Entity[], withAccount: number[]) {
+    return vi.fn().mockImplementation((id: string) => {
+      const index = entities.findIndex((e) => e.getId() === id);
+      return withAccount.includes(index)
+        ? of({ ...mockAccount, id: `kc-${index}`, email: `${index}@test.com` })
+        : throwError(() => ({ status: 404 }));
+    });
+  }
+
   it.each([
     ["record A, as record B with the account is kept", [true, false], 1, true],
     ["record B, as record A is kept by default", [false, true], null, true],
@@ -260,21 +280,14 @@ describe("BulkMergeRecordsComponent account warning", () => {
   ])(
     "warns that files are lost for %s",
     async (_, hasPhoto, accountIndex, expectWarning) => {
-      const entities = hasPhoto.map((photo) => {
-        const entity = new TestEntityWithPhotoAndUserAccounts();
-        entity.photo = photo ? "photo.jpg" : "";
-        return entity;
-      });
+      const entities = photoEntities(hasPhoto);
       await setupModule({
         entityConstructor: TestEntityWithPhotoAndUserAccounts,
         entitiesToMerge: entities,
-        getUser: vi
-          .fn()
-          .mockImplementation((id: string) =>
-            accountIndex !== null && id === entities[accountIndex].getId()
-              ? of(mockAccount)
-              : throwError(() => ({ status: 404 })),
-          ),
+        getUser: accountsFor(
+          entities,
+          accountIndex === null ? [] : [accountIndex],
+        ),
       });
 
       await fixture.componentInstance.confirmAndMergeRecords();
@@ -321,5 +334,68 @@ describe("BulkMergeRecordsComponent account warning", () => {
         }),
       }),
     );
+  });
+
+  it("warns about the files of record A if the user keeps the account of record B", async () => {
+    const entities = photoEntities([true, false]);
+    await setupModule({
+      entityConstructor: TestEntityWithPhotoAndUserAccounts,
+      entitiesToMerge: entities,
+      getUser: accountsFor(entities, [0, 1]),
+    });
+    fixture.componentInstance.accountSection().selectAccountToKeep(1);
+
+    await fixture.componentInstance.confirmAndMergeRecords();
+
+    expect(confirmationDialog.getConfirmation).toHaveBeenCalledWith(
+      expect.stringContaining("file attachments"),
+      expect.stringContaining('Files from "record A"'),
+    );
+    expect(mockDialogRef.close).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mergedEntity: expect.objectContaining({ _id: entities[1].getId() }),
+      }),
+    );
+  });
+
+  it("does not merge if the user declines losing the files", async () => {
+    await setupModule({
+      entityConstructor: TestEntityWithPhotoAndUserAccounts,
+      entitiesToMerge: photoEntities([false, true]),
+    });
+    confirmationDialog.getConfirmation.mockImplementation(
+      async (title: string) => !title.includes("file attachments"),
+    );
+
+    const result = await fixture.componentInstance.confirmAndMergeRecords();
+
+    expect(result).toBe(false);
+    expect(mockDialogRef.close).not.toHaveBeenCalled();
+  });
+
+  it("disables merging until the user accounts are loaded", async () => {
+    const accountOfB = new Subject<typeof mockAccount>();
+    await setupModule({
+      getUser: vi
+        .fn()
+        .mockImplementation((id: string) =>
+          id === mergeTestEntity2.getId()
+            ? accountOfB
+            : throwError(() => ({ status: 404 })),
+        ),
+    });
+    const mergeButton = () =>
+      [...fixture.nativeElement.querySelectorAll("button")].find(
+        (b: HTMLButtonElement) => b.textContent.trim() === "Merge",
+      ) as HTMLButtonElement;
+
+    expect(mergeButton().disabled).toBe(true);
+
+    accountOfB.next(mockAccount);
+    accountOfB.complete();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(mergeButton().disabled).toBe(false);
+    });
   });
 });
