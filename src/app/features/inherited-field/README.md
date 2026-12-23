@@ -10,6 +10,11 @@ A field can take its value from the records it is linked to, configured as its `
   from its parents and can be updated with a button.
 - **Automation rules** (with `sourceReferenceEntity`): a change of one record updates the records it links to,
   e.g. a school collects the "Center" of all its children (`"aggregation": "add"`).
+  With `"copyToNewRecords": true`, a new record also starts with the value of this field of the record it links to
+  (e.g. a new sub-action starts with the schools of its parent action):
+  - only for rules between records of the same type, whose reference field links only that type;
+  - it is a one-time copy: the field is compared with the parent only until the record is saved;
+  - later changes of the parent are not passed on to it.
 
 Both kinds are stored at the target field. `inherited-field-rules.ts` describes each rule as a data flow from its source
 to its target field, which the update and the hints below use alike. For inherit rules, the link field can point to
