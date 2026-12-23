@@ -1,4 +1,10 @@
-import { Database, GetAllOptions, GetOptions, QueryOptions } from "../database";
+import {
+  Database,
+  DatabaseDocChange,
+  GetAllOptions,
+  GetOptions,
+  QueryOptions,
+} from "../database";
 import { Logging } from "../../logging/logging.service";
 import { databaseError, toTypedDatabaseError } from "./database-exception";
 import { MissingDatabaseIndexError } from "./database-errors";
@@ -317,7 +323,8 @@ export class PouchDatabase extends Database {
    * Unlike {@link remove}, which creates a deletion tombstone that is synced,
    * purge completely removes local data without affecting the remote database.
    * This also emits a synthetic deletion event via the changes feed so that
-   * in-memory caches (entity stores) drop the purged entity.
+   * in-memory caches (entity stores) drop the purged entity. It is marked with `_purged`,
+   * as the document may still exist on the server.
    *
    * **Adapter limitation:** The underlying PouchDB `purge()` API is only available
    * on the `indexeddb` adapter (PouchDB 8+). On unsupported adapters PouchDB will
@@ -356,7 +363,12 @@ export class PouchDatabase extends Database {
     // PouchDB purge() does not emit change events, so manually notify
     // the changes feed so in-memory caches drop the purged entity.
     if (this.changesFeed) {
-      const deletionEvent = { _id: id, _rev: localDoc._rev, _deleted: true };
+      const deletionEvent: DatabaseDocChange = {
+        _id: id,
+        _rev: localDoc._rev,
+        _deleted: true,
+        _purged: true,
+      };
       if (this.ngZone) {
         this.ngZone.run(() => this.changesFeed.next(deletionEvent));
       } else {

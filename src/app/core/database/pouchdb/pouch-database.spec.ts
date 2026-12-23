@@ -580,7 +580,11 @@ describe("PouchDatabase tests", () => {
       expect(vi.mocked(rawPurgeSpy).mock.calls[0][0]).toBe("Child:2");
       expect(emittedChanges).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ _id: "Child:2", _deleted: true }),
+          expect.objectContaining({
+            _id: "Child:2",
+            _deleted: true,
+            _purged: true,
+          }),
         ]),
       );
     });

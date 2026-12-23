@@ -2,6 +2,9 @@ import type { Mock } from "vitest";
 import { TestBed } from "@angular/core/testing";
 
 import { CouchdbFileService } from "./couchdb-file.service";
+import { FileModule } from "./file.module";
+import { FileService } from "./file.service";
+import { ComponentRegistry } from "../../dynamic-components";
 import {
   HttpClient,
   HttpErrorResponse,
@@ -10,7 +13,14 @@ import {
   HttpStatusCode,
 } from "@angular/common/http";
 import { MatDialog } from "@angular/material/dialog";
-import { BehaviorSubject, firstValueFrom, of, Subject, throwError } from "rxjs";
+import {
+  BehaviorSubject,
+  firstValueFrom,
+  lastValueFrom,
+  of,
+  Subject,
+  throwError,
+} from "rxjs";
 import { ShowFileComponent } from "./show-file/show-file.component";
 import { Entity } from "../../core/entity/model/entity";
 import { EntityMapperService } from "../../core/entity/entity-mapper/entity-mapper.service";
@@ -32,8 +42,10 @@ import { DomSanitizer, SafeUrl } from "@angular/platform-browser";
 import { environment } from "../../../environments/environment";
 import { NAVIGATOR_TOKEN } from "../../utils/di-tokens";
 import { NotAvailableOfflineError } from "../../core/session/not-available-offline.error";
+import { NotPermittedError } from "../../core/permissions/not-permitted.error";
+import { ServerError } from "../../utils/backend-errors";
 import { DatabaseResolverService } from "../../core/database/database-resolver.service";
-import { SyncedPouchDatabase } from "../../core/database/pouchdb/synced-pouch-database";
+import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-database";
 import { AlertService } from "../../core/alerts/alert.service";
 import { toTypedHttpError } from "../../utils/typed-http-error.interceptor";
 
@@ -121,6 +133,7 @@ describe("CouchdbFileService", () => {
       ],
     });
     service = TestBed.inject(CouchdbFileService);
+    service.startFileCleanup();
   });
 
   afterEach(() => {
@@ -132,15 +145,33 @@ describe("CouchdbFileService", () => {
     }
   });
 
-  /** let the server answer whether the record still exists, and the rev of its attachments document */
-  function mockServer(recordExists: boolean, attachmentsRev = "test_rev") {
+  /** a failed request to the database, as the HTTP interceptor delivers it */
+  function failedDbRequest(status: number, body?: object) {
+    return toTypedHttpError(new HttpErrorResponse({ status, error: body }), {
+      method: "GET",
+      url: `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
+    });
+  }
+
+  function failRequests(error: unknown) {
+    mockHttp.get.mockReturnValue(throwError(() => error));
+  }
+
+  /** the body of a 401 that is about permissions, not about an expired session */
+  const NOT_PERMITTED = {
+    error: "User is not permitted",
+    message: "unauthorized",
+  };
+
+  /** let the server answer whether the record still exists, which has files */
+  function mockServer(recordExists: boolean) {
     const notFound = () =>
       throwError(
         () => new HttpErrorResponse({ status: HttpStatusCode.NotFound }),
       );
     mockHttp.get.mockImplementation((url: string) => {
       if (url.startsWith(attachmentUrlPrefix)) {
-        return of({ _rev: attachmentsRev });
+        return of({ _rev: "test_rev" });
       }
       return recordExists ? of({ _id: "x" }) : notFound();
     });
@@ -166,7 +197,7 @@ describe("CouchdbFileService", () => {
     }
   });
 
-  it("should keep the files of a record that still exists on the server (e.g. only purged locally)", async () => {
+  it("should keep the files of a record that still exists on the server (e.g. because it refused the deletion)", async () => {
     vi.useFakeTimers();
     try {
       mockServer(true);
@@ -177,6 +208,26 @@ describe("CouchdbFileService", () => {
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
       );
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should ignore records that were only purged from the local database", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(false);
+
+      updates.next({
+        entity: new Entity("testId"),
+        type: "remove",
+        purged: true,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mockDb.ensureSynced).not.toHaveBeenCalled();
+      expect(mockHttp.get).not.toHaveBeenCalled();
       expect(mockHttp.delete).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -207,14 +258,15 @@ describe("CouchdbFileService", () => {
     expect(mockHttp.delete).not.toHaveBeenCalled();
   });
 
-  it.each([
+  it.each<[number, object?]>([
+    [HttpStatusCode.Unauthorized, NOT_PERMITTED],
     [HttpStatusCode.Forbidden],
     [HttpStatusCode.InternalServerError],
     [0],
   ])(
     "should keep the files and rethrow if checking the record fails with status %s",
-    async (status) => {
-      const error = new HttpErrorResponse({ status });
+    async (status, body) => {
+      const error = failedDbRequest(status, body);
       mockHttp.get.mockImplementation((url: string) =>
         url.startsWith(attachmentUrlPrefix)
           ? of({ _rev: "test_rev" })
@@ -229,12 +281,114 @@ describe("CouchdbFileService", () => {
     },
   );
 
+  it("should not delete the files before the server has answered whether the record exists", async () => {
+    mockServer(false);
+    const recordLookup = new Subject<unknown>();
+    mockHttp.get.mockImplementation((url: string) =>
+      url.startsWith(attachmentUrlPrefix)
+        ? of({ _rev: "test_rev" })
+        : recordLookup,
+    );
+
+    const result = firstValueFrom(service.removeAllFiles(new Entity("testId")));
+    await vi.waitFor(() => expect(recordLookup.observed).toBe(true));
+    expect(mockHttp.delete).not.toHaveBeenCalled();
+
+    recordLookup.error(
+      new HttpErrorResponse({ status: HttpStatusCode.NotFound }),
+    );
+    await result;
+    expect(mockHttp.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, () => void, "debug" | "warn", unknown]>([
+    ["deleted files", () => mockServer(false), "debug", "deleted"],
+    ["kept files", () => mockServer(true), "debug", "kept"],
+    [
+      "a record without files",
+      () => failRequests(failedDbRequest(HttpStatusCode.NotFound)),
+      "debug",
+      "no-files",
+    ],
+    [
+      "a server error when checking the record",
+      () => failRequests(failedDbRequest(500)),
+      "warn",
+      expect.any(ServerError),
+    ],
+    [
+      "a missing permission when checking the record",
+      () => failRequests(failedDbRequest(401, NOT_PERMITTED)),
+      "debug",
+      expect.any(NotPermittedError),
+    ],
+    [
+      "a missing permission for the files of a deleted record",
+      () =>
+        mockHttp.get.mockImplementation((url: string) =>
+          throwError(() =>
+            url.startsWith(attachmentUrlPrefix)
+              ? failedDbRequest(401, NOT_PERMITTED)
+              : failedDbRequest(HttpStatusCode.NotFound),
+          ),
+        ),
+      "debug",
+      expect.any(NotPermittedError),
+    ],
+    [
+      "a server error when deleting the files of a deleted record",
+      () => {
+        mockServer(false);
+        mockHttp.delete.mockReturnValue(throwError(() => failedDbRequest(500)));
+      },
+      "warn",
+      expect.any(ServerError),
+    ],
+    [
+      "a failed sync, which has logged its failure already",
+      () =>
+        mockDb.ensureSynced.mockRejectedValue(
+          new SyncFailedError(new Error("sync failed")),
+        ),
+      "debug",
+      expect.any(SyncFailedError),
+    ],
+    [
+      "being offline",
+      () =>
+        mockDb.ensureSynced.mockRejectedValue(
+          new NotAvailableOfflineError("sync"),
+        ),
+      "debug",
+      expect.any(NotAvailableOfflineError),
+    ],
+  ])(
+    "should log the outcome for the files of a removed record: %s",
+    async (_, arrange, level, outcome) => {
+      arrange();
+      // through the real `Logging`, which decides whether a failure is expected
+      const log = {
+        debug: vi.spyOn(console, "debug").mockImplementation(() => {}),
+        warn: vi.spyOn(console, "warn").mockImplementation(() => {}),
+      };
+
+      updates.next({ entity: new Entity("testId"), type: "remove" });
+
+      await vi.waitFor(() =>
+        expect(log[level]).toHaveBeenCalledWith(
+          expect.any(String),
+          outcome,
+          expect.anything(),
+        ),
+      );
+      if (level === "debug") {
+        expect(log.warn).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("should watch record types whose only attachment field is a photo", () => {
     // "photo" is a datatype extending "file", so comparing dataType names misses it
-    receiveUpdates.mockClear();
-
-    TestBed.runInInjectionContext(() => new CouchdbFileService());
-
     expect(receiveUpdates).toHaveBeenCalledWith(PhotoOnlyFileTestEntity);
   });
 
@@ -272,28 +426,19 @@ describe("CouchdbFileService", () => {
     const file = new File([], "file.name", { type: "image/png" });
     const entity = new Entity("testId");
 
-    service.uploadFile(file, entity, "testProp").subscribe(() => {
-      // newly created entity has to be synced to server db for permission checks of attachment upload
-      expect(
-        (
-          TestBed.inject(
-            DatabaseResolverService,
-          ).getDatabase() as SyncedPouchDatabase
-        ).ensureSynced,
-      ).toHaveBeenCalled();
+    await lastValueFrom(service.uploadFile(file, entity, "testProp"));
 
-      expect(mockHttp.put).toHaveBeenCalledWith(
-        expect.stringContaining(`${attachmentUrlPrefix}/Entity:testId`),
-        {},
-      );
-      expect(mockHttp.put).toHaveBeenCalledWith(
-        expect.stringContaining(
-          `${attachmentUrlPrefix}/Entity:testId/testProp?rev=newRev`,
-        ),
-        expect.anything(),
-        expect.anything(),
-      );
-    });
+    // newly created entity has to be synced to server db for permission checks of attachment upload
+    expect(mockDb.ensureSynced).toHaveBeenCalled();
+    expect(mockHttp.put).toHaveBeenCalledWith(
+      `${attachmentUrlPrefix}/Entity:testId`,
+      {},
+    );
+    expect(mockHttp.put).toHaveBeenCalledWith(
+      `${attachmentUrlPrefix}/Entity:testId/testProp?rev=newRev`,
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it.each([
@@ -328,39 +473,35 @@ describe("CouchdbFileService", () => {
   );
 
   it("should forward any other errors", async () => {
-    mockHttp.get.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 401 })),
-    );
-
+    const error = new HttpErrorResponse({ status: 401 });
+    mockHttp.get.mockReturnValue(throwError(() => error));
     const file = { type: "image/png" } as File;
 
-    service.uploadFile(file, new Entity("testId"), "testProp").subscribe({
-      error: (err) => {
-        expect(err).toBeInstanceOf(HttpErrorResponse);
-        expect(err.status).toBe(401);
-      },
-    });
+    await expect(
+      lastValueFrom(service.uploadFile(file, new Entity("testId"), "testProp")),
+    ).rejects.toBe(error);
   });
 
   it("should throw NotAvailableOffline error for uploadFile if offline (and not make requests)", async () => {
     mockNavigator.onLine = false;
 
-    service.uploadFile(null, new Entity("testId"), "testProp").subscribe({
-      error: (err) => {
-        expect(err).toBeInstanceOf(NotAvailableOfflineError);
-        expect(mockHttp.put).not.toHaveBeenCalled();
-      },
-    });
+    await expect(
+      lastValueFrom(service.uploadFile(null, new Entity("testId"), "testProp")),
+    ).rejects.toBeInstanceOf(NotAvailableOfflineError);
+
+    expect(mockHttp.get).not.toHaveBeenCalled();
+    expect(mockHttp.put).not.toHaveBeenCalled();
   });
+
   it("should throw NotAvailableOffline error for removeFile if offline (and not make requests)", async () => {
     mockNavigator.onLine = false;
 
-    service.removeFile(new Entity("testId"), "testProp").subscribe({
-      error: (err) => {
-        expect(err).toBeInstanceOf(NotAvailableOfflineError);
-        expect(mockHttp.delete).not.toHaveBeenCalled();
-      },
-    });
+    await expect(
+      lastValueFrom(service.removeFile(new Entity("testId"), "testProp")),
+    ).rejects.toBeInstanceOf(NotAvailableOfflineError);
+
+    expect(mockHttp.get).not.toHaveBeenCalled();
+    expect(mockHttp.delete).not.toHaveBeenCalled();
   });
 
   it("should remove a file using the latest rev", () => {
@@ -475,18 +616,6 @@ describe("CouchdbFileService", () => {
     // the progress bar has to end as well: swallowing the error means the
     // snackbar is dismissed on completion rather than on an error callback
     expect(dismiss).toHaveBeenCalled();
-  });
-
-  it("should not fail removeAllFiles if the attachments document does not exist", () => {
-    mockHttp.get.mockReturnValue(
-      throwError(
-        () => new HttpErrorResponse({ status: HttpStatusCode.NotFound }),
-      ),
-    );
-
-    return expect(
-      firstValueFrom(service.removeAllFiles(new Entity("testId"))),
-    ).resolves.toEqual({ ok: true });
   });
 
   it("should not fail if to-be-removed file reference could not be found", () => {
@@ -716,5 +845,23 @@ describe("CouchdbFileService", () => {
         url.endsWith("twoUploads/testProp"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("FileModule", () => {
+  it("starts the cleanup of files of deleted records at app start", () => {
+    const startFileCleanup = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [FileModule],
+      providers: [
+        ComponentRegistry,
+        { provide: FileService, useValue: { startFileCleanup } },
+      ],
+    });
+
+    // creating the injector runs the app initializers
+    TestBed.inject(FileService);
+
+    expect(startFileCleanup).toHaveBeenCalledTimes(1);
   });
 });
