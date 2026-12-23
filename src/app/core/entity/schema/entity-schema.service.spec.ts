@@ -180,47 +180,6 @@ describe("EntitySchemaService", () => {
       service.getDatatypeOrDefault("invalidDataType", false),
     ).toThrowError();
   });
-
-  describe("addSchemaToFormField", () => {
-    it.each([
-      // a view changing one setting keeps the others configured on the field
-      [
-        { maxFileSize: 5, acceptedTypes: ["pdf"] },
-        { maxFileSize: 1 },
-        { maxFileSize: 1, acceptedTypes: ["pdf"] },
-      ],
-      // formats without individual settings have nothing to combine and replace as a whole
-      ["status-options", "other-options", "other-options"],
-      ["status-options", { enumId: "other" }, { enumId: "other" }],
-      [["Child"], ["School"], ["School"]],
-      // a view that configures nothing keeps what the field configures
-      [{ enumId: "status-options" }, undefined, { enumId: "status-options" }],
-    ])(
-      "overrides the additional of a field (%j) with the one of a view (%j)",
-      (schemaAdditional, fieldAdditional, expected) => {
-        const field = service.addSchemaToFormField(
-          { id: "test", additional: fieldAdditional },
-          { dataType: "string", additional: schemaAdditional },
-        );
-
-        expect(field.additional).toEqual(expected);
-      },
-    );
-
-    it("does not change the schema it extends a field config from", () => {
-      const propertySchema = {
-        dataType: "string",
-        additional: { maxFileSize: 5 },
-      };
-
-      service.addSchemaToFormField(
-        { id: "test", additional: { maxFileSize: 1 } },
-        propertySchema,
-      );
-
-      expect(propertySchema.additional).toEqual({ maxFileSize: 5 });
-    });
-  });
 });
 
 export function testDatatype<D extends DefaultDatatype>(

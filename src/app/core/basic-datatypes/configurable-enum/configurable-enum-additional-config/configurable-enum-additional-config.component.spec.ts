@@ -6,6 +6,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { EntitySchemaField } from "#src/app/core/entity/schema/entity-schema-field";
+import { EnumAdditional } from "../configurable-enum.types";
 import { generateIdFromLabel } from "#src/app/utils/generate-id-from-label/generate-id-from-label";
 import { ConfigurableEnumService } from "../configurable-enum.service";
 import { ConfigurableEnum } from "../configurable-enum";
@@ -38,7 +39,10 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
     }).compileComponents();
   });
 
-  function render(additional: string | null, field: EntitySchemaField = {}) {
+  function render(
+    additional: EnumAdditional | null,
+    field: EntitySchemaField = {},
+  ) {
     const control = new FormControl(additional);
     fixture = TestBed.createComponent(
       ConfigurableEnumAdditionalConfigComponent,
@@ -87,6 +91,31 @@ describe("ConfigurableEnumAdditionalConfigComponent", () => {
     const control = render(null);
 
     expect(control.value).toBeNull();
+  });
+
+  it("reads the options set out of the full settings of a field", () => {
+    render({ enumId: "genders" });
+
+    expect(component.optionsSet.value).toBe("genders");
+  });
+
+  it("keeps the other settings of a field when its options set changes", () => {
+    const control = render({
+      enumId: "genders",
+      sorted: true,
+    } as EnumAdditional);
+
+    component.optionsSet.setValue("categories");
+
+    expect(control.value).toEqual({ enumId: "categories", sorted: true });
+  });
+
+  it("leaves a field that only names its options set in that format", () => {
+    const control = render("genders");
+
+    component.optionsSet.setValue("categories");
+
+    expect(control.value).toBe("categories");
   });
 
   /** the wrench button next to the dropdown, to edit the options of the chosen set */

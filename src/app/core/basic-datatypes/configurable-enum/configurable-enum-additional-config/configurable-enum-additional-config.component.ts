@@ -1,4 +1,12 @@
-import { Component, inject, input, OnInit, signal } from "@angular/core";
+import {
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -47,7 +55,7 @@ import { EnumAdditional, enumIdOf } from "../configurable-enum.types";
         ></fa-icon>
       </mat-label>
       <app-basic-autocomplete
-        [formControl]="formControl()"
+        [formControl]="optionsSet"
         [options]="options()"
         [optionToString]="optionToLabel"
         [valueMapper]="optionToValue"
@@ -75,6 +83,7 @@ export class ConfigurableEnumAdditionalConfigComponent
 {
   private readonly enumService = inject(ConfigurableEnumService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly formControl = input.required<FormControl<EnumAdditional | null>>();
 
@@ -83,6 +92,9 @@ export class ConfigurableEnumAdditionalConfigComponent
 
   /** the existing options sets to choose from, and a new one if the user creates it */
   readonly options = signal<SimpleDropdownValue[]>([]);
+
+  /** the options set, the one setting edited here */
+  readonly optionsSet = new FormControl<string | null>(null);
 
   protected readonly optionToLabel = (v: SimpleDropdownValue) => v?.label;
   protected readonly optionToValue = (v: SimpleDropdownValue) => v?.value;
@@ -98,7 +110,16 @@ export class ConfigurableEnumAdditionalConfigComponent
       })),
     );
 
+    this.optionsSet.setValue(enumIdOf(this.formControl().value) ?? null, {
+      emitEvent: false,
+    });
+
     this.suggestOptionsSetFromLabel();
+    this.syncDisabledState();
+
+    this.optionsSet.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.writeAdditional());
   }
 
   /**
@@ -108,13 +129,54 @@ export class ConfigurableEnumAdditionalConfigComponent
   private suggestOptionsSetFromLabel() {
     // resolve first: `generateIdFromLabel` returns undefined for a per-language map
     const label = resolveLocaleText(this.field()?.label);
-    if (this.formControl().value || !label) {
+    if (this.optionsSet.value || !label) {
       return;
     }
 
     const suggested = newOptionsSet(label);
     this.options.update((options) => [...options, suggested]);
+    // the suggestion is not an edit by the user, so it goes straight through
+    this.optionsSet.setValue(suggested.value, { emitEvent: false });
     this.formControl().setValue(suggested.value);
+  }
+
+  /** the options set is editable exactly when `additional` as a whole is */
+  private syncDisabledState() {
+    const apply = () => {
+      const disabled = this.formControl().disabled;
+      if (disabled && !this.optionsSet.disabled) {
+        this.optionsSet.disable({ emitEvent: false });
+      } else if (!disabled && this.optionsSet.disabled) {
+        this.optionsSet.enable({ emitEvent: false });
+      }
+    };
+
+    apply();
+    this.formControl()
+      .statusChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(apply);
+  }
+
+  /**
+   * Only the options set is edited here, so anything else configured on the field
+   * is kept, in the format it is configured in. Without an options set the field is
+   * not configured at all, so `additional` stays empty (the setting is required).
+   */
+  private writeAdditional() {
+    const enumId = this.optionsSet.value;
+    const configured = this.formControl().value;
+
+    let value: EnumAdditional | null;
+    if (!enumId) {
+      value = null;
+    } else if (configured && typeof configured !== "string") {
+      value = { ...configured, enumId };
+    } else {
+      value = enumId;
+    }
+
+    this.formControl().setValue(value);
+    this.formControl().markAsDirty();
   }
 
   protected openOptionsEditor(event: Event) {
