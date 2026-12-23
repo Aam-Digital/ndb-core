@@ -84,9 +84,11 @@ The DSN is read after `config.json` has loaded, so errors before that (including
 a failure to load `config.json` itself) are never reported.
 
 Events are filed under the Sentry `environment` "production" for every
-production build. Deployments not used in production (internal test instances,
-demos, PR previews) should set `remoteLoggingEnvironment` in their
-`config.json`, so that their events can be filtered out of triage.
+production build, except pull request builds (version `pr-<number>`), which are
+filed under "pull-request" wherever they are deployed. Other deployments not
+used in production (internal test instances, demos) should set
+`remoteLoggingEnvironment` in their `config.json`, so that their events can be
+filtered out of triage.
 
 ### Keep message strings static
 
