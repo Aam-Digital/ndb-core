@@ -1,6 +1,7 @@
 import { StringDatatype } from "../../core/basic-datatypes/string/string.datatype";
 import { Injectable } from "@angular/core";
 import { EntitySchemaField } from "../../core/entity/schema/entity-schema-field";
+import { EntitySchemaService } from "../../core/entity/schema/entity-schema.service";
 
 /**
  * Datatype for saving a file on an entity property.
@@ -45,6 +46,22 @@ export class FileDatatype extends StringDatatype {
       "'retain-anonymized' is not implemented for 'file' datatype",
     );
   }
+}
+
+/**
+ * Whether values of the given datatype are stored as file attachments.
+ *
+ * Resolved through the datatype instance rather than comparing the name to
+ * `FileDatatype.dataType`, so that datatypes extending it (like "photo") are covered too.
+ */
+export function isFileDatatype(
+  schemaService: EntitySchemaService,
+  dataType: string | undefined,
+): boolean {
+  return (
+    !!dataType &&
+    schemaService.getDatatypeOrDefault(dataType) instanceof FileDatatype
+  );
 }
 
 /**

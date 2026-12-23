@@ -42,7 +42,7 @@
   <button
     mat-raised-button
     color="accent"
-    [disabled]="hasBlockingErrors"
+    [disabled]="hasBlockingErrors || accountSection()?.loading()"
     (click)="confirmAndMergeRecords()"
   >
     <ng-container i18n>Merge</ng-container>
