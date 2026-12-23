@@ -26,6 +26,7 @@ import { KeyValuePipe } from "@angular/common";
 import { MatButtonModule } from "@angular/material/button";
 import { DynamicComponent } from "../../../config/dynamic-components/dynamic-component.decorator";
 import { ConfigurableEnumService } from "../../configurable-enum/configurable-enum.service";
+import { enumIdOf } from "../../configurable-enum/configurable-enum.types";
 import { DynamicEditComponent } from "../../../entity/entity-field-edit/dynamic-edit/dynamic-edit.component";
 import { HintBoxComponent } from "#src/app/core/common-components/hint-box/hint-box.component";
 import { MatCheckboxModule } from "@angular/material/checkbox";
@@ -154,7 +155,7 @@ export class DiscreteImportDialogComponent implements OnInit {
     if (this.schema?.additional) {
       // labels resolved for display / matching against the imported values
       enumOptions = this.configurableEnumService.getEnumValues(
-        this.schema.additional,
+        enumIdOf(this.schema.additional),
       );
     }
 

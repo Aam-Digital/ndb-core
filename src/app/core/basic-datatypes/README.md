@@ -121,6 +121,15 @@ The field editor then requires the setting, and blocks saving the field
 until your settings component has loaded - it is fetched lazily, so a field
 could otherwise be saved in the moment before the setting can be made at all.
 
+### Changing the format of an existing `additional`
+
+Configs in the database keep the format they were saved in, so a datatype that
+grows a second setting has to keep reading the first one. Export a function that
+accepts both formats and read `additional` only through it, as `configurable-enum`
+does: its `additional` is the id of its set of dropdown options as a plain string,
+or a `ConfigurableEnumAdditional` holding that id next to its other settings.
+`normalizeEnumAdditional` returns the latter for both.
+
 ## Datatypes for combined values
 
 A datatype can store several values together in one field. The `date-range` type is an example: it holds a

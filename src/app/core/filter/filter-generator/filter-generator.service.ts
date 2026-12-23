@@ -17,6 +17,7 @@ import { Entity, EntityConstructor } from "../../entity/model/entity";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "../../entity/database-entity.decorator";
 import { ConfigurableEnumService } from "../../basic-datatypes/configurable-enum/configurable-enum.service";
+import { enumIdOf } from "../../basic-datatypes/configurable-enum/configurable-enum.types";
 import { FilterService } from "../filter.service";
 import { defaultDateFilters } from "../../basic-datatypes/date/date-range-filter/date-range-filter-panel/date-range-filter-panel.component";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
@@ -96,7 +97,7 @@ export class FilterGeneratorService {
       if (type == "configurable-enum") {
         // Add invalid and empty options
         const enumValues =
-          this.enumService.getEnumValues(schema.additional) || [];
+          this.enumService.getEnumValues(enumIdOf(schema.additional)) || [];
         const validIds = new Set(enumValues.map((ev) => ev.id));
         // Get all unique values from data for this field (by id if object, or value)
         // Handle both single values and arrays (for isArray / multi-select fields)

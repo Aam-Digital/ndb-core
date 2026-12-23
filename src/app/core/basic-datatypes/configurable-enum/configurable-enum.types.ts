@@ -60,3 +60,35 @@ export type ConfigurableEnumConfig<
 export interface HasOrdinal {
   _ordinal?: number;
 }
+
+/**
+ * Settings of a "configurable-enum" field, held in its `additional`.
+ * Further settings of such a field are added here, next to its options set.
+ */
+export interface ConfigurableEnumAdditional {
+  /** id of the set of dropdown options this field offers */
+  enumId: string;
+}
+
+/**
+ * The `additional` of an enum field: the id of its options set alone, as it was
+ * configured before there was anything else to set here, or all of its settings.
+ */
+export type EnumAdditional = string | ConfigurableEnumAdditional;
+
+/** Read the settings of an enum field, whichever of the two formats it is in. */
+export function normalizeEnumAdditional(
+  additional: EnumAdditional | undefined | null,
+): ConfigurableEnumAdditional | undefined {
+  if (!additional) {
+    return undefined;
+  }
+  return typeof additional === "string" ? { enumId: additional } : additional;
+}
+
+/** The options set an enum field offers, whichever format its `additional` is in. */
+export function enumIdOf(
+  additional: EnumAdditional | undefined | null,
+): string | undefined {
+  return normalizeEnumAdditional(additional)?.enumId;
+}
