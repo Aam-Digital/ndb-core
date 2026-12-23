@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { FormControl } from "@angular/forms";
+import { FormControl, FormGroup } from "@angular/forms";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { Entity } from "app/core/entity/model/entity";
@@ -224,6 +224,19 @@ describe("EditFileComponent", () => {
     component.formControl.disable();
 
     expect(component.formControl.value).toEqual("image.jpg");
+    expect(mockFileService.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it("does not upload a pending file when only its field is disabled (e.g. hidden by a display condition) while the form is edited", () => {
+    setupComponent("image.jpg");
+    const form = new FormGroup({ testProp: component.formControl });
+    form.enable();
+
+    component.onFileSelected(new File(["x"], "new.jpg"));
+    // a display condition hides the field silently, then a synced change resets it to the same name
+    component.formControl.disable({ onlySelf: true, emitEvent: false });
+    component.formControl.reset("new.jpg");
+
     expect(mockFileService.uploadFile).not.toHaveBeenCalled();
   });
 

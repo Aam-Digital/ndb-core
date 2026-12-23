@@ -105,7 +105,8 @@ export class EditFileComponent
       )
       .subscribe((status) => {
         this.isControlEnabled.set(this.formControl.enabled);
-        if (status !== "DISABLED") {
+        if (status !== "DISABLED" || this.isFormBeingEdited()) {
+          // only this field was disabled (e.g. hidden by its display condition): not a save
           return;
         }
         this.editSessionsEnded++;
@@ -171,10 +172,18 @@ export class EditFileComponent
    * e.g. the form being reset to the saved value when the user clicks "Cancel",
    * and also the value change emitted when the form is enabled by clicking "Edit" (nothing is pending at that point).
    *
-   * (Saving the form only disables the control, which also emits a value change, but with the control already disabled.)
+   * (Saving the form only disables it, which also emits a value change, but with the form already disabled.)
    */
   private isValueSetFromOutside(): boolean {
-    return this.formControl.enabled && !this.isSettingValueFromUserAction;
+    return this.isFormBeingEdited() && !this.isSettingValueFromUserAction;
+  }
+
+  /**
+   * Whether the form holding this field is in edit mode.
+   * Save and "Cancel" disable the whole form, while a display condition hiding this field only disables its control.
+   */
+  private isFormBeingEdited(): boolean {
+    return (this.formControl.parent ?? this.formControl).enabled;
   }
 
   /**
