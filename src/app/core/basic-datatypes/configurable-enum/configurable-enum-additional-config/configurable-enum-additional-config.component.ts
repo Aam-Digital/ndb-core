@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
+import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatDialog } from "@angular/material/dialog";
@@ -24,11 +25,14 @@ import { generateIdFromLabel } from "#src/app/utils/generate-id-from-label/gener
 import { ConfigurableEnumService } from "../configurable-enum.service";
 import { ConfigurableEnum } from "../configurable-enum";
 import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
-import { EnumAdditional, enumIdOf } from "../configurable-enum.types";
+import {
+  EnumAdditional,
+  normalizeEnumAdditional,
+} from "../configurable-enum.types";
 
 /**
- * Settings of a "configurable-enum" field: which set of dropdown options it offers,
- * held in the field's `additional` as the id of that set.
+ * Settings of a "configurable-enum" field: which set of dropdown options it offers
+ * and how they are displayed, held in the field's `additional`.
  *
  * A set can be shared between fields or created here for this field alone,
  * and the options in it can be edited right away.
@@ -40,6 +44,7 @@ import { EnumAdditional, enumIdOf } from "../configurable-enum.types";
     ReactiveFormsModule,
     MatFormFieldModule,
     MatButtonModule,
+    MatCheckboxModule,
     MatTooltipModule,
     FontAwesomeModule,
     BasicAutocompleteComponent,
@@ -65,6 +70,15 @@ import { EnumAdditional, enumIdOf } from "../configurable-enum.types";
         <fa-icon icon="wrench"></fa-icon>
       </button>
     </mat-form-field>
+
+    <mat-checkbox
+      [formControl]="fullLengthOptionLabels"
+      matTooltip="Normally, long dropdown option labels are shortened with an ellipsis (...). Enable this to display full option labels across multiple lines in the dropdown list."
+      i18n-matTooltip
+      i18n
+    >
+      Display full dropdown option labels (multi-line)
+    </mat-checkbox>
   `,
 
   styles: `
@@ -93,8 +107,9 @@ export class ConfigurableEnumAdditionalConfigComponent
   /** the existing options sets to choose from, and a new one if the user creates it */
   readonly options = signal<SimpleDropdownValue[]>([]);
 
-  /** the options set, the one setting edited here */
+  /** the two settings, edited separately and written to `additional` together */
   readonly optionsSet = new FormControl<string | null>(null);
+  protected readonly fullLengthOptionLabels = new FormControl<boolean>(false);
 
   protected readonly optionToLabel = (v: SimpleDropdownValue) => v?.label;
   protected readonly optionToValue = (v: SimpleDropdownValue) => v?.value;
@@ -110,14 +125,20 @@ export class ConfigurableEnumAdditionalConfigComponent
       })),
     );
 
-    this.optionsSet.setValue(enumIdOf(this.formControl().value) ?? null, {
-      emitEvent: false,
-    });
+    const configured = normalizeEnumAdditional(this.formControl().value);
+    this.optionsSet.setValue(configured?.enumId ?? null, { emitEvent: false });
+    this.fullLengthOptionLabels.setValue(
+      configured?.displayFullLengthOptionLabel ?? false,
+      { emitEvent: false },
+    );
 
     this.suggestOptionsSetFromLabel();
     this.syncDisabledState();
 
     this.optionsSet.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.writeAdditional());
+    this.fullLengthOptionLabels.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.writeAdditional());
   }
@@ -140,14 +161,16 @@ export class ConfigurableEnumAdditionalConfigComponent
     this.formControl().setValue(suggested.value);
   }
 
-  /** the options set is editable exactly when `additional` as a whole is */
+  /** the settings are editable exactly when `additional` as a whole is */
   private syncDisabledState() {
     const apply = () => {
       const disabled = this.formControl().disabled;
-      if (disabled && !this.optionsSet.disabled) {
-        this.optionsSet.disable({ emitEvent: false });
-      } else if (!disabled && this.optionsSet.disabled) {
-        this.optionsSet.enable({ emitEvent: false });
+      for (const control of [this.optionsSet, this.fullLengthOptionLabels]) {
+        if (disabled && !control.disabled) {
+          control.disable({ emitEvent: false });
+        } else if (!disabled && control.disabled) {
+          control.enable({ emitEvent: false });
+        }
       }
     };
 
@@ -158,22 +181,17 @@ export class ConfigurableEnumAdditionalConfigComponent
   }
 
   /**
-   * Only the options set is edited here, so anything else configured on the field
-   * is kept, in the format it is configured in. Without an options set the field is
-   * not configured at all, so `additional` stays empty (the setting is required).
+   * Without an options set the field is not configured at all, so `additional` stays
+   * empty rather than holding a display setting alone (it is a required setting).
+   * The plain options set id is kept as long as nothing else is configured.
    */
   private writeAdditional() {
     const enumId = this.optionsSet.value;
-    const configured = this.formControl().value;
-
-    let value: EnumAdditional | null;
-    if (!enumId) {
-      value = null;
-    } else if (configured && typeof configured !== "string") {
-      value = { ...configured, enumId };
-    } else {
-      value = enumId;
-    }
+    const value: EnumAdditional | null = !enumId
+      ? null
+      : this.fullLengthOptionLabels.value
+        ? { enumId, displayFullLengthOptionLabel: true }
+        : enumId;
 
     this.formControl().setValue(value);
     this.formControl().markAsDirty();
@@ -183,9 +201,9 @@ export class ConfigurableEnumAdditionalConfigComponent
     event.stopPropagation(); // do not open the autocomplete dropdown when clicking the settings icon
 
     // if the user makes changes, the dialog component itself is saving the new entity to the database already
-    const enumId = enumIdOf(this.formControl().value);
     const enumEntity =
-      this.enumService.getEnum(enumId) ?? new ConfigurableEnum(enumId);
+      this.enumService.getEnum(this.optionsSet.value) ??
+      new ConfigurableEnum(this.optionsSet.value);
 
     this.dialog.open(ConfigureEnumPopupComponent, {
       data: enumEntity,

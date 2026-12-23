@@ -6,6 +6,7 @@
  */
 
 import { ConfigMigration } from "./config-migration";
+import { normalizeEnumAdditional } from "../basic-datatypes/configurable-enum/configurable-enum.types";
 
 /**
  * Dashboard widgets that used to implicitly count / list "Child" records if no entity type was configured.
@@ -28,6 +29,36 @@ const migrateDashboardDefaultEntityType: ConfigMigration = (
 };
 
 /**
+ * `displayFullLengthOptionLabel` used to sit on any field, although only dropdown
+ * fields ever applied it. It is one of their `additional` settings now.
+ */
+const migrateEnumDisplayFullLengthOptionLabel: ConfigMigration = (
+  _key,
+  configPart,
+) => {
+  const displayFullLengthOptionLabel = configPart?.displayFullLengthOptionLabel;
+  if (displayFullLengthOptionLabel === undefined) {
+    return configPart;
+  }
+
+  // A field config that does not name the options set itself has nowhere to put this:
+  // writing `additional` on a view-level override would replace the set of the field
+  // it overrides. The setting is left where it is rather than silently dropped.
+  const settings = normalizeEnumAdditional(configPart.additional);
+  if (settings?.enumId) {
+    if (displayFullLengthOptionLabel) {
+      configPart.additional = {
+        ...settings,
+        displayFullLengthOptionLabel: true,
+      };
+    }
+    delete configPart.displayFullLengthOptionLabel;
+  }
+
+  return configPart;
+};
+
+/**
  * All temporary config migrations that fix legacy data formats.
  * Applied by both ConfigService (Angular app) and the admin CLI (`latest-config-formats`).
  * Order matters: earlier migrations may produce output consumed by later ones.
@@ -36,6 +67,7 @@ const migrateDashboardDefaultEntityType: ConfigMigration = (
  */
 export const configMigrations: ConfigMigration[] = [
   migrateDashboardDefaultEntityType,
+  migrateEnumDisplayFullLengthOptionLabel,
 ];
 
 /**

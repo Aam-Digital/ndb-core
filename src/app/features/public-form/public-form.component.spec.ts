@@ -530,10 +530,14 @@ describe("PublicFormComponent", () => {
         {
           fields: [
             "name",
+            "category",
             {
               id: "category",
               displayFullLengthLabel: false,
-              displayFullLengthOptionLabel: false,
+              additional: {
+                enumId: "genders",
+                displayFullLengthOptionLabel: false,
+              },
             },
           ],
         },
@@ -543,20 +547,20 @@ describe("PublicFormComponent", () => {
       await vi.advanceTimersByTimeAsync(0);
 
       const fields = component.entityFormEntries()[0].config.columns[0].fields;
-      expect(fields[0]).toEqual(
-        expect.objectContaining({
-          id: "name",
-          displayFullLengthLabel: true,
-          displayFullLengthOptionLabel: true,
-        }),
-      );
-      expect(fields[1]).toEqual(
-        expect.objectContaining({
-          id: "category",
-          displayFullLengthLabel: false,
-          displayFullLengthOptionLabel: false,
-        }),
-      );
+      // a field that is not a dropdown keeps its config, only the label default is added
+      expect(fields[0]).toEqual({ id: "name", displayFullLengthLabel: true });
+      // a dropdown gets the setting, keeping the options set configured on the field
+      expect(fields[1]).toEqual({
+        id: "category",
+        displayFullLengthLabel: true,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: true },
+      });
+      // what the form configures itself is kept
+      expect(fields[2]).toEqual({
+        id: "category",
+        displayFullLengthLabel: false,
+        additional: { enumId: "genders", displayFullLengthOptionLabel: false },
+      });
     } finally {
       vi.useRealTimers();
     }

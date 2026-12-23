@@ -63,11 +63,16 @@ export interface HasOrdinal {
 
 /**
  * Settings of a "configurable-enum" field, held in its `additional`.
- * Further settings of such a field are added here, next to its options set.
  */
 export interface ConfigurableEnumAdditional {
   /** id of the set of dropdown options this field offers */
   enumId: string;
+
+  /**
+   * Show the full option labels in the dropdown list, wrapping onto several lines,
+   * instead of shortening them with an ellipsis.
+   */
+  displayFullLengthOptionLabel?: boolean;
 }
 
 /**
