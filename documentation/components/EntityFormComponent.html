@@ -950,14 +950,19 @@ export class EntityFormComponent&lt;T extends Entity &#x3D; Entity&gt; {
     }
     this.entityState.set(externallyUpdatedEntity);
     Object.assign(this.initialFormValues, externallyUpdatedEntity);
-    this.form().formGroup.reset(externallyUpdatedEntity as any);
 
-    // re-apply user-edited fields
-    userEditsWithoutConflicts.forEach(([key, value]) &#x3D;&gt; {
-      // marked dirty first: validators only checking changed fields (e.g. &#x60;selectionCondition&#x60;) run on &#x60;setValue&#x60;
-      this.form().formGroup.get(key).markAsDirty();
-      this.form().formGroup.get(key).setValue(value);
-    });
+    // user edits that are kept are not touched at all (no reset and re-apply):
+    // edit components may hold state for their value that a value change from outside discards (e.g. a selected file)
+    const keptFields &#x3D; new Set(userEditsWithoutConflicts.map(([key]) &#x3D;&gt; key));
+    const controls &#x3D; Object.entries(this.form().formGroup.controls);
+    for (const [key, control] of controls) {
+      if (!keptFields.has(key)) {
+        control.reset(externallyUpdatedEntity[key]);
+      }
+    }
+    // the form itself is notified even if all its controls are kept (e.g. for its &#x60;currentRecord&#x60;);
+    // kept fields depending on a reset field are validated again through &#x60;revalidateOnDependencyChange&#x60;
+    this.form().formGroup.updateValueAndValidity();
   }
 
   private formIsUpToDate(entity: T): boolean {
