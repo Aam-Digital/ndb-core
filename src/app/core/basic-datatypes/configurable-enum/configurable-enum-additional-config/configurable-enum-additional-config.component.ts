@@ -26,6 +26,7 @@ import { ConfigurableEnumService } from "../configurable-enum.service";
 import { ConfigurableEnum } from "../configurable-enum";
 import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
 import {
+  ConfigurableEnumAdditional,
   EnumAdditional,
   normalizeEnumAdditional,
 } from "../configurable-enum.types";
@@ -187,12 +188,28 @@ export class ConfigurableEnumAdditionalConfigComponent
    */
   private writeAdditional() {
     const enumId = this.optionsSet.value;
-    const value: EnumAdditional | null = !enumId
-      ? null
-      : this.fullLengthOptionLabels.value
-        ? { enumId, displayFullLengthOptionLabel: true }
-        : enumId;
+    if (!enumId) {
+      this.setAdditional(null);
+      return;
+    }
 
+    // whatever else the field configures is kept
+    const settings: ConfigurableEnumAdditional = {
+      ...normalizeEnumAdditional(this.formControl().value),
+      enumId,
+    };
+    if (this.fullLengthOptionLabels.value) {
+      settings.displayFullLengthOptionLabel = true;
+    } else {
+      delete settings.displayFullLengthOptionLabel;
+    }
+
+    // a field that configures nothing but its options set keeps the plain id format
+    const onlyOptionsSet = Object.keys(settings).length === 1;
+    this.setAdditional(onlyOptionsSet ? enumId : settings);
+  }
+
+  private setAdditional(value: EnumAdditional | null) {
     this.formControl().setValue(value);
     this.formControl().markAsDirty();
   }
