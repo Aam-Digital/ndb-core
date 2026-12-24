@@ -1,5 +1,5 @@
 import { ObservableQueue } from "./observable-queue";
-import { BehaviorSubject, defer, of, Subject, throwError } from "rxjs";
+import { BehaviorSubject, Observable, of, Subject } from "rxjs";
 import { tap } from "rxjs/operators";
 
 describe("ObservableQueue", () => {
@@ -112,9 +112,9 @@ describe("ObservableQueue", () => {
   it("should not run failed jobs again when another job is added", () => {
     const runs: string[] = [];
     const failingJob = (name: string) =>
-      defer(() => {
+      new Observable((subscriber) => {
         runs.push(name);
-        return throwError(() => new Error(name));
+        subscriber.error(new Error(name));
       });
     const errors: string[] = [];
     const error = (err: Error) => errors.push(err.message);
