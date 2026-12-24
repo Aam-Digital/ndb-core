@@ -12,21 +12,22 @@ npm run cli -- migrate --help
 npm run cli -- migrate run --help
 ```
 
-| Command                          | Description                                                        |
-| -------------------------------- | ------------------------------------------------------------------ |
-| `check`                          | Verify connectivity to all (or selected) orgs                      |
-| `migrate list`                   | List all available migrations                                      |
-| `migrate run <id> [args...]`     | Run a migration (preview → confirm → apply)                        |
-| `couchdb search <regex>`         | Find entity documents matching a regex                             |
-| `couchdb edit <regex> <replace>` | Regex replace inside entity documents                              |
-| `couchdb conflicts`              | List conflicted documents                                          |
-| `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply) |
-| `statistics`                     | Print entity and user counts per org                               |
-| `credentials merge <file>`       | Merge a server-collected credentials.json in                       |
-| `help-center status`             | Compare the Help Center articles with Chatwoot                     |
-| `help-center pull [articles...]` | Write the Help Center articles from Chatwoot into the repository   |
-| `help-center push <paths...>`    | Create or update Help Center articles in Chatwoot                  |
-| `help-center labels <locale> …`  | Look up the exact UI texts of the app in a language                |
+| Command                          | Description                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `check`                          | Verify connectivity to all (or selected) orgs                                                     |
+| `migrate list`                   | List all available migrations                                                                     |
+| `migrate run <id> [args...]`     | Run a migration (preview → confirm → apply)                                                       |
+| `couchdb search <regex>`         | Find entity documents matching a regex                                                            |
+| `couchdb edit <regex> <replace>` | Regex replace inside entity documents                                                             |
+| `couchdb conflicts`              | List conflicted documents                                                                         |
+| `couchdb cleanup-attachments`    | Delete orphaned `app-attachments` docs (preview → confirm → apply)                                |
+| `couchdb missing-files`          | Find files records reference but `app-attachments` lacks (`--restore`: preview → confirm → apply) |
+| `statistics`                     | Print entity and user counts per org                                                              |
+| `credentials merge <file>`       | Merge a server-collected credentials.json in                                                      |
+| `help-center status`             | Compare the Help Center articles with Chatwoot                                                    |
+| `help-center pull [articles...]` | Write the Help Center articles from Chatwoot into the repository                                  |
+| `help-center push <paths...>`    | Create or update Help Center articles in Chatwoot                                                 |
+| `help-center labels <locale> …`  | Look up the exact UI texts of the app in a language                                               |
 
 The `statistics` command requires Keycloak credentials (see below).
 It supports `--format csv` for spreadsheet export — use `npm run --silent` to suppress npm's script header when redirecting to a file:
@@ -53,6 +54,61 @@ Settings, in the shell or `cli/.env`:
 | `CHATWOOT_ACCOUNT_ID` | yes      | Chatwoot account id (in the URL of the Chatwoot app)                |
 | `CHATWOOT_URL`        | no       | default `https://app.chatwoot.com`                                  |
 | `CHATWOOT_PORTAL`     | no       | slug of the Help Center portal, default `aam-digital`               |
+
+## Finding missing files
+
+`couchdb missing-files` checks every file the records reference: for each entity type with fields of dataType
+`file` or `photo` (from the system's `Config:CONFIG_ENTITY`, plus the built-in ones such as `Note.attachment`),
+every record with a value in such a field must have the attachment `<field>` in its doc in `app-attachments`.
+It only reads: the records' ids and file fields and the attachment stubs, not the files themselves.
+
+```bash
+npm run cli -- couchdb missing-files --details-file missing-files.tsv
+```
+
+Per org, the report shows how many of the referenced files are missing per entity type and field, how many
+of them are recoverable, and each record with recoverable files (the files `--restore` copies back). A record
+whose attachments doc was deleted as a whole lost all its files.
+
+A missing file counts as **recoverable** if an earlier revision of the record's attachments doc (before the file
+was removed or the doc deleted) still holds it: the newest such revision that CouchDB still has is the one to copy
+it back from (`recoverableFrom`). These revisions disappear once CouchDB compacts the database shard, so restore
+recoverable files promptly. If the field got a new file whose upload failed, that revision may hold the previous
+file instead of the one named in the field.
+
+For files that are not recoverable, a backup may still hold them. Uploads are not in any audit log, but the app
+saves the record with the file name in its field right before it uploads the file: the latest change in `app-audit`
+that set the field to that file name tells when the file was uploaded (`uploadedAt`), so any backup taken since then
+has it. Without such a change (e.g. the field was set before auditing started, see `changeLog.startedAt`), the time
+is unknown.
+
+`--output` writes all details as JSON (per record the missing fields with their file names, `recoverableFrom` and `uploadedAt`,
+and whether its attachments doc `exists`, was `deleted` or is `missing`), `--details-file` one tab-separated row
+per missing file with the org, the field's label, the record's entity type, name as the app shows it and ID, the
+file name, the state of the attachments doc, the revision to recover it from and when it was uploaded. Several orgs are scanned at a
+time (`--parallel <n>`, default 4).
+
+To restore recoverable files:
+
+```bash
+npm run cli -- --org <name> couchdb missing-files --restore
+```
+
+The scan report is the preview. After confirmation, each recoverable file is copied from its revision into the
+current attachments doc (recreated if it was deleted) as a new revision, which compaction keeps, one request per
+file. Files present in the current doc (e.g. uploaded again since) are never overwritten. A file whose revision
+was compacted since the scan, or a record whose restore fails, is listed with the cause; run the command again to
+retry. Where `app-attachments-audit` exists, the restore appends one audit record per record that got files back
+(user `ndb-cli`, `operation: "update"`, a `comment` saying what was restored); for a deleted attachments doc it
+marks the deletion as restored (`restoreOf`).
+
+### Helpers for other commands
+
+`cli/lib/` holds what this command is built from, for reuse: `entity-config.ts` (the system's entity config,
+`getFileFields`), `entity-to-string.ts` (`EntityToString`: a record's text as the app shows it, labels of types and
+fields), `record-links.ts` (links into the app to a record), `record-history.ts` (a record's changes in `app-audit`,
+`uploadTime` of a file), `attachment-restore.ts` (`restoreAttachments`: copy
+files from earlier revisions back, with audit records).
 
 ## Migration backups & restore
 
