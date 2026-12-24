@@ -119,6 +119,7 @@ export abstract class Database {
    * Permanently remove a document from the local database without syncing the deletion to the server.
    *
    * Unlike {@link remove}, purge leaves no tombstone and does not affect the remote database.
+   * {@link changes} reports it as a deletion marked with `_purged`.
    * Throws if not supported by the current implementation.
    *
    * @param id The document ID to purge
@@ -242,6 +243,12 @@ export interface DatabaseDocChange {
   _id: string;
   _rev: string;
   _deleted?: boolean;
+
+  /**
+   * Set (together with `_deleted`) if the document was only dropped from the local database
+   * by {@link Database.purge}: it may still exist on the server.
+   */
+  _purged?: boolean;
 
   [key: string]: any;
 }

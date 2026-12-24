@@ -67,8 +67,17 @@ export class EditFileComponent
   formFieldConfig = input<FormFieldConfig>();
 
   @ViewChild("fileUpload") fileUploadInput: ElementRef<HTMLInputElement>;
+  /** The file chosen by the user, uploaded when the form is saved (i.e. the control disabled). */
   private selectedFile: File;
+  /** Whether the user removed the file, deleted when the form is saved (i.e. the control disabled). */
   private removeClicked = false;
+  /**
+   * Counts the times the form was saved or cancelled (i.e. the control disabled),
+   * so that a file still being processed (e.g. a photo being resized) can be ignored if its edit session has ended.
+   */
+  protected editSessionsEnded = 0;
+  /** True while this component itself sets the control value from a user action. */
+  private isSettingValueFromUserAction = false;
   initialValue: string;
   readonly isControlEnabled = signal<boolean>(false);
   readonly hasControlValue = signal<boolean>(false);
@@ -96,9 +105,11 @@ export class EditFileComponent
       )
       .subscribe((status) => {
         this.isControlEnabled.set(this.formControl.enabled);
-        if (status !== "DISABLED") {
+        if (status !== "DISABLED" || this.isFormBeingEdited()) {
+          // only this field was disabled (e.g. hidden by its display condition): not a save
           return;
         }
+        this.editSessionsEnded++;
 
         if (
           this.selectedFile &&
@@ -123,6 +134,9 @@ export class EditFileComponent
       )
       .subscribe((value) => {
         this.hasControlValue.set(!!value);
+        if (this.isValueSetFromOutside()) {
+          this.discardPendingChange();
+        }
       });
   }
 
@@ -135,9 +149,51 @@ export class EditFileComponent
   async onFileSelected(file: File) {
     // directly reset input so subsequent selections with the same name also trigger the change event
     this.fileUploadInput.nativeElement.value = "";
+    if (this.formControl.disabled) {
+      // the form was saved or cancelled while the file was still being processed (e.g. resizing a photo)
+      return;
+    }
     this.selectedFile = file;
-    this.formControl.markAsDirty();
-    this.formControl.setValue(file.name);
+    this.setValueFromUserAction(file.name);
+  }
+
+  private setValueFromUserAction(value: string | undefined) {
+    this.isSettingValueFromUserAction = true;
+    try {
+      this.formControl.markAsDirty();
+      this.formControl.setValue(value);
+    } finally {
+      this.isSettingValueFromUserAction = false;
+    }
+  }
+
+  /**
+   * Whether the value changed without a user action in this component while the form is being edited,
+   * e.g. the form being reset to the saved value when the user clicks "Cancel",
+   * and also the value change emitted when the form is enabled by clicking "Edit" (nothing is pending at that point).
+   *
+   * (Saving the form only disables it, which also emits a value change, but with the form already disabled.)
+   */
+  private isValueSetFromOutside(): boolean {
+    return this.isFormBeingEdited() && !this.isSettingValueFromUserAction;
+  }
+
+  /**
+   * Whether the form holding this field is in edit mode.
+   * Save and "Cancel" disable the whole form, while a display condition hiding this field only disables its control.
+   */
+  private isFormBeingEdited(): boolean {
+    return (this.formControl.parent ?? this.formControl).enabled;
+  }
+
+  /**
+   * The user's pending file change no longer applies if the value was set from outside.
+   * Otherwise, after a "Cancel" resetting the value to the saved file name,
+   * a newly selected file with the same name would be uploaded when the control is disabled.
+   */
+  private discardPendingChange() {
+    this.selectedFile = undefined;
+    this.removeClicked = false;
   }
 
   protected saveNewFile(file: File) {
@@ -225,11 +281,10 @@ export class EditFileComponent
   }
 
   delete() {
-    this.formControl.markAsDirty();
-    this.formControl.setValue(undefined);
     this.selectedFile = undefined;
     // remove is only necessary if an initial value was set
     this.removeClicked = true;
+    this.setValueFromUserAction(undefined);
   }
 
   protected deleteExistingFile() {

@@ -3,16 +3,13 @@ import { TestBed } from "@angular/core/testing";
 import { MockFileService } from "./mock-file.service";
 import { EntityMapperService } from "../../core/entity/entity-mapper/entity-mapper.service";
 import { Entity } from "../../core/entity/model/entity";
-import { firstValueFrom, NEVER, of } from "rxjs";
+import { firstValueFrom, of } from "rxjs";
 import {
   entityRegistry,
   EntityRegistry,
 } from "../../core/entity/database-entity.decorator";
 import { SyncStateSubject } from "../../core/session/session-type";
 import { SyncState } from "../../core/session/session-states/sync-state.enum";
-import { DefaultDatatype } from "../../core/entity/default-datatype/default.datatype";
-import { FileDatatype } from "./file.datatype";
-import { PhotoDatatype } from "./photo.datatype";
 
 describe("MockFileService", () => {
   let service: MockFileService;
@@ -23,17 +20,13 @@ describe("MockFileService", () => {
         MockFileService,
         {
           provide: EntityMapperService,
-          useValue: { receiveUpdates: () => NEVER },
+          useValue: {},
         },
         { provide: EntityRegistry, useValue: entityRegistry },
         {
           provide: SyncStateSubject,
           useValue: of(SyncState.COMPLETED),
         },
-        // the service checks registered entity types for attachment fields on creation,
-        // which resolves the datatypes of their schema fields
-        { provide: DefaultDatatype, useClass: FileDatatype, multi: true },
-        { provide: DefaultDatatype, useClass: PhotoDatatype, multi: true },
       ],
     });
     service = TestBed.inject(MockFileService);

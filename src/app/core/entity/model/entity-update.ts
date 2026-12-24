@@ -14,9 +14,15 @@ export interface UpdatedEntity<T extends Entity> {
    * The type of the update, either:
    * "new" - a new entity was created,
    * "update" - an existing entity was updated
-   * "remove" - the entity was deleted
+   * "remove" - the entity is no longer in the local database: it was deleted, or only purged (see {@link purged})
    */
   type: "new" | "update" | "remove";
+
+  /**
+   * Set for a "remove" if the entity was only dropped from this device (e.g. because the user
+   * may no longer read it). It may still exist on the server, so do not treat it as deleted there.
+   */
+  purged?: true;
 }
 
 /**
