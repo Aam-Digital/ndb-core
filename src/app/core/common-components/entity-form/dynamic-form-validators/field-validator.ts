@@ -81,6 +81,9 @@ export abstract class FieldValidator<Config = unknown> {
   /** the rule compares the field's value across records or reads its schema, so it is not built without a field id */
   readonly requiresFieldId: boolean = false;
 
+  /** whether the rule works for an inner field of an embedded table, which is not a record of its own */
+  readonly supportedInEntries: boolean = true;
+
   /**
    * Angular's own validator that form fields look for (e.g. `Validators.required` marks a field as required),
    * added to the field as it is, next to the rule's check. Only for a rule whose {@link warning} is "never".

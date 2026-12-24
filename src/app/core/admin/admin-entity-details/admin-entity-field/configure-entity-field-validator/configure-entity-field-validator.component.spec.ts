@@ -13,6 +13,7 @@ import {
   entityRegistry,
 } from "../../../../entity/database-entity.decorator";
 import { Entity } from "../../../../entity/model/entity";
+import { createEmbeddedEntityType } from "../../../../entity/model/embedded-entity";
 import { EntitySchemaField } from "../../../../entity/schema/entity-schema-field";
 import { FormValidatorConfig } from "../../../../common-components/entity-form/dynamic-form-validators/form-validator-config";
 import { mockEntityMapperProvider } from "../../../../entity/entity-mapper/mock-entity-mapper-service";
@@ -104,6 +105,18 @@ describe("ConfigureEntityFieldValidatorComponent", () => {
       "Unique ID [experimental]",
       "Read-only after it is saved",
     ]);
+  });
+
+  it("does not offer a rule that an entry of an embedded table cannot check", async () => {
+    // "unique among which entries" is not decided, so UniqueIdValidator skips an entry
+    fixture.componentRef.setInput(
+      "entityType",
+      createEmbeddedEntityType(new Map()),
+    );
+    await render({ dataType: "string" });
+
+    expect(await addableRules()).not.toContain("Unique ID [experimental]");
+    expect(await addableRules()).toContain("Read-only after it is saved");
   });
 
   it("shows that there are no rules for a field without any", async () => {

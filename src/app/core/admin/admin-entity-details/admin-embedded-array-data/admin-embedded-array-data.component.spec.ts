@@ -8,6 +8,10 @@ import {
   EntityRegistry,
 } from "#src/app/core/entity/database-entity.decorator";
 import { Entity } from "#src/app/core/entity/model/entity";
+import { EntitySchemaService } from "#src/app/core/entity/schema/entity-schema.service";
+import { EntityConfigService } from "#src/app/core/entity/entity-config.service";
+import { SchemaEmbedDatatype } from "#src/app/core/basic-datatypes/schema-embed/schema-embed.datatype";
+import { AttendanceItem } from "#src/app/features/attendance/model/attendance-item";
 import {
   MatDialogMock,
   mockMatDialog,
@@ -16,6 +20,18 @@ import {
 
 @DatabaseEntity("AdminEmbeddedArrayDataTest")
 class AdminEmbeddedArrayDataTest extends Entity {}
+
+// built without the constructor, which injects services this spec does not provide
+/** a datatype whose columns are all configured in the field's `additional` */
+const configuredColumnsDatatype: SchemaEmbedDatatype = Object.create(
+  SchemaEmbedDatatype.prototype,
+);
+
+/** a datatype taking its columns from a class, which `additional` only overrides (like "attendance") */
+const inheritedColumnsDatatype: SchemaEmbedDatatype = Object.assign(
+  Object.create(SchemaEmbedDatatype.prototype),
+  { embeddedType: AttendanceItem },
+);
 
 describe("AdminEmbeddedArrayDataComponent", () => {
   let component: AdminEmbeddedArrayDataComponent;
@@ -41,6 +57,20 @@ describe("AdminEmbeddedArrayDataComponent", () => {
           useValue: {
             entitySchemaUpdated: new EventEmitter<void>(),
             updateSchemaField,
+          },
+        },
+        {
+          // the config document is not part of these tests: nothing to restore from it
+          provide: EntityConfigService,
+          useValue: { getRawFieldAdditional: (_t, _id, edited) => edited },
+        },
+        {
+          provide: EntitySchemaService,
+          useValue: {
+            getDatatypeOrDefault: (dataType: string) =>
+              dataType === "attendance"
+                ? inheritedColumnsDatatype
+                : configuredColumnsDatatype,
           },
         },
       ],
@@ -94,6 +124,60 @@ describe("AdminEmbeddedArrayDataComponent", () => {
     dialog.open.mockReturnValue(mockMatDialogRef(undefined));
 
     component.openFieldConfig();
+
+    expect(updateSchemaField).not.toHaveBeenCalled();
+  });
+
+  it("does not offer the columns editor for a field whose columns come from a class", () => {
+    // the editor would show none of the inherited columns and could not remove them
+    AdminEmbeddedArrayDataTest.schema.set("attendance", {
+      dataType: "attendance",
+      label: "Attendance",
+    });
+    fixture.componentRef.setInput("config", { property: "attendance" });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain(
+      "Configure columns",
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'Configure field "Attendance"',
+    );
+  });
+
+  it("says that a section with its own column selection does not follow the field", () => {
+    fixture.componentRef.setInput("config", {
+      property: "contactPersons",
+      columns: ["role"],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      "shows its own selection of columns",
+    );
+  });
+
+  it("stores the columns applied in the popup in the field's settings", () => {
+    const columns = {
+      role: { dataType: "string", label: "Role" },
+      phone: { dataType: "string", label: "Phone" },
+    };
+    dialog.open.mockReturnValue(mockMatDialogRef({ columns }));
+
+    component.openColumnsConfig();
+
+    expect(updateSchemaField).toHaveBeenCalledWith(
+      AdminEmbeddedArrayDataTest,
+      "contactPersons",
+      expect.objectContaining({ additional: columns }),
+    );
+  });
+
+  it("keeps the columns when the popup is closed without applying them", () => {
+    // "" is what the "Cancel" and "X" buttons close with (`mat-dialog-close` holds no value)
+    dialog.open.mockReturnValue(mockMatDialogRef(""));
+
+    component.openColumnsConfig();
 
     expect(updateSchemaField).not.toHaveBeenCalled();
   });

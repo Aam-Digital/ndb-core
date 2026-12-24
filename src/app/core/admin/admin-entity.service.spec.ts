@@ -3,10 +3,17 @@ import { TestBed } from "@angular/core/testing";
 import { AdminEntityService } from "./admin-entity.service";
 import { mockEntityMapperProvider } from "../entity/entity-mapper/mock-entity-mapper-service";
 import {
+  DatabaseEntity,
   entityRegistry,
   EntityRegistry,
 } from "../entity/database-entity.decorator";
 import { EntityConfigService } from "../entity/entity-config.service";
+import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
+import { Config } from "../config/config";
+import { Entity } from "../entity/model/entity";
+
+@DatabaseEntity("AdminEntityServiceTest")
+class AdminEntityServiceTest extends Entity {}
 
 describe("AdminEntityService", () => {
   let service: AdminEntityService;
@@ -38,5 +45,34 @@ describe("AdminEntityService", () => {
     expect(config.data[entityConfigKey]).toBe(result);
   });
 
-  // saving tested via AdminEntityComponent (see admin-entity.component.spec.ts)
+  it("keeps the translations of a column of an embedded table when saving another field", async () => {
+    const config = new Config();
+    config.data = {
+      "entity:AdminEntityServiceTest": {
+        attributes: {
+          documents: {
+            dataType: "schema-embed-array",
+            additional: {
+              documentType: { label: { "en-US": "Type", de: "Typ" } },
+            },
+          },
+        },
+      },
+    };
+    const entityMapper = TestBed.inject(EntityMapperService);
+    await entityMapper.save(config);
+    // the runtime schema holds the texts resolved to the active language
+    AdminEntityServiceTest.schema.set("documents", {
+      dataType: "schema-embed-array",
+      additional: { documentType: { label: "Type" } },
+    });
+
+    await service.setAndSaveEntityConfig(AdminEntityServiceTest);
+
+    const saved = await entityMapper.load(Config, Config.CONFIG_KEY);
+    expect(
+      saved.data["entity:AdminEntityServiceTest"].attributes.documents
+        .additional.documentType.label,
+    ).toEqual({ "en-US": "Type", de: "Typ" });
+  });
 });

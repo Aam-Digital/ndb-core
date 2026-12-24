@@ -14,6 +14,8 @@ export class UniqueIdValidator extends FieldValidator<boolean> {
   override readonly description = $localize`Ensures the value is not used as an ID for another existing record already. (Experimental Feature: Does not support advanced edge cases)`;
   override readonly checkOnBlur = true;
   override readonly requiresFieldId = true;
+  /** unique among which entries is not decided (see the basic-datatypes README) */
+  override readonly supportedInEntries = false;
 
   private readonly entityMapper = inject(EntityMapperService);
 

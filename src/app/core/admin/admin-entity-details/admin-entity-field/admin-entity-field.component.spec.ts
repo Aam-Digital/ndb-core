@@ -28,6 +28,7 @@ import { ConfirmationDialogService } from "app/core/common-components/confirmati
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { AttendanceDatatype } from "#src/app/features/attendance/model/attendance.datatype";
+import { FileDatatype } from "#src/app/features/file/file.datatype";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
@@ -35,6 +36,7 @@ import { By } from "@angular/platform-browser";
 import { AdminModule } from "../../admin.module";
 import { AdminDisplayConditionButtonComponent } from "../../building-blocks/admin-display-condition-button/admin-display-condition-button.component";
 import { EntityConfigService } from "../../../entity/entity-config.service";
+import { createEmbeddedEntityType } from "../../../entity/model/embedded-entity";
 import { TranslatableText } from "../../../config/multi-lingual-config";
 import { JsonEditorService } from "../../json-editor/json-editor.service";
 import { of } from "rxjs";
@@ -94,6 +96,7 @@ describe("AdminEntityFieldComponent", () => {
         { provide: ConfirmationDialogService, useValue: confirmationDialog },
         { provide: JsonEditorService, useValue: mockJsonEditor },
         { provide: DefaultDatatype, useClass: AttendanceDatatype, multi: true },
+        { provide: DefaultDatatype, useClass: FileDatatype, multi: true },
       ],
     });
     // the components that edit the settings of the validation rules
@@ -944,6 +947,64 @@ describe("AdminEntityFieldComponent", () => {
       } as EntitySchemaField);
 
       expect(component.schemaFieldsForm.get("label").value).toEqual(expected);
+    });
+  });
+
+  describe("a column of an embedded table", () => {
+    const columnsOf = (...ids: string[]) =>
+      createEmbeddedEntityType(
+        new Map(ids.map((id) => [id, { dataType: "string", label: id }])),
+      );
+
+    it.each([
+      ["1", true],
+      ["col1", false],
+    ])(
+      "rejects the id %j as numbers only: %s, which would lose the order of the columns",
+      async (id, rejected) => {
+        await recreateComponentWithData(
+          { dataType: "string" },
+          columnsOf("documentType"),
+        );
+
+        component.fieldIdForm.setValue(id);
+
+        expect(component.fieldIdForm.hasError("onlyDigitsId")).toBe(rejected);
+      },
+    );
+
+    it("does not offer types that an entry cannot hold", async () => {
+      await recreateComponentWithData({ dataType: "string" });
+      // both are offered for a field of a record type
+      expect(component.dataTypes.map((t) => t.value)).toEqual(
+        expect.arrayContaining(["file", "attendance"]),
+      );
+
+      await recreateComponentWithData(
+        { dataType: "string" },
+        columnsOf("documentType"),
+      );
+
+      const offered = component.dataTypes.map((t) => t.value);
+      // entries cannot hold entries of their own, and a file is attached to a record
+      expect(offered).not.toContain("attendance");
+      expect(offered).not.toContain("file");
+      expect(offered).toContain("string");
+    });
+
+    it.each([
+      // an entry is wrapped as an EmbeddedEntity, whose own members cannot hold a value
+      ["isNew", true],
+      ["issueDate", false],
+    ])("rejects the reserved id %j: %s", async (id, rejected) => {
+      await recreateComponentWithData(
+        { dataType: "string" },
+        columnsOf("documentType"),
+      );
+
+      component.fieldIdForm.setValue(id);
+
+      expect(component.fieldIdForm.hasError("reservedId")).toBe(rejected);
     });
   });
 });
