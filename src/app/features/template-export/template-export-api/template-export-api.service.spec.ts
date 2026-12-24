@@ -64,7 +64,7 @@ describe("TemplateExportApiService", () => {
     const resultAll = await lastValueFrom(
       service.removeAllFiles(templateEntity),
     );
-    expect(resultAll).toBe(true);
+    expect(resultAll).toBe("kept");
   });
 
   it("should upload file", async () => {

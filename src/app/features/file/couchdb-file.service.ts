@@ -10,7 +10,7 @@ import {
 } from "rxjs/operators";
 import { defer, EMPTY, from, Observable, of, throwError } from "rxjs";
 import { Entity } from "#src/app/core/entity/model/entity";
-import { FileService } from "./file.service";
+import { FileService, FilesRemovalResult } from "./file.service";
 import { Logging } from "#src/app/core/logging/logging.service";
 import { ObservableQueue } from "./observable-queue/observable-queue";
 import { DomSanitizer, SafeUrl } from "@angular/platform-browser";
@@ -140,44 +140,49 @@ export class CouchdbFileService extends FileService {
       );
   }
 
-  removeAllFiles(entity: Entity): Observable<any> {
+  /**
+   * This cleanup only has an effect on database-only deployments (without the replication-backend).
+   * The replication-backend deletes the files together with their record itself: this request then
+   * finds no files any more, or is refused as "not permitted", because access to files is checked
+   * on their record, which is already gone. Both are expected there.
+   */
+  removeAllFiles(entity: Entity): Observable<FilesRemovalResult> {
     return this.requestQueue.add(this.runAllFilesRemoval(entity));
   }
 
-  private runAllFilesRemoval(entity: Entity) {
-    const attachmentPath = `${this.attachmentsUrl}/${entity.getId()}`;
+  private runAllFilesRemoval(entity: Entity): Observable<FilesRemovalResult> {
     // deferred: the sync must only start when this job's turn in the queue comes
     return defer(() => this.ensureDocIsSynced()).pipe(
       concatMap(() => this.isDeletedOnServer(entity)),
-      concatMap((deleted) => {
-        if (!deleted) {
-          Logging.debug(
-            "keeping files: record still exists on the server",
-            entity.getId(),
-          );
-          return of({ ok: true });
-        }
-        return this.httpClient
-          .get<{ _rev: string }>(attachmentPath)
-          .pipe(
-            concatMap(({ _rev }) =>
-              this.httpClient.delete(`${attachmentPath}?rev=${_rev}`),
-            ),
-          );
-      }),
+      concatMap((deleted) =>
+        deleted
+          ? this.deleteAttachmentsDocument(entity)
+          : of<FilesRemovalResult>("kept"),
+      ),
+    );
+  }
+
+  private deleteAttachmentsDocument(
+    entity: Entity,
+  ): Observable<FilesRemovalResult> {
+    const attachmentPath = `${this.attachmentsUrl}/${entity.getId()}`;
+    return this.httpClient.get<{ _rev: string }>(attachmentPath).pipe(
+      concatMap(({ _rev }) =>
+        this.httpClient.delete(`${attachmentPath}?rev=${_rev}`),
+      ),
+      map((): FilesRemovalResult => "deleted"),
       catchError((err) => {
         if (failedHttpResponse(err)?.status === HttpStatusCode.NotFound) {
-          return of({ ok: true });
-        } else {
-          throw err;
+          return of<FilesRemovalResult>("no-files");
         }
+        throw err;
       }),
     );
   }
 
   /**
-   * A "remove" update of the local database is not always a deletion on the server
-   * (e.g. a local purge of records the user may no longer read).
+   * A deletion in the local database is not always a deletion on the server
+   * (e.g. if the server refused it).
    * Deleting the files then would destroy them although their record still exists.
    */
   private isDeletedOnServer(entity: Entity): Observable<boolean> {
