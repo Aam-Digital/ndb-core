@@ -1,11 +1,12 @@
 import { Delta, patch } from "jsondiffpatch";
-import { isEqual } from "lodash-es";
+import { isEqual, mapValues } from "lodash-es";
 import {
   BASELINE_NOTE,
   CHANGE_OPERATIONS,
   ChangeEvent,
   ChangeOperation,
   FieldChange,
+  FileAction,
 } from "./change-history.types";
 
 /**
@@ -35,6 +36,27 @@ export interface RawAuditDoc {
  * be passed just as well as a raw document.
  */
 export type AuditDelta = Pick<RawAuditDoc, "operation" | "diff">;
+
+/**
+ * The kind of file change an audit record describes, `undefined` if it is a
+ * change of the record itself.
+ *
+ * Both are in the same audit database, told apart by the `database` the change
+ * was made to. A file change has a single field in its delta.
+ */
+export function fileActionOf(
+  doc: Pick<RawAuditDoc, "database" | "diff">,
+): FileAction | undefined {
+  if (!doc.database?.endsWith("-attachments") || !doc.diff) {
+    return undefined;
+  }
+  const [delta] = Object.values(doc.diff);
+  if (!Array.isArray(delta)) {
+    return "fileReplaced";
+  }
+  // jsondiffpatch: `[added]` or `[removed, 0, 0]`
+  return delta.length === 1 ? "fileUploaded" : "fileRemoved";
+}
 
 /** Doc fields that are internal/metadata and never shown as user-facing field changes. */
 const HIDDEN_FIELDS = new Set([
@@ -110,6 +132,14 @@ export function buildChangeEvents(rawDocs: RawAuditDoc[]): ChangeEvent[] {
       operation,
     };
 
+    const fileAction = fileActionOf(doc);
+    if (fileAction) {
+      // the delta describes the file, not the field's value (its name), so it
+      // must not be applied to the replayed state of the record
+      events.push({ ...base, fileAction, changes: fileChanges(doc.diff) });
+      continue;
+    }
+
     if (doc.operation === "baseline" || doc.operation === "create") {
       const snapshot = snapshotOf(doc);
       state = { ...snapshot };
@@ -130,11 +160,17 @@ export function buildChangeEvents(rawDocs: RawAuditDoc[]): ChangeEvent[] {
   return events.reverse();
 }
 
-/** chronological: by server timestamp, then by revision generation */
+/**
+ * chronological: by server timestamp, then the baseline before the change it
+ * was written with, then by revision generation
+ */
 function byChronology(a: RawAuditDoc, b: RawAuditDoc): number {
-  const byTime =
-    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-  return byTime !== 0 ? byTime : revGeneration(a.rev) - revGeneration(b.rev);
+  return (
+    new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime() ||
+    // the revisions of a record and of its files are not comparable
+    Number(b.operation === "baseline") - Number(a.operation === "baseline") ||
+    revGeneration(a.rev) - revGeneration(b.rev)
+  );
 }
 
 function revGeneration(rev?: string): number {
@@ -170,6 +206,22 @@ function applyDelta(
     // not break the whole history — keep the prior state for this step
     return state;
   }
+}
+
+/** the details of each changed file before and after, as far as recorded */
+function fileChanges(diff: unknown): FieldChange[] {
+  return Object.entries(diff).map(([field, delta]) => {
+    if (Array.isArray(delta)) {
+      return delta.length === 1
+        ? { field, from: undefined, to: delta[0] }
+        : { field, from: delta[0], to: undefined };
+    }
+    return {
+      field,
+      from: mapValues(delta, ([before]) => before),
+      to: mapValues(delta, ([, after]) => after),
+    };
+  });
 }
 
 /** every (non-hidden) field of a snapshot rendered as an addition */

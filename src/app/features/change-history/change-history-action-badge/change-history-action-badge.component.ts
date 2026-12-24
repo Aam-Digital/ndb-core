@@ -9,12 +9,16 @@ import { FaDynamicIconComponent } from "../../../core/common-components/fa-dynam
 import {
   BASELINE_NOTE,
   ChangeOperation,
+  FILE_ACTION_LABELS,
+  FileAction,
   OPERATION_LABELS,
 } from "../change-history.types";
+import { fileActionOf } from "../change-history-normalize";
+import { AuditRecord } from "../model/audit-record";
 import { ViewDirective } from "../../../core/entity/default-datatype/view.directive";
 import { DynamicComponent } from "../../../core/config/dynamic-components/dynamic-component.decorator";
 
-/** Display metadata for one {@link ChangeOperation} badge. */
+/** Display metadata for the badge of one action. */
 interface OperationMeta {
   /** FontAwesome (solid) icon name, resolved via app-fa-dynamic-icon */
   icon: string;
@@ -35,7 +39,7 @@ interface OperationMeta {
  * Orange is reserved for app chrome, so even `imported` would use an
  * orange-tint background with deep-orange text — never the brand primary fill.
  */
-const OPERATION_META: Record<ChangeOperation, OperationMeta> = {
+const OPERATION_META: Record<ChangeOperation | FileAction, OperationMeta> = {
   baseline: {
     icon: "clock-rotate-left",
     label: OPERATION_LABELS.baseline,
@@ -60,6 +64,24 @@ const OPERATION_META: Record<ChangeOperation, OperationMeta> = {
     label: OPERATION_LABELS.delete,
     background: "#FBE2DE",
     color: "#B23A2C",
+  },
+  fileUploaded: {
+    icon: "file-arrow-up",
+    label: FILE_ACTION_LABELS.fileUploaded,
+    background: "#CCEFFF",
+    color: "#1565C0",
+  },
+  fileReplaced: {
+    icon: "file-pen",
+    label: FILE_ACTION_LABELS.fileReplaced,
+    background: "#CCEFFF",
+    color: "#1565C0",
+  },
+  fileRemoved: {
+    icon: "file-circle-xmark",
+    label: FILE_ACTION_LABELS.fileRemoved,
+    background: "#CCEFFF",
+    color: "#1565C0",
   },
 };
 
@@ -102,11 +124,16 @@ export class ChangeHistoryActionBadgeComponent extends ViewDirective<ChangeOpera
    * The operation to display, for the callers that have one to hand.
    * As a table column it comes through `value` instead.
    */
-  readonly operation = input<ChangeOperation>();
+  readonly operation = input<ChangeOperation | FileAction>();
+
+  /** the audit record of a table row */
+  override entity = input<AuditRecord>();
 
   /** display metadata, falling back to `update` for any unknown operation */
-  readonly meta = computed(
-    () =>
-      OPERATION_META[this.operation() ?? this.value()] ?? OPERATION_META.update,
-  );
+  readonly meta = computed(() => {
+    const record = this.entity();
+    const action =
+      this.operation() ?? (record && fileActionOf(record)) ?? this.value();
+    return OPERATION_META[action] ?? OPERATION_META.update;
+  });
 }
