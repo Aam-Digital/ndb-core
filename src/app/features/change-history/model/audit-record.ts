@@ -3,7 +3,7 @@ import { Entity } from "../../../core/entity/model/entity";
 import { DatabaseField } from "../../../core/entity/database-field.decorator";
 import { DatabaseEntity } from "../../../core/entity/database-entity.decorator";
 import { changedFieldsOf } from "../change-history-normalize";
-import { ChangeOperation } from "../change-history.types";
+import { ChangeOperation, FileDetails } from "../change-history.types";
 
 /**
  * How many `:`-separated parts trail the changed record's id in an audit
@@ -60,7 +60,10 @@ export class AuditRecord extends Entity {
   /** the written revision's parent */
   @DatabaseField() parentRev: string;
 
-  /** source database name, e.g. `app` */
+  /**
+   * source database name, e.g. `app`, or `app-attachments` if a file of the
+   * record was changed instead of the record itself
+   */
   @DatabaseField() database: string;
 
   /**
@@ -73,6 +76,9 @@ export class AuditRecord extends Entity {
    *   stripped of its content, so this names no displayable fields
    * - `baseline`: the full document as it stood when logging was switched on,
    *   not a delta - there is nothing prior to diff against
+   *
+   * For a file (see {@link database}) it is an `update` keyed by field name as
+   * well, but describes the file ({@link FileDetails}), not the field's value.
    *
    * Untyped on purpose: the keys are field names of whichever entity type was
    * changed, so no schema of this type can describe them.
