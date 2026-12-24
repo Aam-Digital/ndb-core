@@ -35,39 +35,8 @@ import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-e
     FontAwesomeModule,
     BasicAutocompleteComponent,
   ],
-  template: `
-    <mat-form-field>
-      <mat-label>
-        <span i18n> Type Details (dropdown options set)</span>
-        <fa-icon
-          icon="question-circle"
-          matTooltip="Select an existing set of options to share between multiple fields or create a new, independent list of dropdown options."
-          i18n-matTooltip
-        ></fa-icon>
-      </mat-label>
-      <app-basic-autocomplete
-        [formControl]="formControl()"
-        [options]="options()"
-        [optionToString]="optionToLabel"
-        [valueMapper]="optionToValue"
-        [createOption]="createOption"
-      ></app-basic-autocomplete>
-      <button mat-icon-button matSuffix (click)="openOptionsEditor($event)">
-        <fa-icon icon="wrench"></fa-icon>
-      </button>
-    </mat-form-field>
-  `,
-
-  styles: `
-    :host {
-      display: block;
-    }
-
-    mat-form-field {
-      width: 100%;
-      max-width: 864px;
-    }
-  `,
+  templateUrl: "./configurable-enum-additional-config.component.html",
+  styleUrl: "./configurable-enum-additional-config.component.scss",
 })
 export class ConfigurableEnumAdditionalConfigComponent
   implements AdditionalConfigComponent<string>, OnInit
