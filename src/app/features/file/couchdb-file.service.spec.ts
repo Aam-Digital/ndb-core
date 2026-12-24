@@ -712,6 +712,45 @@ describe("CouchdbFileService", () => {
     }
   });
 
+  it("should not repeat a failed file removal when another request is queued", async () => {
+    mockHttp.get.mockReturnValue(of({ _rev: "1-rev" }));
+    mockHttp.delete.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 0 })),
+    );
+    mockHttp.delete.mockReturnValue(of({ ok: true }));
+
+    await expect(
+      lastValueFrom(service.removeFile(new Entity("first"), "testProp")),
+    ).rejects.toBeInstanceOf(HttpErrorResponse);
+    await lastValueFrom(service.removeFile(new Entity("second"), "testProp"));
+
+    expect(mockHttp.delete.mock.calls.map(([url]) => url)).toEqual([
+      `${attachmentUrlPrefix}/Entity:first/testProp?rev=1-rev`,
+      `${attachmentUrlPrefix}/Entity:second/testProp?rev=1-rev`,
+    ]);
+  });
+
+  it("should only sync for an upload once the previous request is done", async () => {
+    const previousRequest = new Subject();
+    mockHttp.get.mockReturnValue(of({ _rev: "1-rev" }));
+    mockHttp.delete.mockReturnValue(previousRequest);
+    mockHttp.put.mockReturnValue(of({ type: HttpEventType.Response }));
+    const file = new File([], "file.name", { type: "image/png" });
+
+    service.removeFile(new Entity("first"), "testProp").subscribe();
+    const upload = lastValueFrom(
+      service.uploadFile(file, new Entity("second"), "testProp"),
+    );
+    expect(mockDb.ensureSynced).not.toHaveBeenCalled();
+
+    previousRequest.next({ ok: true });
+    previousRequest.complete();
+    await upload;
+
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(1);
+    expect(mockHttp.put).toHaveBeenCalledTimes(1);
+  });
+
   it("should only request a file once per session", async () => {
     mockHttp.get.mockReturnValue(of(new Blob([])));
     const entity = new Entity();

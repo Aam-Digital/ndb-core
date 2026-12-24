@@ -1,5 +1,5 @@
 import { ObservableQueue } from "./observable-queue";
-import { BehaviorSubject, of, Subject } from "rxjs";
+import { BehaviorSubject, defer, of, Subject, throwError } from "rxjs";
 import { tap } from "rxjs/operators";
 
 describe("ObservableQueue", () => {
@@ -107,6 +107,26 @@ describe("ObservableQueue", () => {
     expect(errorJobDone).toBe(false);
     expect(normalJobFailed).toBe(false);
     expect(normalJobDone).toBe(true);
+  });
+
+  it("should not run failed jobs again when another job is added", () => {
+    const runs: string[] = [];
+    const failingJob = (name: string) =>
+      defer(() => {
+        runs.push(name);
+        return throwError(() => new Error(name));
+      });
+    const errors: string[] = [];
+    const error = (err: Error) => errors.push(err.message);
+
+    queue.add(failingJob("job1")).subscribe({ error });
+    queue.add(failingJob("job2")).subscribe({ error });
+    let job3Result: number;
+    queue.add(of(3)).subscribe((res) => (job3Result = res));
+
+    expect(runs).toEqual(["job1", "job2"]);
+    expect(errors).toEqual(["job1", "job2"]);
+    expect(job3Result).toBe(3);
   });
 
   it("should return the result of the correct observable", () => {
