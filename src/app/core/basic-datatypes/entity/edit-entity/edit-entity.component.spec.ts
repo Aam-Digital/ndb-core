@@ -383,6 +383,21 @@ describe("EditEntityComponent", () => {
     expect(options[1].create).toBeTypeOf("function");
   });
 
+  it("should skip a configured entity type that does not exist and still offer the others", async () => {
+    fixture.componentRef.setInput("entityType", [
+      "RemovedType",
+      TestEntity.ENTITY_TYPE,
+    ]);
+    fixture.detectChanges();
+    await refreshAvailableEntities();
+
+    expect(loadTypeSpy).not.toHaveBeenCalledWith("RemovedType");
+    expect(component.availableEntitiesResource.value()).toEqual(
+      expect.arrayContaining(test1Entities),
+    );
+    expect(component.createNewEntityOptions()).toHaveLength(1);
+  });
+
   it("should create a new entity when user selects 'add new' and apply input text", async () => {
     fixture.componentRef.setInput("entityType", TestEntity.ENTITY_TYPE);
     fixture.detectChanges();
