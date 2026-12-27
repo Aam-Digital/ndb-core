@@ -113,45 +113,55 @@
           let i = $index
         ) {
           <app-roll-call-tab
+            [attr.inert]="currentIndex() === i ? null : ''"
             class="tab-body"
             [class.tab-body-active]="currentIndex() === i"
             [position]="i - currentIndex()"
           >
             <div>
+              @let selectedId =
+                attendanceByParticipant()[participant.getId()]?.status?.id;
               @for (option of availableStatus(); track option.id) {
-                <div
-                  role="button"
+                @let selected = selectedId === option.id;
+                <button
+                  type="button"
+                  [attr.aria-pressed]="selected"
                   class="group-select-option"
                   (click)="markAttendance(option)"
-                  [style.background-color]="
-                    attendanceByParticipant()[participant.getId()]?.status
-                      ?.id === option.id
-                      ? option.color
-                      : null
-                  "
+                  [style.background-color]="selected ? option.color : null"
                 >
-                  <div
-                    style="
-                      display: flex;
-                      flex-direction: row;
-                      padding: 16px;
-                      gap: 16px;
-                    "
-                  >
-                    @if (
-                      attendanceByParticipant()[participant.getId()]?.status
-                        ?.id === option.id
-                    ) {
-                      <fa-icon icon="check"></fa-icon>
-                    }
-                    <p style="margin: 0">{{ option.label }}</p>
-                  </div>
-                </div>
+                  @if (selected) {
+                    <fa-icon icon="check"></fa-icon>
+                  }
+                  {{ option.label }}
+                </button>
               }
             </div>
           </app-roll-call-tab>
         }
       </div>
+      @let status = currentAttendance()?.status;
+      @if (status?.id && status.countAs !== present) {
+        <form
+          class="remarks"
+          (submit)="
+            $event.preventDefault();
+            goToParticipantWithIndex(currentIndex() + 1)
+          "
+        >
+          <mat-form-field [subscriptSizing]="'dynamic'">
+            <mat-label i18n>Remarks (optional)</mat-label>
+            <input
+              matInput
+              [formControl]="remarks"
+              [attr.enterkeyhint]="'next'"
+            />
+          </mat-form-field>
+          <button mat-raised-button color="primary" type="submit" i18n>
+            Continue
+          </button>
+        </form>
+      }
     }
   </div>
 }

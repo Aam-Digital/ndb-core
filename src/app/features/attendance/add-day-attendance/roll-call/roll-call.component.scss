@@ -3,6 +3,17 @@
 @use "sass:color";
 
 .group-select-option {
+  display: flex;
+  align-items: center;
+  gap: sizes.$regular;
+  padding: sizes.$regular;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  &:focus-visible {
+    outline-offset: -3px;
+  }
   width: 100%;
   cursor: pointer;
   box-sizing: border-box;
@@ -10,6 +21,18 @@
   border-top: 0;
   &:first-child {
     border-top: 1px solid;
+  }
+}
+
+.remarks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: sizes.$small;
+
+  mat-form-field {
+    flex: 1 1 10rem;
+    min-width: 0;
   }
 }
 
