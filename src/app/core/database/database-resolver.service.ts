@@ -147,10 +147,13 @@ export class DatabaseResolverService {
    *
    * Remote-only databases need no exclusion here: they are never a
    * SyncedPouchDatabase, so they have no checkpoints to clear.
+   *
+   * Databases that are not opened in this session are skipped, as their sync would wait forever
+   * (e.g. the notifications database of a user without notifications).
    */
   async resetSync() {
     for (const db of this.databases.values()) {
-      if (db instanceof SyncedPouchDatabase) {
+      if (db instanceof SyncedPouchDatabase && db.isInitialized()) {
         await db.resetSync();
       }
     }
