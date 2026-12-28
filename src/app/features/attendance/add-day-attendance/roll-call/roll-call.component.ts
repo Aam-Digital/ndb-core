@@ -384,11 +384,7 @@ export class RollCallComponent {
           {
             text: $localize`Save`,
             click: (): boolean => {
-              void this.saveEvent().then((saved) => {
-                if (saved) {
-                  this.location.back();
-                }
-              });
+              void this.saveAndLeave();
               return true;
             },
           },
@@ -405,6 +401,12 @@ export class RollCallComponent {
         true,
       );
     } else {
+      this.location.back();
+    }
+  }
+
+  private async saveAndLeave() {
+    if (await this.saveEvent()) {
       this.location.back();
     }
   }
