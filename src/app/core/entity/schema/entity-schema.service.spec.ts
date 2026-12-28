@@ -315,10 +315,7 @@ export function testDatatype<D extends DefaultDatatype>(
       expect(obj).toEqual([defaultInteractionTypes[1]]);
     });
 
-    it.skip("should transform empty values as an empty array", () => {
-      // TODO: if removing this behavior (previously part of array.datatype) does not break anything, it seems cleaner not to do special handling for this
-      // --> remove test after e2e testing
-
+    it("should transform empty values as an empty array", () => {
       let obj = entitySchemaService.valueToEntityFormat(
         undefined,
         schema,

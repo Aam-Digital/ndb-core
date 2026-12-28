@@ -136,7 +136,7 @@ export function testDatatype<D extends DefaultDatatype>(
       expect(obj).toEqual([defaultInteractionTypes[1]]);
     });
 
-    it.skip("should transform empty values as an empty array", () => {
+    it("should transform empty values as an empty array", () => {
       let obj = entitySchemaService.valueToEntityFormat(
         undefined,
         schema,

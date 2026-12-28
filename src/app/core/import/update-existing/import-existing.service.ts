@@ -146,8 +146,7 @@ export class ImportExistingService {
   /**
    * A value as the undo data stores it in the database (as JSON, e.g. a date as a string),
    * so that it equals the value of undo data loaded from the database.
-   * An empty value stays undefined, also for a field with multiple values
-   * (which `valueToDatabaseFormat` turns into `[undefined]`, stored as `[null]`).
+   * An empty value stays undefined, also for a field with multiple values.
    */
   private toStoredFormat(value: unknown, schemaField: EntitySchemaField) {
     if (value === undefined) {
