@@ -245,7 +245,9 @@ export class EntityMapperService {
         const entity = new ctor();
         this.entitySchemaService.loadDataIntoEntity(entity, doc);
         if (doc._deleted) {
-          return { type: "remove", entity: entity };
+          return doc._purged
+            ? { type: "remove", entity: entity, purged: true }
+            : { type: "remove", entity: entity };
         } else if (doc._rev.startsWith("1-")) {
           // This does not cover all the cases as docs with higher rev-number might be synchronized for the first time
           return { type: "new", entity: entity };

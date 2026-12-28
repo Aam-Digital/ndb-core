@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@angular/core";
-import { FileService } from "../../file/file.service";
+import { FileService, FilesRemovalResult } from "../../file/file.service";
 import { SafeUrl } from "@angular/platform-browser";
 import { Entity } from "app/core/entity/model/entity";
 import { from, Observable, of, throwError } from "rxjs";
@@ -129,9 +129,9 @@ export class TemplateExportApiService extends FileService {
     return of(true);
   }
 
-  removeAllFiles(entity: Entity): Observable<any> {
+  removeAllFiles(entity: Entity): Observable<FilesRemovalResult> {
     Logging.debug("skipping file removal for Template Export API");
-    return of(true);
+    return of("kept");
   }
 
   /*
