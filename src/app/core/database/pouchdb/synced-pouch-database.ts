@@ -322,22 +322,32 @@ export class SyncedPouchDatabase extends PouchDatabase {
     }
 
     const deniedIds = deniedDocs.map((doc) => doc.id).filter(Boolean);
-    let deletedIds: string[] = [];
-    if (deniedIds.length > 0) {
-      try {
-        // Deleting a record that never reached the server is refused as well.
-        // There is nothing left of it that the user could lose.
-        const { rows } = await this.pouchDB.allDocs({ keys: deniedIds });
-        deletedIds = rows
-          .filter((row) => "error" in row || row.value.deleted)
-          .map((row) => row.key);
-      } catch (err) {
-        Logging.warn("Could not check the records refused by the server", err);
-      }
-    }
+    const deletedIds = await this.findDeletedIds(deniedIds);
 
     this.refusedRecords.remove([...pushedDocIds, ...deletedIds]);
     this.refusedRecords.add(deniedIds.filter((id) => !deletedIds.includes(id)));
+  }
+
+  /**
+   * Those of the refused records that do not exist on this device anymore.
+   *
+   * Deleting a record that never reached the server is refused as well.
+   * There is nothing left of it that the user could lose.
+   */
+  private async findDeletedIds(deniedIds: string[]): Promise<string[]> {
+    if (deniedIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const { rows } = await this.pouchDB.allDocs({ keys: deniedIds });
+      return rows
+        .filter((row) => "error" in row || row.value.deleted)
+        .map((row) => row.key);
+    } catch (err) {
+      Logging.warn("Could not check the records refused by the server", err);
+      return [];
+    }
   }
 
   /**
