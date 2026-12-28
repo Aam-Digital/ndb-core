@@ -108,7 +108,7 @@ export class SyncStatusComponent {
   );
 
   async showRefusedRecords() {
-    this.refusedRecords.hasUnseen.set(false);
+    this.refusedRecords.markAsSeen();
     const { RefusedRecordsDialogComponent } =
       await import("../refused-records-dialog/refused-records-dialog.component");
 

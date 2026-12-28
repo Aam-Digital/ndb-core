@@ -336,10 +336,8 @@ export class SyncedPouchDatabase extends PouchDatabase {
       }
     }
 
-    this.refusedRecords.update(
-      deniedIds.filter((id) => !deletedIds.includes(id)),
-      [...pushedDocIds, ...deletedIds],
-    );
+    this.refusedRecords.remove([...pushedDocIds, ...deletedIds]);
+    this.refusedRecords.add(deniedIds.filter((id) => !deletedIds.includes(id)));
   }
 
   /**
@@ -401,7 +399,7 @@ export class SyncedPouchDatabase extends PouchDatabase {
 
   override async purge(id: string): Promise<boolean> {
     const purged = await super.purge(id);
-    this.refusedRecords?.update([], [id]);
+    this.refusedRecords?.remove([id]);
     return purged;
   }
 

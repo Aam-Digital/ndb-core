@@ -73,10 +73,11 @@ describe("RefusedRecordsDialogComponent", () => {
       })
       .compileComponents();
 
-    TestBed.inject(RefusedRecordsStore).update(
-      [readable.getId(), unreadable.getId(), MISSING_ID],
-      [],
-    );
+    TestBed.inject(RefusedRecordsStore).add([
+      readable.getId(),
+      unreadable.getId(),
+      MISSING_ID,
+    ]);
     fixture = TestBed.createComponent(RefusedRecordsDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

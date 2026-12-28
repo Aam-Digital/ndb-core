@@ -118,7 +118,7 @@ describe("SyncStatusComponent", () => {
       .mockReturnValue({ afterClosed: () => closed } as any);
     const store = TestBed.inject(RefusedRecordsStore);
     const refuseChange = async (id: string) => {
-      store.update([id], []);
+      store.add([id]);
       fixture.detectChanges();
       await vi.waitFor(() => expect(store.hasUnseen()).toBe(false));
       await vi.dynamicImportSettled();

@@ -11,7 +11,7 @@ import { Logging } from "../logging/logging.service";
  */
 @Injectable({ providedIn: "root" })
 export class RefusedRecordsStore {
-  static readonly STORAGE_KEY_PREFIX = "REFUSED_RECORDS_";
+  private static readonly STORAGE_KEY_PREFIX = "REFUSED_RECORDS_";
 
   private readonly localStorage = inject(LOCAL_STORAGE_TOKEN);
   private storageKey?: string;
@@ -19,35 +19,42 @@ export class RefusedRecordsStore {
   private readonly _ids = signal<string[]>([]);
   readonly ids = this._ids.asReadonly();
 
+  private readonly _hasUnseen = signal(false);
   /** Whether changes were refused that the user has not been informed about yet. */
-  readonly hasUnseen = signal(false);
+  readonly hasUnseen = this._hasUnseen.asReadonly();
 
   /**
    * Switch to the refused records of the given local database.
    */
   load(dbName: string) {
     this.storageKey = RefusedRecordsStore.STORAGE_KEY_PREFIX + dbName;
-    this.hasUnseen.set(false);
+    this._hasUnseen.set(false);
     this._ids.set(this.readStoredIds());
   }
 
-  /**
-   * @param refused ids of records of which the server refused a change
-   * @param resolved ids of records that are no longer refused (or no longer exist on this device)
-   */
-  update(refused: string[], resolved: string[]) {
-    const remaining = this._ids().filter((id) => !resolved.includes(id));
-    if (refused.length === 0 && remaining.length === this._ids().length) {
+  /** Remember records of which the server refused a change. */
+  add(ids: string[]) {
+    if (ids.length === 0) {
       return;
     }
-    this.store([...new Set([...remaining, ...refused])]);
-    if (refused.length > 0) {
-      this.hasUnseen.set(true);
+    this.store([...new Set([...this._ids(), ...ids])]);
+    this._hasUnseen.set(true);
+  }
+
+  /** Forget records that are no longer refused or no longer exist on this device. */
+  remove(ids: string[]) {
+    const remaining = this._ids().filter((id) => !ids.includes(id));
+    if (remaining.length < this._ids().length) {
+      this.store(remaining);
     }
   }
 
+  markAsSeen() {
+    this._hasUnseen.set(false);
+  }
+
   clear() {
-    this.hasUnseen.set(false);
+    this._hasUnseen.set(false);
     this.store([]);
   }
 

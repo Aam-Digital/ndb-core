@@ -606,7 +606,7 @@ describe("SyncedPouchDatabase", () => {
       await service.sync();
 
       await localDb.remove("Note:1", rev);
-      store.hasUnseen.set(false);
+      store.markAsSeen();
       await service.sync();
 
       expect(store.ids()).toEqual([]);
@@ -614,7 +614,7 @@ describe("SyncedPouchDatabase", () => {
     });
 
     it("forgets the records of a local database that was reset", async () => {
-      store.update(["Note:1"], []);
+      store.add(["Note:1"]);
 
       await service.sync();
 
