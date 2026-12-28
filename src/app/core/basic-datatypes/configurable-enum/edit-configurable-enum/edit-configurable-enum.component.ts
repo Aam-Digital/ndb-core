@@ -35,7 +35,11 @@ import {
   InvalidEnumOptionException,
 } from "../configurable-enum";
 import { ConfigurableEnumService } from "../configurable-enum.service";
-import { ConfigurableEnumValue, enumIdOf } from "../configurable-enum.types";
+import {
+  ConfigurableEnumValue,
+  enumIdOf,
+  normalizeEnumAdditional,
+} from "../configurable-enum.types";
 import { ConfigureEnumPopupComponent } from "../configure-enum-popup/configure-enum-popup.component";
 import { DisplayConfigurableEnumComponent } from "../display-configurable-enum/display-configurable-enum.component";
 
@@ -97,6 +101,13 @@ export class EditConfigurableEnumComponent
   );
   readonly enumId = computed(() =>
     enumIdOf(this.formFieldConfig()?.additional),
+  );
+
+  /** show the full option labels in the dropdown instead of shortening them */
+  readonly displayFullLengthOptionLabel = computed(
+    () =>
+      normalizeEnumAdditional(this.formFieldConfig()?.additional)
+        ?.displayFullLengthOptionLabel ?? false,
   );
   readonly enumEntity = computed<ConfigurableEnum | undefined>(() => {
     this.enumRefreshTick();

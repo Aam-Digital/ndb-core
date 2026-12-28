@@ -86,7 +86,10 @@ describe("normalizeEnumAdditional", () => {
     [null, undefined],
     ["", undefined],
     ["status-options", { enumId: "status-options" }],
-    [{ enumId: "status-options" }, { enumId: "status-options" }],
+    [
+      { enumId: "status-options", displayFullLengthOptionLabel: true },
+      { enumId: "status-options", displayFullLengthOptionLabel: true },
+    ],
   ])(
     "reads the settings of a dropdown field configured as %j",
     (additional, expected) => {

@@ -130,6 +130,11 @@ does: its `additional` is the id of its set of dropdown options as a plain strin
 or a `ConfigurableEnumAdditional` holding that id next to its other settings.
 `normalizeEnumAdditional` returns the latter for both.
 
+Add a migration in [config-migrations.ts](../config/config-migrations.ts) when a
+setting moves into `additional` from somewhere else. It runs on the config as it
+is loaded, so nothing is written to the database and removing it again restores
+the previous behaviour.
+
 ## Datatypes for combined values
 
 A datatype can store several values together in one field. The `date-range` type is an example: it holds a
