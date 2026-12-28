@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from "@angular/core";
+import { isEqual } from "lodash-es";
 import { LOCAL_STORAGE_TOKEN } from "#src/app/utils/di-tokens";
 import { Logging } from "../logging/logging.service";
 
@@ -8,6 +9,7 @@ import { Logging } from "../logging/logging.service";
  *
  * The server's answer is only received once, as the sync does not send the same change again.
  * Therefore the ids are kept in the localStorage, separately for each local database.
+ * Other tabs change them as well, so they are read again before each update.
  */
 @Injectable({ providedIn: "root" })
 export class RefusedRecordsStore {
@@ -16,7 +18,7 @@ export class RefusedRecordsStore {
   private readonly localStorage = inject(LOCAL_STORAGE_TOKEN);
   private storageKey?: string;
 
-  private readonly _ids = signal<string[]>([]);
+  private readonly _ids = signal<string[]>([], { equal: isEqual });
   readonly ids = this._ids.asReadonly();
 
   private readonly _hasUnseen = signal(false);
@@ -37,16 +39,16 @@ export class RefusedRecordsStore {
     if (ids.length === 0) {
       return;
     }
-    this.store([...new Set([...this._ids(), ...ids])]);
+    this.store([...new Set([...this.readStoredIds(), ...ids])]);
     this._hasUnseen.set(true);
   }
 
   /** Forget records that are no longer refused or no longer exist on this device. */
   remove(ids: string[]) {
-    const remaining = this._ids().filter((id) => !ids.includes(id));
-    if (remaining.length < this._ids().length) {
-      this.store(remaining);
+    if (ids.length === 0) {
+      return;
     }
+    this.store(this.readStoredIds().filter((id) => !ids.includes(id)));
   }
 
   markAsSeen() {
@@ -71,6 +73,9 @@ export class RefusedRecordsStore {
   }
 
   private readStoredIds(): string[] {
+    if (!this.storageKey) {
+      return this._ids();
+    }
     try {
       return JSON.parse(this.localStorage.getItem(this.storageKey)) ?? [];
     } catch (err) {

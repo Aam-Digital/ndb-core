@@ -613,6 +613,23 @@ describe("SyncedPouchDatabase", () => {
       expect(store.hasUnseen()).toBe(false);
     });
 
+    it("keeps what another tab stored about refused records meanwhile", async () => {
+      const otherTab = TestBed.runInInjectionContext(
+        () => new RefusedRecordsStore(),
+      );
+      store.add(["Note:accepted-in-other-tab"]);
+      otherTab.load(DB_NAME);
+      otherTab.remove(["Note:accepted-in-other-tab"]);
+      otherTab.add(["Note:refused-in-other-tab"]);
+
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+      await service.sync();
+
+      store.load(DB_NAME);
+      expect(store.ids()).toEqual(["Note:refused-in-other-tab", "Note:1"]);
+    });
+
     it("forgets the records of a local database that was reset", async () => {
       store.add(["Note:1"]);
 
