@@ -16,20 +16,11 @@
  */
 
 import { Entity } from "../model/entity";
-import { TestBed, waitForAsync } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { EntitySchemaService } from "./entity-schema.service";
 import { DatabaseField } from "../database-field.decorator";
 import { DefaultDatatype } from "../default-datatype/default.datatype";
 import { EntitySchemaField } from "./entity-schema-field";
-import { ConfigurableEnumService } from "../../basic-datatypes/configurable-enum/configurable-enum.service";
-import { ConfigurableEnumDatatype } from "../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
-import { defaultInteractionTypes } from "../../config/default-config/default-interaction-types";
-import { SyncStateSubject } from "app/core/session/session-type";
-import { CurrentUserSubject } from "app/core/session/current-user-subject";
-import { entityRegistry, EntityRegistry } from "../database-entity.decorator";
-import { UserAdminService } from "app/core/user/user-admin-service/user-admin.service";
-import { FileService } from "app/features/file/file.service";
-import { of } from "rxjs";
 import { Logging } from "../../logging/logging.service";
 import { StringDatatype } from "../../basic-datatypes/string/string.datatype";
 import { DateDatatype } from "../../basic-datatypes/date/date.datatype";
@@ -175,156 +166,22 @@ describe("EntitySchemaService", () => {
     }
   });
 
+  it.each([
+    ["undefined", undefined],
+    ["an empty text", ""],
+  ])("keeps %s of a multi-value field empty in both formats", (_, value) => {
+    const schemaField: EntitySchemaField = {
+      dataType: "string",
+      isArray: true,
+    };
+
+    expect(service.valueToEntityFormat(value, schemaField)).toEqual([]);
+    expect(service.valueToDatabaseFormat(value, schemaField)).toBeUndefined();
+  });
+
   it("should throw an error if data type does not exist and failSilently is explicitly false", () => {
     expect(() =>
       service.getDatatypeOrDefault("invalidDataType", false),
     ).toThrowError();
   });
 });
-
-export function testDatatype<D extends DefaultDatatype>(
-  dataType: D | (new (params: any) => D),
-  objectValue,
-  databaseValue,
-  additionalSchemaFieldConfig?: any,
-  additionalProviders?: any[],
-) {
-  let entitySchemaService: EntitySchemaService;
-  let mockFileService: any;
-  describe("test datatype", () => {
-    mockFileService = {
-      uploadFile: vi.fn(),
-      loadFile: vi.fn(),
-      removeFile: vi.fn(),
-    };
-    mockFileService.loadFile.mockReturnValue(of("success"));
-    beforeEach(waitForAsync(() => {
-      additionalProviders = additionalProviders || [];
-      if (dataType instanceof DefaultDatatype) {
-        additionalProviders.push({
-          provide: DefaultDatatype,
-          useValue: dataType,
-          multi: true,
-        });
-      } else {
-        additionalProviders.push({
-          provide: DefaultDatatype,
-          useClass: dataType,
-          multi: true,
-        });
-      }
-
-      TestBed.configureTestingModule({
-        providers: [
-          EntitySchemaService,
-          ...additionalProviders,
-          SyncStateSubject,
-          CurrentUserSubject,
-          {
-            provide: EntityRegistry,
-            useValue: entityRegistry,
-          },
-          { provide: FileService, useValue: mockFileService },
-
-          UserAdminService,
-        ],
-      });
-
-      entitySchemaService = TestBed.inject(EntitySchemaService);
-    }));
-
-    class TestEntity extends Entity {
-      @DatabaseField({
-        dataType: (dataType as DefaultDatatype | typeof DefaultDatatype)
-          .dataType,
-        additional: additionalSchemaFieldConfig,
-      })
-      field;
-    }
-
-    it("should convert to database format", () => {
-      const entity = new TestEntity();
-      entity.field = objectValue;
-
-      const rawData =
-        entitySchemaService.transformEntityToDatabaseFormat(entity);
-      expect(rawData.field).toEqual(databaseValue);
-    });
-
-    it("should convert from database to entity format", () => {
-      const data = {
-        field: databaseValue,
-      };
-      const loadedEntity = new TestEntity();
-      entitySchemaService.loadDataIntoEntity(loadedEntity, data);
-
-      expect(loadedEntity.field).toEqual(objectValue);
-    });
-  });
-
-  describe("Schema transforms arrays", () => {
-    const schema: EntitySchemaField = {
-      dataType: "configurable-enum",
-      isArray: true,
-      additional: "test",
-    };
-    let entitySchemaService: EntitySchemaService;
-
-    beforeEach(waitForAsync(() => {
-      TestBed.configureTestingModule({
-        providers: [
-          EntitySchemaService,
-          // only the datatype these tests exercise, rather than a whole module - this
-          // block runs inside every spec calling testDatatype(), so importing
-          // MockedTestingModule here booted the AppModule in all of them
-          {
-            provide: DefaultDatatype,
-            useClass: ConfigurableEnumDatatype,
-            multi: true,
-          },
-          {
-            provide: ConfigurableEnumService,
-            useValue: { getEnumValues: () => defaultInteractionTypes },
-          },
-        ],
-      });
-      entitySchemaService = TestBed.inject(EntitySchemaService);
-    }));
-
-    it("should transform enums inside arrays", () => {
-      const value = defaultInteractionTypes.map(({ id }) => id);
-
-      const obj = entitySchemaService.valueToEntityFormat(value, schema, null);
-
-      expect(obj).toEqual(defaultInteractionTypes);
-
-      const db = entitySchemaService.valueToDatabaseFormat(obj, schema, null);
-
-      expect(db).toEqual(value);
-    });
-
-    it("should automatically wrap value into array (and transform to inner type) if not an array yet", () => {
-      const value = defaultInteractionTypes[1].id;
-
-      const obj = entitySchemaService.valueToEntityFormat(
-        value as any,
-        schema,
-        null,
-      );
-
-      expect(obj).toEqual([defaultInteractionTypes[1]]);
-    });
-
-    it("should transform empty values as an empty array", () => {
-      let obj = entitySchemaService.valueToEntityFormat(
-        undefined,
-        schema,
-        null,
-      );
-      expect(obj).toEqual([]);
-
-      obj = entitySchemaService.valueToEntityFormat("" as any, schema, null);
-      expect(obj).toEqual([]);
-    });
-  });
-}
