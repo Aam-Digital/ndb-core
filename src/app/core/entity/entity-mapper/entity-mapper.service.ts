@@ -268,7 +268,6 @@ export class EntityMapperService {
     entity: T,
     forceUpdate: boolean = false,
   ): Promise<any> {
-    this.assertSavable(entity);
     this.prepareForSaving([entity]);
     const rawData =
       this.entitySchemaService.transformEntityToDatabaseFormat(entity);
@@ -298,7 +297,6 @@ export class EntityMapperService {
       return [];
     }
 
-    entities.forEach((e) => this.assertSavable(e));
     this.prepareForSaving(entities);
 
     const entitiesByDatabase = new Map<string, Entity[]>();
@@ -374,9 +372,11 @@ export class EntityMapperService {
   }
 
   /**
-   * Check the permission to save each of the entities and set their metadata.
+   * Check that each of the entities can be saved, also by this user, and set their metadata.
    */
   private prepareForSaving(entities: Entity[]) {
+    entities.forEach((e) => this.assertSavable(e));
+
     // the server checks a new record as it is sent, so its metadata has to be set already
     // (e.g. for a rule on "created.by"), but an update based on the record before the change
     entities.filter((e) => e.isNew).forEach((e) => this.setEntityMetadata(e));
