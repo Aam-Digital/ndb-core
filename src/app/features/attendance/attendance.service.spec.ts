@@ -7,6 +7,7 @@ import { defaultInteractionTypes } from "#src/app/core/config/default-config/def
 import { Entity } from "#src/app/core/entity/model/entity";
 import { Note } from "#src/app/child-dev-project/notes/model/note";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
+import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { CurrentUserSubject } from "#src/app/core/session/current-user-subject";
 import { EventWithAttendance } from "./model/event-with-attendance";
 import { DatabaseIndexingService } from "#src/app/core/entity/database-indexing/database-indexing.service";
@@ -144,6 +145,10 @@ describe("AttendanceService", () => {
         { provide: EntityMapperService, useValue: mockEntityMapper },
         { provide: DatabaseIndexingService, useValue: mockDbIndexing },
         { provide: CurrentUserSubject, useValue: currentUserSubject },
+        {
+          provide: SessionSubject,
+          useValue: new BehaviorSubject({ entityId: "User:from-session" }),
+        },
         {
           provide: ConfigService,
           useValue: {
@@ -487,6 +492,22 @@ describe("AttendanceService", () => {
       const generatedEvent = findByActivity(result.allEvents, activity.getId());
       expect(generatedEvent.assignedUsers).toEqual([mockCurrentUser.getId()]);
     });
+
+    it.each([
+      { scenario: "loaded", profile: () => mockCurrentUser },
+      { scenario: "not loaded", profile: () => null },
+    ])(
+      "saves the user in the default author field of the event: profile $scenario",
+      async ({ profile }) => {
+        currentUserSubject.next(profile());
+
+        const event = await service.createEventForActivity(activity1, testDate);
+
+        expect((event.entity as Note).authors).toEqual([
+          profile()?.getId() ?? "User:from-session",
+        ]);
+      },
+    );
 
     it("sorts events: assigned to current user ranked higher, one-time events ranked highest", async () => {
       const assignedActivity = MockRecurringActivity.create("assigned");

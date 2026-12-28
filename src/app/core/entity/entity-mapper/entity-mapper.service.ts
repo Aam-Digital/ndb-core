@@ -269,8 +269,7 @@ export class EntityMapperService {
     forceUpdate: boolean = false,
   ): Promise<any> {
     this.assertSavable(entity);
-    this.assertPermission(entity);
-    this.setEntityMetadata(entity);
+    this.prepareForSaving([entity]);
     const rawData =
       this.entitySchemaService.transformEntityToDatabaseFormat(entity);
     const result = await this.dbResolver
@@ -300,8 +299,7 @@ export class EntityMapperService {
     }
 
     entities.forEach((e) => this.assertSavable(e));
-    entities.forEach((e) => this.assertPermission(e));
-    entities.forEach((e) => this.setEntityMetadata(e));
+    this.prepareForSaving(entities);
 
     const entitiesByDatabase = new Map<string, Entity[]>();
     entities.forEach((e) => {
@@ -375,6 +373,17 @@ export class EntityMapperService {
     }
   }
 
+  /**
+   * Check the permission to save each of the entities and set their metadata.
+   */
+  private prepareForSaving(entities: Entity[]) {
+    // the server checks a new record as it is sent, so its metadata has to be set already
+    // (e.g. for a rule on "created.by"), but an update based on the record before the change
+    entities.filter((e) => e.isNew).forEach((e) => this.setEntityMetadata(e));
+    entities.forEach((e) => this.assertPermission(e));
+    entities.filter((e) => !e.isNew).forEach((e) => this.setEntityMetadata(e));
+  }
+
   private assertPermission(entity: Entity, action?: EntityActionPermission) {
     if (!this.ability) {
       return;
@@ -388,7 +397,9 @@ export class EntityMapperService {
       return;
     }
     const checkedAction = action ?? (entity.isNew ? "create" : "update");
-    if (this.ability.cannot(checkedAction, entity)) {
+    // enforce the conditions of the rules also for "create", like the server does:
+    // a record it refuses would only be stored on this device
+    if (!this.ability.can(checkedAction, entity, undefined, true)) {
       throw new EntityPermissionError(
         checkedAction,
         entity.getId(),

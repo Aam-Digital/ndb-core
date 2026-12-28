@@ -18,6 +18,7 @@ import {
   AttendanceStatusType,
 } from "../../model/attendance-status";
 import { AttendanceItem } from "../../model/attendance-item";
+import { EntityPermissionError } from "#src/app/core/entity/entity-mapper/entity-permission-error";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { Logging } from "#src/app/core/logging/logging.service";
@@ -383,7 +384,11 @@ export class RollCallComponent {
           {
             text: $localize`Save`,
             click: (): boolean => {
-              void this.saveEvent().then(() => this.location.back());
+              void this.saveEvent().then((saved) => {
+                if (saved) {
+                  this.location.back();
+                }
+              });
               return true;
             },
           },
@@ -404,7 +409,10 @@ export class RollCallComponent {
     }
   }
 
-  async saveEvent() {
+  /**
+   * @returns whether there are no unsaved changes left
+   */
+  async saveEvent(): Promise<boolean> {
     const entity = this.event()?.entity;
     if (entity) {
       try {
@@ -415,11 +423,15 @@ export class RollCallComponent {
         Logging.warn("Could not save attendance event", e);
         this.confirmationDialog.getConfirmation(
           $localize`:Error message when saving failed:Error trying to save`,
-          $localize`An error occurred while saving the event. Please try again.`,
+          e instanceof EntityPermissionError
+            ? $localize`You do not have permission to save this event, so the attendance is not saved. Please contact your administrator.`
+            : $localize`An error occurred while saving the event. Please try again.`,
           OkButton,
         );
+        return false;
       }
     }
+    return true;
   }
 
   showDetails() {

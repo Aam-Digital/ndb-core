@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { RollCallComponent } from "./roll-call.component";
 import { TestEventEntity } from "#src/app/utils/test-utils/TestEventEntity";
@@ -7,6 +8,7 @@ import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configura
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { AttendanceItem } from "../../model/attendance-item";
 import { Entity } from "#src/app/core/entity/model/entity";
+import { EntityPermissionError } from "#src/app/core/entity/entity-mapper/entity-permission-error";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { Location } from "@angular/common";
 import { AttendanceService } from "../../attendance.service";
@@ -317,6 +319,49 @@ describe("RollCallComponent", () => {
 
     expect(saveSpy).toHaveBeenCalledWith(note);
   });
+
+  it.each([
+    { scenario: "saved", error: undefined, leaves: true },
+    {
+      scenario: "not permitted",
+      error: new EntityPermissionError("create", "Note:1", "Note"),
+      leaves: false,
+    },
+  ])(
+    "should only leave after choosing to save if the event was stored: $scenario",
+    async ({ error, leaves }) => {
+      const saveSpy = vi.spyOn(TestBed.inject(EntityMapperService), "save");
+      if (error) {
+        saveSpy.mockRejectedValue(error);
+      }
+      const back = vi
+        .spyOn(TestBed.inject(Location), "back")
+        .mockImplementation(() => {});
+      fixture.componentRef.setInput(
+        "eventEntity",
+        new EventWithAttendance(
+          new TestEventEntity(),
+          "attendance",
+          "date",
+          "relatesTo",
+          "authors",
+          undefined,
+        ),
+      );
+      await stabilize();
+      component.isDirty.set(true);
+
+      component.exit();
+      const dialog = TestBed.inject(ConfirmationDialogService)
+        .getConfirmation as Mock;
+      const [saveButton] = dialog.mock.calls[0][2];
+      saveButton.click();
+      await stabilize();
+
+      expect(back).toHaveBeenCalledTimes(leaves ? 1 : 0);
+      expect(component.isDirty()).toBe(!leaves);
+    },
+  );
 
   it("should navigate back to overview when finish is called", () => {
     const location = TestBed.inject(Location);
