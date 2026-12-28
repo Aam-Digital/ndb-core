@@ -5,6 +5,7 @@ import { EntitySchema } from "../schema/entity-schema";
 import { EntitySchemaField } from "../schema/entity-schema-field";
 import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import { Logging } from "../../logging/logging.service";
+import { EntityRegistry } from "../database-entity.decorator";
 
 /**
  * A related entity that could not be found in the database is represented by
@@ -71,6 +72,7 @@ interface ResolveContext extends ResolveRelationsOptions {
 })
 export class EntityRelationResolverService {
   private readonly entityMapper = inject(EntityMapperService);
+  private readonly entityRegistry = inject(EntityRegistry);
 
   /**
    * Resolve entity-reference fields within the given record (or array of records).
@@ -241,7 +243,9 @@ export class EntityRelationResolverService {
   ): string | undefined {
     const typeFromId = Entity.extractTypeFromId(id);
     if (typeFromId) {
-      return typeFromId;
+      // some prefixes are not entity types, e.g. the `PublicForm:<id>` author
+      // of a public-form submission (see UpdateMetadata.by)
+      return this.entityRegistry.has(typeFromId) ? typeFromId : undefined;
     }
 
     const { additional } = fieldSchema;
