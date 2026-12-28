@@ -1,5 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
+import { EntityPermissionError } from "../../entity/entity-mapper/entity-permission-error";
+import { Logging } from "../../logging/logging.service";
 import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
 import { Entity } from "../../entity/model/entity";
 import { AlertService } from "app/core/alerts/alert.service";
@@ -24,12 +26,24 @@ export class DuplicateRecordService {
     const entities = Array.isArray(sourceData) ? sourceData : [sourceData];
     const duplicateData = this.clone(entities);
 
-    if (duplicateData.length > 1) {
-      await this.saveAsBulkOperation(duplicateData);
-    } else {
-      // A single record can be duplicated where no list of this type is displayed
-      // (details page, dialog), so nothing would ever complete a bulk operation.
-      await this.entityMapperService.saveAll(duplicateData);
+    try {
+      if (duplicateData.length > 1) {
+        await this.saveAsBulkOperation(duplicateData);
+      } else {
+        // A single record can be duplicated where no list of this type is displayed
+        // (details page, dialog), so nothing would ever complete a bulk operation.
+        await this.entityMapperService.saveAll(duplicateData);
+      }
+    } catch (err) {
+      if (!(err instanceof EntityPermissionError)) {
+        throw err;
+      }
+      // the action is offered without checking the conditions of the user's permission rules
+      Logging.debug("User may not create the duplicated records", err);
+      this.alertService.addDanger(
+        $localize`You do not have permission to create this copy, so nothing was duplicated.`,
+      );
+      return false;
     }
 
     this.alertService.addInfo(this.generateSuccessMessage(entities));
