@@ -11,6 +11,7 @@ import { RefusedRecordsStore } from "#src/app/core/database/refused-records.stor
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FormDialogService } from "#src/app/core/form-dialog/form-dialog.service";
+import { Logging } from "#src/app/core/logging/logging.service";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { environment } from "../../../../../environments/environment";
@@ -66,7 +67,15 @@ export class RefusedRecordsDialogComponent {
   async copyDetails() {
     const details = await this.collectDetails();
 
-    if (this.clipboard.copy(JSON.stringify(details, null, 2))) {
+    let copied = false;
+    try {
+      copied = this.clipboard.copy(JSON.stringify(details, null, 2));
+    } catch (err) {
+      // a browser can also refuse by throwing an error
+      Logging.debug("Could not copy the details of refused records", err);
+    }
+
+    if (copied) {
       this.alertService.addInfo(
         $localize`Details copied. They contain all data of the records, so please only send them to your user support.`,
       );

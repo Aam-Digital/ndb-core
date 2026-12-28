@@ -107,8 +107,16 @@ describe("RefusedRecordsDialogComponent", () => {
     expect(alerts.addInfo).toHaveBeenCalledOnce();
   });
 
-  it("warns if the browser refuses to copy", async () => {
-    clipboard.copy.mockReturnValue(false);
+  it.each([
+    { scenario: "returning false", copy: () => false },
+    {
+      scenario: "throwing an error",
+      copy: () => {
+        throw new Error("not allowed");
+      },
+    },
+  ])("warns if the browser refuses to copy by $scenario", async ({ copy }) => {
+    clipboard.copy.mockImplementation(copy);
 
     await component.copyDetails();
 

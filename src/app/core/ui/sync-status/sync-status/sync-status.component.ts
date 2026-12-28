@@ -65,9 +65,7 @@ export class SyncStatusComponent {
 
   private readonly informAboutRefusedRecords = effect(() => {
     if (this.refusedRecords.hasUnseen()) {
-      untracked(() => this.showRefusedRecords()).catch((err) =>
-        Logging.warn("Could not show the refused records", err),
-      );
+      untracked(() => void this.showRefusedRecords());
     }
   });
 
@@ -109,6 +107,14 @@ export class SyncStatusComponent {
 
   async showRefusedRecords() {
     this.refusedRecords.markAsSeen();
+    try {
+      await this.openRefusedRecordsDialog();
+    } catch (err) {
+      Logging.warn("Could not show the refused records", err);
+    }
+  }
+
+  private async openRefusedRecordsDialog() {
     const { RefusedRecordsDialogComponent } =
       await import("../refused-records-dialog/refused-records-dialog.component");
 
