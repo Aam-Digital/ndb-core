@@ -1,7 +1,35 @@
-@for (filter of filterSelections(); track filter.name) {
+@for (filter of visibleFilters(); track filter.name) {
   <ng-container
     *ngComponentOutlet="filter.component; inputs: { filterConfig: filter }"
   />
+}
+@if (showAdditionalFiltersToggle()) {
+  <div
+    class="additional-filters"
+    [class.expanded]="additionalFiltersExpanded()"
+    [hidden]="!additionalFiltersExpanded()"
+  >
+    @for (filter of additionalFilters(); track filter.name) {
+      <ng-container
+        *ngComponentOutlet="filter.component; inputs: { filterConfig: filter }"
+      />
+    }
+  </div>
+  <button
+    mat-stroked-button
+    type="button"
+    class="additional-filters-toggle"
+    [attr.aria-expanded]="additionalFiltersExpanded()"
+    (click)="toggleAdditionalFilters()"
+  >
+    @if (additionalFiltersExpanded()) {
+      <span i18n="Button to collapse additional filter options">Show Less</span>
+    } @else {
+      <span i18n="Button to expand additional filter options"
+        >Filter Options</span
+      >
+    }
+  </button>
 }
 @if (showClearButton()) {
   <div class="align-center flex-row gap-regular">
