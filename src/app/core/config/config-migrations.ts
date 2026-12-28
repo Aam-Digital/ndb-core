@@ -8,6 +8,9 @@
 import { ConfigMigration } from "./config-migration";
 import { normalizeEnumAdditional } from "../basic-datatypes/configurable-enum/configurable-enum.types";
 
+/** {@link ConfigurableEnumDatatype.dataType}, as a literal because this file stays Angular-free */
+const CONFIGURABLE_ENUM = "configurable-enum";
+
 /**
  * Dashboard widgets that used to implicitly count / list "Child" records if no entity type was configured.
  */
@@ -37,7 +40,11 @@ const migrateEnumDisplayFullLengthOptionLabel: ConfigMigration = (
   configPart,
 ) => {
   const displayFullLengthOptionLabel = configPart?.displayFullLengthOptionLabel;
-  if (displayFullLengthOptionLabel === undefined) {
+  if (
+    displayFullLengthOptionLabel === undefined ||
+    // the old field editor saved the setting on every field, whatever its type
+    configPart.dataType !== CONFIGURABLE_ENUM
+  ) {
     return configPart;
   }
 

@@ -381,6 +381,11 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
     ];
   }
 
+  /**
+   * A public form has the room to show the full labels of its dropdown options,
+   * so it does that by default, whatever the fields themselves configure
+   * (see {@link ConfigurableEnumAdditional}).
+   */
   private applyDefaultPublicFormFieldDisplaySettings(
     formConfig: PublicFormEntityFormConfig,
   ): PublicFormEntityFormConfig {
@@ -422,10 +427,7 @@ export class PublicFormComponent<E extends Entity> implements OnInit {
     return formConfig;
   }
 
-  /**
-   * A public form has the room to show the full labels of its dropdown options,
-   * which the fields themselves configure (see {@link ConfigurableEnumAdditional}).
-   */
+  /** the schema of a record type, if it is one that exists */
   private schemaOf(entityType: string) {
     return this.entities.has(entityType)
       ? this.entities.get(entityType).schema
