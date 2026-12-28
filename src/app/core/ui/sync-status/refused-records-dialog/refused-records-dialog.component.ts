@@ -4,6 +4,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatDialogModule } from "@angular/material/dialog";
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { EntityBlockComponent } from "#src/app/core/basic-datatypes/entity/entity-block/entity-block.component";
+import { loadLinkedRecords } from "#src/app/core/basic-datatypes/entity/load-linked-records";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { RefusedRecordsStore } from "#src/app/core/database/refused-records.store";
@@ -48,15 +49,9 @@ export class RefusedRecordsDialogComponent {
   readonly readableRecords = resource({
     params: () => this.recordIds(),
     loader: async ({ params: ids }) => {
-      const results = await Promise.allSettled(
-        ids.map((id) =>
-          this.entityMapper.load(Entity.extractTypeFromId(id), id),
-        ),
-      );
+      const records = await loadLinkedRecords(this.entityMapper, ids);
       return new Map(
-        results
-          .filter((result) => result.status === "fulfilled")
-          .map((result) => result.value)
+        records
           .filter((entity) => this.ability.can("read", entity))
           .map((entity) => [entity.getId(), entity]),
       );
@@ -68,32 +63,10 @@ export class RefusedRecordsDialogComponent {
     this.formDialog.openView(entity);
   }
 
-  /**
-   * Copy the records as stored on this device,
-   * with what is needed to compare them to the permission rules.
-   */
   async copyDetails() {
-    const db = this.dbResolver.getDatabase();
-    const records = await Promise.all(
-      this.recordIds().map((id) =>
-        db.get(id).catch((err) => ({ _id: id, error: err?.message })),
-      ),
-    );
-    const { id, entityId, roles } = this.sessionInfo.value ?? {};
+    const details = await this.collectDetails();
 
-    const copied = this.clipboard.copy(
-      JSON.stringify(
-        {
-          user: { id, entityId, roles },
-          appVersion: environment.appVersion,
-          timestamp: new Date().toISOString(),
-          records,
-        },
-        null,
-        2,
-      ),
-    );
-    if (copied) {
+    if (this.clipboard.copy(JSON.stringify(details, null, 2))) {
       this.alertService.addInfo(
         $localize`Details copied. They contain all data of the records, so please only send them to your user support.`,
       );
@@ -102,5 +75,26 @@ export class RefusedRecordsDialogComponent {
         $localize`The details could not be copied. Please try again.`,
       );
     }
+  }
+
+  /**
+   * The records as stored on this device,
+   * with what is needed to compare them to the permission rules.
+   */
+  private async collectDetails() {
+    const db = this.dbResolver.getDatabase();
+    const records = await Promise.all(
+      this.recordIds().map((id) =>
+        db.get(id).catch((err) => ({ _id: id, error: err?.message })),
+      ),
+    );
+    const { id, entityId, roles } = this.sessionInfo.value ?? {};
+
+    return {
+      user: { id, entityId, roles },
+      appVersion: environment.appVersion,
+      timestamp: new Date().toISOString(),
+      records,
+    };
   }
 }
