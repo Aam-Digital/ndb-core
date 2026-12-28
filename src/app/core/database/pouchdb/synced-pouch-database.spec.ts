@@ -1,3 +1,4 @@
+import { TestBed } from "@angular/core/testing";
 import type { Mock } from "vitest";
 
 import { PouchDatabase } from "./pouch-database";
@@ -10,6 +11,8 @@ import { Subject } from "rxjs";
 import { SyncState } from "../../session/session-states/sync-state.enum";
 import { SyncedPouchDatabase, SyncFailedError } from "./synced-pouch-database";
 import { NotAvailableOfflineError } from "../../session/not-available-offline.error";
+import { MemoryPouchDatabase } from "./memory-pouch-database";
+import { RefusedRecordsStore } from "../refused-records.store";
 import { Logging } from "../../logging/logging.service";
 import { isKnownMultiTabDatabaseCorruption } from "./pouchdb-corruption-recovery.service";
 
@@ -498,6 +501,125 @@ describe("SyncedPouchDatabase", () => {
       }),
     );
     expect(JSON.stringify(warnSpy.mock.calls)).not.toContain("Note:1");
+  });
+
+  describe("records refused by the server", () => {
+    const DB_NAME = "refused-records-test-db";
+    let store: RefusedRecordsStore;
+    let localDb: PouchDB.Database;
+    let remoteDb: PouchDB.Database;
+    let refusedByServer: string[];
+
+    function createMemoryDb(name: string): PouchDB.Database {
+      const db = new MemoryPouchDatabase(name, new SyncStateSubject());
+      db.init();
+      return db.getPouchDB();
+    }
+
+    beforeEach(async () => {
+      vi.spyOn(Logging, "warn").mockImplementation(() => {});
+      store = TestBed.inject(RefusedRecordsStore);
+      store.load(DB_NAME);
+      service = new SyncedPouchDatabase(
+        DB_NAME,
+        mockAuthService,
+        mockSyncStateSubject,
+        mockNavigator,
+        loginState,
+        undefined,
+        undefined,
+        undefined,
+        store,
+      );
+
+      localDb = createMemoryDb(DB_NAME);
+      remoteDb = createMemoryDb(DB_NAME + "-remote");
+      service["pouchDB"] = localDb;
+      vi.spyOn(service, "getPouchDBOnceReady").mockResolvedValue(localDb);
+      vi.spyOn(service["remoteDatabase"], "getPouchDB").mockReturnValue(
+        remoteDb,
+      );
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue([]);
+
+      refusedByServer = [];
+      const writeDocs = remoteDb.bulkDocs.bind(remoteDb);
+      vi.spyOn(remoteDb, "bulkDocs").mockImplementation((async (
+        { docs }: { docs: { _id: string }[] },
+        options: PouchDB.Core.BulkDocsOptions,
+      ) => {
+        const isRefused = (doc: { _id: string }) =>
+          refusedByServer.includes(doc._id);
+        await writeDocs(
+          docs.filter((doc) => !isRefused(doc)),
+          options,
+        );
+        return docs
+          .filter(isRefused)
+          .map((doc) => ({ id: doc._id, error: true, name: "forbidden" }));
+      }) as any);
+    });
+
+    afterEach(async () => {
+      store.clear();
+      await localDb.destroy();
+      await remoteDb.destroy();
+    });
+
+    it("remembers them beyond the next sync and session, until the server accepts them", async () => {
+      await localDb.bulkDocs([{ _id: "Note:1" }, { _id: "Note:2" }]);
+      refusedByServer = ["Note:1"];
+      await service.sync();
+      expect(store.ids()).toEqual(["Note:1"]);
+      expect(store.hasUnseen()).toBe(true);
+
+      await service.sync();
+      store.load(DB_NAME);
+      expect(store.ids()).toEqual(["Note:1"]);
+      expect(store.hasUnseen()).toBe(false);
+
+      refusedByServer = [];
+      const { _rev } = await localDb.get("Note:1");
+      await localDb.put({ _id: "Note:1", _rev, fixed: true } as any);
+      await service.sync();
+      expect(store.ids()).toEqual([]);
+    });
+
+    it("finds records refused before this was tracked with a full re-sync", async () => {
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+      await service.sync();
+      store.clear();
+
+      await service.sync();
+      expect(store.ids()).toEqual([]);
+
+      await service.resetSync();
+      expect(store.ids()).toEqual(["Note:1"]);
+    });
+
+    it("forgets a record that was deleted on this device", async () => {
+      const { rev } = await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+      await service.sync();
+
+      await localDb.remove("Note:1", rev);
+      store.hasUnseen.set(false);
+      await service.sync();
+
+      expect(store.ids()).toEqual([]);
+      expect(store.hasUnseen()).toBe(false);
+    });
+
+    it("forgets the records of a local database that was reset", async () => {
+      store.update(["Note:1"], []);
+
+      await service.sync();
+
+      expect(store.ids()).toEqual([]);
+    });
   });
 
   describe("destroy", () => {

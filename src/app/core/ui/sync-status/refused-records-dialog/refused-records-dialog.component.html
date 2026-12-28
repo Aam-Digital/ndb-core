@@ -1,0 +1,45 @@
+<h1 mat-dialog-title>
+  <ng-container i18n>Changes not accepted by the server</ng-container>
+  <app-dialog-close mat-dialog-close></app-dialog-close>
+</h1>
+
+<mat-dialog-content>
+  <p i18n>
+    Your permissions do not allow the latest changes to the following records.
+    The changes are only stored on this device and other users cannot see them.
+  </p>
+  <p i18n>
+    Please copy the details and send them to your user support. Do not reset the
+    application or clear your browser data until this is solved, because the
+    changes would be lost.
+  </p>
+
+  @for (id of recordIds(); track id) {
+    <div class="flex-row gap-regular align-center record">
+      <app-entity-block
+        class="flex-grow"
+        [entityId]="id"
+        [linkDisabled]="true"
+        [showEntityId]="true"
+      ></app-entity-block>
+      @if (readableRecords.value().get(id); as entity) {
+        <button mat-stroked-button (click)="open(entity)" i18n>Open</button>
+      }
+    </div>
+  } @empty {
+    <p i18n>All changes have been accepted by the server now.</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <button
+    mat-raised-button
+    color="accent"
+    [disabled]="recordIds().length === 0"
+    (click)="copyDetails()"
+    i18n
+  >
+    Copy details for support
+  </button>
+  <button mat-stroked-button mat-dialog-close i18n>Close</button>
+</mat-dialog-actions>

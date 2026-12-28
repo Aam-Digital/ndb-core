@@ -1,0 +1,74 @@
+import { inject, Injectable, signal } from "@angular/core";
+import { LOCAL_STORAGE_TOKEN } from "#src/app/utils/di-tokens";
+import { Logging } from "../logging/logging.service";
+
+/**
+ * The records of which the server refused the latest local change (missing permissions),
+ * so that the change only exists on this device.
+ *
+ * The server's answer is only received once, as the sync does not send the same change again.
+ * Therefore the ids are kept in the localStorage, separately for each local database.
+ */
+@Injectable({ providedIn: "root" })
+export class RefusedRecordsStore {
+  static readonly STORAGE_KEY_PREFIX = "REFUSED_RECORDS_";
+
+  private readonly localStorage = inject(LOCAL_STORAGE_TOKEN);
+  private storageKey?: string;
+
+  private readonly _ids = signal<string[]>([]);
+  readonly ids = this._ids.asReadonly();
+
+  /** Whether changes were refused that the user has not been informed about yet. */
+  readonly hasUnseen = signal(false);
+
+  /**
+   * Switch to the refused records of the given local database.
+   */
+  load(dbName: string) {
+    this.storageKey = RefusedRecordsStore.STORAGE_KEY_PREFIX + dbName;
+    this.hasUnseen.set(false);
+    this._ids.set(this.readStoredIds());
+  }
+
+  /**
+   * @param refused ids of records of which the server refused a change
+   * @param resolved ids of records that are no longer refused (or no longer exist on this device)
+   */
+  update(refused: string[], resolved: string[]) {
+    const remaining = this._ids().filter((id) => !resolved.includes(id));
+    if (refused.length === 0 && remaining.length === this._ids().length) {
+      return;
+    }
+    this.store([...new Set([...remaining, ...refused])]);
+    if (refused.length > 0) {
+      this.hasUnseen.set(true);
+    }
+  }
+
+  clear() {
+    this.hasUnseen.set(false);
+    this.store([]);
+  }
+
+  private store(ids: string[]) {
+    this._ids.set(ids);
+    if (!this.storageKey) {
+      return;
+    }
+    if (ids.length > 0) {
+      this.localStorage.setItem(this.storageKey, JSON.stringify(ids));
+    } else {
+      this.localStorage.removeItem(this.storageKey);
+    }
+  }
+
+  private readStoredIds(): string[] {
+    try {
+      return JSON.parse(this.localStorage.getItem(this.storageKey)) ?? [];
+    } catch (err) {
+      Logging.debug("Could not parse the stored refused records", err);
+      return [];
+    }
+  }
+}

@@ -19,7 +19,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  untracked,
 } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { SyncState } from "../../../session/session-states/sync-state.enum";
@@ -29,20 +31,45 @@ import { BackgroundProcessState } from "../background-process-state.interface";
 import { debounceTime } from "rxjs/operators";
 import { BackgroundProcessingIndicatorComponent } from "../background-processing-indicator/background-processing-indicator.component";
 import { SyncStateSubject, SessionType } from "../../../session/session-type";
+import { MatButtonModule } from "@angular/material/button";
+import { MatDialog, MatDialogRef } from "@angular/material/dialog";
+import { MatTooltipModule } from "@angular/material/tooltip";
+import { FaDynamicIconComponent } from "../../../common-components/fa-dynamic-icon/fa-dynamic-icon.component";
+import { RefusedRecordsStore } from "../../../database/refused-records.store";
+import { Logging } from "../../../logging/logging.service";
 
 /**
  * A small indicator component that displays an icon when there is currently synchronization
  * with the remote server going on in the background.
+ *
+ * Also informs the user about changes that the server refused.
  */
 @Component({
   selector: "app-sync-status",
   templateUrl: "./sync-status.component.html",
-  imports: [BackgroundProcessingIndicatorComponent],
+  imports: [
+    BackgroundProcessingIndicatorComponent,
+    FaDynamicIconComponent,
+    MatButtonModule,
+    MatTooltipModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SyncStatusComponent {
   private readonly syncStateSubject = inject(SyncStateSubject);
   private readonly dbIndexingService = inject(DatabaseIndexingService);
+  private readonly dialog = inject(MatDialog);
+  protected readonly refusedRecords = inject(RefusedRecordsStore);
+
+  private refusedRecordsDialog?: MatDialogRef<unknown>;
+
+  private readonly informAboutRefusedRecords = effect(() => {
+    if (this.refusedRecords.hasUnseen()) {
+      untracked(() => this.showRefusedRecords()).catch((err) =>
+        Logging.warn("Could not show the refused records", err),
+      );
+    }
+  });
 
   private readonly syncState = toSignal(this.syncStateSubject, {
     initialValue: this.syncStateSubject.value,
@@ -79,4 +106,22 @@ export class SyncStatusComponent {
     toObservable(this.currentProcesses).pipe(debounceTime(1000)),
     { initialValue: [] as BackgroundProcessState[] },
   );
+
+  async showRefusedRecords() {
+    this.refusedRecords.hasUnseen.set(false);
+    const { RefusedRecordsDialogComponent } =
+      await import("../refused-records-dialog/refused-records-dialog.component");
+
+    if (this.refusedRecordsDialog) {
+      // already open and updates its list itself
+      return;
+    }
+    this.refusedRecordsDialog = this.dialog.open(
+      RefusedRecordsDialogComponent,
+      { maxWidth: "600px" },
+    );
+    this.refusedRecordsDialog
+      .afterClosed()
+      .subscribe(() => (this.refusedRecordsDialog = undefined));
+  }
 }
