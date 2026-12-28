@@ -23,9 +23,11 @@ import { MatButtonModule } from "@angular/material/button";
 import { DateRangeFilterConfigOption } from "../../../../entity-list/EntityListConfig";
 import { FormsModule } from "@angular/forms";
 import { dateToString } from "../../../../../utils/utils";
-import { DateFilter } from "app/core/filter/filters/dateFilter";
 import { calculateDateRange, DateRangeOption } from "./date-range-utils";
 import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
+import { DatePipe } from "@angular/common";
+import { DateRangeHistoryService } from "../date-range-history.service";
+import { RecentDateRange } from "../recent-date-ranges";
 
 export const defaultDateFilters: DateRangeFilterConfigOption[] = [
   {
@@ -89,7 +91,13 @@ export class RangePreviewStrategy extends DefaultMatCalendarRangeStrategy<Date> 
       useClass: RangePreviewStrategy,
     },
   ],
-  imports: [MatDialogModule, MatButtonModule, MatDatepickerModule, FormsModule],
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatDatepickerModule,
+    FormsModule,
+    DatePipe,
+  ],
 })
 export class DateRangeFilterPanelComponent {
   readonly emptyFilterOptionKey = EMPTY_FILTER_OPTION_KEY;
@@ -111,6 +119,10 @@ export class DateRangeFilterPanelComponent {
     inject<MatDialogRef<DateRangeFilterPanelComponent>>(MatDialogRef);
 
   readonly showAllOption = !this.data?.hideAllOption;
+  private readonly dateRangeHistory = inject(DateRangeHistoryService);
+  readonly recentRanges = computed(() =>
+    this.showAllOption ? this.dateRangeHistory.getRecentRanges() : [],
+  );
 
   selectedRangeValue = signal<DateRange<Date>>(
     this.showAllOption
@@ -161,6 +173,22 @@ export class DateRangeFilterPanelComponent {
     this.comparisonRange.set(this.highlightRange);
   }
 
+  selectRecentRange(range: RecentDateRange): void {
+    if (!this.showAllOption) {
+      return;
+    }
+
+    this.applyCustomRange([range.start, range.end]);
+  }
+
+  private applyCustomRange(values: string[]): void {
+    if (this.showAllOption) {
+      this.dateRangeHistory.remember(values);
+    }
+    this.selectedOptionValues.set(values);
+    this.dialogRef.close({ selectedOptionValues: values });
+  }
+
   selectRangeAndClose(index: number | "all" | "empty"): void {
     let result: string[] = [];
     if (typeof index === "number") {
@@ -185,7 +213,7 @@ export class DateRangeFilterPanelComponent {
     this.dialogRef.close({ selectedOptionValues: result });
   }
 
-  selectedRangeChange(selectedDate: Date) {
+  selectedRangeChange(selectedDate: Date): void {
     const current = this.selectedRangeValue();
     if (!current?.start || current?.end) {
       this.selectedRangeValue.set(new DateRange(selectedDate, null));
@@ -195,8 +223,7 @@ export class DateRangeFilterPanelComponent {
         start < selectedDate
           ? [dateToString(start), dateToString(selectedDate)]
           : [dateToString(selectedDate), dateToString(start)];
-      this.selectedOptionValues.set(resultValues);
-      this.dialogRef.close({ selectedOptionValues: resultValues });
+      this.applyCustomRange(resultValues);
     }
   }
 }

@@ -10,6 +10,7 @@
       [comparisonEnd]="comparisonRange().end"
     >
     </mat-calendar>
+
     <div class="panel">
       @if (!showAllOption) {
         <button
@@ -23,6 +24,7 @@
           Save without end date
         </button>
       }
+
       <button
         class="button"
         mat-button
@@ -36,6 +38,7 @@
           no date defined
         </span>
       </button>
+
       @if (showAllOption) {
         <button
           class="button"
@@ -51,6 +54,7 @@
           >
         </button>
       }
+
       @for (
         item of rangeOptions();
         track item;
@@ -67,6 +71,28 @@
         >
           {{ item.label }}
         </button>
+      }
+
+      @if (showAllOption && recentRanges().length > 0) {
+        <div class="recent-ranges">
+          <h4 i18n="Date range filter history heading">Recently used ranges</h4>
+
+          @for (range of recentRanges(); track range.start + ":" + range.end) {
+            <button
+              class="button"
+              mat-button
+              color="primary"
+              (click)="selectRecentRange(range)"
+              [class.selected-option]="
+                selectedOptionValues()[0] === range.start &&
+                selectedOptionValues()[1] === range.end
+              "
+            >
+              {{ range.start | date: "shortDate" }} –
+              {{ range.end | date: "shortDate" }}
+            </button>
+          }
+        </div>
       }
     </div>
   </div>
