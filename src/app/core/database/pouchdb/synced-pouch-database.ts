@@ -413,6 +413,34 @@ export class SyncedPouchDatabase extends PouchDatabase {
     return purged;
   }
 
+  override async findUnsentIds(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const localDb = await this.getPouchDBOnceReady();
+    const { rows } = await localDb.allDocs({
+      keys: ids,
+      include_docs: true,
+      conflicts: true,
+    });
+    const localRevs: Record<string, string[]> = {};
+    for (const row of rows) {
+      if ("error" in row || row.value.deleted) {
+        continue;
+      }
+      localRevs[row.id] = [row.value.rev, ...(row.doc._conflicts ?? [])];
+    }
+    if (Object.keys(localRevs).length === 0) {
+      return [];
+    }
+
+    const missingOnServer = await this.remoteDatabase
+      .getPouchDB()
+      .revsDiff(localRevs);
+    return Object.keys(missingOnServer);
+  }
+
   override async put(object: any, forceOverwrite = false): Promise<any> {
     try {
       return await super.put(object, forceOverwrite);
@@ -460,6 +488,8 @@ export class SyncedPouchDatabase extends PouchDatabase {
    * removed rather than a count of what the server reported. That is the
    * expected outcome of a change of permissions, so it is not reported to
    * remote monitoring; only a failed purge is.
+   *
+   * Documents with a change that never reached the server are kept, as this device has the only copy.
    */
   private async purgeDocsWithLostPermissions(): Promise<void> {
     const reportedIds = this.remoteDatabase
@@ -486,7 +516,18 @@ export class SyncedPouchDatabase extends PouchDatabase {
     let notPresentLocally = 0;
     let firstError: unknown;
 
-    for (const _id of reportedIds) {
+    let unsentIds: string[] = [];
+    let idsToPurge = reportedIds;
+    try {
+      unsentIds = await this.findUnsentIds(reportedIds);
+      idsToPurge = reportedIds.filter((id) => !unsentIds.includes(id));
+    } catch (err) {
+      failedIds.push(...reportedIds);
+      idsToPurge = [];
+      firstError = err;
+    }
+
+    for (const _id of idsToPurge) {
       try {
         if (await this.purge(_id)) {
           purgedIds.push(_id);
@@ -503,13 +544,13 @@ export class SyncedPouchDatabase extends PouchDatabase {
       db: this.dbName,
       purged: purgedIds.length,
       notPresentLocally,
+      keptAsUnsent: unsentIds.length,
       failed: failedIds.length,
       reportedByServer: reportedIds.length,
     };
 
     if (purgedIds.length > 0) {
-      // expected after a change of permissions: the user can no longer read these docs,
-      // so local changes to them could not have been synced anyway
+      // expected after a change of permissions: the user can no longer read these docs
       Logging.debug(
         "sync: purged local docs that the server reported as no longer permitted",
         {

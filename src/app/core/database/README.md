@@ -99,6 +99,10 @@ The sync itself still succeeds, but the change then only exists on this device.
 `SyncedPouchDatabase` keeps the ids of such records in the `RefusedRecordsStore` until the server accepts the record or it is removed from the device.
 `SyncStatusComponent` opens a dialog listing them, which stays available through a warning icon next to the sync icon.
 
+After a change of permissions, records that the user may not read anymore are purged from the device.
+Records with a change that never reached the server are excluded from this (`findUnsentIds()`), as the device has the only copy.
+This does not apply to the legacy `idb` adapter, where the whole local database is deleted instead.
+
 PouchDB does not send a refused change again, so records refused before the app kept track of them are only found by a full re-sync ("Manually trigger re-sync" in the menu of the sync icon).
 
 ## Key files

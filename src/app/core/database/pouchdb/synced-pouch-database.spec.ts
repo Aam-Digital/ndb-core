@@ -547,13 +547,13 @@ describe("SyncedPouchDatabase", () => {
       refusedByServer = [];
       const writeDocs = remoteDb.bulkDocs.bind(remoteDb);
       vi.spyOn(remoteDb, "bulkDocs").mockImplementation((async (
-        { docs }: { docs: { _id: string }[] },
+        { docs, ...request }: { docs: { _id: string }[] },
         options: PouchDB.Core.BulkDocsOptions,
       ) => {
         const isRefused = (doc: { _id: string }) =>
           refusedByServer.includes(doc._id);
         await writeDocs(
-          docs.filter((doc) => !isRefused(doc)),
+          { ...request, docs: docs.filter((doc) => !isRefused(doc)) } as any,
           options,
         );
         return docs
@@ -611,6 +611,31 @@ describe("SyncedPouchDatabase", () => {
 
       expect(store.ids()).toEqual([]);
       expect(store.hasUnseen()).toBe(false);
+    });
+
+    it("does not purge a refused change if the server reports that the user may not read the record", async () => {
+      await localDb.bulkDocs([
+        { _id: "Note:accepted" },
+        { _id: "Note:edited" },
+      ] as any[]);
+      await service.sync();
+
+      const { _rev } = await localDb.get("Note:edited");
+      await localDb.bulkDocs([
+        { _id: "Note:edited", _rev, subject: "changed" },
+        { _id: "Note:new" },
+      ] as any[]);
+      refusedByServer = ["Note:edited", "Note:new"];
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue(["Note:accepted", "Note:edited", "Note:new"]);
+      const purgeSpy = vi.spyOn(service, "purge").mockResolvedValue(true);
+
+      await service.sync();
+
+      expect(purgeSpy.mock.calls).toEqual([["Note:accepted"]]);
+      expect(store.ids()).toEqual(["Note:edited", "Note:new"]);
     });
 
     it("keeps what another tab stored about refused records meanwhile", async () => {
@@ -702,6 +727,7 @@ describe("SyncedPouchDatabase", () => {
         mockLocalDb as any,
       );
       purgeSpy = vi.spyOn(service, "purge").mockResolvedValue(true);
+      vi.spyOn(service, "findUnsentIds").mockResolvedValue([]);
     });
 
     it("should purge local docs reported in lostPermissions after sync", async () => {

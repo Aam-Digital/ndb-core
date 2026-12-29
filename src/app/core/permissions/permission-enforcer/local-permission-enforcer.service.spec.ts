@@ -31,6 +31,7 @@ describe("LocalPermissionEnforcerService", () => {
   let resetSyncSpy: Mock;
   let mockDb: {
     purge: Mock;
+    findUnsentIds: Mock;
   };
   let isIndexedDbAdapterSpy: Mock;
 
@@ -60,7 +61,10 @@ describe("LocalPermissionEnforcerService", () => {
     resetSyncSpy = vi
       .spyOn(dbResolver, "resetSync")
       .mockResolvedValue(undefined);
-    mockDb = { purge: vi.fn().mockResolvedValue(true) };
+    mockDb = {
+      purge: vi.fn().mockResolvedValue(true),
+      findUnsentIds: vi.fn().mockResolvedValue([]),
+    };
     dbResolver.getDatabase = () => mockDb as any;
     // Default to indexeddb adapter for tests unless overridden
     dbResolver.isIndexedDbAdapterSupported = () => true;
@@ -207,6 +211,32 @@ describe("LocalPermissionEnforcerService", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("should keep inaccessible entities with changes that never reached the server", async () => {
+      const sent = new TestEntity();
+      const unsent = new TestEntity();
+      await entityMapper.saveAll([sent, unsent]);
+      mockDb.findUnsentIds.mockResolvedValue([unsent.getId()]);
+
+      updateRulesAndTriggerEnforcer(userRules);
+
+      await vi.waitFor(() =>
+        expect(service.getLastEnforcedRules()).toEqual(userRules),
+      );
+      expect(mockDb.purge).toHaveBeenCalledWith(sent.getId());
+      expect(mockDb.purge).not.toHaveBeenCalledWith(unsent.getId());
+    });
+
+    it("should purge nothing and retry with the next check if it is unknown what reached the server", async () => {
+      await entityMapper.save(new TestEntity());
+      mockDb.findUnsentIds.mockRejectedValue(new Error("offline"));
+
+      updateRulesAndTriggerEnforcer(userRules);
+
+      await vi.waitFor(() => expect(mockDb.findUnsentIds).toHaveBeenCalled());
+      expect(mockDb.purge).not.toHaveBeenCalled();
+      expect(service.getLastEnforcedRules()).not.toEqual(userRules);
     });
 
     it("should call resetSync even when no entities lack permissions", async () => {
