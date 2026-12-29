@@ -207,6 +207,7 @@ export const entityFormStorybookDefaultParameters = {
     {
       provide: FileService,
       useValue: {
+        startFileCleanup: () => undefined,
         uploadFile: () => of({} as any),
         getDownloadUrl: () => "",
         deleteFile: () => of(true),
