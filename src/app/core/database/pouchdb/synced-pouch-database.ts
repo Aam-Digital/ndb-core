@@ -517,13 +517,12 @@ export class SyncedPouchDatabase extends PouchDatabase {
     let firstError: unknown;
 
     let unsentIds: string[] = [];
-    let idsToPurge = reportedIds;
+    let idsToPurge: string[] = [];
     try {
       unsentIds = await this.findUnsentIds(reportedIds);
       idsToPurge = reportedIds.filter((id) => !unsentIds.includes(id));
     } catch (err) {
       failedIds.push(...reportedIds);
-      idsToPurge = [];
       firstError = err;
     }
 
