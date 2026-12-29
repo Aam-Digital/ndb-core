@@ -1,5 +1,6 @@
 import { Clipboard } from "@angular/cdk/clipboard";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { RefusedRecordsStore } from "#src/app/core/database/refused-records.store";
@@ -16,8 +17,8 @@ import { BehaviorSubject } from "rxjs";
 import { RefusedRecordsDialogComponent } from "./refused-records-dialog.component";
 
 describe("RefusedRecordsDialogComponent", () => {
-  const readable = TestEntity.create("readable");
-  const unreadable = TestEntity.create("unreadable");
+  const readable = TestEntity.create("Readable name");
+  const unreadable = TestEntity.create("Secret name");
   const MISSING_ID = "TestEntity:missing";
 
   let fixture: ComponentFixture<RefusedRecordsDialogComponent>;
@@ -33,7 +34,11 @@ describe("RefusedRecordsDialogComponent", () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [RefusedRecordsDialogComponent, CoreTestingModule],
+      imports: [
+        RefusedRecordsDialogComponent,
+        CoreTestingModule,
+        FontAwesomeTestingModule,
+      ],
       providers: [
         ...mockEntityMapperProvider([readable, unreadable]),
         { provide: LOCAL_STORAGE_TOKEN, useValue: createFakeStorage() },
@@ -61,12 +66,7 @@ describe("RefusedRecordsDialogComponent", () => {
         { provide: Clipboard, useValue: clipboard },
         { provide: AlertService, useValue: { addInfo: vi.fn() } },
       ],
-    })
-      // the display of the records is not relevant here
-      .overrideComponent(RefusedRecordsDialogComponent, {
-        set: { template: "", imports: [] },
-      })
-      .compileComponents();
+    }).compileComponents();
 
     TestBed.inject(RefusedRecordsStore).add([
       readable.getId(),
@@ -79,10 +79,18 @@ describe("RefusedRecordsDialogComponent", () => {
     await fixture.whenStable();
   });
 
-  it("only offers to open records that exist and that the user may read", () => {
-    expect([...component.readableRecords.value().keys()]).toEqual([
-      readable.getId(),
-    ]);
+  it("shows only the id of a record that does not exist or that the user may not read", async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const rows = [...fixture.nativeElement.querySelectorAll(".record")].map(
+        (row: HTMLElement) => row.textContent.replace(/\s+/g, " ").trim(),
+      );
+      expect(rows).toEqual([
+        "Readable name Open",
+        unreadable.getId(),
+        MISSING_ID,
+      ]);
+    });
   });
 
   it("copies all refused records with the user's ids and roles, also those that cannot be loaded", async () => {

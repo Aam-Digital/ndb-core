@@ -1,11 +1,12 @@
 import { Clipboard } from "@angular/cdk/clipboard";
-import { Component, inject, resource } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialogModule } from "@angular/material/dialog";
 import { AlertService } from "#src/app/core/alerts/alert.service";
 import { EntityBlockComponent } from "#src/app/core/basic-datatypes/entity/entity-block/entity-block.component";
 import { loadLinkedRecords } from "#src/app/core/basic-datatypes/entity/load-linked-records";
 import { DialogCloseComponent } from "#src/app/core/common-components/dialog-close/dialog-close.component";
+import { RecordIdDisplayComponent } from "#src/app/core/common-components/record-id-display/record-id-display.component";
 import { DatabaseResolverService } from "#src/app/core/database/database-resolver.service";
 import { RefusedRecordsStore } from "#src/app/core/database/refused-records.store";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
@@ -14,6 +15,7 @@ import { FormDialogService } from "#src/app/core/form-dialog/form-dialog.service
 import { Logging } from "#src/app/core/logging/logging.service";
 import { EntityAbility } from "#src/app/core/permissions/ability/entity-ability";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
+import { resourceWithRetention } from "#src/app/utils/resourceWithRetention";
 import { environment } from "../../../../../environments/environment";
 
 /**
@@ -32,6 +34,7 @@ import { environment } from "../../../../../environments/environment";
     MatButtonModule,
     DialogCloseComponent,
     EntityBlockComponent,
+    RecordIdDisplayComponent,
   ],
 })
 export class RefusedRecordsDialogComponent {
@@ -47,7 +50,7 @@ export class RefusedRecordsDialogComponent {
   readonly recordIds = this.refusedRecords.ids;
 
   /** The records the user may also look at: rules can deny reading a record as well as changing it. */
-  readonly readableRecords = resource({
+  readonly readableRecords = resourceWithRetention({
     params: () => this.recordIds(),
     loader: async ({ params: ids }) => {
       const records = await loadLinkedRecords(this.entityMapper, ids);

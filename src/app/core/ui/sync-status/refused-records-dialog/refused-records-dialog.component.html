@@ -16,14 +16,15 @@
 
   @for (id of recordIds(); track id) {
     <div class="flex-row gap-regular align-center record">
-      <app-entity-block
-        class="flex-grow"
-        [entityId]="id"
-        [linkDisabled]="true"
-        [showEntityId]="true"
-      ></app-entity-block>
-      @if (readableRecords.value().get(id); as entity) {
+      @if (readableRecords.value()?.get(id); as entity) {
+        <app-entity-block
+          class="flex-grow"
+          [entity]="entity"
+          [linkDisabled]="true"
+        ></app-entity-block>
         <button mat-stroked-button (click)="open(entity)" i18n>Open</button>
+      } @else {
+        <app-record-id-display [recordId]="id"></app-record-id-display>
       }
     </div>
   } @empty {
