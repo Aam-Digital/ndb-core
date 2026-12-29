@@ -25,7 +25,7 @@ function mockRefusedDocs(db: PouchDB.Database, getRefusedIds: () => string[]) {
   ) => {
     const refusedIds = getRefusedIds();
     const accepted = docs.filter((doc) => !refusedIds.includes(doc._id));
-    await writeDocs({ ...request, docs: accepted } as any, options);
+    await writeDocs({ ...request, docs: accepted }, options);
     return docs
       .filter((doc) => refusedIds.includes(doc._id))
       .map((doc) => ({ id: doc._id, error: true, name: "forbidden" }));
