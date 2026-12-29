@@ -19,6 +19,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   untracked,
@@ -59,6 +60,7 @@ export class SyncStatusComponent {
   private readonly syncStateSubject = inject(SyncStateSubject);
   private readonly dbIndexingService = inject(DatabaseIndexingService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly refusedRecords = inject(RefusedRecordsStore);
 
   private refusedRecordsDialog?: MatDialogRef<unknown>;
@@ -118,6 +120,10 @@ export class SyncStatusComponent {
     const { RefusedRecordsDialogComponent } =
       await import("../refused-records-dialog/refused-records-dialog.component");
 
+    if (this.destroyRef.destroyed) {
+      // the user logged out meanwhile
+      return;
+    }
     if (this.refusedRecordsDialog) {
       // already open and updates its list itself
       return;

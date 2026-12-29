@@ -132,4 +132,14 @@ describe("SyncStatusComponent", () => {
     await refuseChange("Note:2");
     expect(openSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("does not open the dialog anymore if the user logged out while it was loading", async () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatDialog), "open");
+
+    const opening = component.showRefusedRecords();
+    fixture.destroy();
+    await opening;
+
+    expect(openSpy).not.toHaveBeenCalled();
+  });
 });
