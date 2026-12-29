@@ -6,6 +6,18 @@ import { SessionType } from "./app/core/session/session-type";
 import { PUBLIC_FORM_ROUTE } from "./app/features/public-form/public-form-route";
 
 /**
+ * The Sentry environment if the deployment does not set `remoteLoggingEnvironment`.
+ * Pull request builds (version `pr-<number>`) never count as "production",
+ * wherever they are deployed, so that their errors stay out of production alerts.
+ */
+export function defaultRemoteLoggingEnvironment(): string {
+  if (environment.appVersion.startsWith("pr-")) {
+    return "pull-request";
+  }
+  return environment.production ? "production" : "development";
+}
+
+/**
  * Overwrite environment settings with the settings from the `config.json` if present.
  * If no file is found, the environment settings are kept.
  **/
@@ -16,8 +28,7 @@ export async function initEnvironmentConfig() {
   Logging.initRemoteLogging({
     dsn: environment.remoteLoggingDsn,
     environment:
-      environment.remoteLoggingEnvironment ??
-      (environment.production ? "production" : "development"),
+      environment.remoteLoggingEnvironment ?? defaultRemoteLoggingEnvironment(),
   });
 
   // Public-form routes must run in online-only mode. Apply this regardless
