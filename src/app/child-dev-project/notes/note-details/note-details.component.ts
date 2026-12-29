@@ -25,6 +25,7 @@ import { EntityConstructor } from "../../../core/entity/model/entity";
 import { DialogButtonsComponent } from "../../../core/form-dialog/dialog-buttons/dialog-buttons.component";
 import { getDefaultNoteDetailsConfig } from "../add-default-note-views";
 import { Note } from "../model/note";
+import { LINKED_RECORD_FIELDS } from "#src/app/core/basic-datatypes/entity/edit-entity/edit-entity.component";
 
 /**
  * Component responsible for displaying the Note creation/view window
@@ -34,6 +35,9 @@ import { Note } from "../model/note";
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-note-details",
+  providers: [
+    { provide: LINKED_RECORD_FIELDS, useFactory: () => Note.getLinkFields() },
+  ],
   templateUrl: "./note-details.component.html",
   styleUrls: ["./note-details.component.scss"],
   imports: [

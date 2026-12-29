@@ -6,6 +6,7 @@ import {
   DoCheck,
   effect,
   inject,
+  InjectionToken,
   Input,
   input,
   InputSignal,
@@ -21,6 +22,10 @@ import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatChipsModule } from "@angular/material/chips";
+import { MatIconButton } from "@angular/material/button";
+import { MatDialogRef } from "@angular/material/dialog";
+import { Router } from "@angular/router";
+import { getEntityRuntimeRoute } from "../../../entity/entity-config.service";
 import { MatFormFieldControl } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSlideToggle } from "@angular/material/slide-toggle";
@@ -64,6 +69,10 @@ import {
   resolveSelectionCondition,
 } from "../selection-condition";
 
+export const LINKED_RECORD_FIELDS = new InjectionToken<readonly string[]>(
+  "Fields with navigation on selected records",
+);
+
 /**
  * A form field to select among the entities of the given type(s).
  * Can be configured as single or multi select.
@@ -81,6 +90,7 @@ import {
     ReactiveFormsModule,
     MatAutocompleteModule,
     MatChipsModule,
+    MatIconButton,
     EntityBlockComponent,
     FontAwesomeModule,
     MatTooltipModule,
@@ -119,6 +129,15 @@ export class EditEntityComponent<
   private readonly formDialog = inject(FormDialogService);
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly ability = inject(EntityAbility);
+  private readonly linkedFields = inject(LINKED_RECORD_FIELDS, {
+    optional: true,
+  });
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialogRef, { optional: true });
+  readonly showRecordLinks = computed(() =>
+    this.linkedFields?.includes(this.formFieldConfig()?.id),
+  );
+
   private readonly placeholderService = inject(DynamicPlaceholderValueService);
   private readonly filterService = inject(FilterService);
 
@@ -587,6 +606,22 @@ export class EditEntityComponent<
     // Force `formControl` recomputation so we stop using the fallback control
     // and bind to the real parent form control.
     this.controlSourceRefresh.update((v) => v + 1);
+  }
+
+  canOpen(record: Entity): boolean {
+    return record instanceof Entity && this.ability.can("read", record);
+  }
+
+  async openRecord(event: MouseEvent, record: Entity) {
+    event.stopPropagation();
+    const navigated = await this.router.navigate([
+      getEntityRuntimeRoute(record.getConstructor()),
+      record.getId(true),
+    ]);
+    // Keep the note open if the user cancels the unsaved changes prompt.
+    if (navigated) {
+      this.dialog?.close();
+    }
   }
 
   override onContainerClick(event: MouseEvent) {

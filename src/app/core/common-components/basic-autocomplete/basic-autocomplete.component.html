@@ -170,7 +170,7 @@ Autocomplete
     } @else {
       <ng-template
         [ngTemplateOutlet]="templateRef()"
-        [ngTemplateOutletContext]="{ $implicit: item.initial }"
+        [ngTemplateOutletContext]="{ $implicit: item.initial, chip: true }"
       ></ng-template>
     }
   </ng-template>
