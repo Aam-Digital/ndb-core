@@ -8,7 +8,6 @@
       matInput
       style="text-overflow: ellipsis; width: calc(100% - 50px)"
       (focusin)="showAutocomplete()"
-      (focusout)="showAutocomplete()"
       [value]="displayText"
       [placeholder]="placeholder"
       [matTooltip]="displayText"
@@ -20,7 +19,6 @@
       [disabled]="!enabled()"
       matInput
       (focusin)="showAutocomplete()"
-      (focusout)="showAutocomplete()"
       [matChipInputFor]="chipList"
     />
     <mat-chip-grid
@@ -46,7 +44,12 @@
           ></ng-template>
 
           @if (enabled()) {
-            <button matChipRemove (click)="unselect(item)">
+            <button
+              matChipRemove
+              (click)="unselect(item)"
+              aria-label="Remove"
+              i18n-aria-label="Remove chip button|Remove a selected option"
+            >
               <app-fa-dynamic-icon
                 i18n-matTooltip="
                   tooltip for remove icon on chips of dropdown item
@@ -166,7 +169,7 @@ Autocomplete
     }
 
     @if (!templateRef()) {
-      {{ item.asString }}
+      <span class="chip-label-text">{{ item.asString }}</span>
     } @else {
       <ng-template
         [ngTemplateOutlet]="templateRef()"
@@ -239,5 +242,22 @@ Autocomplete
       >
     }
     <ng-content select="[autocompleteFooter]"></ng-content>
+    @if (multi()) {
+      <div class="close-dropdown-row">
+        <button
+          type="button"
+          mat-flat-button
+          color="primary"
+          class="close-dropdown-button"
+          (mousedown)="$event.preventDefault()"
+          (click)="closeDropdown()"
+        >
+          <ng-container
+            i18n="Button to finish selecting options and close the dropdown"
+            >Done</ng-container
+          >
+        </button>
+      </div>
+    }
   </div>
 </mat-autocomplete>

@@ -41,6 +41,10 @@ describe("EntityFieldEditComponent", () => {
     fixture.detectChanges();
   });
 
+  it("should leave highlightAdded undefined by default so each edit component's default applies", () => {
+    expect(component.highlightAdded()).toBeUndefined();
+  });
+
   it("should use EntityFormService to extend field config", () => {
     fixture.componentRef.setInput("field", "testField");
     fixture.componentRef.setInput("entity", new Entity());

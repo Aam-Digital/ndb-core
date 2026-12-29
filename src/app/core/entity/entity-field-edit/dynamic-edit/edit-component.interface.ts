@@ -15,7 +15,8 @@ export interface EditComponent {
 
 /**
  * The values that the entity has saved in the field of the edit component,
- * to highlight the selected values that are added to them (only if `highlightAdded` is set).
+ * to highlight the selected values that are added to them (only if `highlightAdded` is set
+ * and an entity is given). Returns `undefined` if added values should not be highlighted.
  *
  * They are taken from the entity, because the form control can already hold a new value
  * when the edit component is created (e.g. a suggested value in the "Update related records" dialog).
@@ -23,9 +24,13 @@ export interface EditComponent {
 export function getExistingValuesToHighlight<V>(
   component: EditComponent,
 ): V[] | undefined {
-  if (!component.highlightAdded?.()) {
+  const entity = component.entity?.();
+  if (!component.highlightAdded?.() || !entity) {
     return undefined;
   }
   const fieldId = component.formFieldConfig?.()?.id;
-  return asArray<V>(component.entity?.()?.[fieldId] ?? []);
+  if (!fieldId) {
+    return undefined;
+  }
+  return asArray<V>(entity[fieldId] ?? []);
 }

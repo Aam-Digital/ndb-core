@@ -27,10 +27,12 @@
 
     @if (showValueForm) {
       <div class="entity-form-cell">
+        <!-- entityData is only the first of several records, so do not highlight values relative to it -->
         <app-entity-field-edit
           [field]="selectedField"
           [entity]="entityData"
           [form]="fieldValueForm"
+          [highlightAdded]="false"
         ></app-entity-field-edit>
       </div>
     }

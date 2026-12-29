@@ -77,8 +77,11 @@ export class EntityFieldEditComponent<
   /** Whether to display the field label or not. */
   hideLabel = input<boolean>();
 
-  /** Whether to highlight the values of a multi-value field that the entity does not have yet. */
-  highlightAdded = input<boolean>(false);
+  /**
+   * Whether to highlight the values of a multi-value field that the entity does not have yet.
+   * If not set, the edit component's own default applies (highlighting on for entity selects).
+   */
+  highlightAdded = input<boolean>();
 
   /** Whether to hide the inherit value button for inherited-field default values. */
   hideInheritButton = input<boolean>(false);

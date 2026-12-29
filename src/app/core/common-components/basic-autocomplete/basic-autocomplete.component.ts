@@ -32,6 +32,7 @@ import {
   MatAutocompleteModule,
   MatAutocompleteTrigger,
 } from "@angular/material/autocomplete";
+import { MatButtonModule } from "@angular/material/button";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { auditTime, filter, map, startWith } from "rxjs/operators";
 import { CustomFormControlDirective } from "./custom-form-control.directive";
@@ -93,6 +94,7 @@ export const BASIC_AUTOCOMPLETE_COMPONENT_IMPORTS = [
   ReactiveFormsModule,
   MatInputModule,
   MatAutocompleteModule,
+  MatButtonModule,
   MatCheckboxModule,
   NgTemplateOutlet,
   MatChipInput,
@@ -622,9 +624,30 @@ export class BasicAutocompleteComponent<O, V = O>
           ? this.value?.some((v) => this.compareEnumValues(v, o.asValue))
           : this.compareEnumValues(this.value, o.asValue)),
     );
-    this._selectedOptions.set(
-      this._options.filter((o) => o.selected && !o.isHidden),
-    );
+    if (Array.isArray(this.value)) {
+      // keep the values in the order they were selected (not the order of _options),
+      // so newly added chips appear where the user expects them
+      const orderedSelection: SelectableOption<O, V>[] = [];
+      const addedOptions = new Set<SelectableOption<O, V>>();
+      for (const v of this.value) {
+        const match = this._options.find(
+          (o) =>
+            o.selected &&
+            !o.isHidden &&
+            !addedOptions.has(o) &&
+            this.compareEnumValues(v, o.asValue),
+        );
+        if (match) {
+          orderedSelection.push(match);
+          addedOptions.add(match);
+        }
+      }
+      this._selectedOptions.set(orderedSelection);
+    } else {
+      this._selectedOptions.set(
+        this._options.filter((o) => o.selected && !o.isHidden),
+      );
+    }
   }
 
   select(selected: string | SelectableOption<O, V> | CreateOptionMarker<O>) {
@@ -659,7 +682,9 @@ export class BasicAutocompleteComponent<O, V = O>
 
   unselect(option: SelectableOption<O, V>) {
     option.selected = false;
-    this._selectedOptions.set(this._options.filter((o) => o.selected));
+    this._selectedOptions.set(
+      this._selectedOptions().filter((o) => o !== option),
+    );
 
     if (this.multi()) {
       this.value = this._selectedOptions().map((o) => o.asValue);
@@ -705,7 +730,16 @@ export class BasicAutocompleteComponent<O, V = O>
   private selectOption(option: SelectableOption<O, V>) {
     if (this.multi()) {
       option.selected = !option.selected;
-      this._selectedOptions.set(this._options.filter((o) => o.selected));
+      if (option.selected) {
+        this._selectedOptions.set([
+          ...this._selectedOptions().filter((o) => o !== option),
+          option,
+        ]);
+      } else {
+        this._selectedOptions.set(
+          this._selectedOptions().filter((o) => o !== option),
+        );
+      }
       this.value = this._selectedOptions().map((o) => o.asValue);
       this.afterMultiSelectToggle();
     } else {
@@ -817,6 +851,18 @@ export class BasicAutocompleteComponent<O, V = O>
     if (!this.focused) {
       this.endSearchMode();
     }
+  }
+
+  /**
+   * Explicitly finish a selection: close the dropdown, leave search mode (showing the
+   * selected chips again) and release the input focus so the panel does not reopen.
+   */
+  closeDropdown() {
+    this.autocomplete()?.closePanel();
+    this.endSearchMode();
+    (
+      this.inputElement()?._elementRef.nativeElement as HTMLInputElement
+    )?.blur();
   }
 
   private endSearchMode() {
