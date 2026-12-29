@@ -258,9 +258,10 @@ deliberately carry no user identity (data minimization under the GDPR).
   usually share one root cause even when their titles differ: compare trace ids
   before treating them separately.
 - The `environment` tag reads `production` for every production build, including
-  internal test instances and PR preview builds, unless their `config.json` sets
-  `remoteLoggingEnvironment` (see above). Check the `url` and `release` tags
-  (`pr-…`, `…-master.N`) before treating an issue as customer-facing.
+  internal test instances, unless their `config.json` sets
+  `remoteLoggingEnvironment` (see above); pull request builds read
+  `pull-request`. Check the `url` and `release` tags (`pr-…`, `…-master.N`)
+  before treating an issue as customer-facing.
 - Grouping and filtering run in the client, so a change to them only applies to
   events from clients that loaded the new release: cached older app versions
   keep reporting under the old titles. Check the `release` tag before
