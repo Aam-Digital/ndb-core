@@ -45,10 +45,14 @@ export class RefusedRecordsStore {
 
   /** Forget records that are no longer refused or no longer exist on this device. */
   remove(ids: string[]) {
-    if (ids.length === 0) {
-      return;
+    const stored = this.readStoredIds();
+    const remaining = stored.filter((id) => !ids.includes(id));
+    if (remaining.length < stored.length) {
+      this.store(remaining);
+    } else {
+      // still show what another tab changed
+      this._ids.set(stored);
     }
-    this.store(this.readStoredIds().filter((id) => !ids.includes(id)));
   }
 
   markAsSeen() {

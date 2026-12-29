@@ -647,6 +647,20 @@ describe("SyncedPouchDatabase", () => {
       store.load(DB_NAME);
       expect(store.ids()).toEqual(["Note:refused-in-other-tab", "Note:1"]);
     });
+
+    it("shows what another tab stored after a sync without any changes", async () => {
+      await localDb.put({ _id: "Note:1" });
+      await service.sync();
+      const otherTab = TestBed.runInInjectionContext(
+        () => new RefusedRecordsStore(),
+      );
+      otherTab.load(DB_NAME);
+      otherTab.add(["Note:refused-in-other-tab"]);
+
+      await service.sync();
+
+      expect(store.ids()).toEqual(["Note:refused-in-other-tab"]);
+    });
   });
 
   describe("destroy", () => {
