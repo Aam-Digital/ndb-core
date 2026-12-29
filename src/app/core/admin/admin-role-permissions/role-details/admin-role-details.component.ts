@@ -271,8 +271,18 @@ export class AdminRoleDetailsComponent implements OnInit {
         matrixToRules(this.model()),
       );
     } catch (err) {
-      // surface the specific server message (e.g. the localized 409 "role
-      // already exists") instead of a generic permissions guess
+      if (err instanceof UserAdminApiError && err.status === 409) {
+        // a name clash (e.g. with a technical role hidden from the list) is a
+        // validation problem the user can fix, not a bug to report
+        Logging.debug(
+          "Role name already exists in the user account server",
+          name,
+        );
+        this.existingRoleNames.add(name);
+        this.nameControl.updateValueAndValidity();
+        return;
+      }
+      // surface the specific server message instead of a generic permissions guess
       const message =
         err instanceof UserAdminApiError
           ? err.message
