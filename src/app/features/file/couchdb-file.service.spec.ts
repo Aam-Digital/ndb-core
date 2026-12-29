@@ -43,7 +43,7 @@ import { environment } from "../../../environments/environment";
 import { NAVIGATOR_TOKEN } from "../../utils/di-tokens";
 import { NotAvailableOfflineError } from "../../core/session/not-available-offline.error";
 import { NotPermittedError } from "../../core/permissions/not-permitted.error";
-import { ServerError } from "../../utils/backend-errors";
+import { ConnectivityError, ServerError } from "../../utils/backend-errors";
 import { DatabaseResolverService } from "../../core/database/database-resolver.service";
 import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-database";
 import { AlertService } from "../../core/alerts/alert.service";
@@ -714,14 +714,12 @@ describe("CouchdbFileService", () => {
 
   it("should not repeat a failed file removal when another request is queued", async () => {
     mockHttp.get.mockReturnValue(of({ _rev: "1-rev" }));
-    mockHttp.delete.mockReturnValueOnce(
-      throwError(() => new HttpErrorResponse({ status: 0 })),
-    );
+    mockHttp.delete.mockReturnValueOnce(throwError(() => failedDbRequest(0)));
     mockHttp.delete.mockReturnValue(of({ ok: true }));
 
     await expect(
       lastValueFrom(service.removeFile(new Entity("first"), "testProp")),
-    ).rejects.toBeInstanceOf(HttpErrorResponse);
+    ).rejects.toBeInstanceOf(ConnectivityError);
     await lastValueFrom(service.removeFile(new Entity("second"), "testProp"));
 
     expect(mockHttp.delete.mock.calls.map(([url]) => url)).toEqual([
