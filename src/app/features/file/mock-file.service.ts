@@ -1,7 +1,7 @@
 import { inject, Injectable } from "@angular/core";
 import { Entity } from "../../core/entity/model/entity";
-import { EMPTY, Observable, of } from "rxjs";
-import { FileService } from "./file.service";
+import { Observable, of } from "rxjs";
+import { FileService, FilesRemovalResult } from "./file.service";
 import { DomSanitizer, SafeUrl } from "@angular/platform-browser";
 
 /**
@@ -20,8 +20,8 @@ export class MockFileService extends FileService {
     return of({ ok: true });
   }
 
-  removeAllFiles(entity: Entity): Observable<any> {
-    return EMPTY;
+  removeAllFiles(entity: Entity): Observable<FilesRemovalResult> {
+    return of("kept");
   }
 
   override showFile(entity: Entity, property: string): void {
