@@ -1,4 +1,5 @@
 @use "variables/colors";
+@use "variables/sizes";
 
 .merge-grid {
   display: grid;
@@ -44,4 +45,10 @@
 
 mat-dialog-actions mat-slide-toggle {
   margin-inline-start: 0.5rem;
+}
+
+.accounts-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: sizes.$small;
 }

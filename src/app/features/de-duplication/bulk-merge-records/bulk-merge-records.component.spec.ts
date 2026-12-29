@@ -390,6 +390,9 @@ describe("BulkMergeRecordsComponent account warning", () => {
       ) as HTMLButtonElement;
 
     expect(mergeButton().disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      "Loading user accounts",
+    );
 
     accountOfB.next(mockAccount);
     accountOfB.complete();
@@ -397,5 +400,8 @@ describe("BulkMergeRecordsComponent account warning", () => {
       fixture.detectChanges();
       expect(mergeButton().disabled).toBe(false);
     });
+    expect(fixture.nativeElement.textContent).not.toContain(
+      "Loading user accounts",
+    );
   });
 });

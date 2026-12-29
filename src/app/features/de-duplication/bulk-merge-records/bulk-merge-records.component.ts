@@ -22,6 +22,7 @@ import {
 } from "@angular/material/dialog";
 import { MatError, MatFormFieldModule } from "@angular/material/form-field";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { ConfirmationDialogService } from "app/core/common-components/confirmation-dialog/confirmation-dialog.service";
 import { FormFieldConfig } from "app/core/common-components/entity-form/FormConfig";
 import {
@@ -64,6 +65,7 @@ export interface MergeDialogResult<
     MatFormFieldModule,
     MergeAccountSectionComponent,
     MatSlideToggleModule,
+    MatProgressSpinnerModule,
   ],
   templateUrl: "./bulk-merge-records.component.html",
   styleUrls: ["./bulk-merge-records.component.scss"],
