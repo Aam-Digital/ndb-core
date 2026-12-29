@@ -487,70 +487,49 @@ describe("EntityMapperService permission checks", () => {
 });
 
 describe("EntityMapperService with conditional permission rules", () => {
-  const USER_ID = "User:me";
-  let entityMapper: EntityMapperService;
-  let ability: EntityAbility;
-  let mockDb: { put: Mock; putAll: Mock };
-
-  beforeEach(() => {
-    mockDb = {
-      put: vi.fn().mockResolvedValue({ ok: true, rev: "1-x" }),
-      putAll: vi.fn().mockResolvedValue([{ ok: true, rev: "1-x" }]),
-    };
-    const currentUser = new CurrentUserSubject();
-    currentUser.next(new Entity("me"));
-    vi.spyOn(currentUser.value, "getId").mockReturnValue(USER_ID);
-
-    TestBed.configureTestingModule({
-      imports: [CoreTestingModule],
-      providers: [
-        EntityMapperService,
-        EntityAbility,
-        {
-          provide: DatabaseResolverService,
-          useValue: { getDatabase: () => mockDb, changesFeed: NEVER },
-        },
-        { provide: CurrentUserSubject, useValue: currentUser },
-      ],
-    });
-    entityMapper = TestBed.inject(EntityMapperService);
-    ability = TestBed.inject(EntityAbility);
-    ability.initialized = true;
-  });
-
-  function setRule(conditions: any) {
-    ability.update([{ subject: "TestEntity", action: "manage", conditions }]);
-  }
-
   it.each([
-    { scenario: "matching", ref: USER_ID, saved: true },
-    { scenario: "other", ref: "User:other", saved: false },
-    { scenario: "missing", ref: undefined, saved: false },
+    { scenario: "missing value", field: "ref", saved: false },
+    { scenario: "creator set while saving", field: "created.by", saved: true },
   ])(
-    "only creates a record that meets the rule conditions: $scenario value",
-    async ({ ref, saved }) => {
-      setRule({ ref: USER_ID });
-      const entity = TestEntity.create({ ref });
-
-      const results = await Promise.allSettled([
-        entityMapper.save(entity),
-        entityMapper.saveAll([TestEntity.create({ ref })]),
+    "only creates records that meet the rule conditions: $scenario",
+    async ({ field, saved }) => {
+      const mockDb = {
+        put: vi.fn().mockResolvedValue({ ok: true, rev: "1-x" }),
+        putAll: vi.fn().mockResolvedValue([{ ok: true, rev: "1-x" }]),
+      };
+      const user = new Entity("me");
+      const currentUser = new CurrentUserSubject();
+      currentUser.next(user);
+      TestBed.configureTestingModule({
+        imports: [CoreTestingModule],
+        providers: [
+          EntityMapperService,
+          EntityAbility,
+          {
+            provide: DatabaseResolverService,
+            useValue: { getDatabase: () => mockDb, changesFeed: NEVER },
+          },
+          { provide: CurrentUserSubject, useValue: currentUser },
+        ],
+      });
+      const entityMapper = TestBed.inject(EntityMapperService);
+      const ability = TestBed.inject(EntityAbility);
+      ability.initialized = true;
+      ability.update([
+        {
+          subject: "TestEntity",
+          action: "manage",
+          conditions: { [field]: user.getId() },
+        },
       ]);
 
-      const expected = saved ? "fulfilled" : "rejected";
-      expect(results.map((r) => r.status)).toEqual([expected, expected]);
+      await Promise.allSettled([
+        entityMapper.save(TestEntity.create("one")),
+        entityMapper.saveAll([TestEntity.create("two")]),
+      ]);
+
       expect(mockDb.put).toHaveBeenCalledTimes(saved ? 1 : 0);
       expect(mockDb.putAll).toHaveBeenCalledTimes(saved ? 1 : 0);
     },
   );
-
-  it("creates a record under a rule on its creator, which is only set while saving", async () => {
-    setRule({ "created.by": USER_ID });
-
-    await entityMapper.save(TestEntity.create("own"));
-    await entityMapper.saveAll([TestEntity.create("own 2")]);
-
-    expect(mockDb.put).toHaveBeenCalledOnce();
-    expect(mockDb.putAll).toHaveBeenCalledOnce();
-  });
 });

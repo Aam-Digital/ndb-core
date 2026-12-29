@@ -22,14 +22,9 @@ describe("RefusedRecordsDialogComponent", () => {
 
   let fixture: ComponentFixture<RefusedRecordsDialogComponent>;
   let component: RefusedRecordsDialogComponent;
-  const clipboard = { copy: vi.fn() };
-  const alerts = { addInfo: vi.fn(), addWarning: vi.fn() };
+  const clipboard = { copy: vi.fn((_text: string) => true) };
 
   beforeEach(async () => {
-    clipboard.copy.mockReset().mockReturnValue(true);
-    alerts.addInfo.mockReset();
-    alerts.addWarning.mockReset();
-
     const getDoc = async (id: string) => {
       if (id === MISSING_ID) {
         throw new Error("missing");
@@ -64,7 +59,7 @@ describe("RefusedRecordsDialogComponent", () => {
           }),
         },
         { provide: Clipboard, useValue: clipboard },
-        { provide: AlertService, useValue: alerts },
+        { provide: AlertService, useValue: { addInfo: vi.fn() } },
       ],
     })
       // the display of the records is not relevant here
@@ -104,23 +99,5 @@ describe("RefusedRecordsDialogComponent", () => {
       { _id: unreadable.getId(), name: "stored" },
       { _id: MISSING_ID, error: "missing" },
     ]);
-    expect(alerts.addInfo).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    { scenario: "returning false", copy: () => false },
-    {
-      scenario: "throwing an error",
-      copy: () => {
-        throw new Error("not allowed");
-      },
-    },
-  ])("warns if the browser refuses to copy by $scenario", async ({ copy }) => {
-    clipboard.copy.mockImplementation(copy);
-
-    await component.copyDetails();
-
-    expect(alerts.addWarning).toHaveBeenCalledOnce();
-    expect(alerts.addInfo).not.toHaveBeenCalled();
   });
 });

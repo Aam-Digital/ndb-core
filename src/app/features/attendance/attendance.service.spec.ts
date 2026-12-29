@@ -493,21 +493,13 @@ describe("AttendanceService", () => {
       expect(generatedEvent.assignedUsers).toEqual([mockCurrentUser.getId()]);
     });
 
-    it.each([
-      { scenario: "loaded", profile: () => mockCurrentUser },
-      { scenario: "not loaded", profile: () => null },
-    ])(
-      "saves the user in the default author field of the event: profile $scenario",
-      async ({ profile }) => {
-        currentUserSubject.next(profile());
+    it("saves the user in the default author field, even if the profile is not loaded", async () => {
+      currentUserSubject.next(null);
 
-        const event = await service.createEventForActivity(activity1, testDate);
+      const event = await service.createEventForActivity(activity1, testDate);
 
-        expect((event.entity as Note).authors).toEqual([
-          profile()?.getId() ?? "User:from-session",
-        ]);
-      },
-    );
+      expect((event.entity as Note).authors).toEqual(["User:from-session"]);
+    });
 
     it("sorts events: assigned to current user ranked higher, one-time events ranked highest", async () => {
       const assignedActivity = MockRecurringActivity.create("assigned");

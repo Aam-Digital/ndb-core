@@ -213,30 +213,22 @@ describe("LocalPermissionEnforcerService", () => {
       }
     });
 
-    it("should keep inaccessible entities with changes that never reached the server", async () => {
+    it("should keep unsent changes, and purge nothing until the server can tell which these are", async () => {
       const sent = new TestEntity();
       const unsent = new TestEntity();
       await entityMapper.saveAll([sent, unsent]);
+
+      mockDb.findUnsentIds.mockRejectedValue(new Error("offline"));
+      await service.enforcePermissionsOnLocalData(userRules);
+      expect(mockDb.purge).not.toHaveBeenCalled();
+
       mockDb.findUnsentIds.mockResolvedValue([unsent.getId()]);
-
       updateRulesAndTriggerEnforcer(userRules);
-
       await vi.waitFor(() =>
         expect(service.getLastEnforcedRules()).toEqual(userRules),
       );
       expect(mockDb.purge).toHaveBeenCalledWith(sent.getId());
       expect(mockDb.purge).not.toHaveBeenCalledWith(unsent.getId());
-    });
-
-    it("should purge nothing and retry with the next check if it is unknown what reached the server", async () => {
-      await entityMapper.save(new TestEntity());
-      mockDb.findUnsentIds.mockRejectedValue(new Error("offline"));
-
-      updateRulesAndTriggerEnforcer(userRules);
-
-      await vi.waitFor(() => expect(mockDb.findUnsentIds).toHaveBeenCalled());
-      expect(mockDb.purge).not.toHaveBeenCalled();
-      expect(service.getLastEnforcedRules()).not.toEqual(userRules);
     });
 
     it("should call resetSync even when no entities lack permissions", async () => {

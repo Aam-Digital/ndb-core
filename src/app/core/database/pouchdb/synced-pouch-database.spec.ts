@@ -568,23 +568,29 @@ describe("SyncedPouchDatabase", () => {
       await remoteDb.destroy();
     });
 
-    it("remembers them beyond the next sync and session, until the server accepts them", async () => {
-      await localDb.bulkDocs([{ _id: "Note:1" }, { _id: "Note:2" }]);
-      refusedByServer = ["Note:1"];
+    it("remembers them until the server accepts them or they are deleted", async () => {
+      store.add(["Note:lost-with-earlier-local-db"]);
       await service.sync();
-      expect(store.ids()).toEqual(["Note:1"]);
+      expect(store.ids()).toEqual([]);
+
+      await localDb.bulkDocs([{ _id: "Note:1" }, { _id: "Note:2" }]);
+      refusedByServer = ["Note:1", "Note:2"];
+      await service.sync();
+      expect(store.ids()).toEqual(["Note:1", "Note:2"]);
       expect(store.hasUnseen()).toBe(true);
 
       await service.sync();
       store.load(DB_NAME);
-      expect(store.ids()).toEqual(["Note:1"]);
+      expect(store.ids()).toEqual(["Note:1", "Note:2"]);
       expect(store.hasUnseen()).toBe(false);
 
-      refusedByServer = [];
-      const { _rev } = await localDb.get("Note:1");
-      await localDb.put({ _id: "Note:1", _rev, fixed: true } as any);
+      refusedByServer = ["Note:2"];
+      const accepted = await localDb.get("Note:1");
+      await localDb.put({ ...accepted, fixed: true } as any);
+      await localDb.remove(await localDb.get("Note:2"));
       await service.sync();
       expect(store.ids()).toEqual([]);
+      expect(store.hasUnseen()).toBe(false);
     });
 
     it("finds records refused before this was tracked with a full re-sync", async () => {
@@ -593,24 +599,9 @@ describe("SyncedPouchDatabase", () => {
       await service.sync();
       store.clear();
 
-      await service.sync();
-      expect(store.ids()).toEqual([]);
-
       await service.resetSync();
+
       expect(store.ids()).toEqual(["Note:1"]);
-    });
-
-    it("forgets a record that was deleted on this device", async () => {
-      const { rev } = await localDb.put({ _id: "Note:1" });
-      refusedByServer = ["Note:1"];
-      await service.sync();
-
-      await localDb.remove("Note:1", rev);
-      store.markAsSeen();
-      await service.sync();
-
-      expect(store.ids()).toEqual([]);
-      expect(store.hasUnseen()).toBe(false);
     });
 
     it("does not purge a refused change if the server reports that the user may not read the record", async () => {
@@ -653,14 +644,6 @@ describe("SyncedPouchDatabase", () => {
 
       store.load(DB_NAME);
       expect(store.ids()).toEqual(["Note:refused-in-other-tab", "Note:1"]);
-    });
-
-    it("forgets the records of a local database that was reset", async () => {
-      store.add(["Note:1"]);
-
-      await service.sync();
-
-      expect(store.ids()).toEqual([]);
     });
   });
 

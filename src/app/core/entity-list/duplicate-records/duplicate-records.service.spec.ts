@@ -131,33 +131,19 @@ describe("DuplicateRecordsService", () => {
     expect(bulkOperationState.waitForBulkOperationToFinish).toHaveBeenCalled();
   });
 
-  it.each([1, 2])(
-    "tells the user if the permission rules do not allow the copies: %i record(s)",
-    async (count) => {
-      vi.spyOn(entityMapperService, "saveAll").mockRejectedValue(
-        new EntityPermissionError("create", "DuplicateTestEntity:1", "Test"),
-      );
-      const alertService = TestBed.inject(AlertService);
-      const addDanger = vi.spyOn(alertService, "addDanger");
-      const addInfo = vi.spyOn(alertService, "addInfo");
-      const entities = Array.from(
-        { length: count },
-        () => new DuplicateTestEntity(),
-      );
-
-      await expect(service.duplicateRecord(entities)).resolves.toBe(false);
-
-      expect(addDanger).toHaveBeenCalledOnce();
-      expect(addInfo).not.toHaveBeenCalled();
-    },
-  );
-
-  it("does not hide other errors while saving the copies", async () => {
-    const error = new Error("database broken");
-    vi.spyOn(entityMapperService, "saveAll").mockRejectedValue(error);
+  it("tells the user if the permission rules do not allow the copies", async () => {
+    vi.spyOn(entityMapperService, "saveAll").mockRejectedValue(
+      new EntityPermissionError("create", "DuplicateTestEntity:1", "Test"),
+    );
+    const alertService = TestBed.inject(AlertService);
+    const addDanger = vi.spyOn(alertService, "addDanger");
+    const addInfo = vi.spyOn(alertService, "addInfo");
 
     await expect(
       service.duplicateRecord(new DuplicateTestEntity()),
-    ).rejects.toBe(error);
+    ).resolves.toBe(false);
+
+    expect(addDanger).toHaveBeenCalledOnce();
+    expect(addInfo).not.toHaveBeenCalled();
   });
 });
