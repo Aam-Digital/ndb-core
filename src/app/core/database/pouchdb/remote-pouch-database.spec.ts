@@ -110,6 +110,23 @@ describe("RemotePouchDatabase tests", () => {
     expect(headers.get("ngsw-bypass")).toBe("true");
   });
 
+  it("should renew the session only once per request if the server keeps answering 401", async () => {
+    database.init("");
+    const unauthorized = { status: HttpStatusCode.Unauthorized } as Response;
+    (PouchDB.fetch as Mock)
+      .mockResolvedValueOnce(unauthorized)
+      .mockResolvedValueOnce(unauthorized);
+
+    const result = await (database as any).defaultFetch(
+      `${environment.DB_PROXY_PREFIX}/unit-test-db/Entity:ABC`,
+      { headers: {} },
+    );
+
+    expect(result.status).toBe(HttpStatusCode.Unauthorized);
+    expect(mockAuthService.login).toHaveBeenCalledTimes(1);
+    expect(PouchDB.fetch).toHaveBeenCalledTimes(2);
+  });
+
   const READ_URL = `${environment.DB_PROXY_PREFIX}/unit-test-db/Entity:ABC`;
 
   describe("withReadRetry (operation-level retry for idempotent reads)", () => {

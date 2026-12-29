@@ -53,6 +53,9 @@ const TOKEN_REFRESH_RETRY_DELAYS_MS = [2_000, 5_000];
  */
 const TOKEN_MIN_VALIDITY_SECONDS = 30;
 
+/** Makes keycloak-js's `updateToken(minValidity)` refresh without checking the token's expiry. */
+const FORCE_TOKEN_REFRESH = -1;
+
 /**
  * What a failed Keycloak operation can say about itself beyond its message.
  *
@@ -197,12 +200,14 @@ export class KeycloakAuthService {
    * lets the login form render quickly; a retry happens implicitly when the
    * user clicks "Log in".
    */
-  checkSession = reuseFirstAsync(async (): Promise<SessionInfo | null> => {
+  checkSession = reuseFirstAsync(() => this.getSession());
+
+  private async getSession(minValidity?: number): Promise<SessionInfo | null> {
     await this.initKeycloak();
 
     try {
       await firstValueFrom(
-        keycloakOperation(() => this.keycloak.updateToken()),
+        keycloakOperation(() => this.keycloak.updateToken(minValidity)),
       );
     } catch (err) {
       if (this.isOfflineOrUnavailableError(err)) {
@@ -221,7 +226,7 @@ export class KeycloakAuthService {
     }
 
     return this.processToken(token);
-  });
+  }
 
   /**
    * Check for an existing session or forward to the keycloak login page.
@@ -256,7 +261,9 @@ export class KeycloakAuthService {
   );
 
   private async loginOnce(): Promise<SessionInfo> {
-    const existing = await this.checkSession();
+    // After a 401 the local expiry check cannot be trusted: keycloak-js may count an
+    // expired token as valid if the device slept during the previous refresh.
+    const existing = await this.getSession(FORCE_TOKEN_REFRESH);
     if (existing) {
       return existing;
     }

@@ -232,6 +232,24 @@ describe("KeycloakAuthService", () => {
     expect(mockKeycloak.init).toHaveBeenCalledTimes(1);
   });
 
+  it("should get a new token on login even if keycloak-js considers the current one still valid", async () => {
+    await service.checkSession();
+
+    const renewedToken = `header.${btoa(JSON.stringify({ sub: "renewed" }))}.signature`;
+    // like keycloak-js with a wrong `timeSkew`: only a forced refresh contacts the server
+    mockKeycloak.updateToken.mockImplementation(async (minValidity) => {
+      if (minValidity !== -1) return false;
+      mockKeycloak.getToken.mockResolvedValue(renewedToken);
+      return true;
+    });
+
+    await service.login();
+
+    const headers = new Headers();
+    service.addAuthHeader(headers);
+    expect(headers.get("Authorization")).toBe(`Bearer ${renewedToken}`);
+  });
+
   it("calls keycloak.init() again if it fails", async () => {
     const initError = new Error("init failed");
     mockKeycloak.init.mockRejectedValue(initError);
