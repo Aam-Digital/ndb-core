@@ -16,6 +16,22 @@ import { RefusedRecordsStore } from "../refused-records.store";
 import { Logging } from "../../logging/logging.service";
 import { isKnownMultiTabDatabaseCorruption } from "./pouchdb-corruption-recovery.service";
 
+/** Let the database refuse changes of the given docs, like the server does without permissions. */
+function mockRefusedDocs(db: PouchDB.Database, getRefusedIds: () => string[]) {
+  const writeDocs = db.bulkDocs.bind(db);
+  vi.spyOn(db, "bulkDocs").mockImplementation((async (
+    { docs, ...request }: { docs: { _id: string }[] },
+    options: PouchDB.Core.BulkDocsOptions,
+  ) => {
+    const refusedIds = getRefusedIds();
+    const accepted = docs.filter((doc) => !refusedIds.includes(doc._id));
+    await writeDocs({ ...request, docs: accepted } as any, options);
+    return docs
+      .filter((doc) => refusedIds.includes(doc._id))
+      .map((doc) => ({ id: doc._id, error: true, name: "forbidden" }));
+  }) as any);
+}
+
 describe("SyncedPouchDatabase", () => {
   let service: SyncedPouchDatabase;
 
@@ -545,21 +561,7 @@ describe("SyncedPouchDatabase", () => {
       ).mockReturnValue([]);
 
       refusedByServer = [];
-      const writeDocs = remoteDb.bulkDocs.bind(remoteDb);
-      vi.spyOn(remoteDb, "bulkDocs").mockImplementation((async (
-        { docs, ...request }: { docs: { _id: string }[] },
-        options: PouchDB.Core.BulkDocsOptions,
-      ) => {
-        const isRefused = (doc: { _id: string }) =>
-          refusedByServer.includes(doc._id);
-        await writeDocs(
-          { ...request, docs: docs.filter((doc) => !isRefused(doc)) } as any,
-          options,
-        );
-        return docs
-          .filter(isRefused)
-          .map((doc) => ({ id: doc._id, error: true, name: "forbidden" }));
-      }) as any);
+      mockRefusedDocs(remoteDb, () => refusedByServer);
     });
 
     afterEach(async () => {
@@ -586,7 +588,7 @@ describe("SyncedPouchDatabase", () => {
 
       refusedByServer = ["Note:2"];
       const accepted = await localDb.get("Note:1");
-      await localDb.put({ ...accepted, fixed: true } as any);
+      await localDb.put({ ...accepted, fixed: true });
       await localDb.remove(await localDb.get("Note:2"));
       await service.sync();
       expect(store.ids()).toEqual([]);
