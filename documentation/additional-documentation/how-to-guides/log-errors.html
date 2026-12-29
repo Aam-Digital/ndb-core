@@ -200,9 +200,11 @@ another host (e.g. self-hosted) must be added to <code>CSP</code> (see the build
 The DSN is read after <code>config.json</code> has loaded, so errors before that (including
 a failure to load <code>config.json</code> itself) are never reported.</p>
 <p>Events are filed under the Sentry <code>environment</code> &quot;production&quot; for every
-production build. Deployments not used in production (internal test instances,
-demos, PR previews) should set <code>remoteLoggingEnvironment</code> in their
-<code>config.json</code>, so that their events can be filtered out of triage.</p>
+production build, except pull request builds (version <code>pr-&lt;number&gt;</code>), which are
+filed under &quot;pull-request&quot; wherever they are deployed. Other deployments not
+used in production (internal test instances, demos) should set
+<code>remoteLoggingEnvironment</code> in their <code>config.json</code>, so that their events can be
+filtered out of triage.</p>
 <h3>Keep message strings static</h3>
 <p>Messages are grouped by their text, so keep <code>Logging.warn()</code> / <code>Logging.error()</code>
 messages constant and pass variable data as context arguments:</p>
@@ -354,9 +356,10 @@ deliberately carry no user identity (data minimization under the GDPR).</p>
 usually share one root cause even when their titles differ: compare trace ids
 before treating them separately.</li>
 <li>The <code>environment</code> tag reads <code>production</code> for every production build, including
-internal test instances and PR preview builds, unless their <code>config.json</code> sets
-<code>remoteLoggingEnvironment</code> (see above). Check the <code>url</code> and <code>release</code> tags
-(<code>pr-…</code>, <code>…-master.N</code>) before treating an issue as customer-facing.</li>
+internal test instances, unless their <code>config.json</code> sets
+<code>remoteLoggingEnvironment</code> (see above); pull request builds read
+<code>pull-request</code>. Check the <code>url</code> and <code>release</code> tags (<code>pr-…</code>, <code>…-master.N</code>)
+before treating an issue as customer-facing.</li>
 <li>Grouping and filtering run in the client, so a change to them only applies to
 events from clients that loaded the new release: cached older app versions
 keep reporting under the old titles. Check the <code>release</code> tag before

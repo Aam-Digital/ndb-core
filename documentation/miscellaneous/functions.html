@@ -428,6 +428,9 @@
                             <a href="#dateToString" title="src/app/utils/utils.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>dateToString</b>&nbsp;&nbsp;&nbsp;(src/.../utils.ts)</span></a>
                         </li>
                         <li>
+                            <a href="#defaultRemoteLoggingEnvironment" title="src/bootstrap-environment.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>defaultRemoteLoggingEnvironment</b>&nbsp;&nbsp;&nbsp;(src/.../bootstrap-environment.ts)</span></a>
+                        </li>
+                        <li>
                             <a href="#deferred" title="src/app/utils/test-utils/deferred.ts" class="reference-link "><span class="reference-badge reference-badge--function" aria-hidden="true">F</span><span class="reference-link-label"><b>deferred</b>&nbsp;&nbsp;&nbsp;(src/.../deferred.ts)</span></a>
                         </li>
                         <li>
@@ -5596,6 +5599,41 @@ database factory creates a RemotePouchDatabase from the first lazy access
 rather than a SyncedPouchDatabase that would never be initialized.</p>
 </div>
 
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="defaultRemoteLoggingEnvironment"></a>
+                    <span class="name">
+                        <span ><b>defaultRemoteLoggingEnvironment</b></span>
+                        <a href="#defaultRemoteLoggingEnvironment"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>defaultRemoteLoggingEnvironment()</code>
+                </td>
+            </tr>
+
+
+
+
+            <tr>
+                <td class="col-md-4">
+                        <div class="io-description"><p>The Sentry environment if the deployment does not set <code>remoteLoggingEnvironment</code>.
+Pull request builds (version <code>pr-&lt;number&gt;</code>) never count as &quot;production&quot;,
+wherever they are deployed, so that their errors stay out of production alerts.</p>
+</div>
+
+                        <div class="io-description">
+                            <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+
+                        </div>
                 </td>
             </tr>
         </tbody>
