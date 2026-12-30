@@ -13,35 +13,13 @@ import { Database } from "./database";
 import { SyncedPouchDatabase } from "./pouchdb/synced-pouch-database";
 import type { AnalyticsService } from "../analytics/analytics.service";
 import { MultiTabDetectionService } from "./multi-tab-detection.service";
+import { findExistingDbs } from "./existing-dbs";
 
 export interface DbConfig {
   dbNames: { app: string; notifications: string };
   adapter: string;
   /** The legacy DB is used and has to be migrated */
   migrationPending: boolean;
-}
-
-/** The IndexedDB version of DBs of the "indexeddb" adapter (the "idb" adapter uses 5) */
-const MIN_INDEXEDDB_ADAPTER_VERSION = 10 ** 13;
-
-/** The PouchDB DBs in IndexedDB, by the adapter that created them */
-class ExistingDbs {
-  constructor(private readonly dbs: IDBDatabaseInfo[]) {}
-
-  isIdbAdapterDb(name: string): boolean {
-    const db = this.find(name);
-    return !!db && (db.version ?? 0) < MIN_INDEXEDDB_ADAPTER_VERSION;
-  }
-
-  isIndexeddbAdapterDb(name: string): boolean {
-    const db = this.find(name);
-    return !!db && (db.version ?? 0) >= MIN_INDEXEDDB_ADAPTER_VERSION;
-  }
-
-  private find(name: string): IDBDatabaseInfo | undefined {
-    // PouchDB prefixes IndexedDB database names with "_pouch_"
-    return this.dbs.find((db) => db.name === `_pouch_${name}`);
-  }
 }
 
 function legacyDbConfig(
@@ -88,7 +66,7 @@ export class IndexeddbMigrationService {
   async resolveDbConfig(session: SessionInfo): Promise<DbConfig> {
     const legacyAppDb = computeLegacyDbNames(session).app;
     const newAppDb = computeDbNames(session).app;
-    const existingDbs = await this.findExistingDbs();
+    const existingDbs = await findExistingDbs(this.window);
 
     if (!environment.use_indexeddb_adapter) {
       // if enabled again, the migration has to run again, so that changes made on the legacy DB meanwhile are synced
@@ -299,17 +277,6 @@ export class IndexeddbMigrationService {
   private isOpenInOtherTabs(): boolean {
     return !!this.injector.get(MultiTabDetectionService, null)
       ?.isMultipleTabsOpen;
-  }
-
-  /** @return the PouchDB DBs in IndexedDB, or undefined if they cannot be listed (not available in all browsers) */
-  private async findExistingDbs(): Promise<ExistingDbs | undefined> {
-    try {
-      const dbs = await this.window?.indexedDB?.databases?.();
-      return dbs && new ExistingDbs(dbs);
-    } catch (err) {
-      Logging.debug("IndexeddbMigration: cannot list IndexedDB DBs", err);
-      return undefined;
-    }
   }
 
   private isMigrated(session: SessionInfo): boolean {
