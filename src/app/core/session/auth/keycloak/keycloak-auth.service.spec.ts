@@ -250,6 +250,58 @@ describe("KeycloakAuthService", () => {
     expect(headers.get("Authorization")).toBe(`Bearer ${renewedToken}`);
   });
 
+  it("should report login as unavailable if the forced refresh fails but the old token is kept", async () => {
+    // KeycloakService catches the failure of keycloak-js and resolves `false`
+    mockKeycloak.updateToken.mockResolvedValue(false);
+
+    await expect(service.login()).rejects.toBeInstanceOf(
+      RemoteLoginNotAvailableError,
+    );
+    expect(mockKeycloak.login).not.toHaveBeenCalled();
+  });
+
+  it("should open the login page if the forced refresh fails because the session has ended", async () => {
+    // keycloak-js drops its token if Keycloak rejects the refresh with a 400
+    mockKeycloak.updateToken.mockResolvedValue(false);
+    mockKeycloak.getToken.mockResolvedValueOnce(undefined);
+
+    await service.login();
+
+    expect(mockKeycloak.login).toHaveBeenCalledTimes(1);
+  });
+
+  describe("limit of forced refreshes", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
+    afterEach(() => vi.useRealTimers());
+
+    const forcedRefreshes = () =>
+      mockKeycloak.updateToken.mock.calls.filter(([v]) => v === -1).length;
+
+    it("should force at most two refreshes per minute if the server keeps answering 401", async () => {
+      // the first one may only return the outdated token of a refresh already in progress
+      await service.login();
+      await service.login();
+      expect(forcedRefreshes()).toBe(2);
+
+      vi.setSystemTime(Date.now() + 50_000);
+      await service.login();
+      expect(forcedRefreshes()).toBe(2);
+
+      vi.setSystemTime(Date.now() + 20_000);
+      await service.login();
+      expect(forcedRefreshes()).toBe(3);
+    });
+
+    it("should force a refresh again right after a failed one", async () => {
+      mockKeycloak.updateToken.mockResolvedValueOnce(false);
+
+      await expect(service.login()).rejects.toThrow();
+      await service.login();
+
+      expect(forcedRefreshes()).toBe(2);
+    });
+  });
+
   it("calls keycloak.init() again if it fails", async () => {
     const initError = new Error("init failed");
     mockKeycloak.init.mockRejectedValue(initError);
