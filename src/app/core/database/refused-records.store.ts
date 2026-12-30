@@ -69,10 +69,15 @@ export class RefusedRecordsStore {
     if (!this.storageKey) {
       return;
     }
-    if (ids.length > 0) {
-      this.localStorage.setItem(this.storageKey, JSON.stringify(ids));
-    } else {
-      this.localStorage.removeItem(this.storageKey);
+    try {
+      if (ids.length > 0) {
+        this.localStorage.setItem(this.storageKey, JSON.stringify(ids));
+      } else {
+        this.localStorage.removeItem(this.storageKey);
+      }
+    } catch (err) {
+      // still shown until the app is reloaded, and no reason to fail the sync
+      Logging.warn("Could not store the refused records", err);
     }
   }
 

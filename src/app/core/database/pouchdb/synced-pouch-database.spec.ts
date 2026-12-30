@@ -648,6 +648,23 @@ describe("SyncedPouchDatabase", () => {
       expect(store.ids()).toEqual(["Note:refused-in-other-tab", "Note:1"]);
     });
 
+    it("completes the sync and shows the refused records even if they cannot be stored", async () => {
+      const setItem = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation((key) => {
+          if (key.startsWith("REFUSED_RECORDS_")) {
+            throw new Error("QuotaExceededError");
+          }
+        });
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+
+      await service.sync();
+      setItem.mockRestore();
+
+      expect(store.ids()).toEqual(["Note:1"]);
+    });
+
     it("shows what another tab stored after a sync without any changes", async () => {
       await localDb.put({ _id: "Note:1" });
       await service.sync();
@@ -765,6 +782,19 @@ describe("SyncedPouchDatabase", () => {
 
       expect(purgeSpy).toHaveBeenCalledWith("Child:1");
       expect(purgeSpy).toHaveBeenCalledWith("School:2");
+    });
+
+    it("should purge the reported docs with the next sync if they could not be checked for unsent changes", async () => {
+      service["remoteDatabase"]["pendingLostPermissions"] = ["Child:1"];
+      vi.spyOn(service, "findUnsentIds").mockRejectedValueOnce(
+        new Error("connection lost"),
+      );
+
+      await service.sync();
+      expect(purgeSpy).not.toHaveBeenCalled();
+
+      await service.sync();
+      expect(purgeSpy).toHaveBeenCalledExactlyOnceWith("Child:1");
     });
 
     it("should not warn if none of the reported docs exist locally", async () => {

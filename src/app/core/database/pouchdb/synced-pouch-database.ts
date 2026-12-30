@@ -516,17 +516,21 @@ export class SyncedPouchDatabase extends PouchDatabase {
     let notPresentLocally = 0;
     let firstError: unknown;
 
-    let unsentIds: string[] = [];
-    let idsToPurge: string[] = [];
+    let unsentIds: string[];
     try {
       unsentIds = await this.findUnsentIds(reportedIds);
-      idsToPurge = reportedIds.filter((id) => !unsentIds.includes(id));
     } catch (err) {
-      failedIds.push(...reportedIds);
-      firstError = err;
+      // the server reports these ids only once
+      this.remoteDatabase.restoreLostPermissions(reportedIds);
+      Logging.warn(
+        "sync: could not check for unsent changes before purging, retrying with the next sync",
+        { db: this.dbName, reportedByServer: reportedIds.length },
+        err,
+      );
+      return;
     }
 
-    for (const _id of idsToPurge) {
+    for (const _id of reportedIds.filter((id) => !unsentIds.includes(id))) {
       try {
         if (await this.purge(_id)) {
           purgedIds.push(_id);

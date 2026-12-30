@@ -482,6 +482,16 @@ export class RemotePouchDatabase extends PouchDatabase {
     return collected;
   }
 
+  /**
+   * Keep collected doc IDs that could not be processed for the next
+   * {@link collectAndClearLostPermissions}.
+   */
+  restoreLostPermissions(ids: string[]) {
+    this.pendingLostPermissions = [
+      ...new Set([...ids, ...this.pendingLostPermissions]),
+    ];
+  }
+
   override supportsFind(): boolean {
     return true;
   }
