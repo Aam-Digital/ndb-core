@@ -91,10 +91,11 @@ and the app reloads into the new one, which is downloaded from the server like o
 If anything fails, the app keeps the old database and retries on the next start.
 The migration is tracked as usage analytics events (category `indexeddb_adapter_migration`).
 
-Which local databases exist on a device can be read without opening them, from the IndexedDB
-databases the browser lists (`ExistingDbs`). This is independent of the session type, so the
-`/support` page can show the synced databases of a device also while the app runs in online-only
-mode, where they are not used.
+Which local databases exist on a device can be read without
+opening them, from the IndexedDB databases the browser lists
+(`ExistingDbs`). This is independent of the session type, so the
+`/support` page can show the synced databases of a device also
+while the app runs in online-only mode, where they are not used.
 
 ## Key files
 
