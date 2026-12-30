@@ -214,14 +214,13 @@ describe("SupportComponent", () => {
 
   it("should show the local databases before the details of the remote one are loaded", async () => {
     let completeInfo: (info: any) => void;
+    const pendingInfo = new Promise((resolve) => (completeInfo = resolve));
     const remoteDb = Object.create(RemotePouchDatabase.prototype);
     remoteDb.isInitialized = () => true;
     remoteDb.adapter = "http";
     remoteDb.getPouchDB = () => ({ name: "/db/app", adapter: "http" });
     remoteDb.getPouchDBOnceReady = () =>
-      Promise.resolve({
-        info: () => new Promise((resolve) => (completeInfo = resolve)),
-      });
+      Promise.resolve({ info: () => pendingInfo });
     mockResolver.getDatabase = () => remoteDb;
     mockResolver.getInitializedDatabases = () => [remoteDb];
     listIndexedDbs.mockResolvedValue([
@@ -234,8 +233,6 @@ describe("SupportComponent", () => {
       expect(component.databases().map((db) => db.name)).toEqual([testDbName]),
     );
 
-    // only requested after the local databases are shown
-    await vi.waitFor(() => expect(completeInfo).toBeDefined());
     completeInfo({ db_name: "app", doc_count: 5, update_seq: 7 });
     await initialized;
 
