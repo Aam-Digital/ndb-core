@@ -178,24 +178,31 @@ export function isUnhandled(event: Sentry.ErrorEvent): boolean {
 }
 
 /**
- * One of our errors that a framework wrapped without adding anything but its
- * stack, e.g. Angular re-throwing an error raised in a `resource()` loader.
+ * One of our errors that a framework wrapped (once or several times) without
+ * adding anything but its stack, e.g. Angular re-throwing an error raised in a
+ * `resource()` loader, again for every `computed()` in between.
  */
 function rewrappedNamedError(
   values: Sentry.Exception[],
   original: unknown,
 ): Sentry.Exception | undefined {
-  const cause = (original as { cause?: unknown } | undefined)?.cause;
-  if (!(cause instanceof NamedError) || values.length < 2) {
-    return undefined;
+  let wrapper = original;
+  for (let i = values.length - 1; i > 0; i--) {
+    const cause = (wrapper as { cause?: unknown } | undefined)?.cause;
+    // `toString()` of the cause gives "Error: <message>"
+    const wrapperValue = fingerprintKey(values[i].value).replace(/^error /, "");
+    if (
+      !(cause instanceof Error) ||
+      wrapperValue !== fingerprintKey(values[i - 1].value)
+    ) {
+      return undefined;
+    }
+    if (cause instanceof NamedError) {
+      return values[i - 1];
+    }
+    wrapper = cause;
   }
-  // `toString()` of the cause gives "Error: <message>"
-  const wrapperValue = fingerprintKey(values[values.length - 1].value).replace(
-    /^error /,
-    "",
-  );
-  const named = values[values.length - 2];
-  return wrapperValue === fingerprintKey(named.value) ? named : undefined;
+  return undefined;
 }
 
 /**

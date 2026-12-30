@@ -163,6 +163,17 @@ describe("processSentryEvent", () => {
           "RegistryLookupError: Requested item is not registered in EntityRegistry",
       },
       {
+        // like AAM-DIGITAL-7ET, 7EZ: a `resource()` read through another signal
+        case: "a named error re-wrapped twice, like the unwrapped one",
+        error: new Error("Unauthorized", {
+          cause: new Error("Unauthorized", {
+            cause: databaseError({ message: "Unauthorized" }),
+          }),
+        }),
+        fingerprint: ["DatabaseException", "unauthorized"],
+        title: "DatabaseException: Unauthorized",
+      },
+      {
         case: "a generic error without a stack, by its normalized message",
         error: new Error(
           "Missing document Child:7f3a2b1c-1d2e-4f5a-8b9c-0d1e2f3a4b5c",
