@@ -24,6 +24,7 @@ import { CurrentUserSubject } from "../../session/current-user-subject";
 import { SessionInfo, SessionSubject } from "../../session/auth/session-info";
 import { TEST_USER } from "../../user/demo-user-generator.service";
 import { SyncedPouchDatabase } from "../../database/pouchdb/synced-pouch-database";
+import { RemotePouchDatabase } from "../../database/pouchdb/remote-pouch-database";
 import { DatabaseResolverService } from "../../database/database-resolver.service";
 import { LAST_SYNC_KEY_PREFIX } from "#src/bootstrap-reset";
 
@@ -34,9 +35,13 @@ describe("SupportComponent", () => {
   const userEntity = new Entity(TEST_USER);
   const mockSW = { isEnabled: false };
   let mockDB: Partial<SyncedPouchDatabase>;
+  const testDbName = TEST_USER + "-" + Entity.DATABASE;
+  const mockResolver = { getDatabase: () => mockDB as any };
   const storageEstimate = vi.fn();
   const storagePersisted = vi.fn();
+  const listIndexedDbs = vi.fn();
   const mockWindow = {
+    indexedDB: { databases: listIndexedDbs },
     navigator: {
       userAgent: "mock user agent",
       storage: {
@@ -51,14 +56,22 @@ describe("SupportComponent", () => {
     localStorage.clear();
     storageEstimate.mockReset();
     storagePersisted.mockReset();
-    const testDbName = TEST_USER + "-" + Entity.DATABASE;
+    listIndexedDbs.mockReset().mockResolvedValue([]);
     mockDB = Object.create(SyncedPouchDatabase.prototype);
+    mockResolver.getDatabase = () => mockDB as any;
     Object.defineProperty(mockDB, "LAST_SYNC_KEY", {
       value: LAST_SYNC_KEY_PREFIX + testDbName,
     });
+    mockDB.isInitialized = () => true;
+    mockDB.adapter = "indexeddb";
     mockDB.getPouchDBOnceReady = vi.fn().mockReturnValue(
       Promise.resolve({
-        info: () => Promise.resolve({ doc_count: 1, update_seq: 2 }),
+        info: () =>
+          Promise.resolve({
+            db_name: testDbName,
+            doc_count: 1,
+            update_seq: 2,
+          }),
       } as any),
     );
     mockDB.destroy = vi.fn();
@@ -88,10 +101,7 @@ describe("SupportComponent", () => {
           useValue: { resetLocalDevice: vi.fn() },
         },
         { provide: DownloadService, useValue: null },
-        {
-          provide: DatabaseResolverService,
-          useValue: { getDatabase: () => mockDB },
-        },
+        { provide: DatabaseResolverService, useValue: mockResolver },
         SyncStateSubject,
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
@@ -109,11 +119,68 @@ describe("SupportComponent", () => {
     expect(component.sessionInfo).toBe(testUser);
     expect(component.currentUser).toBe(userEntity);
     expect(component.currentSyncState).toBe("unsynced");
-    expect(component.lastSync).toBe("never");
     expect(component.lastRemoteLogin).toBe("never");
     expect(component.swStatus).toBe("not enabled");
     expect(component.userAgent).toBe("mock user agent");
-    expect(component.dbInfo).toBe("1 (update sequence 2)");
+  });
+
+  it("should list the database in use with its details", async () => {
+    listIndexedDbs.mockResolvedValue([
+      { name: "_pouch_" + testDbName, version: 10 ** 13 },
+    ]);
+
+    await component.ngOnInit();
+
+    expect(component.usesLocalDatabase()).toBe(true);
+    // listed once, although it is both in use and stored in IndexedDB
+    expect(component.databases()).toEqual([
+      {
+        name: testDbName,
+        isLocal: true,
+        adapter: "indexeddb",
+        inUse: true,
+        documents: "1 (update sequence 2)",
+        lastSync: undefined,
+        syncState: "unsynced",
+      },
+    ]);
+  });
+
+  it("should list the local databases that are not used in online-only mode", async () => {
+    const remoteDb = Object.create(RemotePouchDatabase.prototype);
+    remoteDb.isInitialized = () => true;
+    remoteDb.adapter = "http";
+    remoteDb.getPouchDBOnceReady = () =>
+      Promise.resolve({
+        info: () =>
+          Promise.resolve({ db_name: "app", doc_count: 5, update_seq: 7 }),
+      });
+    mockResolver.getDatabase = () => remoteDb;
+    listIndexedDbs.mockResolvedValue([
+      { name: "_pouch_" + testDbName, version: 10 ** 13 },
+    ]);
+
+    await component.ngOnInit();
+
+    expect(component.usesLocalDatabase()).toBe(false);
+    expect(component.databases()).toEqual([
+      {
+        name: "app",
+        isLocal: false,
+        adapter: "http",
+        inUse: true,
+        documents: "5 (update sequence 7)",
+        lastSync: undefined,
+        syncState: undefined,
+      },
+      {
+        name: testDbName,
+        isLocal: true,
+        adapter: "indexeddb",
+        inUse: false,
+        lastSync: undefined,
+      },
+    ]);
   });
 
   it("should display the storage estimate", async () => {
@@ -141,7 +208,7 @@ describe("SupportComponent", () => {
 
     await component.ngOnInit();
 
-    expect(component.lastSync).toBe(lastSync);
+    expect(component.databases()[0].lastSync).toBe(lastSync);
     expect(component.lastRemoteLogin).toBe(lastRemoteLogin);
     localStorage.clear();
   });
