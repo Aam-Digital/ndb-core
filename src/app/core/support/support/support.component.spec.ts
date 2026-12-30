@@ -147,6 +147,8 @@ describe("SupportComponent", () => {
   });
 
   it("should list the local databases that are not used in online-only mode", async () => {
+    const lastSync = new Date("2022-01-01").toISOString();
+    localStorage.setItem(LAST_SYNC_KEY_PREFIX + testDbName, lastSync);
     const remoteDb = Object.create(RemotePouchDatabase.prototype);
     remoteDb.isInitialized = () => true;
     remoteDb.adapter = "http";
@@ -178,7 +180,8 @@ describe("SupportComponent", () => {
         isLocal: true,
         adapter: "indexeddb",
         inUse: false,
-        lastSync: undefined,
+        // the last sync of a database the app is not using is what support needs here
+        lastSync,
       },
     ]);
   });
