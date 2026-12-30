@@ -152,6 +152,31 @@ describe("SupportComponent", () => {
     ]);
   });
 
+  it("should keep a database in use listed when its details cannot be read", async () => {
+    mockDB.getPouchDBOnceReady = vi
+      .fn()
+      .mockReturnValue(
+        Promise.resolve({ info: () => Promise.reject("not reachable") } as any),
+      );
+    listIndexedDbs.mockResolvedValue([
+      { name: "_pouch_" + testDbName, version: 10 ** 13 },
+    ]);
+
+    await component.ngOnInit();
+
+    expect(component.databases()).toEqual([
+      {
+        name: testDbName,
+        isLocal: true,
+        adapter: "indexeddb",
+        inUse: true,
+        lastSync: undefined,
+        syncState: "unsynced",
+        documents: undefined,
+      },
+    ]);
+  });
+
   it("should mark the notifications database in use as well", async () => {
     const notificationsDbName = TEST_USER + "-notifications";
     const notificationsDb = Object.create(SyncedPouchDatabase.prototype);
@@ -192,6 +217,7 @@ describe("SupportComponent", () => {
     const remoteDb = Object.create(RemotePouchDatabase.prototype);
     remoteDb.isInitialized = () => true;
     remoteDb.adapter = "http";
+    remoteDb.getPouchDB = () => ({ name: "/db/app", adapter: "http" });
     remoteDb.getPouchDBOnceReady = () =>
       Promise.resolve({
         info: () => new Promise((resolve) => (completeInfo = resolve)),
@@ -225,6 +251,7 @@ describe("SupportComponent", () => {
     const remoteDb = Object.create(RemotePouchDatabase.prototype);
     remoteDb.isInitialized = () => true;
     remoteDb.adapter = "http";
+    remoteDb.getPouchDB = () => ({ name: "/db/app", adapter: "http" });
     remoteDb.getPouchDBOnceReady = () =>
       Promise.resolve({
         info: () =>
