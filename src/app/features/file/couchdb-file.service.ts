@@ -8,11 +8,11 @@ import {
   shareReplay,
   tap,
 } from "rxjs/operators";
-import { defer, EMPTY, Observable, of, throwError } from "rxjs";
+import { defer, EMPTY, from, Observable, of, throwError } from "rxjs";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FileService, FilesRemovalResult } from "./file.service";
 import { Logging } from "#src/app/core/logging/logging.service";
-import { ObservableQueue } from "./observable-queue/observable-queue";
+import { ObservableQueue, runOnce } from "./observable-queue/observable-queue";
 import { DomSanitizer, SafeUrl } from "@angular/platform-browser";
 import { environment } from "#src/environments/environment";
 import { NAVIGATOR_TOKEN } from "#src/app/utils/di-tokens";
@@ -35,6 +35,8 @@ export class CouchdbFileService extends FileService {
   private attachmentsUrl = `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}-attachments`;
   private requestQueue = new ObservableQueue();
   private cache: { [key: string]: Observable<string> } = {};
+  /** the sync that all currently waiting file cleanups share, until it starts */
+  private nextCleanupSync?: Observable<void>;
 
   uploadFile(file: File, entity: Entity, property: string): Observable<any> {
     if (!this.navigator.onLine) {
@@ -148,12 +150,33 @@ export class CouchdbFileService extends FileService {
    * on their record, which is already gone. Both are expected there.
    */
   removeAllFiles(entity: Entity): Observable<FilesRemovalResult> {
-    return this.requestQueue.add(this.runAllFilesRemoval(entity));
+    return this.requestQueue.add(
+      this.runAllFilesRemoval(entity, this.getCleanupSync()),
+    );
   }
 
-  private runAllFilesRemoval(entity: Entity): Observable<FilesRemovalResult> {
-    return this.ensureDocIsSynced().pipe(
+  /**
+   * One sync for all file cleanups that are queued before it starts,
+   * because many records can be deleted at once.
+   * A sync that is already running may have missed a later deletion: that one gets a new sync.
+   */
+  private getCleanupSync(): Observable<void> {
+    this.nextCleanupSync ??= defer(() => {
+      this.nextCleanupSync = undefined;
+      return this.ensureDocIsSynced();
+    }).pipe(runOnce());
+    return this.nextCleanupSync;
+  }
+
+  private runAllFilesRemoval(
+    entity: Entity,
+    sync: Observable<void>,
+  ): Observable<FilesRemovalResult> {
+    return sync.pipe(
       concatMap(() => this.isDeletedOnServer(entity)),
+      concatMap((deleted) =>
+        deleted ? this.isDeletedLocally(entity) : of(false),
+      ),
       concatMap((deleted) =>
         deleted
           ? this.deleteAttachmentsDocument(entity)
@@ -199,6 +222,22 @@ export class CouchdbFileService extends FileService {
           throw err;
         }),
       );
+  }
+
+  /**
+   * The deletion can be undone after the sync, while the file cleanup is still waiting.
+   * The restored record is then missing on the server until the next sync.
+   */
+  private isDeletedLocally(entity: Entity): Observable<boolean> {
+    return from(this.databaseResolver.getDatabase().get(entity.getId())).pipe(
+      map(() => false),
+      catchError((err) => {
+        if (err?.status === HttpStatusCode.NotFound) {
+          return of(true);
+        }
+        throw err;
+      }),
+    );
   }
 
   protected override getShowFileUrl(entity: Entity, property: string): string {
