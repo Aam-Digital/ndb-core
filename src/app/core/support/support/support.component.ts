@@ -176,6 +176,20 @@ export class SupportComponent implements OnInit {
       !(this.databaseResolver.getDatabase() instanceof RemotePouchDatabase),
     );
 
+    const existing = await findExistingDbs(this.window);
+    const local: DatabaseDetails[] = (
+      existing?.list(this.localStorage) ?? []
+    ).map((db) => ({
+      name: db.name,
+      isLocal: true,
+      adapter: db.adapter,
+      inUse: false,
+      lastSync: db.lastSync,
+    }));
+    // shown right away: the details of a database in use are read from the open
+    // database, which for a remote one is a request that may take a while
+    this.databases.set(local);
+
     // all of them, as the app also uses a notifications database besides the app database
     const active = (
       await Promise.all(
@@ -185,20 +199,11 @@ export class SupportComponent implements OnInit {
       )
     ).filter((db) => !!db);
 
-    const existing = await findExistingDbs(this.window);
-    const databases: DatabaseDetails[] = (
-      existing?.list(this.localStorage) ?? []
-    ).map(
+    const databases = local.map(
       (db) =>
         // a remote database never matches a local one, even with the same name:
         // the server's notifications DB is named like the legacy local one
-        active.find((inUse) => inUse.isLocal && inUse.name === db.name) ?? {
-          name: db.name,
-          isLocal: true,
-          adapter: db.adapter,
-          inUse: false,
-          lastSync: db.lastSync,
-        },
+        active.find((inUse) => inUse.isLocal && inUse.name === db.name) ?? db,
     );
 
     // the remote databases, and local ones IndexedDB does not list (e.g. in the demo mode)
@@ -216,25 +221,32 @@ export class SupportComponent implements OnInit {
       return undefined;
     }
     const isLocal = !(db instanceof RemotePouchDatabase);
+    // PouchDB holds both on the open database, so which database is in use does
+    // not depend on info(), which is a request to the server for a remote one
+    const pouchDB = db.getPouchDB() as unknown as {
+      name?: string;
+      adapter?: string;
+    };
+    const details: DatabaseDetails = {
+      name: pouchDB?.name,
+      isLocal,
+      adapter: pouchDB?.adapter ?? db.adapter,
+      inUse: true,
+      lastSync: isLocal
+        ? (this.localStorage.getItem(LAST_SYNC_KEY_PREFIX + pouchDB?.name) ??
+          undefined)
+        : undefined,
+      syncState: isLocal ? this.currentSyncState : undefined,
+    };
 
     try {
       const info = await (await db.getPouchDBOnceReady()).info();
-      return {
-        name: info.db_name,
-        isLocal,
-        adapter:
-          typeof info["adapter"] === "string" ? info["adapter"] : db.adapter,
-        inUse: true,
-        documents: `${info.doc_count} (update sequence ${info.update_seq})`,
-        lastSync: isLocal
-          ? (this.localStorage.getItem(LAST_SYNC_KEY_PREFIX + info.db_name) ??
-            undefined)
-          : undefined,
-        syncState: isLocal ? this.currentSyncState : undefined,
-      };
+      details.name = info.db_name ?? details.name;
+      details.documents = `${info.doc_count} (update sequence ${info.update_seq})`;
     } catch {
-      return undefined;
+      // only the document count is lost: the database stays listed as in use
     }
+    return details;
   }
 
   copyDetails() {
