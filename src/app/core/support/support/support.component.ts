@@ -172,32 +172,38 @@ export class SupportComponent implements OnInit {
    * together with the database it is currently using.
    */
   private async initDatabases() {
-    const activeDb = this.databaseResolver.getDatabase();
-    this.usesLocalDatabase.set(!(activeDb instanceof RemotePouchDatabase));
+    this.usesLocalDatabase.set(
+      !(this.databaseResolver.getDatabase() instanceof RemotePouchDatabase),
+    );
 
-    const active = await this.readActiveDatabase(activeDb);
+    // all of them, as the app also uses a notifications database besides the app database
+    const active = (
+      await Promise.all(
+        this.databaseResolver
+          .getInitializedDatabases()
+          .map((db) => this.readActiveDatabase(db)),
+      )
+    ).filter((db) => !!db);
 
     const existing = await findExistingDbs(this.window);
     const databases: DatabaseDetails[] = (
       existing?.list(this.localStorage) ?? []
-    ).map((db) =>
-      // a remote database never matches a local one, even with the same name:
-      // the server's notifications DB is named like the legacy local one
-      active?.isLocal && active.name === db.name
-        ? active
-        : {
-            name: db.name,
-            isLocal: true,
-            adapter: db.adapter,
-            inUse: false,
-            lastSync: db.lastSync,
-          },
+    ).map(
+      (db) =>
+        // a remote database never matches a local one, even with the same name:
+        // the server's notifications DB is named like the legacy local one
+        active.find((inUse) => inUse.isLocal && inUse.name === db.name) ?? {
+          name: db.name,
+          isLocal: true,
+          adapter: db.adapter,
+          inUse: false,
+          lastSync: db.lastSync,
+        },
     );
 
-    if (active && !databases.some((db) => db.inUse)) {
-      // a remote database, or a local one that IndexedDB does not list (e.g. the demo mode)
-      databases.unshift(active);
-    }
+    // the remote databases, and local ones IndexedDB does not list (e.g. in the demo mode)
+    databases.unshift(...active.filter((db) => !databases.includes(db)));
+
     this.databases.set(databases);
   }
 

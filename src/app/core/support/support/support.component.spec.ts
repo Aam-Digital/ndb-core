@@ -36,7 +36,10 @@ describe("SupportComponent", () => {
   const mockSW = { isEnabled: false };
   let mockDB: Partial<SyncedPouchDatabase>;
   const testDbName = TEST_USER + "-" + Entity.DATABASE;
-  const mockResolver = { getDatabase: () => mockDB as any };
+  const mockResolver = {
+    getDatabase: () => mockDB as any,
+    getInitializedDatabases: () => [mockDB as any],
+  };
   const storageEstimate = vi.fn();
   const storagePersisted = vi.fn();
   const listIndexedDbs = vi.fn();
@@ -59,6 +62,7 @@ describe("SupportComponent", () => {
     listIndexedDbs.mockReset().mockResolvedValue([]);
     mockDB = Object.create(SyncedPouchDatabase.prototype);
     mockResolver.getDatabase = () => mockDB as any;
+    mockResolver.getInitializedDatabases = () => [mockDB as any];
     Object.defineProperty(mockDB, "LAST_SYNC_KEY", {
       value: LAST_SYNC_KEY_PREFIX + testDbName,
     });
@@ -146,6 +150,37 @@ describe("SupportComponent", () => {
     ]);
   });
 
+  it("should mark the notifications database in use as well", async () => {
+    const notificationsDbName = TEST_USER + "-notifications";
+    const notificationsDb = Object.create(SyncedPouchDatabase.prototype);
+    notificationsDb.isInitialized = () => true;
+    notificationsDb.adapter = "indexeddb";
+    notificationsDb.getPouchDBOnceReady = () =>
+      Promise.resolve({
+        info: () =>
+          Promise.resolve({
+            db_name: notificationsDbName,
+            doc_count: 3,
+            update_seq: 3,
+          }),
+      });
+    mockResolver.getInitializedDatabases = () => [
+      mockDB as any,
+      notificationsDb,
+    ];
+    listIndexedDbs.mockResolvedValue([
+      { name: "_pouch_" + testDbName, version: 10 ** 13 },
+      { name: "_pouch_" + notificationsDbName, version: 10 ** 13 },
+    ]);
+
+    await component.ngOnInit();
+
+    expect(component.databases().map((db) => [db.name, db.inUse])).toEqual([
+      [testDbName, true],
+      [notificationsDbName, true],
+    ]);
+  });
+
   it("should list the local databases that are not used in online-only mode", async () => {
     const lastSync = new Date("2022-01-01").toISOString();
     localStorage.setItem(LAST_SYNC_KEY_PREFIX + testDbName, lastSync);
@@ -158,6 +193,7 @@ describe("SupportComponent", () => {
           Promise.resolve({ db_name: "app", doc_count: 5, update_seq: 7 }),
       });
     mockResolver.getDatabase = () => remoteDb;
+    mockResolver.getInitializedDatabases = () => [remoteDb];
     listIndexedDbs.mockResolvedValue([
       { name: "_pouch_" + testDbName, version: 10 ** 13 },
     ]);

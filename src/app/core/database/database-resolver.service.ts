@@ -98,6 +98,14 @@ export class DatabaseResolverService {
     return db;
   }
 
+  /**
+   * The databases of this session that have actually been opened,
+   * i.e. the ones the app is using in the current mode.
+   */
+  getInitializedDatabases(): Database[] {
+    return [...this.databases.values()].filter((db) => db.isInitialized());
+  }
+
   async resetDatabases() {
     for (const db of this.databases.values()) {
       if (db instanceof RemotePouchDatabase) {
