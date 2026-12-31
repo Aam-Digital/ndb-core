@@ -52,6 +52,7 @@
       @if (entityConstructor()) {
         <app-filter
           class="flex-row gap-regular flex-wrap"
+          [collapsible]="true"
           [filterConfig]="filters()"
           [entityType]="entityConstructor()!"
           [entities]="recordsDataSource().allRecords()"

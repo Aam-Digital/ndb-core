@@ -273,6 +273,131 @@ describe("BasicAutocompleteComponent", () => {
     expect(component.autocomplete()!.panelOpen).toBe(false);
   });
 
+  it("should keep value and chips in selection order rather than option order in multi select", async () => {
+    const autocomplete = await loader.getHarness(MatAutocompleteHarness);
+    fixture.componentRef.setInput("options", [
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+    ]);
+    fixture.componentRef.setInput("multi", true);
+    fixture.componentRef.setInput("display", "chips");
+    component.value = ["delta"];
+    fixture.detectChanges();
+
+    const chipLabels = () =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll(".chip-label-text"),
+      ).map((el) => el.textContent.trim());
+
+    const clickOption = async (value: string) => {
+      const options = await autocomplete.getOptions();
+      const index = component
+        .autocompleteOptions()
+        .findIndex((o) => o.asValue === value);
+      await options[index].click();
+      fixture.detectChanges();
+    };
+
+    component.showAutocomplete();
+    component.autocomplete()!.openPanel();
+    fixture.detectChanges();
+
+    await clickOption("gamma");
+    await clickOption("beta");
+
+    expect(component.value).toEqual(["delta", "gamma", "beta"]);
+    expect(chipLabels()).toEqual(["delta", "gamma", "beta"]);
+
+    // unselecting from the dropdown keeps the order of the remaining chips
+    await clickOption("gamma");
+    expect(component.value).toEqual(["delta", "beta"]);
+    expect(chipLabels()).toEqual(["delta", "beta"]);
+
+    // removing a chip keeps the order of the remaining chips as well
+    const removeButtons = fixture.nativeElement.querySelectorAll(
+      "mat-chip-row button[matChipRemove]",
+    );
+    removeButtons[1].click();
+    fixture.detectChanges();
+
+    expect(component.value).toEqual(["delta"]);
+    expect(chipLabels()).toEqual(["delta"]);
+  });
+
+  it("should keep initial value order and ignore duplicate values in multi select", () => {
+    fixture.componentRef.setInput("options", ["alpha", "beta", "gamma"]);
+    fixture.componentRef.setInput("multi", true);
+    fixture.componentRef.setInput("display", "chips");
+    component.writeValue(["gamma", "alpha", "gamma"]);
+    fixture.detectChanges();
+
+    const chipLabels = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll(".chip-label-text"),
+    ).map((el) => el.textContent.trim());
+    expect(chipLabels).toEqual(["gamma", "alpha"]);
+    expect(component.value).toEqual(["gamma", "alpha", "gamma"]);
+  });
+
+  it("should close the multi-select dropdown with a Done button and not re-open on blur", () => {
+    vi.useFakeTimers();
+    try {
+      fixture.componentRef.setInput("options", ["one", "two"]);
+      fixture.componentRef.setInput("display", "chips");
+      fixture.detectChanges();
+
+      component.showAutocomplete();
+      component.autocomplete()!.openPanel();
+      fixture.detectChanges();
+      const doneButtonSelector =
+        ".mat-mdc-autocomplete-panel .close-dropdown-button";
+      expect(document.querySelector(doneButtonSelector)).toBeNull();
+
+      component.autocomplete()!.closePanel();
+      fixture.componentRef.setInput("multi", true);
+      fixture.detectChanges();
+      component.showAutocomplete();
+      component.autocomplete()!.openPanel();
+      fixture.detectChanges();
+      vi.runAllTimers();
+
+      component.autocompleteForm.setValue("on");
+      fixture.detectChanges();
+
+      const doneButton =
+        document.querySelector<HTMLButtonElement>(doneButtonSelector);
+      expect(doneButton).not.toBeNull();
+      expect(doneButton.textContent.trim()).toBe("Done");
+
+      doneButton.click();
+      fixture.detectChanges();
+      vi.runAllTimers();
+
+      expect(component.autocomplete()!.panelOpen).toBe(false);
+      expect(component.isInSearchMode()).toBe(false);
+      expect(component.retainSearchValue).toBe("");
+
+      // focusout on the non-search inputs and later blur of the search input must not reopen search mode
+      const searchInputEl = component.inputElement()!._elementRef.nativeElement;
+      const otherInputs = Array.from<HTMLInputElement>(
+        fixture.nativeElement.querySelectorAll("input"),
+      ).filter((el) => el !== searchInputEl);
+      expect(otherInputs.length).toBeGreaterThan(0);
+      otherInputs.forEach((el) =>
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true })),
+      );
+      component.onFocusOut({ relatedTarget: null } as FocusEvent);
+      fixture.detectChanges();
+      vi.runAllTimers();
+
+      expect(component.isInSearchMode()).toBe(false);
+      expect(component.autocomplete()!.panelOpen).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("should keep the typed search text when the options change while the dropdown is open", () => {
     vi.useFakeTimers();
     try {

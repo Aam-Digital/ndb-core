@@ -406,6 +406,111 @@ describe("EditEntityComponent", () => {
     );
   });
 
+  describe("highlighting newly added values", () => {
+    const savedEntityWith = (values: string[]) => {
+      const entity = TestEntity.create({ name: "Activity" });
+      entity._rev = "1-saved";
+      (entity as any).testProperty = values;
+      return entity;
+    };
+
+    const chipHighlightFlags = () =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll("mat-chip-row.chip"),
+      ).map((chip) => ({
+        added: chip.classList.contains("added"),
+        icon: !!chip.querySelector(".added-icon"),
+      }));
+
+    beforeEach(() => {
+      fixture.componentRef.setInput("formFieldConfig", {
+        id: "testProperty",
+        dataType: EntityDatatype.dataType,
+        isArray: true,
+        additional: TestEntity.ENTITY_TYPE,
+      });
+    });
+
+    it("should highlight only chips that are not among the saved values of the entity", async () => {
+      const [existing, added] = [test1Entities[0], test1Entities[1]];
+      formControl.setValue([existing.getId(), added.getId()]);
+      fixture.componentRef.setInput(
+        "entity",
+        savedEntityWith([existing.getId()]),
+      );
+
+      fixture.detectChanges();
+      await refreshAvailableEntities();
+      fixture.detectChanges();
+
+      expect(chipHighlightFlags()).toEqual([
+        { added: false, icon: false },
+        { added: true, icon: true },
+      ]);
+    });
+
+    it("should clear highlights once the entity is updated with the saved values", async () => {
+      const [existing, added] = [test1Entities[0], test1Entities[1]];
+      formControl.setValue([existing.getId(), added.getId()]);
+      fixture.componentRef.setInput(
+        "entity",
+        savedEntityWith([existing.getId()]),
+      );
+
+      fixture.detectChanges();
+      await refreshAvailableEntities();
+      fixture.detectChanges();
+      expect(chipHighlightFlags().map((c) => c.added)).toEqual([false, true]);
+
+      fixture.componentRef.setInput(
+        "entity",
+        savedEntityWith([existing.getId(), added.getId()]),
+      );
+      fixture.detectChanges();
+
+      expect(chipHighlightFlags().map((c) => c.added)).toEqual([false, false]);
+    });
+
+    it.each([
+      {
+        scenario: "the entity is new and unsaved",
+        setup: (values: string[]) => {
+          const entity = TestEntity.create({ name: "New" });
+          (entity as any).testProperty = values;
+          fixture.componentRef.setInput("entity", entity);
+        },
+      },
+      {
+        scenario: "no entity is given",
+        setup: (values: string[]) => {
+          fixture.componentRef.setInput("entity", undefined);
+        },
+      },
+      {
+        scenario: "highlightAdded is disabled",
+        setup: (values: string[]) => {
+          fixture.componentRef.setInput("entity", savedEntityWith([values[0]]));
+          fixture.componentRef.setInput("highlightAdded", false);
+        },
+      },
+    ])("should not highlight any chip when $scenario", async ({ setup }) => {
+      const [existing, added] = [test1Entities[0], test1Entities[1]];
+      const values = [existing.getId(), added.getId()];
+      formControl.setValue(values);
+      setup(values);
+
+      fixture.detectChanges();
+      await refreshAvailableEntities();
+      fixture.detectChanges();
+
+      expect(component.existingValues()).toBeUndefined();
+      expect(chipHighlightFlags()).toEqual([
+        { added: false, icon: false },
+        { added: false, icon: false },
+      ]);
+    });
+  });
+
   describe("with a selectionCondition", () => {
     const female = () => ({ id: "F", label: "female" });
     const male = () => ({ id: "M", label: "male" });

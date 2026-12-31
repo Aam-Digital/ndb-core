@@ -105,12 +105,19 @@ export class EditEntityComponent<
   formFieldConfig = input<FormFieldConfig>();
   entity = input<Entity>();
 
-  /** Whether to highlight the selected entities that the entity does not have yet */
-  highlightAdded = input<boolean>(false);
+  /**
+   * Whether to highlight the selected entities that a saved entity does not have yet.
+   * Only applies while editing an already saved record (`entity.isNew` is false).
+   */
+  highlightAdded = input<boolean>(true);
 
-  readonly existingValues = computed(() =>
-    getExistingValuesToHighlight<string>(this),
-  );
+  readonly existingValues = computed(() => {
+    const entity = this.entity();
+    if (!entity || entity.isNew) {
+      return undefined;
+    }
+    return getExistingValuesToHighlight<string>(this);
+  });
 
   @ViewChild(BasicAutocompleteComponent)
   autocompleteComponent: BasicAutocompleteComponent<E, T>;

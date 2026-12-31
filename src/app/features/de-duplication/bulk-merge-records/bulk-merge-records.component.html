@@ -25,10 +25,12 @@
           </app-merge-fields>
           <!-- Merge Preview -->
           <div class="preview-cell">
+            <!-- mergedEntity combines several records, its initial field value is not a single saved baseline -->
             <app-entity-field-edit
               [field]="field"
               [entity]="mergedEntity"
               [form]="mergeForm"
+              [highlightAdded]="false"
             ></app-entity-field-edit>
           </div>
         }

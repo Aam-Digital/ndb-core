@@ -80,6 +80,9 @@ describe("EditConfigurableEnumComponent", () => {
 
     fixture.componentRef.setInput("entity", new Entity());
     expect(component.existingValues()).toEqual([]);
+
+    fixture.componentRef.setInput("entity", undefined);
+    expect(component.existingValues()).toBeUndefined();
   });
 
   it("should detect multi selection mode", async () => {

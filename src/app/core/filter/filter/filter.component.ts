@@ -8,6 +8,7 @@ import {
   linkedSignal,
   output,
   resource,
+  signal,
 } from "@angular/core";
 import { FilterConfig } from "../../entity-list/EntityListConfig";
 import { Entity, EntityConstructor } from "../../entity/model/entity";
@@ -30,6 +31,7 @@ import { EntitiesTableDataSource } from "../../common-components/entities-table/
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "app-filter",
   templateUrl: "./filter.component.html",
+  styleUrls: ["./filter.component.scss"],
   imports: [
     NgComponentOutlet,
     FontAwesomeModule,
@@ -47,6 +49,13 @@ export class FilterComponent<T extends Entity = Entity> {
    * The filter configuration from the config
    */
   filterConfig = input<FilterConfig[]>([]);
+  /**
+   * Show only the first {@link visibleFilterCount} filters by default and offer a toggle
+   * to reveal the rest, e.g. above desktop lists.
+   */
+  collapsible = input(false);
+  readonly visibleFilterCount = 3;
+  readonly additionalFiltersExpanded = signal(false);
   /**
    * The type of entities that will be filtered
    */
@@ -111,6 +120,30 @@ export class FilterComponent<T extends Entity = Entity> {
   activeFilterCountChange = output<number>();
 
   hasActiveFilters = computed(() => this.activeFilterCount() > 0);
+
+  /** Filters that are always displayed. */
+  readonly visibleFilters = computed(() =>
+    this.collapsible()
+      ? this.filterSelections().slice(0, this.visibleFilterCount)
+      : this.filterSelections(),
+  );
+
+  /** Filters shown only while the additional filters are expanded. */
+  readonly additionalFilters = computed(() =>
+    this.collapsible()
+      ? this.filterSelections().slice(this.visibleFilterCount)
+      : [],
+  );
+
+  readonly showAdditionalFiltersToggle = computed(
+    () =>
+      this.collapsible() &&
+      this.filterSelections().length > this.visibleFilterCount,
+  );
+
+  toggleAdditionalFilters() {
+    this.additionalFiltersExpanded.update((expanded) => !expanded);
+  }
 
   private readonly configuredFilterIds = computed(
     () => new Set((this.filterConfig() ?? []).map((f) => f.id)),
