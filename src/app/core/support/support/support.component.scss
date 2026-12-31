@@ -33,7 +33,9 @@ $table-padding: $table-padding-vertical $table-padding-horizontal;
     > tr:nth-of-type(even) {
       background-color: $table-even-color;
     }
+  }
 
+  &--two-columns {
     > tr td:first-child {
       width: 25%;
     }
@@ -51,6 +53,11 @@ $table-padding: $table-padding-vertical $table-padding-horizontal;
   td {
     padding: $table-padding;
   }
+}
+
+// the databases table has more columns than fit on a phone
+.table-scroll {
+  overflow-x: auto;
 }
 
 .tech-details {

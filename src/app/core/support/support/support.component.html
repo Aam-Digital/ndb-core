@@ -34,7 +34,7 @@
       <th i18n>Value</th>
     </tr>
   </thead>
-  <tbody class="support-table--body">
+  <tbody class="support-table--body support-table--two-columns">
     <tr>
       <td i18n>Session</td>
       <td>{{ sessionInfo?.id ?? "-" }}</td>
@@ -66,28 +66,13 @@
       <td>{{ userAgent }}</td>
     </tr>
     <tr>
-      <td i18n>Current sync state</td>
-      <td>{{ currentSyncState }}</td>
-    </tr>
-    <tr>
-      <td i18n>Last sync</td>
-      <td>{{ lastSync }}</td>
-    </tr>
-    <tr>
       <td i18n>Last remote login</td>
       <td>{{ lastRemoteLogin }}</td>
     </tr>
     <tr>
-      <td i18n>Database name</td>
-      <td>{{ dbName ?? "-" }}</td>
-    </tr>
-    <tr>
-      <td i18n>Database adapter</td>
-      <!-- eslint-disable @angular-eslint/template/i18n -- raw diagnostic output incl. a literal config flag name -->
-      <td>
-        {{ dbAdapter ?? "-" }}
-        (use_indexeddb_adapter config flag: {{ useIndexeddbAdapter }})
-      </td>
+      <td i18n>Local database adapter (config)</td>
+      <!-- eslint-disable @angular-eslint/template/i18n -- raw diagnostic output of a literal config flag name -->
+      <td>use_indexeddb_adapter: {{ useIndexeddbAdapter }}</td>
       <!-- eslint-enable @angular-eslint/template/i18n -->
     </tr>
     <tr>
@@ -107,15 +92,69 @@
       </td>
     </tr>
     <tr>
-      <td i18n>Database documents</td>
-      <td>{{ dbInfo }}</td>
-    </tr>
-    <tr>
       <td i18n>Service Worker</td>
       <td>{{ swStatus }}</td>
     </tr>
   </tbody>
 </table>
+
+<h2 i18n>Databases</h2>
+
+<p id="databases-description" class="text-secondary" i18n>
+  The databases stored on this device and the one the app is using in the
+  current mode. A database that is not in use can still hold data from when the
+  app was last used in the other mode.
+</p>
+
+<div class="table-scroll">
+  <table class="support-table" aria-describedby="databases-description">
+    <thead>
+      <tr>
+        <th i18n>Database</th>
+        <th i18n>Stored</th>
+        <th i18n>Adapter</th>
+        <th i18n>Last sync</th>
+        <th i18n>Documents</th>
+      </tr>
+    </thead>
+    <tbody class="support-table--body">
+      @for (db of databases(); track $index) {
+        <tr>
+          <td>
+            {{ db.name }}
+            @if (db.inUse) {
+              @if (db.syncState) {
+                <div i18n>(in use, {{ db.syncState }})</div>
+              } @else {
+                <div i18n>(in use)</div>
+              }
+            } @else {
+              <div class="text-secondary" i18n>(not used in this mode)</div>
+            }
+          </td>
+          <td>
+            @if (db.isLocal) {
+              <span i18n>on this device</span>
+            } @else {
+              <span i18n>on the server</span>
+            }
+          </td>
+          <td>{{ db.adapter }}</td>
+          <td>
+            @if (db.isLocal) {
+              {{ db.lastSync ?? "never" }}
+            }
+          </td>
+          <td>{{ db.documents ?? "-" }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" i18n>No databases found on this device.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
 
 <mat-expansion-panel class="mat-elevation-z0">
   <mat-expansion-panel-header>
@@ -128,15 +167,17 @@
 
 <div class="flex-row gap-regular">
   <button mat-raised-button (click)="copyDetails()" i18n>Copy Details</button>
-  <button
-    mat-raised-button
-    matTooltip="Download a backup of all data in your local database."
-    i18n-matTooltip="Support Panel - Download local db tooltip"
-    (click)="downloadLocalDatabase()"
-    i18n
-  >
-    Download Local Database
-  </button>
+  @if (usesLocalDatabase()) {
+    <button
+      mat-raised-button
+      matTooltip="Download a backup of all data in your local database."
+      i18n-matTooltip="Support Panel - Download local db tooltip"
+      (click)="downloadLocalDatabase()"
+      i18n
+    >
+      Download Local Database
+    </button>
+  }
   <button mat-raised-button color="warn" (click)="resetLocalDevice()">
     <ng-container i18n>Reset Application</ng-container>
   </button>

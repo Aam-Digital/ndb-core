@@ -22,12 +22,28 @@ import { SyncStateSubject } from "../../session/session-type";
 import { KeycloakAuthService } from "../../session/auth/keycloak/keycloak-auth.service";
 import { CurrentUserSubject } from "../../session/current-user-subject";
 import { Entity } from "../../entity/model/entity";
-import { SyncedPouchDatabase } from "../../database/pouchdb/synced-pouch-database";
+import { RemotePouchDatabase } from "../../database/pouchdb/remote-pouch-database";
 import { DatabaseResolverService } from "../../database/database-resolver.service";
 import { PouchDatabase } from "../../database/pouchdb/pouch-database";
+import { Database } from "../../database/database";
+import { findExistingDbs } from "../../database/existing-dbs";
+import { LAST_SYNC_KEY_PREFIX } from "#src/bootstrap-reset";
 import { HintBoxComponent } from "#src/app/core/common-components/hint-box/hint-box.component";
 import { AssistantService } from "#src/app/core/setup/assistant.service";
 import { Clipboard } from "@angular/cdk/clipboard";
+
+/** A database of this app, as shown for troubleshooting */
+export interface DatabaseDetails {
+  name: string;
+  /** stored in this browser, rather than on the server */
+  isLocal: boolean;
+  adapter: string;
+  /** used by the app in the current mode */
+  inUse: boolean;
+  lastSync?: string;
+  syncState?: string;
+  documents?: string;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +75,6 @@ export class SupportComponent implements OnInit {
   sessionInfo: SessionInfo;
   currentUser: Entity;
   currentSyncState: string;
-  lastSync: string;
   lastRemoteLogin: string;
   storageInfo = signal<string | undefined>(undefined);
   storagePersistent = signal<boolean | undefined>(undefined);
@@ -67,11 +82,12 @@ export class SupportComponent implements OnInit {
   swLog = "not available";
   userAgent: string;
   appVersion: string;
-  dbInfo: string;
-  dbName: string;
-  dbAdapter: string;
+  databases = signal<DatabaseDetails[]>([]);
   useIndexeddbAdapter: boolean = environment.use_indexeddb_adapter;
   sessionType: string = environment.session_type;
+
+  /** in online-only mode there is no local database to export */
+  usesLocalDatabase = signal(false);
 
   ngOnInit() {
     this.userAgent = this.window.navigator.userAgent;
@@ -79,11 +95,10 @@ export class SupportComponent implements OnInit {
     this.currentUser = this.currentUserSubject.value;
     this.appVersion = environment.appVersion;
     this.initCurrentSyncState();
-    this.initLastSync();
     this.initLastRemoteLogin();
     this.initStorageInfo();
     this.initSwStatus();
-    return this.initDbInfo();
+    return this.initDatabases();
   }
 
   private initCurrentSyncState() {
@@ -97,14 +112,6 @@ export class SupportComponent implements OnInit {
       default:
         this.currentSyncState = "unsynced";
     }
-  }
-
-  private initLastSync() {
-    const db = this.databaseResolver.getDatabase();
-    const lastSyncKey =
-      db instanceof SyncedPouchDatabase ? db.LAST_SYNC_KEY : undefined;
-    this.lastSync =
-      (lastSyncKey && this.localStorage.getItem(lastSyncKey)) || "never";
   }
 
   private initLastRemoteLogin() {
@@ -160,24 +167,86 @@ export class SupportComponent implements OnInit {
       .then((res) => (this.swLog = res));
   }
 
-  private async initDbInfo() {
-    const db = this.databaseResolver.getDatabase();
-    if (!(db instanceof PouchDatabase)) {
-      this.dbInfo = "db not initialized";
-      return;
+  /**
+   * List the databases stored in this browser, whichever mode the app runs in,
+   * together with the database it is currently using.
+   */
+  private async initDatabases() {
+    this.usesLocalDatabase.set(
+      !(this.databaseResolver.getDatabase() instanceof RemotePouchDatabase),
+    );
+
+    const existing = await findExistingDbs(this.window);
+    const local: DatabaseDetails[] = (
+      existing?.list(this.localStorage) ?? []
+    ).map((db) => ({
+      name: db.name,
+      isLocal: true,
+      adapter: db.adapter,
+      inUse: false,
+      lastSync: db.lastSync,
+    }));
+    // shown right away: the details of a database in use are read from the open
+    // database, which for a remote one is a request that may take a while
+    this.databases.set(local);
+
+    // all of them, as the app also uses a notifications database besides the app database
+    const active = (
+      await Promise.all(
+        this.databaseResolver
+          .getInitializedDatabases()
+          .map((db) => this.readActiveDatabase(db)),
+      )
+    ).filter((db) => !!db);
+
+    const databases = local.map(
+      (db) =>
+        // a remote database never matches a local one, even with the same name:
+        // the server's notifications DB is named like the legacy local one
+        active.find((inUse) => inUse.isLocal && inUse.name === db.name) ?? db,
+    );
+
+    // the remote databases, and local ones IndexedDB does not list (e.g. in the demo mode)
+    databases.unshift(...active.filter((db) => !databases.includes(db)));
+
+    this.databases.set(databases);
+  }
+
+  private async readActiveDatabase(
+    db: Database,
+  ): Promise<DatabaseDetails | undefined> {
+    // without a login (the /support page is public) no database is initialized,
+    // and waiting for one that never opens would block the whole page
+    if (!(db instanceof PouchDatabase) || !db.isInitialized()) {
+      return undefined;
     }
+    const isLocal = !(db instanceof RemotePouchDatabase);
+    // PouchDB holds both on the open database, so which database is in use does
+    // not depend on info(), which is a request to the server for a remote one
+    const pouchDB = db.getPouchDB() as unknown as {
+      name?: string;
+      adapter?: string;
+    };
+    const details: DatabaseDetails = {
+      name: pouchDB?.name,
+      isLocal,
+      adapter: pouchDB?.adapter ?? db.adapter,
+      inUse: true,
+      lastSync: isLocal
+        ? (this.localStorage.getItem(LAST_SYNC_KEY_PREFIX + pouchDB?.name) ??
+          undefined)
+        : undefined,
+      syncState: isLocal ? this.currentSyncState : undefined,
+    };
 
     try {
-      const pouchDb = await db.getPouchDBOnceReady();
-      const res = await pouchDb.info();
-
-      this.dbAdapter =
-        res && typeof res["adapter"] === "string" ? res["adapter"] : db.adapter;
-      this.dbName = res.db_name;
-      this.dbInfo = `${res.doc_count} (update sequence ${res.update_seq})`;
+      const info = await (await db.getPouchDBOnceReady()).info();
+      details.name = info.db_name ?? details.name;
+      details.documents = `${info.doc_count} (update sequence ${info.update_seq})`;
     } catch {
-      this.dbInfo = "db not initialized";
+      // only the document count is lost: the database stays listed as in use
     }
+    return details;
   }
 
   copyDetails() {
@@ -192,16 +261,13 @@ export class SupportComponent implements OnInit {
       extra: {
         currentUser: this.currentUser?.getId(),
         currentSyncState: this.currentSyncState,
-        lastSync: this.lastSync,
         lastRemoteLogin: this.lastRemoteLogin,
         swStatus: this.swStatus,
         userAgent: this.userAgent,
         swLog: this.swLog,
         storageInfo: this.storageInfo(),
         storagePersistent: this.storagePersistent(),
-        dbInfo: this.dbInfo,
-        dbName: this.dbName,
-        dbAdapter: this.dbAdapter,
+        databases: this.databases(),
         useIndexeddbAdapter: this.useIndexeddbAdapter,
         sessionType: this.sessionType,
         timestamp: new Date().toISOString(),

@@ -16,6 +16,7 @@ import { computeDbNames } from "./db-name-helpers";
 import { environment } from "../../../environments/environment";
 import { SessionType } from "../session/session-type";
 import { isRemoteOnlyDatabase } from "./remote-only-databases";
+import { findExistingDbs } from "./existing-dbs";
 import { NAVIGATOR_TOKEN, WINDOW_TOKEN } from "#src/app/utils/di-tokens";
 import { AlertService } from "../alerts/alert.service";
 import { Logging } from "../logging/logging.service";
@@ -95,6 +96,14 @@ export class DatabaseResolverService {
 
     let db = this.databases.get(dbName);
     return db;
+  }
+
+  /**
+   * The databases of this session that have actually been opened,
+   * i.e. the ones the app is using in the current mode.
+   */
+  getInitializedDatabases(): Database[] {
+    return [...this.databases.values()].filter((db) => db.isInitialized());
   }
 
   async resetDatabases() {
@@ -196,12 +205,9 @@ export class DatabaseResolverService {
       const lastSyncTime = this.localStorage.getItem(
         LAST_SYNC_KEY_PREFIX + dbName,
       );
-      // indexedDB.databases() is not available in all browsers (then: undefined)
-      const existingDbs = await this.window?.indexedDB?.databases?.();
-      // PouchDB prefixes IndexedDB database names with "_pouch_" (all adapters)
-      const dbExists = existingDbs?.some(
-        (db) => db.name === `_pouch_${dbName}`,
-      );
+      // not available in all browsers (then: undefined)
+      const existingDbs = await findExistingDbs(this.window);
+      const dbExists = existingDbs?.has(dbName);
 
       Logging.addContext("Aam Digital local database", {
         dbName: reportedDbName,
@@ -217,7 +223,7 @@ export class DatabaseResolverService {
             dbName: reportedDbName,
             adapter: dbConfig.adapter,
             lastSyncCompleted: lastSyncTime,
-            existingDbsCount: existingDbs.length,
+            existingDbsCount: existingDbs.count,
             // the state at this login, not at the time of the loss
             storagePersisted: await this.readStoragePersisted(),
           },

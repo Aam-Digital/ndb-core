@@ -91,12 +91,19 @@ and the app reloads into the new one, which is downloaded from the server like o
 If anything fails, the app keeps the old database and retries on the next start.
 The migration is tracked as usage analytics events (category `indexeddb_adapter_migration`).
 
+Which local databases exist on a device can be read without
+opening them, from the IndexedDB databases the browser lists
+(`ExistingDbs`). This is independent of the session type, so the
+`/support` page can show the synced databases of a device also
+while the app runs in online-only mode, where they are not used.
+
 ## Key files
 
 - `database.ts` — the abstract `Database` service, including `query()` and `saveDatabaseIndex()`
 - `database-resolver.service.ts` — opens the databases of the current session
 - `indexeddb-migration.service.ts` — chooses the local database's adapter and names, and migrates from the legacy `idb` adapter
 - `db-name-helpers.ts` — the new and the legacy names of the local databases
+- `existing-dbs.ts` — the local databases that exist in IndexedDB, with the adapter that created each and when it last synced
 - `pouchdb/pouch-database.ts` — `PouchDatabase`, the PouchDB-backed implementation
 - `pouchdb/database-exception.ts`, `pouchdb/pouchdb-errors.ts` — converting the errors of PouchDB and IndexedDB into typed errors (see the logging README); `pouchdb/database-errors.ts` — the typed errors of the database (`WriteConflictError`, `LocalStorageError`) and the `MissingDatabaseIndexError`
 - `pouchdb/pouchdb-corruption-recovery.service.ts` — recognizes a corrupted local database (seen after using the app in several tabs) and offers the user to reset it; `pouchdb/indexeddb-sequence-check.ts` checks the `indexeddb` adapter's stored state for it, as PouchDB reports the failing writes only as "transaction was aborted"
