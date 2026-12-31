@@ -53,6 +53,19 @@ const TOKEN_REFRESH_RETRY_DELAYS_MS = [2_000, 5_000];
  */
 const TOKEN_MIN_VALIDITY_SECONDS = 30;
 
+/** Makes keycloak-js's `updateToken(minValidity)` refresh without checking the token's expiry. */
+const FORCE_TOKEN_REFRESH = -1;
+
+/**
+ * Limit of forced refreshes, as the server also answers 401 for reasons
+ * that a new token does not fix (e.g. missing permissions).
+ *
+ * Two, because keycloak-js lets a forced refresh join one already in progress. If the device
+ * slept during that one, its token has expired on arrival and only the next refresh helps.
+ */
+const MAX_FORCED_REFRESHES = 2;
+const FORCED_REFRESH_LIMIT_WINDOW_MS = 60_000;
+
 /**
  * What a failed Keycloak operation can say about itself beyond its message.
  *
@@ -188,6 +201,9 @@ export class KeycloakAuthService {
 
   private keycloakEventsSub?: Subscription;
 
+  /** Start times of recent successful forced refreshes (see {@link forceTokenRefresh}). */
+  private forcedRefreshes: number[] = [];
+
   /**
    * Check for an existing SSO session without redirecting to Keycloak.
    * Returns the session info if already authenticated, or null if not.
@@ -197,12 +213,15 @@ export class KeycloakAuthService {
    * lets the login form render quickly; a retry happens implicitly when the
    * user clicks "Log in".
    */
-  checkSession = reuseFirstAsync(async (): Promise<SessionInfo | null> => {
+  checkSession = reuseFirstAsync(() => this.getSession());
+
+  private async getSession(minValidity?: number): Promise<SessionInfo | null> {
     await this.initKeycloak();
 
+    let refreshed: boolean;
     try {
-      await firstValueFrom(
-        keycloakOperation(() => this.keycloak.updateToken()),
+      refreshed = await firstValueFrom(
+        keycloakOperation(() => this.keycloak.updateToken(minValidity)),
       );
     } catch (err) {
       if (this.isOfflineOrUnavailableError(err)) {
@@ -219,9 +238,35 @@ export class KeycloakAuthService {
     if (!token) {
       return null;
     }
+    if (minValidity === FORCE_TOKEN_REFRESH && !refreshed) {
+      // KeycloakService resolves `false` instead of rejecting if the refresh failed
+      throw new RemoteLoginNotAvailableError();
+    }
 
     return this.processToken(token);
-  });
+  }
+
+  /**
+   * Get the session with a new token, whatever keycloak-js thinks about the current one:
+   * after a 401 its expiry check cannot be trusted, as it may count an expired token
+   * as valid if the device slept during the previous refresh.
+   *
+   * Limited to {@link MAX_FORCED_REFRESHES} per {@link FORCED_REFRESH_LIMIT_WINDOW_MS}.
+   */
+  private async forceTokenRefresh(): Promise<SessionInfo | null> {
+    const now = Date.now();
+    this.forcedRefreshes = this.forcedRefreshes.filter(
+      // a start time in the future means that the device clock was set back
+      (start) => start <= now && now - start < FORCED_REFRESH_LIMIT_WINDOW_MS,
+    );
+    if (this.forcedRefreshes.length >= MAX_FORCED_REFRESHES) {
+      return this.getSession();
+    }
+
+    const session = await this.getSession(FORCE_TOKEN_REFRESH);
+    this.forcedRefreshes.push(now);
+    return session;
+  }
 
   /**
    * Check for an existing session or forward to the keycloak login page.
@@ -256,7 +301,7 @@ export class KeycloakAuthService {
   );
 
   private async loginOnce(): Promise<SessionInfo> {
-    const existing = await this.checkSession();
+    const existing = await this.forceTokenRefresh();
     if (existing) {
       return existing;
     }
