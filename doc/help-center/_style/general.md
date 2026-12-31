@@ -18,6 +18,8 @@ task done. Write for someone who knows their own work well but not our terms.
 - **One task or topic per article**, named after what the reader wants to do:
   "Archiving a record", "Viewing the change history of records (Change Log)".
 - **Start with one or two sentences** on what the feature is for and when to use it.
+- **Prerequisites** in a section "Before you start", with a link to the article that explains
+  them and, if the reader has to find something, a screenshot.
 - **Then the steps**, as a numbered list, one action per step. Start a step with the action
   ("Open …", "Click …", "Select …").
 - **Use `##` headings** for the parts of the article; the title is shown above the article
@@ -36,13 +38,18 @@ task done. Write for someone who knows their own work well but not our terms.
 - **Texts the app shows** (messages, hints) in quotation marks of that language.
 - **Menu paths** with `>`: **Admin** > **Admin Overview**.
 - **Texts to type** in code style: enter `@example.com`.
+- **Examples that everyone understands:** pick everyday examples that are intuitive worldwide,
+  also for readers with limited English ("child", "school", "event"), not terms of one region or
+  sector (e.g. not "hamlet").
 - Name the generic concept, not the example config: "record", "record type", "field"; mention
   that menu entries and field names depend on how the system is set up.
 - No promises about features that are not released yet.
 
 ## Screenshots
 
-- A screenshot where the reader has to find something on the screen; not for every step.
+- A screenshot for each part of a setup where the reader has to find something on the screen (a
+  menu, a dialog, a setting), not for every step. It also shows someone who only reads the
+  article what the feature looks like.
 - Taken by the article's `screenshots.ts` script (see [README](../README.md#screenshots)), so
   they can be taken again after UI changes and in every language.
 - The alt text says what the screenshot shows, in the language of the article.
