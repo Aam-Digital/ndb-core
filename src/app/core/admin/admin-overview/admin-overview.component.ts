@@ -28,9 +28,9 @@ import { SetupWizardService } from "../setup-wizard/setup-wizard.service";
 import { SETUP_WIZARD_ROUTE } from "../setup-wizard/setup-wizard-config";
 import { WarningNotOptimizedForSmallScreenComponent } from "#src/app/core/common-components/warning-not-optimized-for-small-screen/warning-not-optimized-for-small-screen.component";
 import { ApiClientService } from "#src/app/features/api-client/api-client.service";
+import { PowerBiService } from "#src/app/features/powerbi/powerbi.service";
 import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import { UserAdminService } from "#src/app/core/user/user-admin-service/user-admin.service";
-import { ADMIN_APP_ROLE } from "#src/app/core/permissions/permission-types";
 
 /**
  * Admin GUI giving administrative users different options/actions.
@@ -66,10 +66,11 @@ export class AdminOverviewComponent {
 
   private readonly apiClientService = inject(ApiClientService);
   private readonly userRoles = inject(SessionSubject).value?.roles ?? [];
-  private readonly hasApiAccessRoles = [
-    ADMIN_APP_ROLE,
-    UserAdminService.ACCOUNT_MANAGER_ROLE,
-  ].every((role) => this.userRoles.includes(role));
+  private readonly hasApiAccessRoles =
+    UserAdminService.CREDENTIAL_MANAGER_ROLES.every((role) =>
+      this.userRoles.includes(role),
+    );
+  protected readonly isPowerBiAvailable = inject(PowerBiService).isAvailable;
   protected readonly isApiAccessAvailable = computed(
     () => this.hasApiAccessRoles && this.apiClientService.isAvailable(),
   );

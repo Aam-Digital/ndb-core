@@ -1,0 +1,156 @@
+<h2 mat-dialog-title i18n>Power BI settings</h2>
+<app-dialog-close mat-dialog-close></app-dialog-close>
+
+<mat-dialog-content>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else if (loadFailed()) {
+    <p class="color-error" role="alert">{{ error() }}</p>
+    <button mat-stroked-button type="button" (click)="load()">
+      <ng-container i18n="Button label">Try again</ng-container>
+    </button>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" class="flex-column">
+      <p i18n>
+        The sign-in details of the Power BI app registration that Aam Digital
+        uses to start the updates. Your Power BI administrator can provide them.
+      </p>
+
+      <mat-form-field>
+        <mat-label i18n>Tenant ID</mat-label>
+        <input matInput formControlName="tenantId" autocomplete="off" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n>Client ID</mat-label>
+        <input matInput formControlName="clientId" autocomplete="off" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n>Client secret</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="clientSecret"
+          autocomplete="new-password"
+        />
+        @if (secretConfigured()) {
+          <mat-hint i18n
+            >A secret is stored. Enter a new one only to replace it.</mat-hint
+          >
+        }
+      </mat-form-field>
+
+      <h3 i18n>Dashboards</h3>
+      <p class="hint-text" i18n>
+        Each dashboard is a Power BI dataset. The key is a short name without
+        spaces (lowercase letters, digits and "-"), used in the permission
+        settings.
+      </p>
+
+      <mat-accordion formArrayName="dashboards" multi>
+        @for (
+          group of form.controls.dashboards.controls;
+          track group;
+          let i = $index
+        ) {
+          <mat-expansion-panel
+            [formGroupName]="i"
+            [expanded]="group === added()"
+          >
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                {{ group.controls.name.value || newDashboardLabel }}
+              </mat-panel-title>
+              <mat-panel-description>
+                {{ group.controls.key.value }}
+                @if (group.invalid) {
+                  <span class="color-error margin-start-small" i18n
+                    >Incomplete</span
+                  >
+                }
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="flex-column">
+              <mat-form-field>
+                <mat-label i18n>Name</mat-label>
+                <input
+                  matInput
+                  formControlName="name"
+                  [maxlength]="MAX_NAME_LENGTH"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Key</mat-label>
+                <input matInput formControlName="key" autocomplete="off" />
+                @if (group.controls.key.hasError("duplicate")) {
+                  <mat-error i18n>This key is used twice.</mat-error>
+                } @else if (group.controls.key.hasError("pattern")) {
+                  <mat-error i18n
+                    >Only lowercase letters, digits and "-".</mat-error
+                  >
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Workspace ID</mat-label>
+                <input
+                  matInput
+                  formControlName="workspaceId"
+                  autocomplete="off"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label i18n>Dataset ID</mat-label>
+                <input
+                  matInput
+                  formControlName="datasetId"
+                  autocomplete="off"
+                />
+              </mat-form-field>
+            </div>
+
+            <mat-action-row>
+              <button mat-button type="button" (click)="removeDashboard(i)">
+                <app-fa-dynamic-icon
+                  icon="trash"
+                  class="standard-icon-with-text"
+                ></app-fa-dynamic-icon>
+                <span i18n>Remove dashboard</span>
+              </button>
+            </mat-action-row>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+
+      @if (form.controls.dashboards.length < MAX_DASHBOARDS) {
+        <div class="margin-top-regular">
+          <button mat-stroked-button type="button" (click)="addDashboard()">
+            <app-fa-dynamic-icon
+              icon="plus-circle"
+              class="standard-icon-with-text"
+            ></app-fa-dynamic-icon>
+            <span i18n>Add dashboard</span>
+          </button>
+        </div>
+      }
+
+      @if (error(); as error) {
+        <p class="color-error" role="alert">{{ error }}</p>
+      }
+    </form>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <button
+    mat-raised-button
+    color="accent"
+    type="button"
+    (click)="save()"
+    [disabled]="loading() || !canSave()"
+  >
+    <ng-container i18n="Button label">Save</ng-container>
+  </button>
+  <button mat-button mat-dialog-close i18n="Button label">Cancel</button>
+</mat-dialog-actions>

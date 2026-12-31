@@ -5,7 +5,8 @@ import { MatListModule } from "@angular/material/list";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { startWith, switchMap } from "rxjs";
 import { HintBoxComponent } from "#src/app/core/common-components/hint-box/hint-box.component";
-import { ApiClientService, errorMessageOf } from "../api-client.service";
+import { ApiClientService } from "../api-client.service";
+import { errorMessageOf } from "#src/app/utils/request-error";
 import { getScopeLabel, SINGLE_SIGN_ON_SCOPE } from "../api-client-scopes";
 
 /**

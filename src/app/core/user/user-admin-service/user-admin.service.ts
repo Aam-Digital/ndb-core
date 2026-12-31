@@ -1,4 +1,5 @@
 import { NotPermittedError } from "#src/app/core/permissions/not-permitted.error";
+import { ADMIN_APP_ROLE } from "#src/app/core/permissions/permission-types";
 import { inject } from "@angular/core";
 import { Observable } from "rxjs";
 import { Role, UserAccount } from "./user-account";
@@ -12,6 +13,14 @@ export abstract class UserAdminService {
    * Users with this role can create and update other accounts.
    */
   static readonly ACCOUNT_MANAGER_ROLE = "account_manager";
+
+  /**
+   * A user needs all of these roles to manage API clients (credentials of external systems).
+   */
+  static readonly CREDENTIAL_MANAGER_ROLES = [
+    ADMIN_APP_ROLE,
+    UserAdminService.ACCOUNT_MANAGER_ROLE,
+  ];
 
   private readonly sessionInfo = inject(SessionSubject, { optional: true });
 

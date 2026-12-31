@@ -162,6 +162,16 @@
       >
         <span matListItemTitle i18n>Restore Backup (.json)</span>
       </mat-list-item>
+      @if (isPowerBiAvailable()) {
+        <mat-list-item
+          [routerLink]="['/admin/powerbi']"
+          matTooltip="Update the data of your Power BI dashboards to show recent changes."
+          i18n-matTooltip
+          matTooltipPosition="before"
+        >
+          <span matListItemTitle i18n>Power BI Dashboards</span>
+        </mat-list-item>
+      }
       <mat-list-item
         [routerLink]="['/change-history']"
         matTooltip="View all changes recorded across the system: when a record was changed, by whom and which fields."

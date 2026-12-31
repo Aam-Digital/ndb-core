@@ -22,8 +22,6 @@ import {
   ApiClient,
   ApiClientCredentials,
   ApiClientService,
-  errorMessageOf,
-  logRequestError,
 } from "../api-client.service";
 import { getScopeLabel } from "../api-client-scopes";
 import { CreateApiClientDialogComponent } from "../create-api-client-dialog/create-api-client-dialog.component";
@@ -32,6 +30,7 @@ import {
   ApiClientCredentialsDialogComponent,
   ApiClientCredentialsDialogData,
 } from "../api-client-credentials-dialog/api-client-credentials-dialog.component";
+import { errorMessageOf, logRequestError } from "#src/app/utils/request-error";
 
 /**
  * Admin page for account managers to create and manage the credentials ("API clients")
