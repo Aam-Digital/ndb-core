@@ -226,7 +226,7 @@ this minimal stub instead, so that templates can still access its id.</p>
 
                             <tr>
                                 <td class="col-md-4">
-                                    <div class="io-line">Defined in <a href="" data-line="14" class="link-to-prism">src/app/core/entity/entity-relation-resolver/entity-relation-resolver.service.ts:14</a></div>
+                                    <div class="io-line">Defined in <a href="" data-line="15" class="link-to-prism">src/app/core/entity/entity-relation-resolver/entity-relation-resolver.service.ts:15</a></div>
                                 </td>
                             </tr>
 
@@ -244,6 +244,7 @@ import { EntitySchema } from &quot;../schema/entity-schema&quot;;
 import { EntitySchemaField } from &quot;../schema/entity-schema-field&quot;;
 import { EntityDatatype } from &quot;../../basic-datatypes/entity/entity.datatype&quot;;
 import { Logging } from &quot;../../logging/logging.service&quot;;
+import { EntityRegistry } from &quot;../database-entity.decorator&quot;;
 
 /**
  * A related entity that could not be found in the database is represented by
@@ -310,6 +311,7 @@ interface ResolveContext extends ResolveRelationsOptions {
 })
 export class EntityRelationResolverService {
   private readonly entityMapper &#x3D; inject(EntityMapperService);
+  private readonly entityRegistry &#x3D; inject(EntityRegistry);
 
   /**
    * Resolve entity-reference fields within the given record (or array of records).
@@ -480,7 +482,9 @@ export class EntityRelationResolverService {
   ): string | undefined {
     const typeFromId &#x3D; Entity.extractTypeFromId(id);
     if (typeFromId) {
-      return typeFromId;
+      // some prefixes are not entity types, e.g. the &#x60;PublicForm:&lt;id&gt;&#x60; author
+      // of a public-form submission (see UpdateMetadata.by)
+      return this.entityRegistry.has(typeFromId) ? typeFromId : undefined;
     }
 
     const { additional } &#x3D; fieldSchema;
