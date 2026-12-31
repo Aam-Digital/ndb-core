@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 
 import { CouchdbFileService } from "./couchdb-file.service";
 import { FileModule } from "./file.module";
-import { FileService } from "./file.service";
+import { FILE_CLEANUP_DELAY, FileService } from "./file.service";
 import { ComponentRegistry } from "../../dynamic-components";
 import {
   HttpClient,
@@ -17,6 +17,7 @@ import {
   BehaviorSubject,
   firstValueFrom,
   lastValueFrom,
+  NEVER,
   of,
   Subject,
   throwError,
@@ -79,7 +80,9 @@ describe("CouchdbFileService", () => {
       open: vi.fn(),
     };
     updates = new Subject();
-    receiveUpdates = vi.fn().mockReturnValue(updates);
+    receiveUpdates = vi.fn((entityType) =>
+      entityType === Entity ? updates : NEVER,
+    );
     mockSnackbar = {
       openFromComponent: vi.fn(),
     };
@@ -187,7 +190,7 @@ describe("CouchdbFileService", () => {
       mockServer(false);
 
       updates.next({ entity: new Entity("testId"), type: "remove" });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
@@ -206,12 +209,34 @@ describe("CouchdbFileService", () => {
       mockServer(true);
 
       updates.next({ entity: new Entity("testId"), type: "remove" });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
       );
       expect(mockHttp.delete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should only start the file cleanup once no further record was deleted for a while", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(false);
+
+      updates.next({ entity: new Entity("first"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY - 1);
+      updates.next({ entity: new Entity("second"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY - 1);
+      expect(mockDb.ensureSynced).not.toHaveBeenCalled();
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mockHttp.delete.mock.calls.map(([url]) => url)).toEqual([
+        `${attachmentUrlPrefix}/Entity:first?rev=test_rev`,
+        `${attachmentUrlPrefix}/Entity:second?rev=test_rev`,
+      ]);
     } finally {
       vi.useRealTimers();
     }
@@ -227,7 +252,7 @@ describe("CouchdbFileService", () => {
         type: "remove",
         purged: true,
       });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockDb.ensureSynced).not.toHaveBeenCalled();
       expect(mockHttp.get).not.toHaveBeenCalled();
@@ -375,14 +400,18 @@ describe("CouchdbFileService", () => {
         warn: vi.spyOn(console, "warn").mockImplementation(() => {}),
       };
 
-      updates.next({ entity: new Entity("testId"), type: "remove" });
+      vi.useFakeTimers();
+      try {
+        updates.next({ entity: new Entity("testId"), type: "remove" });
+        await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
+      } finally {
+        vi.useRealTimers();
+      }
 
-      await vi.waitFor(() =>
-        expect(log[level]).toHaveBeenCalledWith(
-          expect.any(String),
-          outcome,
-          expect.anything(),
-        ),
+      expect(log[level]).toHaveBeenCalledWith(
+        expect.any(String),
+        outcome,
+        expect.anything(),
       );
       if (level === "debug") {
         expect(log.warn).not.toHaveBeenCalled();

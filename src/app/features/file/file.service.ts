@@ -1,9 +1,18 @@
 import { Entity, EntityConstructor } from "../../core/entity/model/entity";
-import { EMPTY, Observable } from "rxjs";
+import { EMPTY, merge, Observable } from "rxjs";
 import { EntityMapperService } from "../../core/entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "../../core/entity/database-entity.decorator";
 import { EntitySchemaService } from "../../core/entity/schema/entity-schema.service";
-import { catchError, filter, map, shareReplay } from "rxjs/operators";
+import {
+  buffer,
+  catchError,
+  debounceTime,
+  filter,
+  map,
+  mergeAll,
+  share,
+  shareReplay,
+} from "rxjs/operators";
 import { Logging } from "../../core/logging/logging.service";
 import { isNotPermittedError } from "../../core/logging/error-classification";
 import { SafeUrl } from "@angular/platform-browser";
@@ -36,6 +45,13 @@ import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-databa
 export type FilesRemovalResult = "deleted" | "kept" | "no-files";
 
 /**
+ * How long no further record must have been deleted before the file cleanup starts.
+ * Longer than the "Undo" message is shown (8 seconds, see `EntityActionsService`),
+ * because a deleted file cannot be restored.
+ */
+export const FILE_CLEANUP_DELAY = 10_000;
+
+/**
  * This service allow handles the logic for files/attachments.
  * Files can be uploaded, shown and removed.
  */
@@ -65,26 +81,29 @@ export abstract class FileService {
   }
 
   private deleteFilesOfDeletedEntities() {
-    const entitiesWithFiles = this.getEntitiesWithFileDataType();
-    entitiesWithFiles.forEach((entity) => {
-      this.entityMapper
-        .receiveUpdates(entity)
-        .pipe(
-          // the files of a record that was only purged from this device are still needed
-          filter(({ type, purged }) => type === "remove" && !purged),
-        )
-        .subscribe(({ entity }) => {
-          this.removeAllFiles(entity).subscribe({
-            next: (result) =>
-              Logging.debug(
-                "Files of a removed record",
-                result,
-                entity.getId(),
-              ),
-            error: (err) => this.logFailedFilesRemoval(err, entity),
-          });
+    const deletions = merge(
+      ...this.getEntitiesWithFileDataType().map((entityType) =>
+        this.entityMapper.receiveUpdates(entityType),
+      ),
+    ).pipe(
+      // the files of a record that was only purged from this device are still needed
+      filter(({ type, purged }) => type === "remove" && !purged),
+      share(),
+    );
+
+    // "Undo" is only offered after the last record of a bulk action: wait for all of them
+    deletions
+      .pipe(
+        buffer(deletions.pipe(debounceTime(FILE_CLEANUP_DELAY))),
+        mergeAll(),
+      )
+      .subscribe(({ entity }) => {
+        this.removeAllFiles(entity).subscribe({
+          next: (result) =>
+            Logging.debug("Files of a removed record", result, entity.getId()),
+          error: (err) => this.logFailedFilesRemoval(err, entity),
         });
-    });
+      });
   }
 
   private logFailedFilesRemoval(err: unknown, entity: Entity) {
