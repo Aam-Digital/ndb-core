@@ -309,6 +309,7 @@ describe("KeycloakAdminService", () => {
       { id: "1", name: "admin" },
       { id: "2", name: "user" },
       { id: "3", name: "offline_access" }, // default role to be filtered out
+      { id: "4", name: "aam-all-roles" }, // technical role of the server setup
     ];
 
     // when
@@ -373,7 +374,57 @@ describe("KeycloakAdminService", () => {
       description: "Supervisors",
     });
     req.flush({});
+    const newRole = { id: "r1", name: "field_supervisor" };
+    httpTestingController
+      .expectOne(`${BASE_URL}/roles/field_supervisor`)
+      .flush(newRole);
+    const addReq = httpTestingController.expectOne(
+      `${BASE_URL}/roles/aam-all-roles/composites`,
+    );
+    expect(addReq.request.method).toEqual("POST");
+    expect(addReq.request.body).toEqual([newRole]);
+    addReq.flush(null);
     expect(created).toBe(true);
+  });
+
+  it("should still create a role in a realm without the 'aam-all-roles' role", () => {
+    let created = false;
+    service
+      .createRole({ name: "field_supervisor" })
+      .subscribe(() => (created = true));
+
+    httpTestingController.expectOne(`${BASE_URL}/roles`).flush({});
+    httpTestingController
+      .expectOne(`${BASE_URL}/roles/field_supervisor`)
+      .flush({ id: "r1", name: "field_supervisor" });
+    httpTestingController
+      .expectOne(`${BASE_URL}/roles/aam-all-roles/composites`)
+      .flush("not found", { status: 404, statusText: "Not Found" });
+
+    expect(created).toBe(true);
+  });
+
+  it("should remove the new role again and report an error if it cannot be added to 'aam-all-roles'", () => {
+    let error: UserAdminApiError;
+    service
+      .createRole({ name: "field_supervisor" })
+      .subscribe({ error: (err) => (error = err) });
+
+    httpTestingController.expectOne(`${BASE_URL}/roles`).flush({});
+    httpTestingController
+      .expectOne(`${BASE_URL}/roles/field_supervisor`)
+      .flush({ id: "r1", name: "field_supervisor" });
+    httpTestingController
+      .expectOne(`${BASE_URL}/roles/aam-all-roles/composites`)
+      .flush("forbidden", { status: 403, statusText: "Forbidden" });
+    const rollback = httpTestingController.expectOne(
+      `${BASE_URL}/roles/field_supervisor`,
+    );
+    expect(rollback.request.method).toEqual("DELETE");
+    rollback.flush(null);
+
+    expect(error).toBeInstanceOf(UserAdminApiError);
+    expect(error.status).toBe(403);
   });
 
   it("should map 409 on role creation to a role-exists error", () => {
