@@ -254,6 +254,10 @@ export class EntitySchemaService {
 
     const dataType = this.getDatatypeOrDefault(schemaField.dataType);
     if (schemaField.isArray) {
+      if (isEmptyArrayValue(value)) {
+        // the database holds no value for an empty field, not a list with one empty entry
+        return undefined;
+      }
       return asArray(value).map((v) =>
         dataType.transformToDatabaseFormat(v, schemaField, entity),
       );
@@ -280,6 +284,10 @@ export class EntitySchemaService {
 
     const dataType = this.getDatatypeOrDefault(schemaField.dataType);
     if (schemaField.isArray) {
+      if (isEmptyArrayValue(value)) {
+        // a field holding several values is an empty list while it has no value
+        return [];
+      }
       return asArray(value).map((v) =>
         dataType.transformToObjectFormat(v, schemaField, dataObject),
       );
@@ -325,4 +333,12 @@ export function resolveTranslatableLabels(field: FormFieldConfig) {
     }
     field[property] = resolveLocaleText(field[property]);
   }
+}
+
+/**
+ * Whether a value of a field with `isArray` holds nothing,
+ * so that it must not be wrapped into a list with one empty entry.
+ */
+function isEmptyArrayValue(value: unknown): boolean {
+  return value === undefined || value === "";
 }
