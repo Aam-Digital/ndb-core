@@ -20,7 +20,10 @@ import { AlertService } from "../../alerts/alert.service";
 import { isVersionNewer } from "./version-comparison.utils";
 import { FindPage } from "./find-queries";
 import { describeResponse } from "../../logging/http-response-logging";
-import { isConnectivityError } from "../../logging/error-classification";
+import {
+  classifyError,
+  isConnectivityError,
+} from "../../logging/error-classification";
 import { ConnectivityError, ServerError } from "#src/app/utils/backend-errors";
 import { SessionExpiredError } from "../../session/session-expired.error";
 import { NotPermittedError } from "../../permissions/not-permitted.error";
@@ -293,6 +296,19 @@ export class RemotePouchDatabase extends PouchDatabase {
       ...describeResponse(result, method),
       requestedUrl: remoteUrl,
     });
+  }
+
+  /**
+   * CouchDB answers one of two requests that create the same index at the same moment
+   * with a 500 "error_saving_ddoc" (conflict on the design document).
+   */
+  protected override isIndexCreationConflict(err: unknown): boolean {
+    const body = (err as ServerError | undefined)?.details?.actualResponseBody;
+    return (
+      classifyError(err) === "server-error" &&
+      typeof body === "string" &&
+      body.includes("error_saving_ddoc")
+    );
   }
 
   /**
