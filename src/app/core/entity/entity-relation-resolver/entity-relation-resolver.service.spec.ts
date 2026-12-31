@@ -11,6 +11,7 @@ import { DatabaseField } from "../database-field.decorator";
 import { TestEntity } from "../../../utils/test-utils/TestEntity";
 import { EntityDatatype } from "../../basic-datatypes/entity/entity.datatype";
 import { AttendanceItem } from "#src/app/features/attendance/model/attendance-item";
+import { UpdateMetadata } from "../model/update-metadata";
 
 describe("EntityRelationResolverService", () => {
   let service: EntityRelationResolverService;
@@ -196,6 +197,18 @@ describe("EntityRelationResolverService", () => {
     const result = await service.resolveRelations(primary);
 
     expect(result.ref).toEqual({ _id: "some-id-without-a-type-prefix" });
+  });
+
+  // the `PublicForm:<id>` author of a public-form submission (see UpdateMetadata.by)
+  it("creates a stub object, without attempting to load, for an id whose prefix is not a registered entity type", async () => {
+    const loadTypeSpy = vi.spyOn(entityMapper, "loadType");
+    const primary = new TestEntity();
+    primary.created = new UpdateMetadata("PublicForm:some-form");
+
+    const result = await service.resolveRelations(primary);
+
+    expect(result.created.by).toEqual({ _id: "PublicForm:some-form" });
+    expect(loadTypeSpy).not.toHaveBeenCalled();
   });
 
   it("creates stub objects when loading the referenced type fails", async () => {
