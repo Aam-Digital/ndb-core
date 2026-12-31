@@ -214,6 +214,8 @@ export class RemotePouchDatabase extends PouchDatabase {
 
     const remoteUrl =
       environment.DB_PROXY_PREFIX + url.split(environment.DB_PROXY_PREFIX)[1];
+    // PouchDB bypasses HttpClient and its Keycloak bearer interceptor, so refresh here
+    await this.authService.ensureValidToken();
     this.authService.addAuthHeader(opts.headers);
     // bypass Angular service worker to avoid synthetic 504 errors on network blips
     if (opts.headers?.set && typeof opts.headers.set === "function") {

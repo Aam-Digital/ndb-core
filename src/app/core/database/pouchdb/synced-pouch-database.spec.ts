@@ -27,6 +27,7 @@ describe("SyncedPouchDatabase", () => {
     mockAuthService = {
       login: vi.fn(),
       addAuthHeader: vi.fn(),
+      ensureValidToken: vi.fn().mockResolvedValue(undefined),
     };
     mockNavigator = { onLine: true };
     mockSyncStateSubject = new SyncStateSubject();
