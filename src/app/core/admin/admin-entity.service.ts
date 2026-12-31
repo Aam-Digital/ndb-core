@@ -10,7 +10,10 @@ import { EntityDetailsConfig } from "../entity-details/EntityDetailsConfig";
 import { DynamicComponentConfig } from "../config/dynamic-components/dynamic-component-config.interface";
 import { NoteDetailsConfig } from "#src/app/child-dev-project/notes/note-details/note-details-config.interface";
 import { RawConfig } from "../config/multi-lingual-config";
-import { mergeLocaleTranslations } from "../language/active-locale";
+import {
+  mergeLocaleConfig,
+  mergeLocaleTranslations,
+} from "../language/active-locale";
 
 /**
  * Simply service to centralize updates between various admin components in the form builder.
@@ -111,8 +114,9 @@ export class AdminEntityService {
         continue;
       }
       // the runtime schema holds values resolved to the active language, so merge
-      // onto the raw config to keep translations of other languages
-      entitySchemaConfig.attributes[fieldId] = mergeLocaleTranslations(
+      // onto the raw config to keep translations of other languages - including the
+      // nested ones, e.g. the labels of the columns of an embedded table
+      entitySchemaConfig.attributes[fieldId] = mergeLocaleConfig(
         entitySchemaConfig.attributes[fieldId],
         field,
       );

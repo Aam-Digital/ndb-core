@@ -36,6 +36,8 @@ export class AttendanceDatatype extends SchemaEmbedArrayDatatype {
   override viewComponent = "DisplayAttendance";
 
   override additionalConfigComponent = "AttendanceAdditionalConfig";
+  /** its inner fields come from the `embeddedType`, so `additional` only overrides them */
+  override additionalConfigRequired = false;
 
   /**
    * Returns the attendance percentage (0–1) for use as the sort key in list columns.

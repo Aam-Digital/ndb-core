@@ -10,6 +10,7 @@ import {
   ChangeDetectionStrategy,
 } from "@angular/core";
 import { EntityConstructor } from "../../../entity/model/entity";
+import { isEmbeddedEntityType } from "../../../entity/model/embedded-entity";
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
@@ -24,6 +25,7 @@ import {
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
+  ValidatorFn,
   Validators,
 } from "@angular/forms";
 import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
@@ -35,6 +37,8 @@ import { BasicAutocompleteComponent } from "../../../common-components/basic-aut
 import { DefaultDatatype } from "../../../entity/default-datatype/default.datatype";
 import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
 import { EntityDatatype } from "../../../basic-datatypes/entity/entity.datatype";
+import { SchemaEmbedDatatype } from "../../../basic-datatypes/schema-embed/schema-embed.datatype";
+import { FileDatatype } from "#src/app/features/file/file.datatype";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
 import { EntityConfigService } from "../../../entity/entity-config.service";
 import { RulesUsingFieldComponent } from "#src/app/features/inherited-field/rules-using-field/rules-using-field.component";
@@ -59,6 +63,29 @@ import { SimpleDropdownValue } from "app/core/common-components/basic-autocomple
 import { asArray } from "app/utils/asArray";
 import { ConfigureFieldAdditionalComponent } from "./configure-field-additional/configure-field-additional.component";
 
+/** Columns are stored under their ids as the keys of one object, which sorts a number to the front. */
+const idIsNotOnlyDigits: ValidatorFn = (control) =>
+  /^\d+$/.test(control.value ?? "") ? { onlyDigitsId: true } : null;
+
+/**
+ * Whether a column of this type works in an entry of an embedded table: entries cannot hold
+ * entries of their own, and a file is attached to a record, which an entry is not
+ * (see the basic-datatypes README).
+ */
+function supportedInEntries(datatype: DefaultDatatype): boolean {
+  return !(
+    datatype instanceof SchemaEmbedDatatype || datatype instanceof FileDatatype
+  );
+}
+
+/** An entry uses some ids for its own API (e.g. `isNew`), where it cannot hold a value. */
+const idIsNotReserved =
+  (entryType: EntityConstructor): ValidatorFn =>
+  (control) =>
+    control.value && control.value in entryType.prototype
+      ? { reservedId: true }
+      : null;
+
 /**
  * Dialog data for AdminEntityFieldComponent
  */
@@ -70,6 +97,9 @@ export interface AdminEntityFieldData {
    * Entity type this field is part of,
    * to use as context information.
    * The entityType is not changed by this component.
+   *
+   * For an inner field of an embedded table this is the stand-in type holding the inner fields
+   * (see `createEmbeddedEntityType`), so that they are edited like the fields of a record type.
    */
   entityType: EntityConstructor;
 
@@ -132,8 +162,19 @@ export class AdminEntityFieldComponent implements OnInit {
     ConfigureEntityFieldValidatorComponent,
   );
 
-  /** the index of the shown tab: 0 "Basics", 1 "Advanced Options", 2 "Validation" */
+  /** the index of the shown tab: 0 "Basics", then "Advanced Options" and "Validation" (see {@link validationTab}) */
   protected readonly selectedTab = signal(0);
+
+  /**
+   * Whether an inner field of an embedded table is edited, rather than a field of a record type.
+   * The options that are hidden for it are to be supported as well (see the basic-datatypes README).
+   */
+  protected readonly editsInnerField = isEmbeddedEntityType(
+    this.data.entityType,
+  );
+
+  /** "Advanced Options" is not shown for an inner field, which moves this tab up */
+  private readonly validationTab = this.editsInnerField ? 1 : 2;
 
   fieldId: string;
   entityType: EntityConstructor;
@@ -143,9 +184,7 @@ export class AdminEntityFieldComponent implements OnInit {
 
   /** form group of all fields in EntitySchemaField (i.e. without fieldId) */
   schemaFieldsForm: FormGroup;
-  readonly additionalForm: FormControl = this.fb.control(
-    this.data.entitySchemaField.additional,
-  );
+  readonly additionalForm: FormControl = this.fb.control(this.rawAdditional());
   protected readonly additionalValue = toSignal(
     this.additionalForm.valueChanges,
     { initialValue: this.additionalForm.value },
@@ -218,6 +257,9 @@ export class AdminEntityFieldComponent implements OnInit {
       validators: [
         Validators.required,
         Validators.pattern(/^[a-zA-Z0-9][a-zA-Z0-9_]*$/),
+        ...(this.editsInnerField
+          ? [idIsNotOnlyDigits, idIsNotReserved(this.data.entityType)]
+          : []),
       ],
       asyncValidators: [
         uniquePropertyValidator({
@@ -379,6 +421,7 @@ export class AdminEntityFieldComponent implements OnInit {
   private initAvailableDatatypes(dataTypes: DefaultDatatype[]) {
     this.dataTypes = dataTypes
       .filter((d) => d.label !== DefaultDatatype.label) // hide "internal" technical dataTypes that did not define a human-readable label
+      .filter((d) => !this.editsInnerField || supportedInEntries(d))
       .map((d) => ({
         label: d.label,
         value: d.dataType,
@@ -441,7 +484,7 @@ export class AdminEntityFieldComponent implements OnInit {
       this.selectedTab.set(0);
     } else if (settingsInvalid) {
       // show the errors of the settings, which are not visible on the other tabs
-      this.selectedTab.set(2);
+      this.selectedTab.set(this.validationTab);
     }
     if (this.form.invalid || settingsInvalid) return;
     this.data.entitySchemaField.id = this.fieldIdForm.getRawValue();
@@ -451,6 +494,21 @@ export class AdminEntityFieldComponent implements OnInit {
   resetToBaseFieldSettings() {
     this.dialogRef.close(this.fieldIdForm.getRawValue());
   }
+
+  /** The field's `additional`, with the texts of all languages restored from the config document. */
+  private rawAdditional(): unknown {
+    const edited = this.data.entitySchemaField.additional;
+    if (this.editsInnerField) {
+      // an inner field is not in the config document; its own values are raw already
+      return edited;
+    }
+    return this.entityConfigService.getRawFieldAdditional(
+      this.data.entityType,
+      this.data.entitySchemaField.id,
+      edited,
+    );
+  }
+
   /**
    * The raw, unresolved value of a schema field property, taken from the config
    * document so that all configured languages are available for editing.
@@ -458,6 +516,13 @@ export class AdminEntityFieldComponent implements OnInit {
    */
   private rawSchemaValue(property: string): TranslatableText | undefined {
     const value = this.data.entitySchemaField[property];
+
+    if (this.editsInnerField) {
+      // an inner field has no entry of its own in the config document: it is stored raw
+      // in the `additional` of the embedded field holding it
+      return value;
+    }
+
     if (
       this.data.overwriteLocally &&
       value !==

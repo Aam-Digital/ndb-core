@@ -21,6 +21,7 @@ import { EntitySchemaService } from "./schema/entity-schema.service";
 import { Logging } from "../logging/logging.service";
 import { EntityConfigReadyService } from "./entity-config-ready.service";
 import { RawConfig } from "../config/multi-lingual-config";
+import { mergeLocaleConfig } from "../language/active-locale";
 
 /**
  * A service that allows to work with configuration-objects
@@ -243,6 +244,22 @@ export class EntityConfigService {
     const configName =
       EntityConfigService.PREFIX_ENTITY_CONFIG + entityType.ENTITY_TYPE;
     return this.configService.getRawConfig<EntityConfig>(configName);
+  }
+
+  /**
+   * A field's `additional` with the texts of all languages restored from the config document,
+   * which the runtime schema does not hold (it is resolved to the active language).
+   *
+   * @param edited the value as it is edited, which keeps any change made since the config was saved
+   */
+  getRawFieldAdditional<T>(
+    entityType: EntityConstructor,
+    fieldId: string,
+    edited: T,
+  ): T {
+    const raw =
+      this.getRawEntityConfig(entityType)?.attributes?.[fieldId]?.additional;
+    return mergeLocaleConfig(raw, edited);
   }
 
   getDetailsViewConfig(

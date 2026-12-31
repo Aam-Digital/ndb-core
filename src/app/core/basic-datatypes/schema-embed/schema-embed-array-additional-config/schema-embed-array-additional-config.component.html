@@ -1,0 +1,30 @@
+<span class="label">
+  <span i18n>Columns of the table</span>
+  <app-fa-dynamic-icon
+    icon="question-circle"
+    matTooltip="Define what users fill in for each entry of this table."
+    i18n-matTooltip
+  ></app-fa-dynamic-icon>
+</span>
+
+@if (columnLabels(); as labels) {
+  @if (labels.length > 0) {
+    <p class="truncate-text" [matTooltip]="labels.join(', ')">
+      {{ labels.join(", ") }}
+    </p>
+  } @else {
+    <!-- the field cannot be saved without a column (`additionalConfigRequired`) -->
+    <p class="color-error" i18n>
+      This table has no columns yet, so its entries cannot hold anything. Add at
+      least one column.
+    </p>
+  }
+}
+
+<button mat-stroked-button type="button" (click)="openColumnsDialog()">
+  <app-fa-dynamic-icon
+    icon="table-columns"
+    class="standard-icon-with-text"
+  ></app-fa-dynamic-icon>
+  <span i18n>Configure columns</span>
+</button>

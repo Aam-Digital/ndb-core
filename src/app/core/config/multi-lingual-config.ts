@@ -194,6 +194,66 @@ export function mergeTranslatableValues<T extends Record<string, any>>(
 }
 
 /**
+ * {@link mergeTranslatableValues} applied through a nested config value, e.g. the `additional`
+ * of a field holding the config of its inner fields.
+ */
+export function mergeTranslatableConfig<T>(
+  raw: unknown,
+  edited: T,
+  activeLocale: string,
+  defaultLocale: string,
+  validLocaleIds: readonly string[],
+): T {
+  if (Array.isArray(edited)) {
+    const rawItems = Array.isArray(raw) ? raw : [];
+    return edited.map((item, index) =>
+      mergeTranslatableConfig(
+        rawItems[index],
+        item,
+        activeLocale,
+        defaultLocale,
+        validLocaleIds,
+      ),
+    ) as T;
+  }
+
+  const mergeable = (node: unknown) =>
+    node !== null &&
+    typeof node === "object" &&
+    !Array.isArray(node) &&
+    !isTranslatableText(node, validLocaleIds);
+  if (!mergeable(edited) || !mergeable(raw)) {
+    return edited;
+  }
+
+  const rawObject = raw as Record<string, any>;
+  const editedObject = edited as Record<string, any>;
+  const merged = mergeTranslatableValues(
+    rawObject,
+    editedObject,
+    activeLocale,
+    defaultLocale,
+    validLocaleIds,
+    // only a text that is still there gets its other languages back: a cleared one stays cleared
+    Object.keys(editedObject),
+  );
+  for (const [key, value] of Object.entries(merged)) {
+    // a text of this level was already merged above, anything else can hold nested texts
+    if (value !== edited[key]) {
+      continue;
+    }
+    merged[key] = mergeTranslatableConfig(
+      rawObject[key],
+      value,
+      activeLocale,
+      defaultLocale,
+      validLocaleIds,
+    );
+  }
+  return merged as T;
+}
+
+/**
  * Deep-clone a config tree, replacing every translation map with its resolved
  * string for the active locale and leaving everything else untouched.
  *

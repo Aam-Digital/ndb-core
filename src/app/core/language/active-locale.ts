@@ -5,6 +5,7 @@
  */
 import {
   isTranslatableText,
+  mergeTranslatableConfig,
   mergeTranslatableValues,
   resolveTranslatableConfig,
   resolveTranslatableText,
@@ -62,6 +63,17 @@ export function resolveLocaleText(value: unknown): unknown {
 export function resolveLocaleConfig<T>(value: T): T {
   return resolveTranslatableConfig(
     value,
+    activeLocale,
+    DEFAULT_LANGUAGE,
+    validLocaleIds,
+  );
+}
+
+/** {@link mergeTranslatableConfig} for the active locale. */
+export function mergeLocaleConfig<T>(raw: unknown, edited: T): T {
+  return mergeTranslatableConfig(
+    raw,
+    edited,
     activeLocale,
     DEFAULT_LANGUAGE,
     validLocaleIds,
