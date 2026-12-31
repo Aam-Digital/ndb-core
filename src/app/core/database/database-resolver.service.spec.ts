@@ -5,7 +5,12 @@ import { SessionInfo } from "../session/auth/session-info";
 import { MemoryPouchDatabase } from "./pouchdb/memory-pouch-database";
 import { RemotePouchDatabase } from "./pouchdb/remote-pouch-database";
 import { DatabaseFactoryService } from "./database-factory.service";
-import { SessionType, SyncStateSubject } from "../session/session-type";
+import {
+  LoginStateSubject,
+  SessionType,
+  SyncStateSubject,
+} from "../session/session-type";
+import { SyncedPouchDatabase } from "./pouchdb/synced-pouch-database";
 import {
   IndexeddbMigrationService,
   DbConfig,
@@ -199,6 +204,29 @@ describe("DatabaseResolverService", () => {
       expect(service.isIndexedDbAdapterSupported()).toBe(expected);
     },
   );
+
+  it("should only re-sync databases that are opened, as others would never finish", async () => {
+    vi.spyOn(factory, "createDatabase").mockImplementation(
+      (dbName: string) =>
+        new SyncedPouchDatabase(
+          dbName,
+          null as any,
+          syncStateSubject,
+          navigator,
+          new LoginStateSubject(),
+        ),
+    );
+    const [opened, notOpened] = ["app", "notifications"].map((name) => {
+      const db = service.getDatabase(name) as SyncedPouchDatabase;
+      vi.spyOn(db, "isInitialized").mockReturnValue(name === "app");
+      return vi.spyOn(db, "resetSync").mockResolvedValue();
+    });
+
+    await service.resetSync();
+
+    expect(opened).toHaveBeenCalledOnce();
+    expect(notOpened).not.toHaveBeenCalled();
+  });
 
   describe("remote-only databases", () => {
     const REMOTE_ONLY_DB = "test-remote-only";

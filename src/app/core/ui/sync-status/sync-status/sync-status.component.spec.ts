@@ -21,7 +21,9 @@ import { SyncStatusComponent } from "./sync-status.component";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { SyncState } from "../../../session/session-states/sync-state.enum";
 import { DatabaseIndexingService } from "../../../entity/database-indexing/database-indexing.service";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, Subject } from "rxjs";
+import { MatDialog } from "@angular/material/dialog";
+import { RefusedRecordsStore } from "../../../database/refused-records.store";
 import { BackgroundProcessState } from "../background-process-state.interface";
 import { FontAwesomeTestingModule } from "@fortawesome/angular-fontawesome/testing";
 import {
@@ -107,5 +109,37 @@ describe("SyncStatusComponent", () => {
       DATABASE_SYNCED_STATE,
       testIndexState,
     ]);
+  });
+
+  it("should open one dialog about refused records, again only after the server refuses another change", async () => {
+    const closed = new Subject<void>();
+    const openSpy = vi
+      .spyOn(TestBed.inject(MatDialog), "open")
+      .mockReturnValue({ afterClosed: () => closed } as any);
+    const store = TestBed.inject(RefusedRecordsStore);
+    const refuseChange = async (id: string) => {
+      store.add([id]);
+      fixture.detectChanges();
+      await vi.waitFor(() => expect(store.hasUnseen()).toBe(false));
+      await vi.dynamicImportSettled();
+    };
+
+    await refuseChange("Note:1");
+    await refuseChange("Note:2");
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    closed.next();
+    await refuseChange("Note:2");
+    expect(openSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not open the dialog anymore if the user logged out while it was loading", async () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatDialog), "open");
+
+    const opening = component.showRefusedRecords();
+    fixture.destroy();
+    await opening;
+
+    expect(openSpy).not.toHaveBeenCalled();
   });
 });

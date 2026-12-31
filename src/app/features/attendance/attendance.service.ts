@@ -6,6 +6,7 @@ import { ActivityAttendance } from "./model/activity-attendance";
 import { DatabaseIndexingService } from "#src/app/core/entity/database-indexing/database-indexing.service";
 import { AttendanceItem } from "./model/attendance-item";
 import { CurrentUserSubject } from "#src/app/core/session/current-user-subject";
+import { SessionSubject } from "#src/app/core/session/auth/session-info";
 import {
   EventTypeSettings,
   AttendanceFeatureConfig,
@@ -29,6 +30,7 @@ export class AttendanceService {
   private readonly entityMapper = inject(EntityMapperService);
   private readonly dbIndexing = inject(DatabaseIndexingService);
   private readonly currentUser = inject(CurrentUserSubject);
+  private readonly sessionInfo = inject(SessionSubject, { optional: true });
   private readonly configService = inject(ConfigService);
   private readonly entityRegistry = inject(EntityRegistry);
   private readonly groupParticipantResolver = inject(
@@ -90,7 +92,8 @@ export class AttendanceService {
             AttendanceDatatype.detectFieldInEntity(eventType),
           dateField: resolvedDateField,
           relatesToField: typeConfig.relatesToField ?? "relatesTo",
-          eventAssignedUsersField: typeConfig.eventAssignedUsersField,
+          eventAssignedUsersField:
+            typeConfig.eventAssignedUsersField ?? "authors",
           activityAssignedUsersField: typeConfig.activityAssignedUsersField,
           filterConfig: typeConfig.filterConfig ?? [],
           extraField: typeConfig.extraField,
@@ -616,11 +619,11 @@ ${byParticipantChecks}
     // Set relatesTo
     instance[typeSettings.relatesToField] = activity.getId();
 
-    // Set authors
-    if (this.currentUser.value) {
-      instance[typeSettings.eventAssignedUsersField] = [
-        this.currentUser.value.getId(),
-      ];
+    // Set authors (the profile may not be loaded, but permission rules can require the author)
+    const authorId =
+      this.currentUser.value?.getId() ?? this.sessionInfo?.value?.entityId;
+    if (authorId) {
+      instance[typeSettings.eventAssignedUsersField] = [authorId];
     }
 
     return new EventWithAttendance(

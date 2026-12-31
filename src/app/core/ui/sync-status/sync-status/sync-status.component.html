@@ -1,3 +1,20 @@
+@if (refusedRecords.ids().length > 0) {
+  <button
+    mat-icon-button
+    class="white"
+    (click)="showRefusedRecords()"
+    matTooltip="Some changes were not accepted by the server"
+    i18n-matTooltip
+    aria-label="Show changes that were not accepted by the server"
+    i18n-aria-label
+  >
+    <app-fa-dynamic-icon
+      class="white"
+      icon="triangle-exclamation"
+    ></app-fa-dynamic-icon>
+  </button>
+}
+
 <app-background-processing-indicator
   [backgroundProcesses]="backgroundProcesses()"
 >

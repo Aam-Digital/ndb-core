@@ -31,6 +31,7 @@ describe("LocalPermissionEnforcerService", () => {
   let resetSyncSpy: Mock;
   let mockDb: {
     purge: Mock;
+    findUnsentIds: Mock;
   };
   let isIndexedDbAdapterSpy: Mock;
 
@@ -60,7 +61,10 @@ describe("LocalPermissionEnforcerService", () => {
     resetSyncSpy = vi
       .spyOn(dbResolver, "resetSync")
       .mockResolvedValue(undefined);
-    mockDb = { purge: vi.fn().mockResolvedValue(true) };
+    mockDb = {
+      purge: vi.fn().mockResolvedValue(true),
+      findUnsentIds: vi.fn().mockResolvedValue([]),
+    };
     dbResolver.getDatabase = () => mockDb as any;
     // Default to indexeddb adapter for tests unless overridden
     dbResolver.isIndexedDbAdapterSupported = () => true;
@@ -207,6 +211,24 @@ describe("LocalPermissionEnforcerService", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("should keep unsent changes, and purge nothing until the server can tell which these are", async () => {
+      const sent = new TestEntity();
+      const unsent = new TestEntity();
+      await entityMapper.saveAll([sent, unsent]);
+
+      mockDb.findUnsentIds.mockRejectedValue(new Error("offline"));
+      await service.enforcePermissionsOnLocalData(userRules);
+      expect(mockDb.purge).not.toHaveBeenCalled();
+
+      mockDb.findUnsentIds.mockResolvedValue([unsent.getId()]);
+      updateRulesAndTriggerEnforcer(userRules);
+      await vi.waitFor(() =>
+        expect(service.getLastEnforcedRules()).toEqual(userRules),
+      );
+      expect(mockDb.purge).toHaveBeenCalledWith(sent.getId());
+      expect(mockDb.purge).not.toHaveBeenCalledWith(unsent.getId());
     });
 
     it("should call resetSync even when no entities lack permissions", async () => {

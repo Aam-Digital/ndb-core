@@ -16,6 +16,7 @@ import { NAVIGATOR_TOKEN } from "../../utils/di-tokens";
 import { Entity } from "../entity/model/entity";
 import { AlertService } from "../alerts/alert.service";
 import { PouchdbCorruptionRecoveryService } from "./pouchdb/pouchdb-corruption-recovery.service";
+import { RefusedRecordsStore } from "./refused-records.store";
 
 /**
  * Provides a method to generate Database instances
@@ -32,6 +33,7 @@ export class DatabaseFactoryService {
   private readonly ngZone = inject(NgZone);
   private readonly alertService = inject(AlertService);
   private readonly injector = inject(Injector);
+  private readonly refusedRecords = inject(RefusedRecordsStore);
 
   private analyticsServicePromise?: Promise<AnalyticsService | null>;
 
@@ -59,6 +61,8 @@ export class DatabaseFactoryService {
         // Lazily resolved via Injector to avoid a circular dependency between
         // DatabaseFactoryService and PouchdbCorruptionRecoveryService.
         this.injector.get(PouchdbCorruptionRecoveryService, null) ?? undefined,
+        // only users' own records, not e.g. the state of notifications
+        dbName === Entity.DATABASE ? this.refusedRecords : undefined,
       );
     } else if (environment.session_type === SessionType.online) {
       return new RemotePouchDatabase(

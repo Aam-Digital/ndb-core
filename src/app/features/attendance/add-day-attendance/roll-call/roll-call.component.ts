@@ -18,6 +18,7 @@ import {
   AttendanceStatusType,
 } from "../../model/attendance-status";
 import { AttendanceItem } from "../../model/attendance-item";
+import { EntityPermissionError } from "#src/app/core/entity/entity-mapper/entity-permission-error";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { Logging } from "#src/app/core/logging/logging.service";
@@ -383,7 +384,7 @@ export class RollCallComponent {
           {
             text: $localize`Save`,
             click: (): boolean => {
-              void this.saveEvent().then(() => this.location.back());
+              void this.saveAndLeave();
               return true;
             },
           },
@@ -404,7 +405,16 @@ export class RollCallComponent {
     }
   }
 
-  async saveEvent() {
+  private async saveAndLeave() {
+    if (await this.saveEvent()) {
+      this.location.back();
+    }
+  }
+
+  /**
+   * @returns whether there are no unsaved changes left
+   */
+  async saveEvent(): Promise<boolean> {
     const entity = this.event()?.entity;
     if (entity) {
       try {
@@ -412,14 +422,24 @@ export class RollCallComponent {
         this.isDirty.set(false);
         this.unsavedChanges.setUnsavedChanges(this, false);
       } catch (e) {
-        Logging.warn("Could not save attendance event", e);
+        const isNotPermitted = e instanceof EntityPermissionError;
+        if (isNotPermitted) {
+          // a new event is only checked against the conditions of the permission rules when saving
+          Logging.debug("User may not save the attendance event", e);
+        } else {
+          Logging.warn("Could not save attendance event", e);
+        }
         this.confirmationDialog.getConfirmation(
           $localize`:Error message when saving failed:Error trying to save`,
-          $localize`An error occurred while saving the event. Please try again.`,
+          isNotPermitted
+            ? $localize`You do not have permission to save this event, so the attendance is not saved. Please contact your administrator.`
+            : $localize`An error occurred while saving the event. Please try again.`,
           OkButton,
         );
+        return false;
       }
     }
+    return true;
   }
 
   showDetails() {

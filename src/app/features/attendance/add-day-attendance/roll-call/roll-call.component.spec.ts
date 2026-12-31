@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { RollCallComponent } from "./roll-call.component";
 import { TestEventEntity } from "#src/app/utils/test-utils/TestEventEntity";
@@ -7,6 +8,7 @@ import { ConfigurableEnumService } from "#src/app/core/basic-datatypes/configura
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
 import { AttendanceItem } from "../../model/attendance-item";
 import { Entity } from "#src/app/core/entity/model/entity";
+import { EntityPermissionError } from "#src/app/core/entity/entity-mapper/entity-permission-error";
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
 import { Location } from "@angular/common";
 import { AttendanceService } from "../../attendance.service";
@@ -316,6 +318,36 @@ describe("RollCallComponent", () => {
     component.goToParticipantWithIndex(component.currentIndex() + 1);
 
     expect(saveSpy).toHaveBeenCalledWith(note);
+  });
+
+  it("should stay with the unsaved input after choosing to save if that is not permitted", async () => {
+    vi.spyOn(TestBed.inject(EntityMapperService), "save").mockRejectedValue(
+      new EntityPermissionError("create", "Note:1", "Note"),
+    );
+    const back = vi.spyOn(TestBed.inject(Location), "back");
+    fixture.componentRef.setInput(
+      "eventEntity",
+      new EventWithAttendance(
+        new TestEventEntity(),
+        "attendance",
+        "date",
+        "relatesTo",
+        "authors",
+        undefined,
+      ),
+    );
+    await stabilize();
+    component.isDirty.set(true);
+
+    component.exit();
+    const dialog = TestBed.inject(ConfirmationDialogService)
+      .getConfirmation as Mock;
+    const [saveButton] = dialog.mock.calls[0][2];
+    saveButton.click();
+    await stabilize();
+
+    expect(back).not.toHaveBeenCalled();
+    expect(component.isDirty()).toBe(true);
   });
 
   it("should navigate back to overview when finish is called", () => {

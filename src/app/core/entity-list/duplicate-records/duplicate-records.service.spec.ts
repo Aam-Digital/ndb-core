@@ -1,5 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { DuplicateRecordService } from "./duplicate-records.service";
+import { AlertService } from "app/core/alerts/alert.service";
+import { EntityPermissionError } from "../../entity/entity-mapper/entity-permission-error";
 import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
 import { DatabaseEntity } from "../../entity/database-entity.decorator";
 import { Entity } from "../../entity/model/entity";
@@ -47,6 +49,7 @@ describe("DuplicateRecordsService", () => {
           useValue: {
             startBulkOperation: vi.fn(),
             waitForBulkOperationToFinish: vi.fn(),
+            completeBulkOperation: vi.fn(),
           },
         },
         EntitySchemaService,
@@ -126,5 +129,21 @@ describe("DuplicateRecordsService", () => {
       savedIds,
     );
     expect(bulkOperationState.waitForBulkOperationToFinish).toHaveBeenCalled();
+  });
+
+  it("tells the user if the permission rules do not allow the copies", async () => {
+    vi.spyOn(entityMapperService, "saveAll").mockRejectedValue(
+      new EntityPermissionError("create", "DuplicateTestEntity:1", "Test"),
+    );
+    const alertService = TestBed.inject(AlertService);
+    const addDanger = vi.spyOn(alertService, "addDanger");
+    const addInfo = vi.spyOn(alertService, "addInfo");
+
+    await expect(
+      service.duplicateRecord(new DuplicateTestEntity()),
+    ).resolves.toBe(false);
+
+    expect(addDanger).toHaveBeenCalledOnce();
+    expect(addInfo).not.toHaveBeenCalled();
   });
 });

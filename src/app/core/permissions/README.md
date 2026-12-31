@@ -35,8 +35,9 @@ _Flow:_
 1. On login, `AbilityService.initializeRules()` loads the `Config:Permissions` entity.
 2. `getRulesForUser()` merges rules: `[...admin-default-rules, ...role-rules]`.
 3. Rules are interpolated (`${user.entityId}`, `${user.projects}`) and fed to `EntityAbility.update(rules)`.
-4. When saving an entity, `EntityAbility.assertPermission(action, entity)` throws if `ability.cannot()` — this blocks the write before network.
+4. When saving an entity, `EntityMapperService` throws an `EntityPermissionError` if the rules do not allow it — this blocks the write before network. Unlike UI checks with `can("create", …)`, which ignore the conditions of a rule because a new record is still empty, this enforces them (`enforceConditions`).
 5. Reads are not gated client-side; PouchDB sync and the backend's replication filter determine what gets downloaded.
+6. If the server still refuses a change, the user is informed (see [Changes refused by the server](../database/README.md#changes-refused-by-the-server)).
 
 _Rule evaluation order:_ Last matching rule wins (CASL default).
 

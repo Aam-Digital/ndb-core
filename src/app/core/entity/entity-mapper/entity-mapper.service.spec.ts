@@ -15,7 +15,7 @@ import { DatabaseResolverService } from "../../database/database-resolver.servic
 import { SyncStateSubject } from "app/core/session/session-type";
 import { DatabaseFactoryService } from "../../database/database-factory.service";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
-import { firstValueFrom, filter } from "rxjs";
+import { firstValueFrom, filter, NEVER } from "rxjs";
 import { EntityAbility } from "../../permissions/ability/entity-ability";
 import { EntityPermissionError } from "./entity-permission-error";
 import { createEmbeddedEntity } from "../model/embedded-entity";
@@ -369,7 +369,6 @@ describe("EntityMapperService permission checks", () => {
   let entityMapper: EntityMapperService;
   let mockAbility: {
     can: Mock;
-    cannot: Mock;
     initialized: boolean;
   };
   let mockDbResolver: {
@@ -379,10 +378,9 @@ describe("EntityMapperService permission checks", () => {
   beforeEach(() => {
     mockAbility = {
       can: vi.fn().mockName("EntityAbility.can"),
-      cannot: vi.fn().mockName("EntityAbility.cannot"),
       initialized: true,
     };
-    mockAbility.cannot.mockReturnValue(false);
+    mockAbility.can.mockReturnValue(true);
     mockAbility.initialized = true;
 
     const mockDb = {
@@ -412,19 +410,22 @@ describe("EntityMapperService permission checks", () => {
   });
 
   it("should throw EntityPermissionError when saving a new entity without create permission", async () => {
-    mockAbility.cannot.mockReturnValue(true);
+    mockAbility.can.mockReturnValue(false);
     const entity = new Entity("test-no-create");
 
     await expect(entityMapper.save(entity)).rejects.toBeInstanceOf(
       EntityPermissionError,
     );
-    expect(mockAbility.cannot).toHaveBeenCalledWith("create", entity);
+    expect(mockAbility.can).toHaveBeenCalledWith(
+      "create",
+      entity,
+      undefined,
+      true,
+    );
   });
 
   it("should throw EntityPermissionError when saving an existing entity without update permission", async () => {
-    mockAbility.cannot.mockImplementation(
-      (action: string) => action === "update",
-    );
+    mockAbility.can.mockImplementation((action: string) => action !== "update");
     const entity = new Entity("test-no-update");
     // simulate existing entity (not new)
     entity._rev = "1-abc";
@@ -432,14 +433,19 @@ describe("EntityMapperService permission checks", () => {
     await expect(entityMapper.save(entity)).rejects.toBeInstanceOf(
       EntityPermissionError,
     );
-    expect(mockAbility.cannot).toHaveBeenCalledWith("update", entity);
+    expect(mockAbility.can).toHaveBeenCalledWith(
+      "update",
+      entity,
+      undefined,
+      true,
+    );
   });
 
   it("should throw EntityPermissionError in saveAll when any entity lacks permission", async () => {
     const allowed = new Entity("allowed");
     const denied = new Entity("denied");
-    mockAbility.cannot.mockImplementation(
-      (_action: string, e: Entity) => e === denied,
+    mockAbility.can.mockImplementation(
+      (_action: string, e: Entity) => e !== denied,
     );
 
     await expect(
@@ -464,15 +470,66 @@ describe("EntityMapperService permission checks", () => {
   });
 
   it("should throw EntityPermissionError when removing an entity without delete permission", async () => {
-    mockAbility.cannot.mockImplementation(
-      (action: string) => action === "delete",
-    );
+    mockAbility.can.mockImplementation((action: string) => action !== "delete");
     const entity = new Entity("test-no-delete");
     entity._rev = "1-abc";
 
     await expect(entityMapper.remove(entity)).rejects.toBeInstanceOf(
       EntityPermissionError,
     );
-    expect(mockAbility.cannot).toHaveBeenCalledWith("delete", entity);
+    expect(mockAbility.can).toHaveBeenCalledWith(
+      "delete",
+      entity,
+      undefined,
+      true,
+    );
   });
+});
+
+describe("EntityMapperService with conditional permission rules", () => {
+  it.each([
+    { scenario: "missing value", field: "ref", saved: false },
+    { scenario: "creator set while saving", field: "created.by", saved: true },
+  ])(
+    "only creates records that meet the rule conditions: $scenario",
+    async ({ field, saved }) => {
+      const mockDb = {
+        put: vi.fn().mockResolvedValue({ ok: true, rev: "1-x" }),
+        putAll: vi.fn().mockResolvedValue([{ ok: true, rev: "1-x" }]),
+      };
+      const user = new Entity("me");
+      const currentUser = new CurrentUserSubject();
+      currentUser.next(user);
+      TestBed.configureTestingModule({
+        imports: [CoreTestingModule],
+        providers: [
+          EntityMapperService,
+          EntityAbility,
+          {
+            provide: DatabaseResolverService,
+            useValue: { getDatabase: () => mockDb, changesFeed: NEVER },
+          },
+          { provide: CurrentUserSubject, useValue: currentUser },
+        ],
+      });
+      const entityMapper = TestBed.inject(EntityMapperService);
+      const ability = TestBed.inject(EntityAbility);
+      ability.initialized = true;
+      ability.update([
+        {
+          subject: "TestEntity",
+          action: "manage",
+          conditions: { [field]: user.getId() },
+        },
+      ]);
+
+      await Promise.allSettled([
+        entityMapper.save(TestEntity.create("one")),
+        entityMapper.saveAll([TestEntity.create("two")]),
+      ]);
+
+      expect(mockDb.put).toHaveBeenCalledTimes(saved ? 1 : 0);
+      expect(mockDb.putAll).toHaveBeenCalledTimes(saved ? 1 : 0);
+    },
+  );
 });

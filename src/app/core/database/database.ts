@@ -129,6 +129,16 @@ export abstract class Database {
   }
 
   /**
+   * Those of the given documents with a local change that never reached the server.
+   * This is always empty for databases that are not synced.
+   *
+   * @throws if the server cannot be asked, e.g. because the device is offline
+   */
+  async findUnsentIds(_ids: string[]): Promise<string[]> {
+    return [];
+  }
+
+  /**
    * Whether {@link find} (bookmark-based pagination) is supported by this implementation.
    * Callers should fall back to loading all docs otherwise.
    */

@@ -24,6 +24,8 @@ import { Logging } from "../../logging/logging.service";
  * reload. Also calls `resetSync()` so the next sync cycle can receive a
  * `lostPermissions` list from the replication proxy for any remaining docs
  * that haven't been synced yet.
+ * Entities with a change that never reached the server are kept, because this
+ * device has the only copy. The sync informs the user if the server refuses them.
  *
  * **Legacy `idb` adapter (PouchDB < 8, purge not supported):**
  * Falls back to the classic behaviour — if any inaccessible entity is found
@@ -66,7 +68,9 @@ export class LocalPermissionEnforcerService extends PermissionEnforcerService {
       );
       const subjects = this.getSubjectsWithReadRestrictions(userRules);
       // First pass: purge immediately so the UI updates without waiting for sync.
-      await this.purgeEntitiesWithoutPermissions(subjects);
+      if (!(await this.purgeEntitiesWithoutPermissions(subjects))) {
+        return;
+      }
       // Sync so the server can also process access changes and provide lostPermissions.
       // NOTE: the sync may temporarily re-add entities that were purged above if the
       // concurrent push (user entity change) hasn't been processed by the server yet.
@@ -75,7 +79,9 @@ export class LocalPermissionEnforcerService extends PermissionEnforcerService {
       }
       // Second pass: purge any entities that were re-synced before the server
       // processed the access change (handles push/pull race condition).
-      await this.purgeEntitiesWithoutPermissions(subjects);
+      if (!(await this.purgeEntitiesWithoutPermissions(subjects))) {
+        return;
+      }
     } else {
       // Legacy idb adapter: purge() not available — fall back to destroy + reload when needed.
       const subjects = this.getSubjectsWithReadRestrictions(userRules);
@@ -204,37 +210,55 @@ export class LocalPermissionEnforcerService extends PermissionEnforcerService {
     return subjects.filter((sub) => this.entities.has(sub));
   }
 
+  /**
+   * @returns whether the inaccessible entities could be checked. If not, nothing more is purged and
+   *   the caller must not store the rules as enforced, so that the next check retries it.
+   */
   private async purgeEntitiesWithoutPermissions(
     subjects: EntityConstructor[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     // wait for config service to be ready before using the entity mapper
     await firstValueFrom(this.configService.configUpdates);
+    const db = this.dbResolver.getDatabase();
     let purgedCount = 0;
     for (const subject of subjects) {
-      const entities = await this.entityMapper.loadType(subject);
-      for (const entity of entities) {
-        if (this.ability.cannot("read", entity)) {
-          try {
-            await this.dbResolver.getDatabase().purge(entity.getId());
-            purgedCount++;
-            Logging.debug(
-              `Purged locally inaccessible entity: ${entity.getId()}`,
-            );
-          } catch (err) {
-            Logging.warn(`Error trying to purge entity`, entity.getId(), err);
-          }
+      const inaccessibleIds = (await this.entityMapper.loadType(subject))
+        .filter((entity) => this.ability.cannot("read", entity))
+        .map((entity) => entity.getId());
+
+      let unsentIds: string[];
+      try {
+        unsentIds = await db.findUnsentIds(inaccessibleIds);
+      } catch (err) {
+        Logging.debug(
+          "Could not check for unsent changes before purging, retrying with the next check",
+          err,
+        );
+        return false;
+      }
+
+      for (const id of inaccessibleIds) {
+        if (unsentIds.includes(id)) {
+          continue;
+        }
+        try {
+          await db.purge(id);
+          purgedCount++;
+          Logging.debug(`Purged locally inaccessible entity: ${id}`);
+        } catch (err) {
+          Logging.warn(`Error trying to purge entity`, id, err);
         }
       }
     }
 
     if (purgedCount > 0) {
-      // the expected outcome of changed permission rules: local changes to records the user
-      // may no longer read could not be synced anyway (a failed purge is reported above)
+      // the expected outcome of changed permission rules (a failed purge is reported above)
       Logging.debug(
         "Purged local entities that current permission rules deny reading",
         { count: purgedCount },
       );
     }
+    return true;
   }
 
   private async dbHasEntitiesWithoutPermissions(

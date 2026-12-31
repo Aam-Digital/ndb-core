@@ -24,6 +24,7 @@ import { AlertService } from "../../alerts/alert.service";
 import { QueryOptions } from "../database";
 import { PouchdbCorruptionRecoveryService } from "./pouchdb-corruption-recovery.service";
 import { isDocumentWriteError } from "./pouchdb-errors";
+import { RefusedRecordsStore } from "../refused-records.store";
 import { ConnectivityError } from "#src/app/utils/backend-errors";
 import { LAST_SYNC_KEY_PREFIX } from "#src/bootstrap-reset";
 
@@ -79,6 +80,7 @@ export class SyncedPouchDatabase extends PouchDatabase {
   private readonly loginStateSubject: LoginStateSubject;
   private readonly alertService?: AlertService;
   private readonly corruptionRecovery?: PouchdbCorruptionRecoveryService;
+  private readonly refusedRecords?: RefusedRecordsStore;
   private remoteDatabase: RemotePouchDatabase;
   private syncState: SyncStateSubject = new SyncStateSubject();
 
@@ -99,12 +101,14 @@ export class SyncedPouchDatabase extends PouchDatabase {
     ngZone?: NgZone,
     alertService?: AlertService,
     corruptionRecovery?: PouchdbCorruptionRecoveryService,
+    refusedRecords?: RefusedRecordsStore,
   ) {
     super(dbName, globalSyncState, ngZone);
     this.navigator = navigator;
     this.loginStateSubject = loginStateSubject;
     this.alertService = alertService;
     this.corruptionRecovery = corruptionRecovery;
+    this.refusedRecords = refusedRecords;
 
     this.remoteDatabase = new RemotePouchDatabase(
       dbName,
@@ -151,6 +155,7 @@ export class SyncedPouchDatabase extends PouchDatabase {
    */
   override init(dbName?: string, remoteDbName?: string) {
     super.init(dbName ?? this.dbName, undefined, true);
+    this.refusedRecords?.load(dbName ?? this.dbName);
 
     // keep remote database on default name (e.g. "app" instead of "user_uuid-app")
     this.remoteDatabase.init(remoteDbName, { trackLostPermissions: true });
@@ -199,12 +204,15 @@ export class SyncedPouchDatabase extends PouchDatabase {
     if (isFirstSync) {
       // On first sync there are no local docs, so skip lost-permission tracking & purge
       this.remoteDatabase.trackLostPermissions = false;
+      // changes remembered from an earlier local database are gone together with it
+      this.refusedRecords?.clear();
     }
 
     this.syncState.next(SyncState.STARTED);
 
     // Track the last batch of synced doc IDs for diagnostics on write failures
     let lastSyncedDocIds: string[] = [];
+    const pushedDocIds: string[] = [];
 
     // Run PouchDB sync/replication outside Angular zone to:
     //  - avoid wasted change-detection cycles for internal sync chatter
@@ -247,6 +255,9 @@ export class SyncedPouchDatabase extends PouchDatabase {
       armStallTimer();
       lastSyncedDocIds =
         info?.change?.docs?.map((d) => d._id).filter(Boolean) ?? [];
+      if (info?.direction === "push") {
+        pushedDocIds.push(...lastSyncedDocIds);
+      }
     });
     syncHandler.on("active", () => armStallTimer());
     syncHandler.on("paused", () => armStallTimer());
@@ -288,13 +299,55 @@ export class SyncedPouchDatabase extends PouchDatabase {
         await this.handleSyncFailure(failure, lastSyncedDocIds);
         throw failure;
       })
-      .finally(() => {
+      .finally(async () => {
         clearTimeout(stallTimer);
         if (isFirstSync) {
           this.remoteDatabase.trackLostPermissions = true;
         }
         this.logDeniedDocs(deniedDocs);
+        await this.updateRefusedRecords(deniedDocs, pushedDocIds);
       });
+  }
+
+  /**
+   * Remember the records with a refused change, for the user to be informed about them,
+   * and forget those that could be sent to the server now.
+   */
+  private async updateRefusedRecords(
+    deniedDocs: DeniedDoc[],
+    pushedDocIds: string[],
+  ) {
+    if (!this.refusedRecords) {
+      return;
+    }
+
+    const deniedIds = deniedDocs.map((doc) => doc.id).filter(Boolean);
+    const deletedIds = await this.findDeletedIds(deniedIds);
+
+    this.refusedRecords.remove([...pushedDocIds, ...deletedIds]);
+    this.refusedRecords.add(deniedIds.filter((id) => !deletedIds.includes(id)));
+  }
+
+  /**
+   * Those of the refused records that do not exist on this device anymore.
+   *
+   * Deleting a record that never reached the server is refused as well.
+   * There is nothing left of it that the user could lose.
+   */
+  private async findDeletedIds(deniedIds: string[]): Promise<string[]> {
+    if (deniedIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const { rows } = await this.pouchDB.allDocs({ keys: deniedIds });
+      return rows
+        .filter((row) => "error" in row || row.value.deleted)
+        .map((row) => row.key);
+    } catch (err) {
+      Logging.warn("Could not check the records refused by the server", err);
+      return [];
+    }
   }
 
   /**
@@ -354,6 +407,40 @@ export class SyncedPouchDatabase extends PouchDatabase {
     Logging.warn(`sync failed`, { db: this.dbName }, err);
   }
 
+  override async purge(id: string): Promise<boolean> {
+    const purged = await super.purge(id);
+    this.refusedRecords?.remove([id]);
+    return purged;
+  }
+
+  override async findUnsentIds(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const localDb = await this.getPouchDBOnceReady();
+    const { rows } = await localDb.allDocs({
+      keys: ids,
+      include_docs: true,
+      conflicts: true,
+    });
+    const localRevs: Record<string, string[]> = {};
+    for (const row of rows) {
+      if ("error" in row || row.value.deleted) {
+        continue;
+      }
+      localRevs[row.id] = [row.value.rev, ...(row.doc._conflicts ?? [])];
+    }
+    if (Object.keys(localRevs).length === 0) {
+      return [];
+    }
+
+    const missingOnServer = await this.remoteDatabase
+      .getPouchDB()
+      .revsDiff(localRevs);
+    return Object.keys(missingOnServer);
+  }
+
   override async put(object: any, forceOverwrite = false): Promise<any> {
     try {
       return await super.put(object, forceOverwrite);
@@ -401,6 +488,8 @@ export class SyncedPouchDatabase extends PouchDatabase {
    * removed rather than a count of what the server reported. That is the
    * expected outcome of a change of permissions, so it is not reported to
    * remote monitoring; only a failed purge is.
+   *
+   * Documents with a change that never reached the server are kept, as this device has the only copy.
    */
   private async purgeDocsWithLostPermissions(): Promise<void> {
     const reportedIds = this.remoteDatabase
@@ -427,7 +516,21 @@ export class SyncedPouchDatabase extends PouchDatabase {
     let notPresentLocally = 0;
     let firstError: unknown;
 
-    for (const _id of reportedIds) {
+    let unsentIds: string[];
+    try {
+      unsentIds = await this.findUnsentIds(reportedIds);
+    } catch (err) {
+      // the server reports these ids only once
+      this.remoteDatabase.restoreLostPermissions(reportedIds);
+      Logging.warn(
+        "sync: could not check for unsent changes before purging, retrying with the next sync",
+        { db: this.dbName, reportedByServer: reportedIds.length },
+        err,
+      );
+      return;
+    }
+
+    for (const _id of reportedIds.filter((id) => !unsentIds.includes(id))) {
       try {
         if (await this.purge(_id)) {
           purgedIds.push(_id);
@@ -444,13 +547,13 @@ export class SyncedPouchDatabase extends PouchDatabase {
       db: this.dbName,
       purged: purgedIds.length,
       notPresentLocally,
+      keptAsUnsent: unsentIds.length,
       failed: failedIds.length,
       reportedByServer: reportedIds.length,
     };
 
     if (purgedIds.length > 0) {
-      // expected after a change of permissions: the user can no longer read these docs,
-      // so local changes to them could not have been synced anyway
+      // expected after a change of permissions: the user can no longer read these docs
       Logging.debug(
         "sync: purged local docs that the server reported as no longer permitted",
         {

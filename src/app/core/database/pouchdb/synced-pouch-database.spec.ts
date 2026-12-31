@@ -1,3 +1,4 @@
+import { TestBed } from "@angular/core/testing";
 import type { Mock } from "vitest";
 
 import { PouchDatabase } from "./pouch-database";
@@ -10,8 +11,26 @@ import { Subject } from "rxjs";
 import { SyncState } from "../../session/session-states/sync-state.enum";
 import { SyncedPouchDatabase, SyncFailedError } from "./synced-pouch-database";
 import { NotAvailableOfflineError } from "../../session/not-available-offline.error";
+import { MemoryPouchDatabase } from "./memory-pouch-database";
+import { RefusedRecordsStore } from "../refused-records.store";
 import { Logging } from "../../logging/logging.service";
 import { isKnownMultiTabDatabaseCorruption } from "./pouchdb-corruption-recovery.service";
+
+/** Let the database refuse changes of the given docs, like the server does without permissions. */
+function mockRefusedDocs(db: PouchDB.Database, getRefusedIds: () => string[]) {
+  const writeDocs = db.bulkDocs.bind(db);
+  vi.spyOn(db, "bulkDocs").mockImplementation((async (
+    { docs, ...request }: { docs: { _id: string }[] },
+    options: PouchDB.Core.BulkDocsOptions,
+  ) => {
+    const refusedIds = getRefusedIds();
+    const accepted = docs.filter((doc) => !refusedIds.includes(doc._id));
+    await writeDocs({ ...request, docs: accepted }, options);
+    return docs
+      .filter((doc) => refusedIds.includes(doc._id))
+      .map((doc) => ({ id: doc._id, error: true, name: "forbidden" }));
+  }) as any);
+}
 
 describe("SyncedPouchDatabase", () => {
   let service: SyncedPouchDatabase;
@@ -500,6 +519,167 @@ describe("SyncedPouchDatabase", () => {
     expect(JSON.stringify(warnSpy.mock.calls)).not.toContain("Note:1");
   });
 
+  describe("records refused by the server", () => {
+    const DB_NAME = "refused-records-test-db";
+    let store: RefusedRecordsStore;
+    let localDb: PouchDB.Database;
+    let remoteDb: PouchDB.Database;
+    let refusedByServer: string[];
+
+    function createMemoryDb(name: string): PouchDB.Database {
+      const db = new MemoryPouchDatabase(name, new SyncStateSubject());
+      db.init();
+      return db.getPouchDB();
+    }
+
+    beforeEach(async () => {
+      vi.spyOn(Logging, "warn").mockImplementation(() => {});
+      store = TestBed.inject(RefusedRecordsStore);
+      store.load(DB_NAME);
+      service = new SyncedPouchDatabase(
+        DB_NAME,
+        mockAuthService,
+        mockSyncStateSubject,
+        mockNavigator,
+        loginState,
+        undefined,
+        undefined,
+        undefined,
+        store,
+      );
+
+      localDb = createMemoryDb(DB_NAME);
+      remoteDb = createMemoryDb(DB_NAME + "-remote");
+      service["pouchDB"] = localDb;
+      vi.spyOn(service, "getPouchDBOnceReady").mockResolvedValue(localDb);
+      vi.spyOn(service["remoteDatabase"], "getPouchDB").mockReturnValue(
+        remoteDb,
+      );
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue([]);
+
+      refusedByServer = [];
+      mockRefusedDocs(remoteDb, () => refusedByServer);
+    });
+
+    afterEach(async () => {
+      store.clear();
+      await localDb.destroy();
+      await remoteDb.destroy();
+    });
+
+    it("remembers them until the server accepts them or they are deleted", async () => {
+      store.add(["Note:lost-with-earlier-local-db"]);
+      await service.sync();
+      expect(store.ids()).toEqual([]);
+
+      await localDb.bulkDocs([{ _id: "Note:1" }, { _id: "Note:2" }]);
+      refusedByServer = ["Note:1", "Note:2"];
+      await service.sync();
+      expect(store.ids()).toEqual(["Note:1", "Note:2"]);
+      expect(store.hasUnseen()).toBe(true);
+
+      await service.sync();
+      store.load(DB_NAME);
+      expect(store.ids()).toEqual(["Note:1", "Note:2"]);
+      expect(store.hasUnseen()).toBe(false);
+
+      refusedByServer = ["Note:2"];
+      const accepted = await localDb.get("Note:1");
+      await localDb.put({ ...accepted, fixed: true });
+      await localDb.remove(await localDb.get("Note:2"));
+      await service.sync();
+      expect(store.ids()).toEqual([]);
+      expect(store.hasUnseen()).toBe(false);
+    });
+
+    it("finds records refused before this was tracked with a full re-sync", async () => {
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+      await service.sync();
+      store.clear();
+
+      await service.resetSync();
+
+      expect(store.ids()).toEqual(["Note:1"]);
+    });
+
+    it("does not purge a refused change if the server reports that the user may not read the record", async () => {
+      await localDb.bulkDocs([
+        { _id: "Note:accepted" },
+        { _id: "Note:edited" },
+      ] as any[]);
+      await service.sync();
+
+      const { _rev } = await localDb.get("Note:edited");
+      await localDb.bulkDocs([
+        { _id: "Note:edited", _rev, subject: "changed" },
+        { _id: "Note:new" },
+      ] as any[]);
+      refusedByServer = ["Note:edited", "Note:new"];
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue(["Note:accepted", "Note:edited", "Note:new"]);
+      const purgeSpy = vi.spyOn(service, "purge").mockResolvedValue(true);
+
+      await service.sync();
+
+      expect(purgeSpy.mock.calls).toEqual([["Note:accepted"]]);
+      expect(store.ids()).toEqual(["Note:edited", "Note:new"]);
+    });
+
+    it("keeps what another tab stored about refused records meanwhile", async () => {
+      const otherTab = TestBed.runInInjectionContext(
+        () => new RefusedRecordsStore(),
+      );
+      store.add(["Note:accepted-in-other-tab"]);
+      otherTab.load(DB_NAME);
+      otherTab.remove(["Note:accepted-in-other-tab"]);
+      otherTab.add(["Note:refused-in-other-tab"]);
+
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+      await service.sync();
+
+      store.load(DB_NAME);
+      expect(store.ids()).toEqual(["Note:refused-in-other-tab", "Note:1"]);
+    });
+
+    it("completes the sync and shows the refused records even if they cannot be stored", async () => {
+      const setItem = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation((key) => {
+          if (key.startsWith("REFUSED_RECORDS_")) {
+            throw new Error("QuotaExceededError");
+          }
+        });
+      await localDb.put({ _id: "Note:1" });
+      refusedByServer = ["Note:1"];
+
+      await service.sync();
+      setItem.mockRestore();
+
+      expect(store.ids()).toEqual(["Note:1"]);
+    });
+
+    it("shows what another tab stored after a sync without any changes", async () => {
+      await localDb.put({ _id: "Note:1" });
+      await service.sync();
+      const otherTab = TestBed.runInInjectionContext(
+        () => new RefusedRecordsStore(),
+      );
+      otherTab.load(DB_NAME);
+      otherTab.add(["Note:refused-in-other-tab"]);
+
+      await service.sync();
+
+      expect(store.ids()).toEqual(["Note:refused-in-other-tab"]);
+    });
+  });
+
   describe("destroy", () => {
     const LAST_SYNC_KEY = "LAST_SYNC_unit-test-db";
 
@@ -563,6 +743,7 @@ describe("SyncedPouchDatabase", () => {
         mockLocalDb as any,
       );
       purgeSpy = vi.spyOn(service, "purge").mockResolvedValue(true);
+      vi.spyOn(service, "findUnsentIds").mockResolvedValue([]);
     });
 
     it("should purge local docs reported in lostPermissions after sync", async () => {
@@ -601,6 +782,19 @@ describe("SyncedPouchDatabase", () => {
 
       expect(purgeSpy).toHaveBeenCalledWith("Child:1");
       expect(purgeSpy).toHaveBeenCalledWith("School:2");
+    });
+
+    it("should purge the reported docs with the next sync if they could not be checked for unsent changes", async () => {
+      service["remoteDatabase"]["pendingLostPermissions"] = ["Child:1"];
+      vi.spyOn(service, "findUnsentIds").mockRejectedValueOnce(
+        new Error("connection lost"),
+      );
+
+      await service.sync();
+      expect(purgeSpy).not.toHaveBeenCalled();
+
+      await service.sync();
+      expect(purgeSpy).toHaveBeenCalledExactlyOnceWith("Child:1");
     });
 
     it("should not warn if none of the reported docs exist locally", async () => {
