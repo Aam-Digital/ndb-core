@@ -249,9 +249,17 @@ describe("LanguageService", () => {
     expect(reloadSpy).toHaveBeenCalled();
   });
 
-  it("should not store a locale that is not a string", () => {
+  it("should apply a default language stored as an object where its id belongs", () => {
     service.initDefaultLanguage();
     languageSubject.next({ id: { id: "de", label: "de" } as any, label: "de" });
+
+    expect(window.localStorage.getItem(LANGUAGE_LOCAL_STORAGE_KEY)).toBe("de");
+    expect(reloadSpy).toHaveBeenCalled();
+  });
+
+  it("should not store a default language without a string id", () => {
+    service.initDefaultLanguage();
+    languageSubject.next({ id: 42 as any, label: "de" });
 
     expect(window.localStorage.getItem(LANGUAGE_LOCAL_STORAGE_KEY)).toBe(null);
     expect(reloadSpy).not.toHaveBeenCalled();
@@ -289,6 +297,20 @@ describe("LanguageService", () => {
         );
         expect(reloadSpy).toHaveBeenCalled();
       });
+    });
+
+    it("should apply an updated default language stored as an object where its id belongs", async () => {
+      mockEntityMapperUpdates.next({
+        entity: Object.assign(new SiteSettings(), {
+          defaultLanguage: { id: { id: "es", label: "es" }, label: "es" },
+        }),
+        type: "update",
+      });
+      await tick();
+
+      expect(window.localStorage.getItem(LANGUAGE_LOCAL_STORAGE_KEY)).toBe(
+        "es",
+      );
     });
 
     it("should ignore the user's own language on login", async () => {

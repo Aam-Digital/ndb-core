@@ -9,7 +9,10 @@ import {
 import { WINDOW_TOKEN, LOCAL_STORAGE_TOKEN } from "../../utils/di-tokens";
 import { SiteSettings } from "../site-settings/site-settings";
 import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
-import { SiteSettingsService } from "../site-settings/site-settings.service";
+import {
+  normalizeLocale,
+  SiteSettingsService,
+} from "../site-settings/site-settings.service";
 import { UserSettingsService } from "../site-settings/user-settings.service";
 import { UserSettings } from "../site-settings/user-settings";
 import {
@@ -111,7 +114,7 @@ export class LanguageService {
   private async getDefaultLanguage(): Promise<string | undefined> {
     const siteDefault = await firstValueFrom(
       this.siteSettings.defaultLanguage.pipe(
-        map((language) => language?.id),
+        map((language) => normalizeLocale(language)?.id),
         timeout({
           first: LanguageService.SITE_DEFAULT_WAIT_MS,
           with: () => of(undefined),
@@ -173,7 +176,9 @@ export class LanguageService {
         filter((u) => u?.entity.getId(true) === SiteSettings.ENTITY_ID),
       )
       .subscribe(async (updatedSettings: UpdatedEntity<SiteSettings>) => {
-        const updatedLanguage = updatedSettings?.entity?.defaultLanguage?.id;
+        const updatedLanguage = normalizeLocale(
+          updatedSettings?.entity?.defaultLanguage,
+        )?.id;
 
         if (!this.siteSettings.languageSwitchingEnabled) {
           this.applyDefaultLanguage(updatedLanguage);
@@ -264,8 +269,8 @@ export class LanguageService {
     );
     if (languageSelected) return;
 
-    this.siteSettings.defaultLanguage.subscribe(({ id }) => {
-      this.switchLocale(id);
+    this.siteSettings.defaultLanguage.subscribe((language) => {
+      this.switchLocale(normalizeLocale(language)?.id);
     });
   }
 
