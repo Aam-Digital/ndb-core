@@ -1,0 +1,150 @@
+{
+  "_id": "Config:DemoData",
+  "data": {
+    "Child": {
+      "count": 120,
+      "fields": {
+        "projectNumber": {
+          "faker": "string.numeric",
+          "fakerArgs": [
+            5
+          ]
+        },
+        "dateOfBirth": {
+          "min": 6,
+          "max": 20
+        },
+        "gender": {
+          "ids": [
+            "M",
+            "F"
+          ]
+        },
+        "admissionDate": {
+          "yearsPast": 10,
+          "after": "dateOfBirth"
+        },
+        "motherTongue": {
+          "valuePool": [
+            "Hindi",
+            "Hindi",
+            "Hindi",
+            "Bengali",
+            "Bengali",
+            "Urdu"
+          ]
+        },
+        "health_bloodGroup": {
+          "valuePool": [
+            "A+",
+            "B+",
+            "O+",
+            "AB+",
+            "A-",
+            "B-",
+            "O-"
+          ]
+        },
+        "riskStatus": {
+          "nullProbability": 0.75
+        },
+        "dropoutDate": {
+          "nullProbability": 0.8,
+          "after": "admissionDate"
+        },
+        "dropoutType": {
+          "onlyIf": "dropoutDate",
+          "valuePool": [
+            {
+              "en-US": "Shifted to another city",
+              "de": "In eine andere Stadt gezogen",
+              "fr": "Déménagement dans une autre ville",
+              "es": "Se mudó a otra ciudad"
+            },
+            {
+              "en-US": "Lost interest",
+              "de": "Interesse verloren",
+              "fr": "Perte d'intérêt",
+              "es": "Pérdida de interés"
+            },
+            {
+              "en-US": "Family reasons",
+              "de": "Familiäre Gründe",
+              "fr": "Raisons familiales",
+              "es": "Motivos familiares"
+            },
+            {
+              "en-US": "Completed the programme",
+              "de": "Programm abgeschlossen",
+              "fr": "Programme terminé",
+              "es": "Programa completado"
+            }
+          ]
+        },
+        "dropoutRemarks": {
+          "onlyIf": "dropoutDate"
+        },
+        "inactive": {
+          "valuePool": [
+            true
+          ],
+          "onlyIf": "dropoutDate"
+        }
+      }
+    },
+    "School": {
+      "count": 8,
+      "fields": {
+        "name": {
+          "faker": "company.name"
+        },
+        "language": {
+          "valuePool": [
+            "Hindi",
+            {
+              "en-US": "English",
+              "de": "Englisch",
+              "fr": "Anglais",
+              "es": "Inglés"
+            },
+            "Bengali"
+          ]
+        },
+        "timing": {
+          "valuePool": [
+            {
+              "en-US": "6 a.m. - 11 a.m.",
+              "de": "6 - 11 Uhr",
+              "fr": "6 h - 11 h",
+              "es": "6:00 - 11:00"
+            },
+            {
+              "en-US": "11 a.m. - 4 p.m.",
+              "de": "11 - 16 Uhr",
+              "fr": "11 h - 16 h",
+              "es": "11:00 - 16:00"
+            },
+            {
+              "en-US": "6:30-11:00 and 11:30-16:00",
+              "de": "6:30-11:00 und 11:30-16:00",
+              "fr": "6h30-11h00 et 11h30-16h00",
+              "es": "6:30-11:00 y 11:30-16:00"
+            }
+          ]
+        }
+      }
+    },
+    "EducationalMaterial": {
+      "count": 400,
+      "fields": {
+        "materialAmount": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    "RecurringActivity": {
+      "count": 0
+    }
+  }
+}

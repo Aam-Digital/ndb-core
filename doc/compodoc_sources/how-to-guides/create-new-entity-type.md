@@ -104,4 +104,6 @@ export class School extends Entity {
 ```
 
 For all field options, see [Entity Schema](../../../src/app/core/entity/schema/README.md#schema-options).
-Also provide a demo data generator for the new type (see [demo data](../../../src/app/core/demo-data/README.md)).
+The new type gets demo data automatically, generated from its schema. To tune what the
+sample records look like, add it to the use case's recipe
+(see [demo data](../../../src/app/core/demo-data/README.md)).

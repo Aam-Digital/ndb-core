@@ -1,6 +1,6 @@
 import { DemoActivityGeneratorService } from "./demo-activity-generator.service";
 import { DemoDataGenerator } from "#src/app/core/demo-data/demo-data-generator";
-import { DemoChildGenerator } from "#src/app/child-dev-project/children/demo-data-generators/demo-child-generator.service";
+import { DemoEntityStore } from "#src/app/core/demo-data/generic/demo-entity-store";
 import { DemoUserGeneratorService } from "#src/app/core/user/demo-user-generator.service";
 import { createEntityOfType } from "#src/app/core/demo-data/create-entity-of-type";
 import { TestEntity } from "#src/app/utils/test-utils/TestEntity";
@@ -14,9 +14,8 @@ describe("DemoActivityGenerator", () => {
   let service: DemoDataGenerator<Entity>;
 
   beforeEach(() => {
-    const mockChildGenerator = {
-      entities: [TestEntity.create("John Doe")] as Entity[],
-    } as DemoChildGenerator;
+    const demoEntities = new DemoEntityStore();
+    demoEntities.set("Child", [TestEntity.create("John Doe")]);
 
     const mockUserGenerator = {
       entities: [createEntityOfType("User", "test-user")] as Entity[],
@@ -44,7 +43,7 @@ describe("DemoActivityGenerator", () => {
       providers: [
         DemoActivityGeneratorService,
         EntityRegistry,
-        { provide: DemoChildGenerator, useValue: mockChildGenerator },
+        { provide: DemoEntityStore, useValue: demoEntities },
         { provide: DemoUserGeneratorService, useValue: mockUserGenerator },
         { provide: AttendanceService, useValue: mockAttendanceService },
       ],

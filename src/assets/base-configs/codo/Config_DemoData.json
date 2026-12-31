@@ -1,0 +1,205 @@
+{
+  "_id": "Config:DemoData",
+  "data": {
+    "Child": {
+      "count": 40,
+      "fields": {
+        "dateOfBirth": {
+          "min": 8,
+          "max": 20
+        },
+        "interessenHobbys": {
+          "valuePool": [
+            "Fußball im Verein, zeichnet gern und viel.",
+            "Liest viel, am liebsten Fantasy. Spielt Klavier.",
+            "Tanzen (Hip-Hop) und Schwimmen im Sommer.",
+            "Interessiert sich für Technik und baut gern Modelle.",
+            "Kocht gern mit der Familie, mag Tiere.",
+            "Basketball, Videospiele, trifft sich gern mit Freunden."
+          ]
+        },
+        "unterstuetzungsart": {
+          "valuePool": [
+            "Lernpatenschaft",
+            "Lernpatenschaft",
+            "Lernpatenschaft",
+            "Sprachpatenschaft",
+            "Sprachpatenschaft",
+            "Freizeitpatenschaft",
+            "Chancenpatenschaft",
+            "Alltag und Wohnen"
+          ]
+        },
+        "sorgeberechtigt": {
+          "nullProbability": 0.3
+        }
+      },
+      "samples": [
+        {
+          "projectStatus": "PATENSCHAFT",
+          "bemerkung": "Läuft gut, Treffen finden regelmäßig statt."
+        },
+        {
+          "projectStatus": "PATENSCHAFT",
+          "bemerkung": "Sehr motiviert, fragt von sich aus nach Unterstützung."
+        },
+        {
+          "projectStatus": "PATENSCHAFT",
+          "bemerkung": "Termine am Nachmittag passen am besten."
+        },
+        {
+          "projectStatus": "PATENSCHAFT",
+          "bemerkung": "Die Familie spricht zu Hause wenig Deutsch."
+        },
+        {
+          "projectStatus": "MATCHING_BEREIT",
+          "bemerkung": "Wartet auf eine passende Mentorin."
+        },
+        {
+          "projectStatus": "MATCHING_BEREIT",
+          "bemerkung": "Vorbereitungsgespräch ist geführt."
+        },
+        {
+          "projectStatus": "VORBEREITUNG",
+          "bemerkung": "Unterlagen sind noch nicht vollständig."
+        },
+        {
+          "projectStatus": "WARTELISTE",
+          "bemerkung": "Braucht etwas Zeit, um Vertrauen zu fassen."
+        },
+        {
+          "projectStatus": "NEU",
+          "bemerkung": "Anfrage kam über die Schule."
+        },
+        {
+          "projectStatus": "ALUMNI",
+          "inactive": true,
+          "bemerkung": "Patenschaft erfolgreich abgeschlossen."
+        },
+        {
+          "projectStatus": "ABGELEHNT",
+          "inactive": true,
+          "bemerkung": "Konnte nicht vermittelt werden, Anfrage zurückgezogen."
+        }
+      ]
+    },
+    "School": {
+      "count": 25,
+      "fields": {
+        "dateOfBirth": {
+          "min": 22,
+          "max": 70
+        },
+        "motivation": {
+          "valuePool": [
+            "Möchte etwas zurückgeben.",
+            "Hat selbst Unterstützung erfahren.",
+            "Sucht eine sinnvolle Aufgabe neben dem Beruf.",
+            "Interesse an der Arbeit mit Jugendlichen."
+          ]
+        },
+        "motivationDetails": {
+          "valuePool": [
+            "Ich habe als Jugendliche:r selbst von einer Mentorin profitiert und möchte das weitergeben.",
+            "Nach der Elternzeit möchte ich mich wieder ehrenamtlich engagieren.",
+            "Mir ist wichtig, dass junge Menschen jemanden haben, der zuhört."
+          ]
+        },
+        "erfahrungDetails": {
+          "nullProbability": 0.4,
+          "valuePool": [
+            "Mehrere Jahre Jugendarbeit im Sportverein.",
+            "Nachhilfe für Schüler:innen der Mittelstufe.",
+            "Ferienfreizeiten als Betreuer:in begleitet."
+          ]
+        },
+        "interessen": {
+          "valuePool": [
+            "Wandern, Fotografie, Kochen.",
+            "Musik (Gitarre), Radfahren, Lesen.",
+            "Garten, Handwerken, Reisen.",
+            "Laufen, Theater, Brettspiele."
+          ]
+        },
+        "wuenscheCoachee": {
+          "nullProbability": 0.5,
+          "valuePool": [
+            "Jemand zwischen 12 und 16 Jahren, gern sportlich.",
+            "Offen für alle Altersgruppen.",
+            "Am liebsten jemand aus dem eigenen Stadtteil."
+          ]
+        },
+        "unsicherheiten": {
+          "nullProbability": 0.6,
+          "valuePool": [
+            "Unsicher, wie viel Zeit realistisch machbar ist.",
+            "Fragt sich, wie viel Nähe angemessen ist."
+          ]
+        },
+        "fragen": {
+          "nullProbability": 0.7,
+          "valuePool": [
+            "Wie oft finden Treffen üblicherweise statt?",
+            "Gibt es Fortbildungen für Mentor:innen?"
+          ]
+        }
+      },
+      "samples": [
+        {
+          "projectStatus": "PATENSCHAFT",
+          "info": "Arbeitet in Teilzeit, abends gut erreichbar."
+        },
+        {
+          "projectStatus": "PATENSCHAFT",
+          "info": "Begleitet die Patenschaft seit über einem Jahr."
+        },
+        {
+          "projectStatus": "PATENSCHAFT",
+          "info": "Pendelt, Treffen am Wochenende bevorzugt."
+        },
+        {
+          "projectStatus": "MATCHING_BEREIT",
+          "info": "Vorbereitungsseminar besucht, wartet auf ein Match."
+        },
+        {
+          "projectStatus": "MATCHING_BEREIT",
+          "info": "Möchte gern jemanden aus dem eigenen Stadtteil begleiten."
+        },
+        {
+          "projectStatus": "VORBEREITUNG",
+          "info": "Führungszeugnis ist beantragt."
+        },
+        {
+          "projectStatus": "WARTELISTE",
+          "info": "Hat sich über die Website gemeldet."
+        },
+        {
+          "projectStatus": "NEU",
+          "info": "Erstgespräch steht noch aus."
+        },
+        {
+          "projectStatus": "ALUMNI",
+          "inactive": true,
+          "info": "Hat die Patenschaft abgeschlossen und steht nicht mehr zur Verfügung."
+        }
+      ]
+    },
+    "ChildSchoolRelation": {
+      "fields": {
+        "status": {
+          "valuePool": [
+            "PATENSCHAFT",
+            "PATENSCHAFT",
+            "PATENSCHAFT",
+            "MATCHING_LÄUFT",
+            "BEENDET",
+            "ALUMNI_PATENSCHAFT"
+          ]
+        },
+        "abschlussTyp": {
+          "nullProbability": 0.8
+        }
+      }
+    }
+  }
+}

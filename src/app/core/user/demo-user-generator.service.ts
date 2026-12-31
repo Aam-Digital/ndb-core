@@ -28,7 +28,9 @@ export class DemoUserGeneratorService extends DemoDataGenerator<Entity> {
     ];
   }
 
-  generateEntities = generateUsers;
+  generateEntities(): Entity[] {
+    return generateUsers();
+  }
 }
 
 export function generateUsers(): Array<Entity & { name: string }> {
