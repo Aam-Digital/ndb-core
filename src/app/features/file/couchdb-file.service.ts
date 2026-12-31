@@ -8,7 +8,7 @@ import {
   shareReplay,
   tap,
 } from "rxjs/operators";
-import { defer, EMPTY, from, Observable, of, throwError } from "rxjs";
+import { defer, EMPTY, Observable, of, throwError } from "rxjs";
 import { Entity } from "#src/app/core/entity/model/entity";
 import { FileService, FilesRemovalResult } from "./file.service";
 import { Logging } from "#src/app/core/logging/logging.service";
@@ -33,7 +33,6 @@ export class CouchdbFileService extends FileService {
   private navigator = inject<Navigator>(NAVIGATOR_TOKEN);
 
   private attachmentsUrl = `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}-attachments`;
-  // TODO it seems like failed requests are executed again when a new one is done
   private requestQueue = new ObservableQueue();
   private cache: { [key: string]: Observable<string> } = {};
 
@@ -56,7 +55,7 @@ export class CouchdbFileService extends FileService {
     );
     this.cache[path] = cached;
     // drop a failed upload right away (`obs` is already running, this starts no request):
-    // a later `loadFile` would run the upload again and then load nothing, instead of the stored file
+    // a later `loadFile` would load nothing, instead of the stored file
     obs.subscribe({
       error: () => {
         // a newer upload of the same file may have replaced this entry already
@@ -79,21 +78,23 @@ export class CouchdbFileService extends FileService {
           observe: "events",
         }),
       ),
-      // prevent http request to be executed multiple times (whenever .subscribe is called)
-      shareReplay(),
     );
   }
 
   /**
    * For permission checks to work correctly, the Entity must be available server-side already.
    * Manually send this doc to the DB here because sync is only happening at slower intervals.
+   *
+   * Deferred: the sync must only start when the job's turn in the queue comes.
    * @private
    */
   private ensureDocIsSynced(): Observable<void> {
-    const mainDb = this.databaseResolver.getDatabase();
-    const syncPromise =
-      (mainDb as SyncedPouchDatabase)?.ensureSynced?.() ?? Promise.resolve();
-    return from(syncPromise);
+    return defer(() => {
+      const mainDb = this.databaseResolver.getDatabase();
+      return (
+        (mainDb as SyncedPouchDatabase)?.ensureSynced?.() ?? Promise.resolve()
+      );
+    });
   }
 
   private getAttachmentsDocument(
@@ -151,8 +152,7 @@ export class CouchdbFileService extends FileService {
   }
 
   private runAllFilesRemoval(entity: Entity): Observable<FilesRemovalResult> {
-    // deferred: the sync must only start when this job's turn in the queue comes
-    return defer(() => this.ensureDocIsSynced()).pipe(
+    return this.ensureDocIsSynced().pipe(
       concatMap(() => this.isDeletedOnServer(entity)),
       concatMap((deleted) =>
         deleted
