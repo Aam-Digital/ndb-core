@@ -37,6 +37,26 @@ export const OPERATION_LABELS: Record<ChangeOperation, string> = {
   delete: $localize`:Change action badge:Deleted`,
 };
 
+/** What happened to a single file (attachment) of a record. */
+export type FileAction = "fileUploaded" | "fileReplaced" | "fileRemoved";
+
+export const FILE_ACTION_LABELS: Record<FileAction, string> = {
+  fileUploaded: $localize`:Change action badge:File uploaded`,
+  fileReplaced: $localize`:Change action badge:File replaced`,
+  fileRemoved: $localize`:Change action badge:File removed`,
+};
+
+/**
+ * What the audit log knows about a file, named as the backend stores it.
+ * For a replaced file it only has the details that differ.
+ */
+export interface FileDetails {
+  content_type?: string;
+  /** size in bytes */
+  length?: number;
+  digest?: string;
+}
+
 /**
  * The operations a user can filter the change log by, in the order the filter
  * offers them.
@@ -75,6 +95,11 @@ export interface ChangeEvent {
   /** authenticated author (user-entity id or name) recorded by the backend */
   by: string;
   operation: ChangeOperation;
+  /**
+   * set if a file was changed instead of the record itself: the values of
+   * {@link changes} are {@link FileDetails} then, not values of the field
+   */
+  fileAction?: FileAction;
   /** changed fields; empty for `delete`, all-additions for `create`/`baseline` */
   changes: FieldChange[];
   /** optional contextual note (e.g. the baseline explanation) */

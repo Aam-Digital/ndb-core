@@ -21,6 +21,8 @@ Aam Digital kann ein **Änderungsprotokoll** Ihrer Datensätze führen: wer eine
 
 Der Dialog zeigt, wer den Datensatz **Erstellt** hat und von wem die **Letzte Aktualisierung** stammt, darunter eine Liste der Änderungen, die neueste zuerst. Jeder Eintrag zeigt die Aktion (**Erstellt**, **Aktualisiert** oder **Gelöscht**), wer sie ausgeführt hat und wann. Klicken Sie auf einen Eintrag, um jedes geänderte **Feld** mit seinem Wert davor (**Vor**) und danach (**Nach**) zu sehen.
 
+Dateien haben eigene Einträge, wenn sie hochgeladen, ersetzt oder entfernt wurden, mit Typ und Größe der Datei. Die alte Datei selbst können Sie über das Änderungsprotokoll nicht öffnen.
+
 Gut zu wissen:
 
 - Es werden nur Änderungen angezeigt, die bereits mit dem Server synchronisiert wurden.

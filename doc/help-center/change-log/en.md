@@ -21,6 +21,8 @@ Aam Digital can keep a **Change Log** of your records: who created, edited or de
 
 The dialog shows who **Created** the record and who **Last updated** it, and below a list of changes, newest first. Each entry shows the action (**Created**, **Updated** or **Deleted**), who made it and when. Click an entry to see each changed **Field** with its value **Before** and **After**.
 
+Files have their own entries: **File uploaded**, **File replaced** or **File removed**, with the type and size of the file. The old file itself cannot be opened from the Change Log.
+
 Good to know:
 
 - Only changes already synced to the server are shown.
