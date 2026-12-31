@@ -1013,6 +1013,40 @@ describe("InheritedValueService", () => {
     },
   );
 
+  it.each([[undefined], [null], [""], [[]]])(
+    "should be in sync if the field value %j and the parent value are both empty",
+    async (emptyFieldValue) => {
+      vi.useFakeTimers();
+      try {
+        const form = getDefaultInheritedForm({
+          field: {
+            defaultValue: {
+              mode: "inherited-field",
+              config: {
+                sourceValueField: "foo",
+                sourceReferenceField: "reference-1",
+              },
+            },
+          },
+        });
+        form.entity._rev = "1-existing";
+        form.formGroup.get("reference-1").setValue(["Entity:0"]);
+        form.formGroup.get("field").setValue(emptyFieldValue);
+        mockEntityMapperService.load.mockImplementation((_type, id) =>
+          Promise.resolve(new Entity(id)),
+        );
+
+        await initFormWithDefaultValues(defaultValueService, form);
+        await vi.advanceTimersByTimeAsync(0);
+
+        const hint = defaultValueService.getDefaultValueUiHint(form, "field");
+        expect(hint.isInSync).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("should inherit the value of the latest selected parents into a new record, even if an earlier load finishes later", async () => {
     vi.useFakeTimers();
     try {

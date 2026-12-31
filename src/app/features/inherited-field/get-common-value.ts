@@ -15,10 +15,14 @@ export interface CommonValue {
 /**
  * Whether two field values are the same, ignoring the order of items if both are arrays
  * (e.g. the selected options of a multi-select field), as well as duplicate items.
+ * All empty values (see {@link isEmptyValue}) count as the same.
  * @param a a value in database format
  * @param b another value in the same format
  */
 export function isSameValue(a: unknown, b: unknown): boolean {
+  if (isEmptyValue(a) && isEmptyValue(b)) {
+    return true;
+  }
   return Array.isArray(a) && Array.isArray(b)
     ? xorWith(a, b, isEqual).length === 0
     : isEqual(a, b);
