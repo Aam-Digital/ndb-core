@@ -46,7 +46,6 @@ import { NotPermittedError } from "../../core/permissions/not-permitted.error";
 import { ConnectivityError, ServerError } from "../../utils/backend-errors";
 import { DatabaseResolverService } from "../../core/database/database-resolver.service";
 import { SyncFailedError } from "../../core/database/pouchdb/synced-pouch-database";
-import { DatabaseException } from "../../core/database/pouchdb/database-exception";
 import { AlertService } from "../../core/alerts/alert.service";
 import { toTypedHttpError } from "../../utils/typed-http-error.interceptor";
 
@@ -101,9 +100,8 @@ describe("CouchdbFileService", () => {
       get: vi.fn(),
     };
     mockDb.ensureSynced.mockResolvedValue(undefined);
-    mockDb.get.mockRejectedValue(
-      new DatabaseException({ status: HttpStatusCode.NotFound }),
-    );
+    // the record is deleted in the local database
+    mockDb.get.mockResolvedValue(undefined);
     mockNavigator = { onLine: true };
 
     TestBed.configureTestingModule({
@@ -821,7 +819,7 @@ describe("CouchdbFileService", () => {
     );
 
     expect(result).toBe("kept");
-    expect(mockDb.get).toHaveBeenCalledWith("Entity:testId");
+    expect(mockDb.get).toHaveBeenCalledWith("Entity:testId", {}, true);
     expect(mockHttp.delete).not.toHaveBeenCalled();
   });
 

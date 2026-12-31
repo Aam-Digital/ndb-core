@@ -148,7 +148,7 @@ export abstract class FileService {
    * Called for every deletion in the local database (but not for a purge). The record may
    * still exist on the server, e.g. if the server refused the deletion:
    * implementations storing files on a server must only delete them once the server
-   * confirms the deletion of the record.
+   * confirms the deletion of the record, and if it was not restored on this device since.
    * @param entity
    * @returns what happened to the files: `deleted` only if they really were deleted,
    *   `kept` if they were left in place, `no-files` if none are stored for the record.

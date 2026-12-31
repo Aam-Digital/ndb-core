@@ -3,6 +3,8 @@ import { HttpStatusCode } from "@angular/common/http";
 import {
   catchError,
   concatMap,
+  defaultIfEmpty,
+  filter,
   last,
   map,
   shareReplay,
@@ -150,15 +152,14 @@ export class CouchdbFileService extends FileService {
    * on their record, which is already gone. Both are expected there.
    */
   removeAllFiles(entity: Entity): Observable<FilesRemovalResult> {
-    return this.requestQueue.add(
-      this.runAllFilesRemoval(entity, this.getCleanupSync()),
-    );
+    return this.requestQueue.add(this.runAllFilesRemoval(entity));
   }
 
   /**
    * One sync for all file cleanups that are queued before it starts,
    * because many records can be deleted at once.
    * A sync that is already running may have missed a later deletion: that one gets a new sync.
+   * Call this when a cleanup is queued, not when its turn comes.
    */
   private getCleanupSync(): Observable<void> {
     this.nextCleanupSync ??= defer(() => {
@@ -168,20 +169,14 @@ export class CouchdbFileService extends FileService {
     return this.nextCleanupSync;
   }
 
-  private runAllFilesRemoval(
-    entity: Entity,
-    sync: Observable<void>,
-  ): Observable<FilesRemovalResult> {
-    return sync.pipe(
+  private runAllFilesRemoval(entity: Entity): Observable<FilesRemovalResult> {
+    return this.getCleanupSync().pipe(
       concatMap(() => this.isDeletedOnServer(entity)),
-      concatMap((deleted) =>
-        deleted ? this.isDeletedLocally(entity) : of(false),
-      ),
-      concatMap((deleted) =>
-        deleted
-          ? this.deleteAttachmentsDocument(entity)
-          : of<FilesRemovalResult>("kept"),
-      ),
+      filter((deleted) => deleted),
+      concatMap(() => this.isDeletedLocally(entity)),
+      filter((deleted) => deleted),
+      concatMap(() => this.deleteAttachmentsDocument(entity)),
+      defaultIfEmpty<FilesRemovalResult, FilesRemovalResult>("kept"),
     );
   }
 
@@ -229,15 +224,9 @@ export class CouchdbFileService extends FileService {
    * The restored record is then missing on the server until the next sync.
    */
   private isDeletedLocally(entity: Entity): Observable<boolean> {
-    return from(this.databaseResolver.getDatabase().get(entity.getId())).pipe(
-      map(() => false),
-      catchError((err) => {
-        if (err?.status === HttpStatusCode.NotFound) {
-          return of(true);
-        }
-        throw err;
-      }),
-    );
+    return from(
+      this.databaseResolver.getDatabase().get(entity.getId(), {}, true),
+    ).pipe(map((doc) => !doc));
   }
 
   protected override getShowFileUrl(entity: Entity, property: string): string {
