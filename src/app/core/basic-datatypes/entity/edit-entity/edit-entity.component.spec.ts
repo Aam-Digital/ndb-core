@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
+import { EntityAbility } from "../../../permissions/ability/entity-ability";
+import { getEntityRuntimeRoute } from "../../../entity/entity-config.service";
 import type { MockInstance } from "vitest";
 
 import { EntityMapperService } from "#src/app/core/entity/entity-mapper/entity-mapper.service";
@@ -27,6 +30,7 @@ import { EntityDatatype } from "../entity.datatype";
 import {
   applyTextToCreatedEntity,
   EditEntityComponent,
+  LINKED_RECORD_FIELDS,
 } from "./edit-entity.component";
 import { SelectionConditionValidator } from "../selection-condition";
 
@@ -66,6 +70,7 @@ describe("EditEntityComponent", () => {
         ]),
       ],
       providers: [
+        { provide: LINKED_RECORD_FIELDS, useValue: ["participants"] },
         { provide: NgControl, useValue: { control: formControl } },
         {
           provide: CurrentRecordContext,
@@ -120,6 +125,62 @@ describe("EditEntityComponent", () => {
       expect(component.availableEntitiesResource.isLoading()).toBe(false),
     );
   }
+
+  async function renderSelection(ids: string[], field = "participants") {
+    fixture.componentRef.setInput("formFieldConfig", {
+      id: field,
+      additional: TestEntity.ENTITY_TYPE,
+      isArray: true,
+    });
+    component.control().setValue(ids);
+    fixture.detectChanges();
+    await refreshAvailableEntities();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    return (
+      fixture.nativeElement as HTMLElement
+    ).querySelectorAll<HTMLButtonElement>(
+      "mat-chip-row button[mat-icon-button]",
+    );
+  }
+
+  it("opens each selected record without changing the selection or opening the dropdown", async () => {
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    const records = test1Entities.slice(0, 2);
+    const ids = records.map((record) => record.getId());
+    const buttons = await renderSelection(ids);
+    expect(buttons).toHaveLength(2);
+    records.forEach((record, index) => {
+      expect(buttons[index].type).toBe("button");
+      expect(buttons[index].textContent).toContain(record.toString());
+      buttons[index].click();
+      expect(navigate).toHaveBeenLastCalledWith([
+        getEntityRuntimeRoute(TestEntity),
+        record.getId(true),
+      ]);
+    });
+    expect(component.control().value).toEqual(ids);
+    expect(document.querySelector("mat-option")).toBeNull();
+  });
+
+  it("does not offer navigation for empty or unavailable selections", async () => {
+    expect(await renderSelection([])).toHaveLength(0);
+    expect(await renderSelection([new TestEntity().getId()])).toHaveLength(0);
+  });
+
+  it("does not offer navigation for a record without read permission", async () => {
+    vi.spyOn(TestBed.inject(EntityAbility), "can").mockReturnValue(false);
+    expect(await renderSelection([test1Entities[0].getId()])).toHaveLength(0);
+  });
+
+  it("leaves other entity selectors unchanged", async () => {
+    expect(
+      await renderSelection([test1Entities[0].getId()], "authors"),
+    ).toHaveLength(0);
+  });
 
   function testMultiFlag(
     formFieldConfig: Partial<FormFieldConfig>,

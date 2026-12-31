@@ -14,7 +14,7 @@
     [placeholder]="loading() ? loadingPlaceholder : placeholder"
     [createOptions]="createNewEntityOptions()"
   >
-    <ng-template let-item>
+    <ng-template let-item let-chip="chip">
       @if (!item.isHidden) {
         <span class="entity-option flex-row align-center">
           @if (ineligibleIds().has(item.getId())) {
@@ -28,8 +28,25 @@
           <app-entity-block
             class="truncate-text"
             [entity]="item"
-            [linkDisabled]="enabled()"
+            [linkDisabled]="enabled() || !!(chip && showRecordLinks())"
           ></app-entity-block>
+          @if (chip && showRecordLinks() && canOpen(item)) {
+            <button
+              type="button"
+              mat-icon-button
+              matTooltip="Go to details"
+              i18n-matTooltip
+              (keydown)="$event.stopPropagation()"
+              (click)="openRecord($event, item)"
+            >
+              <span class="visually-hidden" i18n
+                >Go to details for {{ item }}</span
+              >
+              <app-fa-dynamic-icon
+                icon="external-link-alt"
+              ></app-fa-dynamic-icon>
+            </button>
+          }
         </span>
       }
     </ng-template>
