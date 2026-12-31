@@ -2,7 +2,7 @@ import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { ConfigurableEnumService } from "../configurable-enum.service";
 import { Injectable, inject } from "@angular/core";
 import { DiscreteDatatype } from "../../discrete/discrete.datatype";
-import { ConfigurableEnumValue } from "../configurable-enum.types";
+import { ConfigurableEnumValue, enumIdOf } from "../configurable-enum.types";
 import { Ordering } from "../configurable-enum-ordering";
 
 @Injectable()
@@ -44,7 +44,7 @@ export class ConfigurableEnumDatatype extends DiscreteDatatype<
       return undefined;
     }
 
-    let enumId = schemaField.additional;
+    const enumId = enumIdOf(schemaField.additional);
     let enumOption = this.enumService
       .getEnumValues(enumId)
       ?.find((option) => String(option.id) === String(value));

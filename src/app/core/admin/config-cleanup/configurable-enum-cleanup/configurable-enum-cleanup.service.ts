@@ -1,5 +1,6 @@
 import { Injectable, inject } from "@angular/core";
 import { ConfigurableEnum } from "../../../basic-datatypes/configurable-enum/configurable-enum";
+import { enumIdOf } from "../../../basic-datatypes/configurable-enum/configurable-enum.types";
 import { Entity } from "../../../entity/model/entity";
 import { EntityMapperService } from "../../../entity/entity-mapper/entity-mapper.service";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
@@ -117,7 +118,7 @@ export class ConfigurableEnumCleanupService {
     }
 
     if (schemaField.dataType === "configurable-enum") {
-      const enumId = this.normalizeEnumId(schemaField.additional);
+      const enumId = this.normalizeEnumId(enumIdOf(schemaField.additional));
       if (enumId) {
         const currentUsages = usageMap.get(enumId) ?? [];
         currentUsages.push({ entityType, fieldId });

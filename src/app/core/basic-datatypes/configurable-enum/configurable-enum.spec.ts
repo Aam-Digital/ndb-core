@@ -2,7 +2,10 @@ import {
   ConfigurableEnum,
   InvalidEnumOptionException,
 } from "./configurable-enum";
-import { ConfigurableEnumValue } from "./configurable-enum.types";
+import {
+  ConfigurableEnumValue,
+  normalizeEnumAdditional,
+} from "./configurable-enum.types";
 
 describe("ConfigurableEnum", () => {
   let sampleValues: ConfigurableEnumValue[];
@@ -75,4 +78,19 @@ describe("ConfigurableEnum", () => {
     expect(testEnum.values).toContain(returnedOption);
     expect(testEnum.values.length).toBe(sampleValues.length + 1);
   });
+});
+
+describe("normalizeEnumAdditional", () => {
+  it.each([
+    [undefined, undefined],
+    [null, undefined],
+    ["", undefined],
+    ["status-options", { enumId: "status-options" }],
+    [{ enumId: "status-options" }, { enumId: "status-options" }],
+  ])(
+    "reads the settings of a dropdown field configured as %j",
+    (additional, expected) => {
+      expect(normalizeEnumAdditional(additional)).toEqual(expected);
+    },
+  );
 });

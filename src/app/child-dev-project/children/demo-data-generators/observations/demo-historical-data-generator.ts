@@ -3,6 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { DemoChildGenerator } from "../demo-child-generator.service";
 import { faker } from "../../../../core/demo-data/faker";
 import { ratingAnswers } from "./rating-answers";
+import { enumIdOf } from "../../../../core/basic-datatypes/configurable-enum/configurable-enum.types";
 import { Entity } from "../../../../core/entity/model/entity";
 import { createEntityOfType } from "../../../../core/demo-data/create-entity-of-type";
 
@@ -32,7 +33,7 @@ export class DemoHistoricalDataGenerator extends DemoDataGenerator<Entity> {
     const ratedAttributes: any[] = Array.from(
       this.entityRegistry.get("HistoricalEntityData").schema.entries(),
     )
-      .filter(([id, field]) => field.additional === "rating-answer")
+      .filter(([id, field]) => enumIdOf(field.additional) === "rating-answer")
       .map(([id, field]) => id);
 
     const entities: Entity[] = [];

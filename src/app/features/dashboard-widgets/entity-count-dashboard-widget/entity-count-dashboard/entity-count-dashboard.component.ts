@@ -15,7 +15,10 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { Angulartics2Module } from "angulartics2";
 import { ConfigurableEnumService } from "app/core/basic-datatypes/configurable-enum/configurable-enum.service";
-import { ConfigurableEnumValue } from "app/core/basic-datatypes/configurable-enum/configurable-enum.types";
+import {
+  ConfigurableEnumValue,
+  enumIdOf,
+} from "app/core/basic-datatypes/configurable-enum/configurable-enum.types";
 import { DynamicComponent } from "#src/app/core/config/dynamic-components/dynamic-component.decorator";
 import { DashboardListWidgetComponent } from "#src/app/core/dashboard/dashboard-list-widget/dashboard-list-widget.component";
 import { EntityRegistry } from "#src/app/core/entity/database-entity.decorator";
@@ -269,7 +272,9 @@ export class EntityCountDashboardComponent {
     groupCounts: GroupCountRow[],
     field: any,
   ): GroupCountRow[] {
-    const enumValues = this.configurableEnum.getEnumValues(field.additional);
+    const enumValues = this.configurableEnum.getEnumValues(
+      enumIdOf(field.additional),
+    );
     const validIds = new Set(enumValues.map((enumValue) => enumValue.id));
     const groupCountsMap = new Map(
       groupCounts.map((aggregate) => [aggregate.id, aggregate]),

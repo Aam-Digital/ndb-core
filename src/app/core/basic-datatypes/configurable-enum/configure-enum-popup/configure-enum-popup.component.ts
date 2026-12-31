@@ -26,7 +26,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { ConfirmationDialogService } from "../../../common-components/confirmation-dialog/confirmation-dialog.service";
 import { EntityRegistry } from "../../../entity/database-entity.decorator";
 import { Entity } from "../../../entity/model/entity";
-import { ConfigurableEnumValue } from "../configurable-enum.types";
+import { ConfigurableEnumValue, enumIdOf } from "../configurable-enum.types";
 import { resolveLocaleText } from "../../../language/active-locale";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -207,7 +207,8 @@ export class ConfigureEnumPopupComponent {
     for (const entity of this.entities.values()) {
       const schemaFields = [...entity.schema.entries()]
         .filter(
-          ([_, schema]) => schema.additional === this.enumEntity.getId(true),
+          ([_, schema]) =>
+            enumIdOf(schema.additional) === this.enumEntity.getId(true),
         )
         .map(([name]) => name);
       if (schemaFields.length > 0) {

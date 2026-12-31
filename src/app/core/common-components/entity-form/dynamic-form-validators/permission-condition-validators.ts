@@ -7,6 +7,7 @@ import { EntitySchemaField } from "../../../entity/schema/entity-schema-field";
 import { EntitySchemaService } from "../../../entity/schema/entity-schema.service";
 import { ConfigurableEnumService } from "../../../basic-datatypes/configurable-enum/configurable-enum.service";
 import { ConfigurableEnumDatatype } from "../../../basic-datatypes/configurable-enum/configurable-enum-datatype/configurable-enum.datatype";
+import { enumIdOf } from "../../../basic-datatypes/configurable-enum/configurable-enum.types";
 import {
   EntityAbility,
   permissionConditionsMatcher,
@@ -105,7 +106,7 @@ export class PermissionConditionValidatorsService {
     }
     return (value) =>
       this.enumService
-        .getEnumValues(schemaField.additional)
+        .getEnumValues(enumIdOf(schemaField.additional))
         .find((option) => option.id === value)?.label ?? String(value);
   }
 }
