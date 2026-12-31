@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 
 import { CouchdbFileService } from "./couchdb-file.service";
 import { FileModule } from "./file.module";
-import { FileService } from "./file.service";
+import { FILE_CLEANUP_DELAY, FileService } from "./file.service";
 import { ComponentRegistry } from "../../dynamic-components";
 import {
   HttpClient,
@@ -17,6 +17,7 @@ import {
   BehaviorSubject,
   firstValueFrom,
   lastValueFrom,
+  NEVER,
   of,
   Subject,
   throwError,
@@ -66,7 +67,7 @@ describe("CouchdbFileService", () => {
   let receiveUpdates: Mock;
   const attachmentUrlPrefix = `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}-attachments`;
   let mockNavigator;
-  let mockDb: { ensureSynced: Mock };
+  let mockDb: { ensureSynced: Mock; get: Mock };
   let registeredEntityForTest = false;
 
   beforeEach(() => {
@@ -79,7 +80,9 @@ describe("CouchdbFileService", () => {
       open: vi.fn(),
     };
     updates = new Subject();
-    receiveUpdates = vi.fn().mockReturnValue(updates);
+    receiveUpdates = vi.fn((entityType) =>
+      entityType === Entity ? updates : NEVER,
+    );
     mockSnackbar = {
       openFromComponent: vi.fn(),
     };
@@ -97,8 +100,11 @@ describe("CouchdbFileService", () => {
     }
     mockDb = {
       ensureSynced: vi.fn(),
+      get: vi.fn(),
     };
     mockDb.ensureSynced.mockResolvedValue(undefined);
+    // the record is deleted in the local database
+    mockDb.get.mockResolvedValue(undefined);
     mockNavigator = { onLine: true };
 
     TestBed.configureTestingModule({
@@ -184,7 +190,7 @@ describe("CouchdbFileService", () => {
       mockServer(false);
 
       updates.next({ entity: new Entity("testId"), type: "remove" });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
@@ -203,12 +209,34 @@ describe("CouchdbFileService", () => {
       mockServer(true);
 
       updates.next({ entity: new Entity("testId"), type: "remove" });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockHttp.get).toHaveBeenCalledWith(
         `${environment.DB_PROXY_PREFIX}/${Entity.DATABASE}/Entity:testId`,
       );
       expect(mockHttp.delete).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should only start the file cleanup once no further record was deleted for a while", async () => {
+    vi.useFakeTimers();
+    try {
+      mockServer(false);
+
+      updates.next({ entity: new Entity("first"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY - 1);
+      updates.next({ entity: new Entity("second"), type: "remove" });
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY - 1);
+      expect(mockDb.ensureSynced).not.toHaveBeenCalled();
+      expect(mockHttp.delete).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mockHttp.delete.mock.calls.map(([url]) => url)).toEqual([
+        `${attachmentUrlPrefix}/Entity:first?rev=test_rev`,
+        `${attachmentUrlPrefix}/Entity:second?rev=test_rev`,
+      ]);
     } finally {
       vi.useRealTimers();
     }
@@ -224,7 +252,7 @@ describe("CouchdbFileService", () => {
         type: "remove",
         purged: true,
       });
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
 
       expect(mockDb.ensureSynced).not.toHaveBeenCalled();
       expect(mockHttp.get).not.toHaveBeenCalled();
@@ -372,14 +400,18 @@ describe("CouchdbFileService", () => {
         warn: vi.spyOn(console, "warn").mockImplementation(() => {}),
       };
 
-      updates.next({ entity: new Entity("testId"), type: "remove" });
+      vi.useFakeTimers();
+      try {
+        updates.next({ entity: new Entity("testId"), type: "remove" });
+        await vi.advanceTimersByTimeAsync(FILE_CLEANUP_DELAY);
+      } finally {
+        vi.useRealTimers();
+      }
 
-      await vi.waitFor(() =>
-        expect(log[level]).toHaveBeenCalledWith(
-          expect.any(String),
-          outcome,
-          expect.anything(),
-        ),
+      expect(log[level]).toHaveBeenCalledWith(
+        expect.any(String),
+        outcome,
+        expect.anything(),
       );
       if (level === "debug") {
         expect(log.warn).not.toHaveBeenCalled();
@@ -747,6 +779,77 @@ describe("CouchdbFileService", () => {
 
     expect(mockDb.ensureSynced).toHaveBeenCalledTimes(1);
     expect(mockHttp.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("should share one sync between all file cleanups that are waiting in the queue", async () => {
+    mockServer(false);
+    const ids = ["a", "b", "c", "d"];
+
+    const results = await Promise.all(
+      ids.map((id) => lastValueFrom(service.removeAllFiles(new Entity(id)))),
+    );
+
+    expect(results).toEqual(["deleted", "deleted", "deleted", "deleted"]);
+    // the first cleanup starts right away, the others wait for it and share the next sync
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(2);
+    expect(mockHttp.delete.mock.calls.map(([url]) => url)).toEqual(
+      ids.map((id) => `${attachmentUrlPrefix}/Entity:${id}?rev=test_rev`),
+    );
+  });
+
+  it("should sync again for a file cleanup that is queued while a sync is already running", async () => {
+    mockServer(false);
+    let finishSync!: () => void;
+    mockDb.ensureSynced.mockReturnValueOnce(
+      new Promise<void>((resolve) => (finishSync = resolve)),
+    );
+
+    const first = lastValueFrom(service.removeAllFiles(new Entity("first")));
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(1);
+    const second = lastValueFrom(service.removeAllFiles(new Entity("second")));
+    finishSync();
+    await Promise.all([first, second]);
+
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(2);
+  });
+
+  it("should not repeat a failed sync for the file cleanups that were waiting for it", async () => {
+    mockServer(false);
+    const previousRequest = new Subject();
+    mockHttp.delete.mockReturnValueOnce(previousRequest);
+    const syncError = new SyncFailedError(new Error("sync failed"));
+    mockDb.ensureSynced.mockRejectedValueOnce(syncError);
+
+    service.removeFile(new Entity("x"), "testProp").subscribe();
+    const waiting = Promise.allSettled([
+      lastValueFrom(service.removeAllFiles(new Entity("first"))),
+      lastValueFrom(service.removeAllFiles(new Entity("second"))),
+    ]);
+    previousRequest.next({ ok: true });
+    previousRequest.complete();
+
+    expect(await waiting).toEqual([
+      { status: "rejected", reason: syncError },
+      { status: "rejected", reason: syncError },
+    ]);
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(1);
+    expect(mockHttp.delete).toHaveBeenCalledTimes(1);
+
+    await lastValueFrom(service.removeAllFiles(new Entity("later")));
+    expect(mockDb.ensureSynced).toHaveBeenCalledTimes(2);
+  });
+
+  it("should keep the files of a record that was restored on this device but not synced yet", async () => {
+    mockServer(false);
+    mockDb.get.mockResolvedValue({ _id: "Entity:testId" });
+
+    const result = await lastValueFrom(
+      service.removeAllFiles(new Entity("testId")),
+    );
+
+    expect(result).toBe("kept");
+    expect(mockDb.get).toHaveBeenCalledWith("Entity:testId", {}, true);
+    expect(mockHttp.delete).not.toHaveBeenCalled();
   });
 
   it("should only request a file once per session", async () => {

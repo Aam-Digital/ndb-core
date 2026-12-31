@@ -75,8 +75,13 @@ export abstract class Database {
    * Load a single document by id from the database.
    * @param id The primary key of the document to be loaded
    * @param options Optional options for the database engine (PouchDB)
+   * @param returnUndefined (Optional) return undefined instead of throwing error if doc is not found in database
    */
-  abstract get(id: string, options?: GetOptions): Promise<any>;
+  abstract get(
+    id: string,
+    options?: GetOptions,
+    returnUndefined?: boolean,
+  ): Promise<any>;
 
   /**
    * Load all documents (matching the given PouchDB options) from the database.
