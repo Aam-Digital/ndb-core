@@ -42,11 +42,17 @@
   <button
     mat-raised-button
     color="accent"
-    [disabled]="hasBlockingErrors"
+    [disabled]="hasBlockingErrors || accountSection()?.loading()"
     (click)="confirmAndMergeRecords()"
   >
     <ng-container i18n>Merge</ng-container>
   </button>
+  @if (accountSection()?.loading()) {
+    <span class="accounts-loading">
+      <mat-spinner diameter="20" />
+      <span i18n>Loading user accounts…</span>
+    </span>
+  }
   <mat-slide-toggle
     [checked]="showOnlyDifferences()"
     (change)="showOnlyDifferences.set($event.checked)"

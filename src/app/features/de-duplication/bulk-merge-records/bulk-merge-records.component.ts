@@ -22,6 +22,7 @@ import {
 } from "@angular/material/dialog";
 import { MatError, MatFormFieldModule } from "@angular/material/form-field";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { ConfirmationDialogService } from "app/core/common-components/confirmation-dialog/confirmation-dialog.service";
 import { FormFieldConfig } from "app/core/common-components/entity-form/FormConfig";
 import {
@@ -36,6 +37,8 @@ import {
   MergeAccountSectionComponent,
 } from "./merge-account-section/merge-account-section.component";
 import { UserAccount } from "app/core/user/user-admin-service/user-account";
+import { EntitySchemaService } from "app/core/entity/schema/entity-schema.service";
+import { isFileDatatype } from "app/features/file/file.datatype";
 
 /** What the user chose in the merge dialog, returned when it closes to merge the records */
 export interface MergeDialogResult<
@@ -62,6 +65,7 @@ export interface MergeDialogResult<
     MatFormFieldModule,
     MergeAccountSectionComponent,
     MatSlideToggleModule,
+    MatProgressSpinnerModule,
   ],
   templateUrl: "./bulk-merge-records.component.html",
   styleUrls: ["./bulk-merge-records.component.scss"],
@@ -73,6 +77,7 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
   private readonly entityFormService = inject(EntityFormService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly schemaService = inject(EntitySchemaService);
 
   readonly accountSection = viewChild(MergeAccountSectionComponent);
 
@@ -100,9 +105,6 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
         ),
     );
   });
-
-  /** whether the entitiesToMerge contain some file attachments that would be lost during a merge */
-  hasDiscardedFileOrPhoto: boolean = false;
 
   constructor() {
     const data = inject<{
@@ -136,14 +138,12 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
         this.hasValue(entity[key]),
       );
 
-      const isFileField =
-        field.dataType === "photo" || field.dataType === "file";
-
-      if (isFileField && this.entitiesToMerge[1][key] != null) {
-        this.hasDiscardedFileOrPhoto = true;
-      }
-
-      if (field.label && hasValue && !isFileField && !field.internalField) {
+      if (
+        field.label &&
+        hasValue &&
+        !isFileDatatype(this.schemaService, field.dataType) &&
+        !field.internalField
+      ) {
         const formField: FormFieldConfig =
           this.entityFormService.extendFormFieldConfig(
             { id: key },
@@ -155,6 +155,15 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
       }
     });
     this.fieldsToMerge.set(fields);
+  }
+
+  /** whether the given record has file attachments, which are not merged and are lost when the record is removed */
+  private hasFileOrPhoto(entity: E): boolean {
+    return [...this.entityConstructor.schema.entries()].some(
+      ([key, field]) =>
+        isFileDatatype(this.schemaService, field.dataType) &&
+        this.hasValue(entity[key]),
+    );
   }
 
   private valuesAreIdentical(a: any, b: any): boolean {
@@ -185,10 +194,14 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
       return false;
     }
 
-    if (this.hasDiscardedFileOrPhoto) {
+    // the record with the account decided on is kept, the other one is removed with its files
+    const primaryIndex = this.accountSection()?.primaryIndex() ?? 0;
+    if (this.hasFileOrPhoto(this.entitiesToMerge[primaryIndex === 0 ? 1 : 0])) {
       const fileIgnoreConfirmed = await this.confirmationDialog.getConfirmation(
         $localize`:Merge confirmation title:Warning! Some file attachments will be lost`,
-        $localize`:Merge confirmation dialog with files/photos:"Record B" contains files or images. Merging currently does not support attachments yet. The merged record will only have the attachments from "record A". Files from "record B" will be lost!`,
+        primaryIndex === 0
+          ? $localize`:Merge confirmation dialog with files/photos:"Record B" contains files or images. Merging currently does not support attachments yet. The merged record will only have the attachments from "record A". Files from "record B" will be lost!`
+          : $localize`:Merge confirmation dialog with files/photos:"Record A" contains files or images. Merging currently does not support attachments yet. The merged record will only have the attachments from "record B". Files from "record A" will be lost!`,
       );
       if (!fileIgnoreConfirmed) {
         return false;
@@ -204,7 +217,6 @@ export class BulkMergeRecordsComponent<E extends Entity> implements OnInit {
       return false;
     }
 
-    const primaryIndex = this.accountSection()?.primaryIndex() ?? 0;
     const result: MergeDialogResult<E> = {
       mergedEntity: Object.assign(
         this.entitiesToMerge[primaryIndex].copy(),
