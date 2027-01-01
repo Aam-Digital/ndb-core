@@ -1,6 +1,8 @@
 import type { Command } from "commander";
 import {
+  type DeletionResult,
   deleteOrphanedAttachments,
+  type FailedDeletion,
   findOrphanedAttachments,
 } from "../couchdb/cleanup-attachments.js";
 import { getConflicts } from "../couchdb/conflicts.js";
@@ -105,8 +107,32 @@ async function runCleanupAttachments(
     const orphans = await findOrphanedAttachments(couchdb);
     return deleteOrphanedAttachments(couchdb, orphans);
   });
-  console.log("\nDeleted:");
-  console.log(JSON.stringify(results, null, 2));
+  const { deleted, failed } = splitByOutcome(results);
+  printPerOrg("Deleted", deleted);
+  if (Object.keys(failed).length > 0) {
+    printPerOrg("Failed", failed);
+    process.exit(1);
+  }
+}
+
+function splitByOutcome(results: Record<string, DeletionResult | string>) {
+  const deleted: Record<string, string[]> = {};
+  const failed: Record<string, FailedDeletion[] | string> = {};
+  for (const [org, result] of Object.entries(results)) {
+    if (typeof result === "string") {
+      // the error message of an org that failed as a whole
+      failed[org] = result;
+      continue;
+    }
+    if (result.deleted.length > 0) deleted[org] = result.deleted;
+    if (result.failed.length > 0) failed[org] = result.failed;
+  }
+  return { deleted, failed };
+}
+
+function printPerOrg(title: string, entries: Record<string, unknown>): void {
+  console.log(`\n${title} (${Object.values(entries).flat().length}):`);
+  console.log(JSON.stringify(entries, null, 2));
 }
 
 async function runConflicts(program: Command): Promise<void> {

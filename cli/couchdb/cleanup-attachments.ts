@@ -10,6 +10,17 @@ export interface OrphanedAttachment {
   _rev: string;
 }
 
+export interface FailedDeletion {
+  id: string;
+  error: string;
+  reason?: string;
+}
+
+export interface DeletionResult {
+  deleted: string[];
+  failed: FailedDeletion[];
+}
+
 /**
  * `app-attachments` documents whose entity no longer exists in `app` — left
  * behind because attachment cleanup used to run client-side and could race
@@ -32,10 +43,23 @@ export async function findOrphanedAttachments(
 export async function deleteOrphanedAttachments(
   couchdb: Couchdb,
   orphans: OrphanedAttachment[],
-): Promise<unknown> {
-  if (orphans.length === 0) {
-    return [];
-  }
+): Promise<DeletionResult> {
+  const result: DeletionResult = { deleted: [], failed: [] };
+  if (orphans.length === 0) return result;
+
   const docs = orphans.map((orphan) => ({ ...orphan, _deleted: true }));
-  return couchdb.putAll(docs, "app-attachments");
+  // the request succeeds even if single docs are refused, each row has its own result
+  const rows = (await couchdb.putAll(docs, "app-attachments")) as {
+    id: string;
+    error?: string;
+    reason?: string;
+  }[];
+  for (const { id, error, reason } of rows) {
+    if (error) {
+      result.failed.push({ id, error, reason });
+    } else {
+      result.deleted.push(id);
+    }
+  }
+  return result;
 }

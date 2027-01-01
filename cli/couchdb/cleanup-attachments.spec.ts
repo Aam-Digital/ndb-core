@@ -62,6 +62,24 @@ describe("deleteOrphanedAttachments", () => {
     );
   });
 
+  it("does not report a doc as deleted if the database refused it", async () => {
+    const couchdb = makeStubCouchdb({});
+    vi.mocked(couchdb.putAll).mockResolvedValue([
+      { ok: true, id: "Child:1", rev: "4-abc" },
+      { id: "Child:2", error: "forbidden", reason: "not allowed" },
+    ]);
+
+    const result = await deleteOrphanedAttachments(couchdb, [
+      { _id: "Child:1", _rev: "3-abc" },
+      { _id: "Child:2", _rev: "5-def" },
+    ]);
+
+    expect(result).toEqual({
+      deleted: ["Child:1"],
+      failed: [{ id: "Child:2", error: "forbidden", reason: "not allowed" }],
+    });
+  });
+
   it("does nothing when there are no orphans", async () => {
     const couchdb = makeStubCouchdb({});
 
