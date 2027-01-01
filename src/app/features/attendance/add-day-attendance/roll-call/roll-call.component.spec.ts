@@ -292,6 +292,124 @@ describe("RollCallComponent", () => {
     ).toEqual(ABSENT);
   });
 
+  describe("roll-call remarks", () => {
+    const excused = {
+      ...ABSENT,
+      id: "excused",
+      label: "Excused",
+      countAs: AttendanceLogicalStatus.IGNORE,
+    };
+    let event: TestEventEntity;
+    let host: HTMLElement;
+    const field = () => host.querySelector("input");
+
+    function click(label: string) {
+      const buttons = host.querySelectorAll("button");
+      Array.from(buttons)
+        .find(
+          (button) =>
+            !button.closest("[inert]") && button.textContent.trim() === label,
+        )!
+        .click();
+      fixture.detectChanges();
+    }
+
+    function edit(value: string) {
+      const input = field()!;
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+    }
+
+    beforeEach(async () => {
+      host = fixture.nativeElement;
+      event = new TestEventEntity();
+      addParticipant(event, participant1);
+      addParticipant(event, participant2);
+      mockEnumService.getEnumValues.mockReturnValue([PRESENT, ABSENT, excused]);
+      fixture.componentRef.setInput(
+        "eventEntity",
+        new EventWithAttendance(
+          event,
+          "attendance",
+          "date",
+          "relatesTo",
+          "authors",
+          undefined,
+        ),
+      );
+      await stabilize();
+    });
+
+    it.each([PRESENT, { ...PRESENT, id: "late", label: "Late" }])(
+      "advances and completes automatically for $label",
+      (status) => {
+        const save = vi.spyOn(TestBed.inject(EntityMapperService), "save");
+        component.markAttendance(status);
+        expect(component.currentParticipant()).toBe(participant2);
+        expect(save).not.toHaveBeenCalled();
+        component.markAttendance(status);
+        expect(component.isFinished()).toBe(true);
+        expect(save).toHaveBeenCalledWith(event);
+      },
+    );
+
+    it.each([ABSENT, excused])(
+      "waits for Continue and accepts empty remarks for $label",
+      async (status) => {
+        expect(field()).toBeNull();
+        click(status.label);
+        await fixture.whenStable();
+        expect(component.currentParticipant()).toBe(participant1);
+        expect(event.attendance[0].status).toEqual(status);
+        expect(field()).toBe(document.activeElement);
+        click("Continue");
+        expect(component.currentParticipant()).toBe(participant2);
+        expect(field()).toBeNull();
+      },
+    );
+
+    it("keeps remarks with their participant across navigation and status changes", async () => {
+      click(ABSENT.label);
+      edit("Sick");
+      click("Continue");
+      click(ABSENT.label);
+      expect(field()!.value).toBe("");
+      edit("Travel");
+      component.goToParticipantWithIndex(0);
+      fixture.detectChanges();
+      expect(field()!.value).toBe("Sick");
+      click(PRESENT.label);
+      expect(field()!.value).toBe("Travel");
+      expect(event.attendance[0].remarks).toBe("Sick");
+      await component.saveEvent();
+      const dirty = vi.spyOn(
+        TestBed.inject(UnsavedChangesService),
+        "setUnsavedChanges",
+      );
+      edit("Updated");
+      edit("");
+      expect(event.attendance[1].remarks).toBe("");
+      expect(component.isDirty()).toBe(true);
+      expect(dirty).toHaveBeenCalledTimes(1);
+      expect(dirty).toHaveBeenCalledWith(component, true);
+    });
+
+    it("saves the final absence once on Continue", async () => {
+      const save = vi.spyOn(TestBed.inject(EntityMapperService), "save");
+      component.goToParticipantWithIndex(1);
+      component.markAttendance(ABSENT);
+      await stabilize();
+      expect(save).not.toHaveBeenCalled();
+      edit("Sick");
+      click("Continue");
+      await fixture.whenStable();
+      expect(component.isFinished()).toBe(true);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(save).toHaveBeenCalledWith(event);
+      expect(event.attendance[1].remarks).toBe("Sick");
+    });
+  });
+
   it("should save event when all existing children are finished", async () => {
     const note = new TestEventEntity();
     addParticipant(note, participant1);

@@ -1,20 +1,27 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   effect,
   inject,
+  Injector,
   input,
   resource,
   ResourceRef,
   signal,
   untracked,
+  viewChild,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { MatInput, MatInputModule } from "@angular/material/input";
 import { Location } from "@angular/common";
 import { animate, style, transition, trigger } from "@angular/animations";
 import {
   ATTENDANCE_STATUS_CONFIG_ID,
+  AttendanceLogicalStatus,
   AttendanceStatusType,
 } from "../../model/attendance-status";
 import { AttendanceItem } from "../../model/attendance-item";
@@ -62,6 +69,8 @@ import { RouteTarget } from "#src/app/route-target";
     ]),
   ],
   imports: [
+    ReactiveFormsModule,
+    MatInputModule,
     MatProgressBarModule,
     MatButtonModule,
     FontAwesomeModule,
@@ -72,6 +81,7 @@ import { RouteTarget } from "#src/app/route-target";
   ],
 })
 export class RollCallComponent {
+  private readonly injector = inject(Injector);
   private readonly enumService = inject(ConfigurableEnumService);
   private readonly entityMapper = inject(EntityMapperService);
   private readonly formDialog = inject(FormDialogService);
@@ -81,6 +91,10 @@ export class RollCallComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly attendanceService = inject(AttendanceService);
   private readonly unsavedChanges = inject(UnsavedChangesService);
+  private readonly remarksInput = viewChild(MatInput);
+
+  readonly remarks = new FormControl("", { nonNullable: true });
+  readonly present = AttendanceLogicalStatus.PRESENT;
 
   /**
    * Entity ID from route param, mapped by RoutedViewComponent.
@@ -163,6 +177,19 @@ export class RollCallComponent {
   );
 
   constructor() {
+    effect(() => {
+      this.remarks.reset(this.currentAttendance()?.remarks ?? "", {
+        emitEvent: false,
+      });
+    });
+    this.remarks.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      const attendance = this.currentAttendance();
+      if (attendance) {
+        attendance.remarks = value;
+        this.markDirty();
+      }
+    });
+
     // clear this component's unsaved-changes state when it is destroyed
     inject(DestroyRef).onDestroy(() =>
       this.unsavedChanges.setUnsavedChanges(this, false),
@@ -348,13 +375,28 @@ export class RollCallComponent {
 
   markAttendance(status: AttendanceStatusType) {
     const attendance = this.currentAttendance();
-    if (attendance) {
-      attendance.status = status;
+    if (!attendance) return;
+    attendance.status = status;
+    this.markDirty();
+
+    if (status?.countAs === AttendanceLogicalStatus.PRESENT) {
+      this.goToParticipantWithIndex(this.currentIndex() + 1);
+    } else {
+      afterNextRender(
+        () => {
+          if (this.currentAttendance() === attendance) {
+            this.remarksInput()?.focus();
+          }
+        },
+        { injector: this.injector },
+      );
     }
+  }
+
+  private markDirty() {
+    if (this.isDirty()) return;
     this.isDirty.set(true);
     this.unsavedChanges.setUnsavedChanges(this, true);
-
-    this.goToParticipantWithIndex(this.currentIndex() + 1);
   }
 
   goToParticipantWithIndex(newIndex: number) {
