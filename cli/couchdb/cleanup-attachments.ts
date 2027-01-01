@@ -29,13 +29,49 @@ export async function findOrphanedAttachments(
     .map((row) => ({ _id: row.id, _rev: row.value.rev }));
 }
 
+interface BulkDocResult {
+  id: string;
+  ok?: boolean;
+  error?: string;
+  reason?: string;
+}
+
+export interface FailedAttachmentDeletion {
+  id: string;
+  reason: string;
+}
+
+export interface CleanupAttachmentsResult {
+  deleted: string[];
+  failed: FailedAttachmentDeletion[];
+}
+
 export async function deleteOrphanedAttachments(
   couchdb: Couchdb,
   orphans: OrphanedAttachment[],
-): Promise<unknown> {
+): Promise<CleanupAttachmentsResult> {
   if (orphans.length === 0) {
-    return [];
+    return { deleted: [], failed: [] };
   }
   const docs = orphans.map((orphan) => ({ ...orphan, _deleted: true }));
-  return couchdb.putAll(docs, "app-attachments");
+  const rawResults = await couchdb.putAll(docs, "app-attachments");
+  const results = Array.isArray(rawResults)
+    ? (rawResults as BulkDocResult[])
+    : [];
+
+  const deleted: string[] = [];
+  const failed: FailedAttachmentDeletion[] = [];
+
+  for (const row of results) {
+    if (row?.ok === true) {
+      deleted.push(row.id);
+    } else {
+      const reason =
+        [row?.error, row?.reason].filter(Boolean).join(": ") ||
+        "unknown error";
+      failed.push({ id: row?.id ?? "unknown", reason });
+    }
+  }
+
+  return { deleted, failed };
 }
