@@ -19,6 +19,8 @@ import {
 import { MatCalendarHarness } from "@angular/material/datepicker/testing";
 import moment from "moment";
 import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
+import { SessionSubject } from "app/core/session/auth/session-info";
+import { LOCAL_STORAGE_TOKEN } from "#src/app/utils/di-tokens";
 
 import { DateFilter } from "app/core/filter/filters/dateFilter";
 
@@ -28,10 +30,15 @@ describe("DateRangeFilterPanelComponent", () => {
   let loader: HarnessLoader;
   let dateFilter: DateFilter<any>;
   let dialogCloseSpy: ReturnType<typeof vi.fn>;
+  let session: SessionSubject;
+  let stored: Map<string, string>;
 
   beforeEach(async () => {
     dateFilter = new DateFilter("test", "Test", defaultDateFilters);
     dateFilter.selectedOptionValues = ["1"];
+    stored = new Map<string, string>();
+    session = new SessionSubject();
+    session.next({ id: "demo-admin", name: "demo-admin", roles: [] });
     vi.useFakeTimers();
     vi.setSystemTime(moment("2023-04-08").toDate());
     await TestBed.configureTestingModule({
@@ -47,6 +54,14 @@ describe("DateRangeFilterPanelComponent", () => {
           },
         },
         { provide: MatDialogRef, useValue: { close: (v: any) => undefined } },
+        { provide: SessionSubject, useValue: session },
+        {
+          provide: LOCAL_STORAGE_TOKEN,
+          useValue: {
+            getItem: (key: string) => stored.get(key) ?? null,
+            setItem: (key: string, value: string) => stored.set(key, value),
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DateRangeFilterPanelComponent);
@@ -87,6 +102,94 @@ describe("DateRangeFilterPanelComponent", () => {
       moment("2023-04-08").format("YYYY-MM-DD"),
       moment("2023-04-13").format("YYYY-MM-DD"),
     ]);
+  });
+
+  describe("recent custom date ranges", () => {
+    const expectedRange = { start: "2023-04-08", end: "2023-04-13" };
+
+    function chooseRange(panel: DateRangeFilterPanelComponent): void {
+      panel.selectedRangeChange(new Date(2023, 3, 13));
+      panel.selectedRangeChange(new Date(2023, 3, 8));
+    }
+
+    it("remembers the range for an account without a linked entity and applies it after reopening", () => {
+      chooseRange(component);
+      expect(dialogCloseSpy).toHaveBeenCalledWith({
+        selectedOptionValues: ["2023-04-08", "2023-04-13"],
+      });
+      expect(stored.get("recent-date-ranges:account:demo-admin")).toEqual(
+        JSON.stringify([expectedRange]),
+      );
+
+      fixture.destroy();
+      const reopened = TestBed.createComponent(DateRangeFilterPanelComponent);
+      reopened.detectChanges();
+      expect(reopened.componentInstance.recentRanges()).toEqual([
+        expectedRange,
+      ]);
+      const button = reopened.nativeElement.querySelector(
+        ".recent-ranges button",
+      );
+      expect(button).not.toBeNull();
+      dialogCloseSpy.mockClear();
+      button.click();
+      expect(dialogCloseSpy).toHaveBeenCalledWith({
+        selectedOptionValues: ["2023-04-08", "2023-04-13"],
+      });
+      reopened.destroy();
+    });
+
+    it("does not expose the previous account's history after a session change", () => {
+      chooseRange(component);
+      const reopened = TestBed.createComponent(DateRangeFilterPanelComponent);
+      reopened.detectChanges();
+      expect(reopened.componentInstance.recentRanges()).toEqual([
+        expectedRange,
+      ]);
+
+      session.next({ id: "another-user", name: "another-user", roles: [] });
+      reopened.detectChanges();
+      expect(reopened.componentInstance.recentRanges()).toEqual([]);
+      expect(reopened.nativeElement.querySelector(".recent-ranges")).toBeNull();
+
+      session.next(undefined);
+      reopened.detectChanges();
+      expect(reopened.componentInstance.recentRanges()).toEqual([]);
+
+      session.next({ id: "demo-admin", name: "demo-admin", roles: [] });
+      reopened.detectChanges();
+      expect(reopened.componentInstance.recentRanges()).toEqual([
+        expectedRange,
+      ]);
+      reopened.destroy();
+    });
+
+    it("does not save presets, empty selections or All", () => {
+      component.selectRangeAndClose(0);
+      component.selectRangeAndClose("empty");
+      component.selectRangeAndClose("all");
+      expect(stored.size).toBe(0);
+    });
+
+    it("does not offer or record history when editing an entity date field", () => {
+      chooseRange(component);
+      Object.assign(TestBed.inject(MAT_DIALOG_DATA), {
+        hideAllOption: true,
+        dateRange: undefined,
+      });
+      const fieldPanel = TestBed.createComponent(DateRangeFilterPanelComponent);
+      fieldPanel.detectChanges();
+      expect(
+        fieldPanel.nativeElement.querySelector(".recent-ranges"),
+      ).toBeNull();
+
+      fieldPanel.componentInstance.selectedRangeChange(new Date(2023, 3, 20));
+      fieldPanel.componentInstance.selectedRangeChange(new Date(2023, 3, 22));
+      expect(stored.get("recent-date-ranges:account:demo-admin")).toEqual(
+        JSON.stringify([expectedRange]),
+      );
+      fieldPanel.destroy();
+    });
   });
 
   describe("a period without an end date", () => {

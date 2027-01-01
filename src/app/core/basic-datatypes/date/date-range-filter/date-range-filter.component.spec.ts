@@ -10,6 +10,9 @@ import { defaultDateFilters } from "./date-range-filter-panel/date-range-filter-
 import moment from "moment";
 import { DateFilter } from "app/core/filter/filters/dateFilter";
 import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
+import { DateRangeHistoryService } from "./date-range-history.service";
+import { SessionSubject } from "app/core/session/auth/session-info";
+import { LOCAL_STORAGE_TOKEN } from "#src/app/utils/di-tokens";
 import { mockMatDialog } from "#src/app/utils/test-utils/dialog-mocks";
 
 describe("DateRangeFilterComponent", () => {
@@ -20,9 +23,22 @@ describe("DateRangeFilterComponent", () => {
 
   beforeEach(async () => {
     dialogMock = mockMatDialog(null);
+    const session = new SessionSubject();
+    session.next({ id: "test-account", name: "test-account", roles: [] });
+    const stored = new Map<string, string>();
     await TestBed.configureTestingModule({
       imports: [MatNativeDateModule, NoopAnimationsModule],
-      providers: [{ provide: MatDialog, useValue: dialogMock }],
+      providers: [
+        { provide: MatDialog, useValue: dialogMock },
+        { provide: SessionSubject, useValue: session },
+        {
+          provide: LOCAL_STORAGE_TOKEN,
+          useValue: {
+            getItem: (key: string) => stored.get(key) ?? null,
+            setItem: (key: string, value: string) => stored.set(key, value),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DateRangeFilterComponent);
@@ -144,6 +160,9 @@ describe("DateRangeFilterComponent", () => {
       },
     };
     expect(component.filterConfig().getFilter()).toEqual(expectedDataFilter);
+    expect(TestBed.inject(DateRangeHistoryService).getRecentRanges()).toEqual([
+      { start: "2021-10-28", end: "2024-02-12" },
+    ]);
   });
 
   it("applies dialog result to filterConfig when dialog returns selection", () => {

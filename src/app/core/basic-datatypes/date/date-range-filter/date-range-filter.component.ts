@@ -20,6 +20,7 @@ import { FaIconComponent } from "@fortawesome/angular-fontawesome";
 import { dateToString, isValidDate } from "../../../../utils/utils";
 import { DateFilter } from "app/core/filter/filters/dateFilter";
 import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
+import { DateRangeHistoryService } from "./date-range-history.service";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +38,7 @@ import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
 })
 export class DateRangeFilterComponent<T extends Entity> {
   private dialog = inject(MatDialog);
+  private readonly dateRangeHistory = inject(DateRangeHistoryService);
   private readonly selectedOptionValues = signal<string[]>([]);
 
   readonly fromDate = signal<Date | null>(null);
@@ -97,6 +99,7 @@ export class DateRangeFilterComponent<T extends Entity> {
       isValidDate(from) ? dateToString(from) : "",
       isValidDate(to) ? dateToString(to) : "",
     ];
+    this.dateRangeHistory.remember(filterConfig.selectedOptionValues);
     filterConfig.selectedOptionChange.emit(filterConfig.selectedOptionValues);
   }
 

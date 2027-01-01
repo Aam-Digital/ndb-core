@@ -21,3 +21,18 @@
 .selected-option {
   font-weight: bold;
 }
+
+.recent-ranges {
+  margin-block-start: 12px;
+
+  h4 {
+    margin-block: 0 4px;
+  }
+
+  .button {
+    width: 100%;
+    height: auto;
+    min-height: 36px;
+    white-space: normal;
+  }
+}
