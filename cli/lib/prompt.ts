@@ -1,4 +1,5 @@
 import * as readline from "node:readline";
+import { noteInRunLog } from "./run-log.js";
 
 /**
  * A readline session that stays open across several questions. Closing and
@@ -26,7 +27,10 @@ export function createPromptSession() {
       ensureOpen();
       process.stdout.write(question + " ");
       const next = await lines!.next();
-      return next.done ? "" : next.value;
+      const answer = next.done ? "" : next.value;
+      // typed input is not part of the output (and not echoed at all when piped)
+      noteInRunLog(`answer: ${answer}`);
+      return answer;
     },
     /**
      * Like {@link ask}, but suppresses the echo of what's typed — for
@@ -47,6 +51,7 @@ export function createPromptSession() {
       sessionAny._writeToOutput = () => {};
       try {
         const next = await lines!.next();
+        noteInRunLog("answer: (hidden)");
         return next.done ? "" : next.value;
       } finally {
         sessionAny._writeToOutput = original;

@@ -35,6 +35,31 @@ It supports `--format csv` for spreadsheet export — use `npm run --silent` to 
 npm run --silent cli -- statistics --format csv > stats.csv
 ```
 
+## Run logs and change journal
+
+Every command run is logged for auditing, without any option, into `cli/logs/` (git-ignored). The files are
+named after the start time (UTC), the command and the org filter, e.g.
+`2026-12-18T13-21-05Z_couchdb-cleanup-attachments_org-myorg+2`:
+
+- **`<name>.log`:** who ran what (the command line, the git user and OS user, the commit of the CLI's code,
+  `-dirty` with local changes), the selected orgs, everything shown in the terminal (including progress, without
+  colors), the answers to confirmations, and when it finished with how many writes.
+- **`<name>.changes.jsonl`:** created with the first write to CouchDB, one JSON object per line for each write,
+  appended right away so it is complete even if the run is interrupted: `time`, `org`, `operation` (`put`,
+  `bulk-docs`, `attachment`, `create-database`), `db`, `docId`, `attachment`, `revBefore` and `revAfter`, `ok`
+  or the `error`, and `after` (the doc as written; for a file its type and size). Writes that failed are recorded
+  too. `before` holds the doc as it was before the write where the command loaded it anyway: `migrate run` (which
+  also keeps it in its backup, see below) and `couchdb edit`. Otherwise the previous version can be found by
+  `revBefore` in CouchDB until compaction removes it. A command can add `details` to the entries of its writes
+  (the last parameter of `put` and `putAttachment`).
+
+Every write of the CLI goes through `cli/lib/couchdb-client.ts` (`put`, `putAll`, `putAttachment`,
+`createDatabase`), which records it (`cli/lib/run-log.ts`); new commands are covered without doing anything.
+
+The `credentials` commands are not logged, as they handle passwords. The logs hold production data (record
+names and IDs, documents written): they stay on the operator's machine and are deleted automatically after
+90 days, when the CLI starts the next time.
+
 ## Help Center articles (Chatwoot)
 
 The user-facing Help Center articles are kept in [`doc/help-center/`](../doc/help-center/), one folder per article.

@@ -68,7 +68,7 @@ describe("editEntities", () => {
     expect(couchdb.put).not.toHaveBeenCalled();
   });
 
-  it("real run calls put exactly once per matched doc", async () => {
+  it("real run calls put exactly once per matched doc, with its previous version for the change journal", async () => {
     const docs = [
       { _id: "Child:1", name: "old-value" },
       { _id: "Child:2", name: "old-value too" },
@@ -89,10 +89,16 @@ describe("editEntities", () => {
     expect(couchdb.put).toHaveBeenCalledWith(
       "/app/Child:1",
       expect.objectContaining({ name: "new-value" }),
+      undefined,
+      undefined,
+      { before: docs[0] },
     );
     expect(couchdb.put).toHaveBeenCalledWith(
       "/app/Child:2",
       expect.objectContaining({ name: "new-value too" }),
+      undefined,
+      undefined,
+      { before: docs[1] },
     );
   });
 
@@ -111,6 +117,9 @@ describe("editEntities", () => {
     expect(couchdb.put).toHaveBeenCalledWith(
       "/app/Child:1",
       expect.objectContaining({ ref: "entity:abc:123" }),
+      undefined,
+      undefined,
+      expect.anything(),
     );
   });
 
@@ -135,7 +144,13 @@ describe("editEntities", () => {
     const couchdb = makeStubCouchdb(docs);
 
     await expect(
-      editEntities(couchdb, '"name":"break-me"', '"name":"unterminated', "Child", false),
+      editEntities(
+        couchdb,
+        '"name":"break-me"',
+        '"name":"unterminated',
+        "Child",
+        false,
+      ),
     ).rejects.toThrow();
 
     expect(couchdb.put).not.toHaveBeenCalled();
