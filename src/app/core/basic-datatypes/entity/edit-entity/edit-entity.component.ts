@@ -201,8 +201,23 @@ export class EditEntityComponent<
       value = this.formFieldConfig()?.additional;
     }
 
-    return asArray(value ?? []);
+    return asArray(value ?? []).filter((type) => this.isKnownType(type));
   });
+
+  /**
+   * A field can refer to an entity type that does not exist in this system
+   * (e.g. built-in fields linking to "Child", or a type removed from the config).
+   * Such a type is skipped, so that the field still offers records of the other types.
+   */
+  private isKnownType(type: string): boolean {
+    const isKnown = this.entityRegistry.has(type);
+    if (!isKnown) {
+      Logging.debug("[ENTITY_SELECT] Ignoring an unknown entity type.", {
+        type,
+      });
+    }
+    return isKnown;
+  }
 
   private readonly allEntities: Resource<E[]> = resourceWithRetention({
     defaultValue: [],
