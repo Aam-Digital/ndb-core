@@ -108,7 +108,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.1",
     "@schematics/angular": "^22.3.2",
-    "@sentry/cli": "^3.8.4",
+    "@sentry/cli": "^4.9.0",
     "@standard-schema/spec": "^1.1.0",
     "@storybook/addon-docs": "^10.6.11",
     "@storybook/angular": "^10.6.11",
