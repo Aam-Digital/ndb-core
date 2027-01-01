@@ -29,18 +29,8 @@ const settingsNotReady: ValidatorFn = () => ({ settingsNotReady: true });
 @Component({
   selector: "app-configure-field-additional",
   imports: [DynamicComponentDirective],
-  template: `
-    @if (configComponent(); as config) {
-      <ng-template [appDynamicComponent]="config"></ng-template>
-    }
-  `,
-  // the settings stretch like the other fields of the form group around them,
-  // whose styles do not reach into this component's own view
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  templateUrl: "./configure-field-additional.component.html",
+  styleUrl: "./configure-field-additional.component.scss",
 })
 export class ConfigureFieldAdditionalComponent {
   private readonly schemaService = inject(EntitySchemaService);

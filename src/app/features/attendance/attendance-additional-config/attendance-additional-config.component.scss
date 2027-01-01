@@ -1,0 +1,3 @@
+@use "mixins/entity-form";
+
+@include entity-form.fields-of-nested-component;

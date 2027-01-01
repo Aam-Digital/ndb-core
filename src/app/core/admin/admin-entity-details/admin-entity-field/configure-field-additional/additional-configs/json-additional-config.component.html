@@ -1,0 +1,15 @@
+<button
+  mat-stroked-button
+  type="button"
+  class="margin-top-regular"
+  [color]="value() ? 'accent' : undefined"
+  [disabled]="formControl().disabled"
+  (click)="editAsJson()"
+  [matTooltip]="description()"
+>
+  <app-fa-dynamic-icon
+    icon="code"
+    class="standard-icon-with-text"
+  ></app-fa-dynamic-icon>
+  <span i18n>Edit Type Details (JSON)</span>
+</button>

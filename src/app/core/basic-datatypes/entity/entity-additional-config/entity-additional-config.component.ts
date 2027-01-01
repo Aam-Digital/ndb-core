@@ -36,46 +36,8 @@ type LinkTarget = string | string[];
     FontAwesomeModule,
     EntityTypeSelectComponent,
   ],
-  template: `
-    <mat-form-field>
-      <mat-label>
-        <span i18n> Type Details (target record type)</span>
-        <fa-icon
-          icon="question-circle"
-          matTooltip="Select from which type of records the user can select and link to with this field."
-          i18n-matTooltip
-        ></fa-icon>
-      </mat-label>
-      <app-entity-type-select
-        [formControl]="formControl()"
-        [multi]="multiSelect()"
-      ></app-entity-type-select>
-
-      <mat-hint>
-        <mat-slide-toggle
-          [checked]="multiSelect()"
-          [disabled]="formControl().disabled"
-          (change)="setMultiSelect($event)"
-          matTooltip="Check this to allow more than one record *type* to choose from. For example, configuring this field so that users can select either Participants or Organizations from the same dropdown list."
-          i18n-matTooltip
-          i18n
-        >
-          Advanced mode (mix multiple target record types)
-        </mat-slide-toggle>
-      </mat-hint>
-    </mat-form-field>
-  `,
-
-  styles: `
-    :host {
-      display: block;
-    }
-
-    mat-form-field {
-      width: 100%;
-      max-width: 864px;
-    }
-  `,
+  templateUrl: "./entity-additional-config.component.html",
+  styleUrl: "./entity-additional-config.component.scss",
 })
 export class EntityAdditionalConfigComponent
   implements AdditionalConfigComponent<LinkTarget>, OnInit
