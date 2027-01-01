@@ -201,7 +201,7 @@ export class EditEntityComponent<
       value = this.formFieldConfig()?.additional;
     }
 
-    return asArray(value ?? []);
+    return asArray(value ?? []).filter((type) => this.entityRegistry.has(type));
   });
 
   private readonly allEntities: Resource<E[]> = resourceWithRetention({
