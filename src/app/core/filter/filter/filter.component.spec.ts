@@ -11,6 +11,9 @@ import { FilterGeneratorService } from "../filter-generator/filter-generator.ser
 import { Logging } from "../../logging/logging.service";
 import { InMemoryDataSource } from "../../common-components/entities-table/data-source/in-memory-data-source";
 import { UrlStateService } from "#src/app/utils/url-state/url-state.service";
+import { By } from "@angular/platform-browser";
+import { ListFilterComponent } from "../list-filter/list-filter.component";
+import { FilterConfig } from "../../entity-list/EntityListConfig";
 
 class ActivatedRouteMock {
   public snapshot = {
@@ -95,6 +98,114 @@ describe("FilterComponent", () => {
     expect(component.filterSelections()[0].selectedOptionValues).toHaveLength(
       0,
     );
+  });
+
+  const createPrebuiltFilterConfigs = (count: number): FilterConfig[] =>
+    Array.from({ length: count }, (_, index) => {
+      const id = `customFilter${index + 1}`;
+      return {
+        id,
+        label: `Filter ${index + 1}`,
+        type: "prebuilt",
+        options: [
+          { key: "a", label: "A", filter: { [id]: "a" } },
+          { key: "b", label: "B", filter: { [id]: "b" } },
+        ],
+      };
+    });
+
+  const getToggleButton = (): HTMLButtonElement | undefined =>
+    Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll("button"),
+    ).find((button) =>
+      /Filter Options|Show Less/.test(button.textContent ?? ""),
+    );
+
+  it.each([
+    [false, 4, false],
+    [true, 3, false],
+    [true, 4, true],
+  ])(
+    "shows the toggle only when collapsible and more than three filters exist (%s, %i)",
+    async (collapsible, count, expectToggle) => {
+      fixture.componentRef.setInput("collapsible", collapsible);
+      await setComponentInputs({
+        entityType: TestEntity,
+        filterConfig: createPrebuiltFilterConfigs(count),
+      });
+
+      expect(component.filterSelections()).toHaveLength(count);
+      expect(!!getToggleButton()).toBe(expectToggle);
+      expect(
+        fixture.nativeElement.querySelectorAll("app-list-filter"),
+      ).toHaveLength(count);
+    },
+  );
+
+  it("hides filters beyond the first three until Filter Options is clicked", async () => {
+    fixture.componentRef.setInput("collapsible", true);
+    await setComponentInputs({
+      entityType: TestEntity,
+      filterConfig: createPrebuiltFilterConfigs(5),
+    });
+
+    const additionalFilters: HTMLElement = fixture.nativeElement.querySelector(
+      ".additional-filters",
+    );
+    expect(additionalFilters.hidden).toBe(true);
+    expect(additionalFilters.querySelectorAll("app-list-filter")).toHaveLength(
+      2,
+    );
+    expect(getToggleButton().textContent).toContain("Filter Options");
+    expect(getToggleButton().getAttribute("aria-expanded")).toBe("false");
+
+    getToggleButton().click();
+    fixture.detectChanges();
+    expect(additionalFilters.hidden).toBe(false);
+    expect(getToggleButton().textContent).toContain("Show Less");
+    expect(getToggleButton().getAttribute("aria-expanded")).toBe("true");
+
+    getToggleButton().click();
+    fixture.detectChanges();
+    expect(additionalFilters.hidden).toBe(true);
+    expect(getToggleButton().textContent).toContain("Filter Options");
+    expect(getToggleButton().getAttribute("aria-expanded")).toBe("false");
+
+    // each configured filter is rendered exactly once
+    expect(
+      fixture.nativeElement.querySelectorAll("app-list-filter"),
+    ).toHaveLength(5);
+  });
+
+  it("preserves selections of hidden filters across expand and collapse", async () => {
+    fixture.componentRef.setInput("collapsible", true);
+    const emittedFilters: unknown[] = [];
+    component.filterObjChange.subscribe((filter) =>
+      emittedFilters.push(filter),
+    );
+
+    await setComponentInputs({
+      entityType: TestEntity,
+      filterConfig: createPrebuiltFilterConfigs(4),
+    });
+
+    component.filterOptionSelected(component.filterSelections()[3], ["a"]);
+    fixture.detectChanges();
+    expect(emittedFilters.at(-1)).toEqual({ customFilter4: "a" });
+
+    getToggleButton().click();
+    fixture.detectChanges();
+    const fourthFilterComponent = fixture.debugElement.queryAll(
+      By.directive(ListFilterComponent),
+    )[3].componentInstance as ListFilterComponent<TestEntity>;
+    expect(fourthFilterComponent.filterConfig().selectedOptionValues).toEqual([
+      "a",
+    ]);
+
+    getToggleButton().click();
+    fixture.detectChanges();
+    expect(component.filterSelections()[3].selectedOptionValues).toEqual(["a"]);
+    expect(emittedFilters.at(-1)).toEqual({ customFilter4: "a" });
   });
 
   it("should load url params and set single filter value", async () => {

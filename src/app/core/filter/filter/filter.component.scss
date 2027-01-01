@@ -1,0 +1,7 @@
+// Let the expanded filters participate directly in the parent flex layout,
+// while the [hidden] attribute keeps them collapsed by default (no author display rule then).
+.additional-filters {
+  &.expanded {
+    display: contents;
+  }
+}
