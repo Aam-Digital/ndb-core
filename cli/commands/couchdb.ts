@@ -8,6 +8,7 @@ import { editEntities, searchEntities } from "../couchdb/search-and-replace.js";
 import { loadCredentials } from "../lib/load-credentials.js";
 import { runForAllOrgs } from "../lib/org-runner.js";
 import { askConfirmation } from "../lib/prompt.js";
+import { registerMissingFilesCommand } from "./missing-files.js";
 
 async function runSearch(
   program: Command,
@@ -153,4 +154,6 @@ export function registerCouchdbCommand(program: Command): void {
     .command("conflicts")
     .description("List conflicted documents across all orgs")
     .action(() => runConflicts(program));
+
+  registerMissingFilesCommand(couchdbCmd, program);
 }
