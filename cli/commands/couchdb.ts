@@ -105,8 +105,26 @@ async function runCleanupAttachments(
     const orphans = await findOrphanedAttachments(couchdb);
     return deleteOrphanedAttachments(couchdb, orphans);
   });
-  console.log("\nDeleted:");
-  console.log(JSON.stringify(results, null, 2));
+  const deletedByOrg = Object.fromEntries(
+    Object.entries(results).map(([org, r]) => [org, r.deleted]),
+  );
+  const failedByOrg = Object.fromEntries(
+    Object.entries(results)
+      .filter(([, r]) => r.failed.length > 0)
+      .map(([org, r]) => [org, r.failed]),
+  );
+  const deletedCount = Object.values(deletedByOrg).flat().length;
+  const failedCount = Object.values(failedByOrg).flat().length;
+
+  console.log(`\nDeleted (${deletedCount}):`);
+  console.log(JSON.stringify(deletedByOrg, null, 2));
+
+  console.log(`\nFailed (${failedCount}):`);
+  console.log(JSON.stringify(failedByOrg, null, 2));
+
+  if (failedCount > 0) {
+    process.exitCode = 1;
+  }
 }
 
 async function runConflicts(program: Command): Promise<void> {

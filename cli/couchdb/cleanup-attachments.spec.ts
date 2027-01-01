@@ -49,24 +49,39 @@ describe("findOrphanedAttachments", () => {
 });
 
 describe("deleteOrphanedAttachments", () => {
-  it("bulk-deletes the given orphans from app-attachments", async () => {
+  it("bulk-deletes the given orphans from app-attachments and classifies results", async () => {
     const couchdb = makeStubCouchdb({});
+    (couchdb.putAll as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: "Child:2", ok: true },
+      { id: "Child:3", error: "conflict", reason: "Document update conflict." },
+    ]);
 
-    await deleteOrphanedAttachments(couchdb, [
+    const result = await deleteOrphanedAttachments(couchdb, [
       { _id: "Child:2", _rev: "5-def" },
+      { _id: "Child:3", _rev: "1-abc" },
     ]);
 
     expect(couchdb.putAll).toHaveBeenCalledWith(
-      [{ _id: "Child:2", _rev: "5-def", _deleted: true }],
+      [
+        { _id: "Child:2", _rev: "5-def", _deleted: true },
+        { _id: "Child:3", _rev: "1-abc", _deleted: true },
+      ],
       "app-attachments",
     );
+    expect(result).toEqual({
+      deleted: ["Child:2"],
+      failed: [
+        { id: "Child:3", reason: "conflict: Document update conflict." },
+      ],
+    });
   });
 
   it("does nothing when there are no orphans", async () => {
     const couchdb = makeStubCouchdb({});
 
-    await deleteOrphanedAttachments(couchdb, []);
+    const result = await deleteOrphanedAttachments(couchdb, []);
 
     expect(couchdb.putAll).not.toHaveBeenCalled();
+    expect(result).toEqual({ deleted: [], failed: [] });
   });
 });
