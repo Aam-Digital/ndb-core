@@ -22,7 +22,7 @@ export interface SystemCredentials {
 
 export interface KeycloakConfig {
   url: string;
-  adminPassword: string;
+  clientSecret: string;
 }
 
 export interface CredentialsFile {

@@ -4,7 +4,7 @@ import type { RawCredentialsFile } from "../credentials/merge";
 
 describe("removeMatchingOrgs", () => {
   const file: RawCredentialsFile = {
-    keycloak: { url: "https://keycloak.example.com", adminPassword: "x" },
+    keycloak: { url: "https://keycloak.example.com", clientSecret: "x" },
     orgs: [
       { name: "foo", password: "pw1", category: "test" },
       {
@@ -51,7 +51,7 @@ describe("removeMatchingOrgs", () => {
     expect(kept.length).toBe(2);
     expect(file.keycloak).toEqual({
       url: "https://keycloak.example.com",
-      adminPassword: "x",
+      clientSecret: "x",
     });
   });
 
